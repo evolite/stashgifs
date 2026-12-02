@@ -1,6 +1,6 @@
 import { FavoritesManager, FAVORITE_TAG_NAME } from './FavoritesManager.js';
 import { StashAPI } from './StashAPI.js';
-import { normalizeMediaUrl, showToast, isMobileDevice, THEME, applyMenuItemHover, extractValidPerformerIds, initPopoverDialog, formatViewCount, setIcon } from './utils.js';
+import { normalizeMediaUrl, showToast, isMobileDevice, THEME, applyMenuItemHover, extractValidPerformerIds, initPopoverDialog, formatViewCount, setIcon, normalizeReelInterval } from './utils.js';
 import { RatingControl } from './RatingControl.js';
 import { ADD_TAG_SVG, HEART_SVG_OUTLINE, HEART_SVG_FILLED, OCOUNT_SVG, EXTERNAL_LINK_SVG, STAR_SVG, STAR_SVG_OUTLINE, VERIFIED_SVG, EYE_SVG, CLAPPERBOARD_SVG } from './icons.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
@@ -34,8 +34,14 @@ export interface BasePostOptions {
   performerDisplayLimit?: number;
   showViewCountBadge?: boolean;
   reelAutoScroll?: boolean;
+  reelAutoScrollMode?: ReelAutoScrollMode;
+  reelAutoScrollInterval?: number;
   onReelAdvance?: () => void;
 }
+
+export type ReelAutoScrollMode = 'loop' | 'interval';
+
+const LOOP_MODE_IMAGE_DWELL_MS = 5000;
 
 interface PerformerRatingInfo {
   value10: number;
@@ -124,6 +130,10 @@ export abstract class BasePost {
   protected performerDisplayLimit: number = 3;
   protected readonly touchCleanups: Array<() => void> = [];
   protected reelAutoScroll: boolean = false;
+  private reelAutoScrollMode: ReelAutoScrollMode = 'loop';
+  private reelAutoScrollIntervalMs: number = normalizeReelInterval(undefined) * 1000;
+  private autoAdvancePlayedMs: number = 0;
+  private autoAdvanceTimeCleanup?: () => void;
   private readonly onReelAdvance?: () => void;
   private autoAdvanceFired: boolean = false;
   private autoAdvanceAttached: boolean = false;
@@ -173,6 +183,8 @@ export abstract class BasePost {
     this.tagDisplayLimit = options?.tagDisplayLimit ?? 10;
     this.performerDisplayLimit = options?.performerDisplayLimit ?? 3;
     this.reelAutoScroll = options?.reelAutoScroll === true;
+    this.reelAutoScrollMode = options?.reelAutoScrollMode === 'interval' ? 'interval' : 'loop';
+    this.reelAutoScrollIntervalMs = normalizeReelInterval(options?.reelAutoScrollInterval) * 1000;
     this.onReelAdvance = options?.onReelAdvance;
 
     this.performerOverlayMgr = new OverlayManager<PerformerExtended>(
@@ -3162,15 +3174,54 @@ export abstract class BasePost {
     const player = this.getAutoAdvancePlayer();
     if (!player) return;
     this.autoAdvanceFired = false;
+    if (this.reelAutoScrollMode === 'interval') {
+      this.trackPlayedTime(player);
+    }
     player.onLoop(() => {
       if (this.autoAdvanceFired) return;
+      if (this.reelAutoScrollMode === 'interval' && this.autoAdvancePlayedMs < this.reelAutoScrollIntervalMs) return;
       this.autoAdvanceFired = true;
       this.scrollToNextPost();
     });
   }
 
-  public setReelAutoScroll(enabled: boolean): void {
+  private trackPlayedTime(player: import('./types.js').IVideoPlayer): void {
+    this.autoAdvanceTimeCleanup?.();
+    this.autoAdvancePlayedMs = 0;
+    let video: HTMLVideoElement;
+    try {
+      video = player.getVideoElement();
+    } catch {
+      return;
+    }
+    let lastTime = video.currentTime;
+    const onTimeUpdate = () => {
+      const delta = video.currentTime - lastTime;
+      lastTime = video.currentTime;
+      if (delta > 0 && delta < 1) this.autoAdvancePlayedMs += delta * 1000;
+    };
+    const onSeeked = () => { lastTime = video.currentTime; };
+    video.addEventListener('timeupdate', onTimeUpdate);
+    video.addEventListener('seeked', onSeeked);
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0] && !entries[0].isIntersecting) {
+        this.autoAdvancePlayedMs = 0;
+        this.autoAdvanceFired = false;
+      }
+    }, { threshold: 0 });
+    observer.observe(this.container);
+    this.autoAdvanceTimeCleanup = () => {
+      video.removeEventListener('timeupdate', onTimeUpdate);
+      video.removeEventListener('seeked', onSeeked);
+      observer.disconnect();
+      this.autoAdvanceTimeCleanup = undefined;
+    };
+  }
+
+  public setReelAutoScroll(enabled: boolean, mode?: ReelAutoScrollMode, intervalSec?: number): void {
     this.reelAutoScroll = enabled;
+    if (mode !== undefined) this.reelAutoScrollMode = mode;
+    if (intervalSec !== undefined) this.reelAutoScrollIntervalMs = normalizeReelInterval(intervalSec) * 1000;
     this.detachReelAutoAdvance();
     if (enabled) this.reattachAutoAdvance();
   }
@@ -3181,6 +3232,8 @@ export abstract class BasePost {
 
   protected detachReelAutoAdvance(): void {
     this.getAutoAdvancePlayer()?.offLoop();
+    this.autoAdvanceTimeCleanup?.();
+    this.autoAdvancePlayedMs = 0;
     this.autoAdvanceFired = false;
     this.autoAdvanceAttached = false;
     if (this.autoAdvanceDwellTimerId !== undefined) {
@@ -3193,8 +3246,9 @@ export abstract class BasePost {
     }
   }
 
-  protected attachReelAutoAdvanceTimer(dwellMs: number = 5000): void {
+  protected attachReelAutoAdvanceTimer(): void {
     if (this.autoAdvanceAttached || !this.reelAutoScroll) return;
+    const dwellMs = this.reelAutoScrollMode === 'interval' ? this.reelAutoScrollIntervalMs : LOOP_MODE_IMAGE_DWELL_MS;
     this.autoAdvanceAttached = true;
     this.autoAdvanceDwellObserver = new IntersectionObserver((entries) => {
       const entry = entries[0];

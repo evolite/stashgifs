@@ -1,6 +1,6 @@
 import { FeedSettings, Tag } from './types.js';
 import * as version from './version.js';
-import { THEME, THEME_DEFAULTS, normalizeHexColor } from './utils.js';
+import { THEME, THEME_DEFAULTS, normalizeHexColor, normalizeReelInterval } from './utils.js';
 
 const FIELD_WIDTH = '160px';
 const NUMBER_WIDTH = '80px';
@@ -667,22 +667,73 @@ export class SettingsPage {
     };
 
     const reelAutoScrollContainer = document.createElement('div');
-    reelAutoScrollContainer.style.display = 'flex';
-    reelAutoScrollContainer.style.justifyContent = 'space-between';
-    reelAutoScrollContainer.style.alignItems = 'center';
     reelAutoScrollContainer.style.marginBottom = '16px';
-    reelAutoScrollContainer.appendChild(
+    const reelAutoScrollRow = document.createElement('div');
+    reelAutoScrollRow.style.cssText = 'display: flex; justify-content: space-between; align-items: center;';
+    reelAutoScrollRow.appendChild(
       buildInfoLabel(
         'Auto-Scroll',
-        'Automatically advance to the next post when the current video loops.'
+        'Automatically advance to the next post. "After each loop" moves on when a clip loops. "Minimum time" lets short clips loop whole until the time is up, and longer clips play once to the end.'
       )
     );
+    const reelSubRowStyle = 'padding: 4px 0 4px 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px;';
+    const reelSubLabelStyle = `color: ${THEME.colors.textSecondary}; font-size: ${THEME.typography.sizeBody};`;
+
+    const reelAutoScrollModeRow = document.createElement('div');
+    reelAutoScrollModeRow.style.cssText = reelSubRowStyle;
+    const reelAutoScrollModeLabel = document.createElement('span');
+    reelAutoScrollModeLabel.textContent = 'Scroll';
+    reelAutoScrollModeLabel.style.cssText = reelSubLabelStyle;
+    reelAutoScrollModeRow.appendChild(reelAutoScrollModeLabel);
+    const reelAutoScrollModeSelect = document.createElement('select');
+    this.applyFieldStyle(reelAutoScrollModeSelect, FIELD_WIDTH);
+    for (const [val, label] of [['loop', 'After each loop'], ['interval', 'Minimum time']] as const) {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = label;
+      if ((this.settings.reelAutoScrollMode ?? 'loop') === val) opt.selected = true;
+      reelAutoScrollModeSelect.appendChild(opt);
+    }
+    reelAutoScrollModeRow.appendChild(reelAutoScrollModeSelect);
+    (this as any).reelAutoScrollModeSelect = reelAutoScrollModeSelect;
+
+    const reelAutoScrollIntervalRow = document.createElement('div');
+    reelAutoScrollIntervalRow.style.cssText = reelSubRowStyle;
+    const reelAutoScrollIntervalLabel = document.createElement('span');
+    reelAutoScrollIntervalLabel.textContent = 'Minimum seconds';
+    reelAutoScrollIntervalLabel.style.cssText = reelSubLabelStyle;
+    reelAutoScrollIntervalRow.appendChild(reelAutoScrollIntervalLabel);
+    const reelAutoScrollIntervalInput = document.createElement('input');
+    reelAutoScrollIntervalInput.type = 'number';
+    reelAutoScrollIntervalInput.value = String(normalizeReelInterval(this.settings.reelAutoScrollInterval));
+    reelAutoScrollIntervalInput.min = '1';
+    reelAutoScrollIntervalInput.max = '600';
+    this.applyFieldStyle(reelAutoScrollIntervalInput, NUMBER_WIDTH);
+    reelAutoScrollIntervalInput.addEventListener('input', () => {
+      clearTimeout((reelAutoScrollIntervalInput as any).saveTimeout);
+      (reelAutoScrollIntervalInput as any).saveTimeout = setTimeout(() => { this.saveSettings(); }, 500);
+    });
+    reelAutoScrollIntervalRow.appendChild(reelAutoScrollIntervalInput);
+    (this as any).reelAutoScrollIntervalInput = reelAutoScrollIntervalInput;
+
     const { container: reelAutoScrollToggleContainer, input: reelAutoScrollToggle } = this.createToggleSwitch(
       this.settings.reelAutoScroll === true,
-      () => this.saveSettings()
+      () => { syncReelAutoScrollRows(); this.saveSettings(); }
     );
-    reelAutoScrollContainer.appendChild(reelAutoScrollToggleContainer);
+    reelAutoScrollRow.appendChild(reelAutoScrollToggleContainer);
     (this as any).reelAutoScrollToggle = reelAutoScrollToggle;
+
+    const syncReelAutoScrollRows = () => {
+      const enabled = reelAutoScrollToggle.checked;
+      reelAutoScrollModeRow.style.display = enabled ? 'flex' : 'none';
+      reelAutoScrollIntervalRow.style.display = enabled && reelAutoScrollModeSelect.value === 'interval' ? 'flex' : 'none';
+    };
+    reelAutoScrollModeSelect.addEventListener('change', () => { syncReelAutoScrollRows(); this.saveSettings(); });
+    syncReelAutoScrollRows();
+
+    reelAutoScrollContainer.appendChild(reelAutoScrollRow);
+    reelAutoScrollContainer.appendChild(reelAutoScrollModeRow);
+    reelAutoScrollContainer.appendChild(reelAutoScrollIntervalRow);
 
     const autoHideSearchBarContainer = document.createElement('div');
     autoHideSearchBarContainer.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;';
@@ -1817,6 +1868,8 @@ export class SettingsPage {
       shortFormFolder: inputs.shortFormFolderInput.value.trim(),
       includeScenePreviews: inputs.includeScenePreviewsToggle.checked,
       reelAutoScroll: inputs.reelAutoScrollToggle.checked,
+      reelAutoScrollMode: ((this as any).reelAutoScrollModeSelect as HTMLSelectElement | undefined)?.value === 'interval' ? 'interval' : 'loop',
+      reelAutoScrollInterval: normalizeReelInterval(Number.parseInt(((this as any).reelAutoScrollIntervalInput as HTMLInputElement | undefined)?.value ?? '', 10)),
       autoHideSearchBar: inputs.autoHideSearchBarToggle.checked,
       hideBrowserBars: inputs.hideBrowserBarsToggle.checked,
       orientationFilter: this.parseOrientationFilter(inputs.portraitToggle.checked, inputs.landscapeToggle.checked),

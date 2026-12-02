@@ -534,3 +534,8 @@ export function setIcon(el: Element, svg: string): void {
   }
   el.replaceChildren(template.cloneNode(true));
 }
+
+export function normalizeReelInterval(value: number | undefined): number {
+  if (value === undefined || !Number.isFinite(value)) return 10;
+  return Math.min(600, Math.max(1, Math.round(value)));
+}

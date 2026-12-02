@@ -124,6 +124,8 @@ export interface FeedSettings {
   randomSnippetDuration?: number;
   includeScenePreviews?: boolean;
   reelAutoScroll?: boolean;
+  reelAutoScrollMode?: 'loop' | 'interval';
+  reelAutoScrollInterval?: number;
   autoHideSearchBar?: boolean;
   hideBrowserBars?: boolean;
   themeBackground?: string;

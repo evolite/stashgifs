@@ -553,7 +553,14 @@ export class FeedContainer {
       newSettings.showSceneTags !== undefined,
       p => p.setShowSceneTags?.(updatedSettings.showSceneTags === true)
     );
-    this.forEachPost(newSettings.reelAutoScroll !== undefined, p => p.setReelAutoScroll(newSettings.reelAutoScroll!));
+    this.forEachPost(
+      newSettings.reelAutoScroll !== undefined || newSettings.reelAutoScrollMode !== undefined || newSettings.reelAutoScrollInterval !== undefined,
+      p => p.setReelAutoScroll(
+        updatedSettings.reelAutoScroll === true,
+        updatedSettings.reelAutoScrollMode ?? 'loop',
+        updatedSettings.reelAutoScrollInterval
+      )
+    );
     this.applyFooterVisibility(updatedSettings);
     this.forEachPost(
       newSettings.showBookmarkButton !== undefined,
@@ -2927,6 +2934,8 @@ export class FeedContainer {
       ratingSystemConfig: this.ratingSystemConfig,
       hdModeFromSettings: this.useHDMode,
       reelAutoScroll: this.settings.reelAutoScroll === true,
+      reelAutoScrollMode: this.settings.reelAutoScrollMode ?? 'loop',
+      reelAutoScrollInterval: this.settings.reelAutoScrollInterval,
       onReelAdvance: () => this.reelScroller?.next(),
     };
   }
