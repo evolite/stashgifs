@@ -20,7 +20,7 @@ import { ReelScroller } from './ReelScroller.js';
 import { FavoritesManager } from './FavoritesManager.js';
 import { BookmarkManager } from './BookmarkManager.js';
 import type { SettingsPage } from './SettingsPage.js';
-import { debounce, showToast, normalizeMediaUrl, isStandaloneNavigator, isMobileDevice, detectVideoFromVisualFiles, isMp4File, getImageUrlForDisplay, THEME, THEME_DEFAULTS, normalizeHexColor, toRgba, buildFullUrl, applyThemeColors, setIcon } from './utils.js';
+import { debounce, showToast, normalizeMediaUrl, isStandaloneNavigator, isMobileDevice, detectVideoFromVisualFiles, isMp4File, getImageUrlForDisplay, THEME, THEME_DEFAULTS, buildFullUrl, applyTheme, resolveTheme, setIcon } from './utils.js';
 import { GQLImage } from './graphql/types.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
 import { SETTINGS_SVG, KEYBOARD_SVG, STASHGIFS_LOGO_SVG, IMAGE_SVG, MARKER_SVG, HEART_SVG_OUTLINE } from './icons.js';
@@ -190,18 +190,11 @@ export class FeedContainer {
       this.container.appendChild(this.scrollContainer);
     }
 
-    const hasEarlyTheme = document.documentElement.dataset.stashgifsThemeReady === 'true';
-    this.container.style.backgroundColor = hasEarlyTheme
-      ? 'var(--color-bg, #1F2A33)'
-      : THEME.colors.backgroundPrimary;
-    this.container.style.color = hasEarlyTheme
-      ? 'var(--color-text-primary, #E6EEF4)'
-      : THEME.colors.textPrimary;
+    this.container.style.backgroundColor = THEME.colors.backgroundPrimary;
+    this.container.style.color = THEME.colors.textPrimary;
     this.container.style.fontFamily = THEME.typography.fontFamily;
     this.container.style.lineHeight = THEME.typography.lineHeight;
-    this.scrollContainer.style.backgroundColor = hasEarlyTheme
-      ? 'var(--color-bg, #1F2A33)'
-      : THEME.colors.backgroundPrimary;
+    this.scrollContainer.style.backgroundColor = THEME.colors.backgroundPrimary;
   }
 
   private initializePostsContainer(): void {
@@ -228,26 +221,11 @@ export class FeedContainer {
   }
 
   private applyThemeSettings(settings: FeedSettings): void {
-    const background = normalizeHexColor(settings.themeBackground, THEME.colors.backgroundPrimary);
-    const primary = normalizeHexColor(settings.themePrimary, THEME.colors.surface);
-    const secondary = normalizeHexColor(settings.themeSecondary, THEME.colors.backgroundSecondary);
-    const accent = normalizeHexColor(settings.themeAccent, THEME.colors.accentPrimary);
-
-    THEME.colors.backgroundPrimary = background;
-    THEME.colors.surface = primary;
-    THEME.colors.backgroundSecondary = secondary;
-    THEME.colors.accentPrimary = accent;
-    THEME.colors.overlay = toRgba(background, 0.96);
-    THEME.colors.overlayMuted = toRgba(secondary, 0.96);
-
-    applyThemeColors({ background, primary, secondary, overlay: THEME.colors.overlay, accent });
-
-    const accentGlow = toRgba(accent, 0.3);
-    const backgroundGradient = `linear-gradient(180deg, ${background} 0%, ${background} 70%, ${accentGlow} 100%)`;
+    applyTheme(resolveTheme(settings));
 
     if (this.container) {
       this.container.style.backgroundColor = THEME.colors.backgroundPrimary;
-      this.container.style.backgroundImage = backgroundGradient;
+      this.container.style.backgroundImage = 'linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg) 70%, color-mix(in srgb, var(--color-accent) 30%, transparent) 100%)';
       this.container.style.backgroundAttachment = 'fixed';
       this.container.style.backgroundRepeat = 'no-repeat';
       this.container.style.backgroundSize = '100% 100%';
@@ -258,8 +236,6 @@ export class FeedContainer {
       this.scrollContainer.style.backgroundColor = 'transparent';
       this.scrollContainer.style.backgroundImage = 'none';
     }
-
-    document.documentElement.dataset.stashgifsThemeReady = 'true';
   }
 
   private getViewportTop(): number {
@@ -2579,7 +2555,7 @@ export class FeedContainer {
       borderRadius: '50%',
       border: 'none',
       background: THEME.colors.accentPrimary,
-      color: '#fff',
+      color: THEME.colors.onAccent,
       cursor: 'pointer',
       fontSize: '14px',
       flexShrink: '0',
@@ -2629,7 +2605,7 @@ export class FeedContainer {
       pill.textContent = label;
     } else {
       pill.style.background = THEME.colors.accentPrimary;
-      pill.style.color = '#fff';
+      pill.style.color = THEME.colors.onAccent;
 
       const labelSpan = document.createElement('span');
       labelSpan.style.overflow = 'hidden';

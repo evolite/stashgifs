@@ -1543,8 +1543,8 @@ export abstract class BasePost {
     removeButton.style.height = '24px';
     removeButton.style.borderRadius = '50%';
     removeButton.style.border = 'none';
-    removeButton.style.background = 'rgba(232, 92, 92, 0.12)';
-    removeButton.style.color = '#E85C5C';
+    removeButton.style.background = 'color-mix(in srgb, var(--color-danger) 12%, transparent)';
+    removeButton.style.color = THEME.colors.danger;
     removeButton.style.fontSize = '12px';
     removeButton.style.fontWeight = THEME.typography.weightBodyStrong;
     removeButton.style.cursor = 'pointer';
@@ -1556,10 +1556,10 @@ export abstract class BasePost {
     removeButton.style.transition = 'background 0.2s ease, opacity 0.2s ease';
 
     removeButton.addEventListener('mouseenter', () => {
-      removeButton.style.background = 'rgba(232, 92, 92, 0.2)';
+      removeButton.style.background = 'color-mix(in srgb, var(--color-danger) 20%, transparent)';
     });
     removeButton.addEventListener('mouseleave', () => {
-      removeButton.style.background = 'rgba(232, 92, 92, 0.12)';
+      removeButton.style.background = 'color-mix(in srgb, var(--color-danger) 12%, transparent)';
     });
 
     removeButton.addEventListener('click', async (event) => {

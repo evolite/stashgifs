@@ -1,36 +1,41 @@
 import { Image } from './types.js';
 import { getStashBaseUrl, stripSlashes } from './utils/baseUrl.js';
+import { DEFAULT_THEME } from './theme.js';
+
+export { normalizeHexColor, toRgba, applyTheme, resolveTheme } from './theme.js';
 
 export const THEME_DEFAULTS = {
-  backgroundPrimary: '#1F2A33',
-  backgroundSecondary: '#24323C',
-  surface: '#2C3B46',
-  accentPrimary: '#4FA3D1',
+  backgroundPrimary: DEFAULT_THEME.background,
+  backgroundSecondary: DEFAULT_THEME.surfaceSecondary,
+  surface: DEFAULT_THEME.surface,
+  accentPrimary: DEFAULT_THEME.accent,
 };
 
 export const THEME = {
   colors: {
-    backgroundPrimary: THEME_DEFAULTS.backgroundPrimary,
-    backgroundSecondary: THEME_DEFAULTS.backgroundSecondary,
-    surface: THEME_DEFAULTS.surface,
-    border: '#3A4A55',
-    textPrimary: '#E6EEF4',
-    textSecondary: '#B4C0C9',
-    textMuted: '#8A99A6',
-    accentPrimary: THEME_DEFAULTS.accentPrimary,
+    backgroundPrimary: 'var(--color-bg)',
+    backgroundSecondary: 'var(--color-surface-secondary)',
+    surface: 'var(--color-surface)',
+    border: 'var(--color-separator)',
+    textPrimary: 'var(--color-text-primary)',
+    textSecondary: 'var(--color-text-secondary)',
+    textMuted: 'var(--color-text-muted)',
+    accentPrimary: 'var(--color-accent)',
+    accentWeak: 'var(--color-accent-weak)',
+    onAccent: 'var(--color-on-accent)',
     ratingHigh: '#E53935',
     ratingMedium: '#F39C12',
     ratingLow: '#F1C40F',
-    success: '#2ECC71',
-    danger: '#E85C5C',
-    iconInactive: '#9FB0BC',
-    iconActive: '#E6EEF4',
-    overlay: 'rgba(31, 42, 51, 0.96)',
-    overlayMuted: 'rgba(36, 50, 60, 0.96)',
-    surfaceHover: '#324351',
+    success: 'var(--color-success)',
+    danger: 'var(--color-danger)',
+    iconInactive: 'var(--color-icon-inactive)',
+    iconActive: 'var(--color-icon-active)',
+    overlay: 'var(--color-bg-overlay)',
+    overlayMuted: 'var(--color-overlay-muted)',
+    surfaceHover: 'var(--color-surface-hover)',
   },
   typography: {
-    fontFamily: '"Manrope", "Space Grotesk", "Sora", system-ui, -apple-system, "Segoe UI", sans-serif',
+    fontFamily: 'var(--font-family)',
     lineHeight: '1.5',
     lineHeightTight: '1.4',
     sizeTitle: '16px',
@@ -56,29 +61,6 @@ export const THEME = {
     sizeLarge: '18px',
   },
 };
-
-export function normalizeHexColor(value: string | undefined, fallback: string): string {
-  if (!value) return fallback;
-  const trimmed = value.trim();
-  const normalized = trimmed.startsWith('#') ? trimmed : `#${trimmed}`;
-  return /^#[0-9a-fA-F]{6}$/.test(normalized) ? normalized.toUpperCase() : fallback;
-}
-
-export function toRgba(hex: string, alpha: number): string {
-  const normalized = normalizeHexColor(hex, '#000000');
-  const r = Number.parseInt(normalized.slice(1, 3), 16);
-  const g = Number.parseInt(normalized.slice(3, 5), 16);
-  const b = Number.parseInt(normalized.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-function darkenHex(hex: string, fraction: number): string {
-  const value = hex.replace('#', '');
-  const r = Math.round(Number.parseInt(value.slice(0, 2), 16) * (1 - fraction));
-  const g = Math.round(Number.parseInt(value.slice(2, 4), 16) * (1 - fraction));
-  const b = Math.round(Number.parseInt(value.slice(4, 6), 16) * (1 - fraction));
-  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
-}
 
 export function throttle<T extends (...args: never[]) => unknown>(
   func: T,
@@ -454,24 +436,6 @@ export function setupLoopingVideoElement(
   videoElement.setAttribute('x-webkit-airplay', 'allow');
   
   videoElement.setAttribute('tabindex', '-1');
-}
-
-export function applyThemeColors(colors: {
-  background: string;
-  primary: string;
-  secondary: string;
-  overlay: string;
-  accent: string;
-}): void {
-  const root = document.documentElement;
-  root.style.setProperty('--color-bg', colors.background);
-  root.style.setProperty('--color-surface', colors.primary);
-  root.style.setProperty('--color-surface-secondary', colors.secondary);
-  root.style.setProperty('--color-bg-overlay', colors.overlay);
-  root.style.setProperty('--color-accent', colors.accent);
-  root.style.setProperty('--color-accent-strong', darkenHex(colors.accent, 0.15));
-  root.style.setProperty('--color-accent-weak', toRgba(colors.accent, 0.18));
-  root.style.setProperty('--color-accent-weaker', toRgba(colors.accent, 0.1));
 }
 
 export function createFullscreenWrapper(className: string): HTMLDivElement {

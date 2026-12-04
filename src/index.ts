@@ -3,7 +3,7 @@ import { StashAPI } from './StashAPI.js';
 import { PluginSettingsManager } from './PluginSettingsManager.js';
 import { FeedSettings } from './types.js';
 import { maybeShowWhatsNew } from './WhatsNew.js';
-import { toRgba, normalizeHexColor, applyThemeColors } from './utils.js';
+import { applyTheme, resolveTheme } from './theme.js';
 
 function loadFonts(): void {
   const existing = document.querySelector('link[data-stashgifs-fonts="true"]');
@@ -11,7 +11,7 @@ function loadFonts(): void {
 
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = 'https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap';
+  link.href = 'https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Sora:wght@400;600;700&display=swap';
   link.dataset.stashgifsFonts = 'true';
   document.head.appendChild(link);
 }
@@ -30,18 +30,7 @@ function getSavedSettings(): Partial<FeedSettings> {
 
 function loadThemeEarly(settings: Partial<FeedSettings>): void {
   try {
-    const background = normalizeHexColor(settings.themeBackground, '#1F2A33');
-    const primary = normalizeHexColor(settings.themePrimary, '#2C3B46');
-    const secondary = normalizeHexColor(settings.themeSecondary, '#24323C');
-    const accent = normalizeHexColor(settings.themeAccent, '#4FA3D1');
-
-    applyThemeColors({ background, primary, secondary, overlay: toRgba(background, 0.96), accent });
-    const root = document.documentElement;
-    root.style.setProperty('--color-text-primary', '#E6EEF4');
-    root.style.setProperty('--color-text-secondary', '#B4C0C9');
-    root.style.setProperty('--color-text-muted', '#8A99A6');
-
-    document.documentElement.dataset.stashgifsThemeReady = 'true';
+    applyTheme(resolveTheme(settings));
   } catch (error) {
     console.warn('Failed to load theme early', error);
   }
@@ -122,10 +111,10 @@ function init(): void {
       console.error('Failed to initialize feed:', error);
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
        appContainer.innerHTML = `
-         <div style="padding: 2rem; text-align: center; color: var(--color-text-primary, #E6EEF4);">
+         <div style="padding: 2rem; text-align: center; color: var(--color-text-primary);">
            <h2>Error Loading Feed</h2>
            <p>${errorMessage}</p>
-           <p style="font-size: 0.875rem; color: var(--color-text-muted, #8A99A6);">Check browser console for details</p>
+           <p style="font-size: 0.875rem; color: var(--color-text-muted);">Check browser console for details</p>
          </div>
        `;
     });
@@ -142,10 +131,10 @@ function init(): void {
     console.error('Stashgifs Feed UI: Fatal error during initialization:', error);
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
      appContainer.innerHTML = `
-       <div style="padding: 2rem; text-align: center; color: var(--color-text-primary, #E6EEF4);">
+       <div style="padding: 2rem; text-align: center; color: var(--color-text-primary);">
          <h2>Fatal Error</h2>
          <p>${errorMessage}</p>
-         <p style="font-size: 0.875rem; color: var(--color-text-muted, #8A99A6);">Check browser console for details</p>
+         <p style="font-size: 0.875rem; color: var(--color-text-muted);">Check browser console for details</p>
        </div>
      `;
   }

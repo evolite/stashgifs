@@ -25,55 +25,7 @@
       html, body { background-color: #000000; margin: 0; padding: 0; }
     </style>
     <link rel="stylesheet" href="./assets/feed.css">
-    <script>
-      (function () {
-        var r = document.documentElement;
-        try {
-          var s = localStorage.getItem('stashgifs-settings');
-          if (s) {
-            var settings = JSON.parse(s);
-            function normalizeHex(v, fb) {
-              if (!v) return fb;
-              var t = v.trim();
-              var n = t.charAt(0) === '#' ? t : '#' + t;
-              return /^#[0-9a-fA-F]{6}$/.test(n) ? n.toUpperCase() : fb;
-            }
-            function toRgba(hex, alpha) {
-              var v = hex.replace('#', '');
-              return 'rgba(' + parseInt(v.slice(0, 2), 16) + ', ' + parseInt(v.slice(2, 4), 16) + ', ' + parseInt(v.slice(4, 6), 16) + ', ' + alpha + ')';
-            }
-            function darkenHex(hex, f) {
-              var v = hex.replace('#', '');
-              var r = Math.round(parseInt(v.slice(0, 2), 16) * (1 - f));
-              var g = Math.round(parseInt(v.slice(2, 4), 16) * (1 - f));
-              var b = Math.round(parseInt(v.slice(4, 6), 16) * (1 - f));
-              return '#' + r.toString(16).padStart(2, '0') + g.toString(16).padStart(2, '0') + b.toString(16).padStart(2, '0');
-            }
-            var bg      = normalizeHex(settings.themeBackground, '#000000');
-            var primary = normalizeHex(settings.themePrimary,    '#000000');
-            var second  = normalizeHex(settings.themeSecondary,  '#000000');
-            var accent  = normalizeHex(settings.themeAccent,     '#000000');
-            r.style.setProperty('--color-bg',              bg);
-            r.style.setProperty('--color-surface',         primary);
-            r.style.setProperty('--color-surface-secondary', second);
-            r.style.setProperty('--color-bg-overlay',      toRgba(bg, 0.96));
-            r.style.setProperty('--color-accent',          accent);
-            r.style.setProperty('--color-accent-strong',   darkenHex(accent, 0.15));
-            r.style.setProperty('--color-accent-weak',     toRgba(accent, 0.18));
-            r.style.setProperty('--color-accent-weaker',   toRgba(accent, 0.1));
-            r.style.setProperty('--color-text-primary',    '#E6EEF4');
-            r.style.setProperty('--color-text-secondary',  '#B4C0C9');
-            r.style.setProperty('--color-text-muted',      '#8A99A6');
-            r.style.setProperty('--color-separator',       '#3A4A55');
-            r.style.backgroundColor = bg;
-            var tm = document.querySelector('meta[name="theme-color"]');
-            if (tm) tm.setAttribute('content', bg);
-            r.dataset.stashgifsThemeReady = 'true';
-          }
-        } catch (e) {}
-        r.style.visibility = 'visible';
-      })();
-    </script>
+    <script data-theme-early></script>
     <script>
       document.addEventListener('touchmove', function(e) {
         if (e.touches.length > 1) e.preventDefault();

@@ -132,6 +132,7 @@ export interface FeedSettings {
   themePrimary?: string;
   themeSecondary?: string;
   themeAccent?: string;
+  themePreset?: string;
   showVerifiedCheckmarks?: boolean;
   showProductionAge?: boolean;
   excludedTagNames?: string[];

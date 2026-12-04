@@ -1,4 +1,4 @@
-import { THEME, toRgba } from './utils.js';
+import { THEME } from './utils.js';
 
 export const END_CARD_POST_ID = '__end__';
 
@@ -76,7 +76,7 @@ export function buildEndOfFeedCard(onSearch: () => void, onContinue?: () => Prom
     padding: '24px 32px calc(40px + env(safe-area-inset-bottom, 0px))',
     boxSizing: 'border-box',
     textAlign: 'center',
-    background: `radial-gradient(120% 80% at 50% 0%, ${toRgba(THEME.colors.accentPrimary, 0.18)} 0%, ${THEME.colors.backgroundSecondary} 45%, ${THEME.colors.backgroundPrimary} 100%)`,
+    background: `radial-gradient(120% 80% at 50% 0%, ${THEME.colors.accentWeak} 0%, ${THEME.colors.backgroundSecondary} 45%, ${THEME.colors.backgroundPrimary} 100%)`,
     color: THEME.colors.textPrimary,
     fontFamily: THEME.typography.fontFamily,
   });

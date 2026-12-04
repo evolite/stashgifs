@@ -1,11 +1,14 @@
 import { FeedSettings, Tag } from './types.js';
 import * as version from './version.js';
 import { THEME, THEME_DEFAULTS, normalizeHexColor, normalizeReelInterval } from './utils.js';
+import { THEME_PRESETS, findPresetByColors, findThemePreset, resolveThemePresetId } from './theme.js';
+import type { ThemePreset } from './theme.js';
 
 const FIELD_WIDTH = '160px';
 const NUMBER_WIDTH = '80px';
 
 export class SettingsPage {
+  private themeBasePreset?: string;
   private readonly container: HTMLElement;
   private readonly settings: FeedSettings;
   private readonly findGalleries?: (signal?: AbortSignal) => Promise<Array<{ id: string; title?: string; folder?: { path?: string } }>>;
@@ -334,69 +337,6 @@ export class SettingsPage {
     themeSectionTitle.style.fontWeight = THEME.typography.weightTitle;
     themeSection.appendChild(themeSectionTitle);
 
-    const themePresets = [
-      {
-        id: 'default',
-        label: 'Stash Default',
-        colors: {
-          background: THEME_DEFAULTS.backgroundPrimary,
-          primary: THEME_DEFAULTS.surface,
-          secondary: THEME_DEFAULTS.backgroundSecondary,
-          accent: THEME_DEFAULTS.accentPrimary,
-        },
-      },
-      {
-        id: 'rounded-yellow',
-        label: 'Rounded Yellow',
-        colors: {
-          background: '#101118',
-          primary: '#1F282C',
-          secondary: '#30404D',
-          accent: '#CFAD0B',
-        },
-      },
-      {
-        id: 'slashdir',
-        label: 'slashdir',
-        colors: {
-          background: '#110F1A',
-          primary: '#181525',
-          secondary: '#221E33',
-          accent: '#B49BFF',
-        },
-      },
-      {
-        id: 'amoled',
-        label: 'AMOLED',
-        colors: {
-          background: '#000000',
-          primary: '#000000',
-          secondary: '#000000',
-          accent: '#4FA3D1',
-        },
-      },
-      {
-        id: 'onyx',
-        label: 'ONYX',
-        colors: {
-          background: '#121212',
-          primary: '#2a2a2a',
-          secondary: '#343b41',
-          accent: '#ed6492',
-        },
-      },
-      {
-        id: 'refract-lite',
-        label: 'Refract Lite',
-        colors: {
-          background: '#0a0a0a',
-          primary: '#111111',
-          secondary: '#1c1c1c',
-          accent: '#f97316',
-        },
-      },
-    ];
-
     const buildInfoLabel = (labelText: string, tooltipText: string, important = false): HTMLElement => {
       const labelContainer = document.createElement('div');
       labelContainer.style.cssText = 'display: flex; align-items: center; gap: 6px;';
@@ -432,7 +372,7 @@ export class SettingsPage {
       const select = document.createElement('select');
       this.applyFieldStyle(select, FIELD_WIDTH);
 
-      themePresets.forEach((preset) => {
+      THEME_PRESETS.forEach((preset) => {
         const option = document.createElement('option');
         option.value = preset.id;
         option.textContent = preset.label;
@@ -488,6 +428,7 @@ export class SettingsPage {
     const primaryValue = normalizeHexColor(this.settings.themePrimary, THEME_DEFAULTS.surface);
     const secondaryValue = normalizeHexColor(this.settings.themeSecondary, THEME_DEFAULTS.backgroundSecondary);
     const accentValue = normalizeHexColor(this.settings.themeAccent, THEME_DEFAULTS.accentPrimary);
+    this.themeBasePreset = resolveThemePresetId(this.settings);
 
     const presetRow = buildThemePresetRow(
       'Theme preset',
@@ -525,25 +466,8 @@ export class SettingsPage {
       label.textContent = input.value.toUpperCase();
     };
 
-    const getPresetIdForValues = (background: string, primary: string, secondary: string, accent: string) => {
-      const normalized = {
-        background: background.toUpperCase(),
-        primary: primary.toUpperCase(),
-        secondary: secondary.toUpperCase(),
-        accent: accent.toUpperCase(),
-      };
-
-      const matchedPreset = themePresets.find((preset) => {
-        return (
-          preset.colors.background.toUpperCase() === normalized.background &&
-          preset.colors.primary.toUpperCase() === normalized.primary &&
-          preset.colors.secondary.toUpperCase() === normalized.secondary &&
-          preset.colors.accent.toUpperCase() === normalized.accent
-        );
-      });
-
-      return matchedPreset ? matchedPreset.id : 'custom';
-    };
+    const getPresetIdForValues = (background: string, surface: string, surfaceSecondary: string, accent: string) =>
+      findPresetByColors({ background, surface, surfaceSecondary, accent })?.id ?? 'custom';
 
     const setPresetSelectValue = () => {
       presetRow.select.value = getPresetIdForValues(
@@ -554,11 +478,12 @@ export class SettingsPage {
       );
     };
 
-    const applyThemeColors = (colors: { background: string; primary: string; secondary: string; accent: string }) => {
-      backgroundRow.input.value = colors.background;
-      primaryRow.input.value = colors.primary;
-      secondaryRow.input.value = colors.secondary;
-      accentRow.input.value = colors.accent;
+    const setThemeInputs = (preset: ThemePreset) => {
+      this.themeBasePreset = preset.id;
+      backgroundRow.input.value = preset.tokens.background;
+      primaryRow.input.value = preset.tokens.surface;
+      secondaryRow.input.value = preset.tokens.surfaceSecondary;
+      accentRow.input.value = preset.tokens.accent;
       updateThemeLabel(backgroundRow.input, backgroundRow.valueLabel);
       updateThemeLabel(primaryRow.input, primaryRow.valueLabel);
       updateThemeLabel(secondaryRow.input, secondaryRow.valueLabel);
@@ -567,14 +492,10 @@ export class SettingsPage {
       this.saveSettings();
     };
 
-    const applyThemePreset = (preset: typeof themePresets[number]) => {
-      applyThemeColors(preset.colors);
-    };
-
     presetRow.select.addEventListener('change', () => {
-      const selectedPreset = themePresets.find((preset) => preset.id === presetRow.select.value);
+      const selectedPreset = findThemePreset(presetRow.select.value);
       if (!selectedPreset) return;
-      applyThemePreset(selectedPreset);
+      setThemeInputs(selectedPreset);
     });
 
     setPresetSelectValue();
@@ -597,12 +518,8 @@ export class SettingsPage {
     });
 
     resetButton.addEventListener('click', () => {
-      applyThemeColors({
-        background: THEME_DEFAULTS.backgroundPrimary,
-        primary: THEME_DEFAULTS.surface,
-        secondary: THEME_DEFAULTS.backgroundSecondary,
-        accent: THEME_DEFAULTS.accentPrimary
-      });
+      const defaultPreset = findThemePreset('default');
+      if (defaultPreset) setThemeInputs(defaultPreset);
     });
 
     themeSection.appendChild(resetButton);
@@ -1887,6 +1804,7 @@ export class SettingsPage {
       themePrimary: inputs.themePrimaryInput.value,
       themeSecondary: inputs.themeSecondaryInput.value,
       themeAccent: inputs.themeAccentInput.value,
+      themePreset: this.themeBasePreset,
       showVerifiedCheckmarks: inputs.showVerifiedCheckmarksToggle.checked,
       showProductionAge: inputs.showProductionAgeToggle.checked,
       showStudioChips: inputs.showStudioChipsToggle.checked,

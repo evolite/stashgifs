@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const esbuild = require('esbuild');
 
 const root = path.join(__dirname, '..');
 const assetsDir = path.join(root, 'stashgifs', 'app', 'assets');
@@ -47,8 +48,18 @@ for (const file of collectJsFiles(assetsDir)) {
 
 const ASSET_URL_RE = /((?:src|href)=")(\.\/assets\/[^"?]+?\.(?:js|css|mjs))(")/g;
 let htmlCount = 0;
+const themeEarly = esbuild.buildSync({
+  entryPoints: [path.join(root, 'src', 'themeEarly.ts')],
+  bundle: true,
+  format: 'iife',
+  target: 'es2020',
+  minify: true,
+  write: false,
+}).outputFiles[0].text.trim().replaceAll('</script', String.raw`<\/script`);
+const THEME_EARLY_TAG = '<script data-theme-early></script>';
 const template = fs.readFileSync(indexTemplatePath, 'utf8');
-const stamped = template.replace(ASSET_URL_RE, (_m, pre, url, post) => {
+if (!template.includes(THEME_EARLY_TAG)) throw new Error(`index.template.html is missing ${THEME_EARLY_TAG}`);
+const stamped = template.replace(THEME_EARLY_TAG, () => `<script>${themeEarly}</script>`).replace(ASSET_URL_RE, (_m, pre, url, post) => {
   htmlCount++;
   return `${pre}${url}?v=${token}${post}`;
 });
