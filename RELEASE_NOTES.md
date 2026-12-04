@@ -9,6 +9,12 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [7.29.0] - 2026-12-04
+
+### Features
+
+- Auto-Scroll can now wait a minimum time on each post (Settings → Auto-Scroll → Minimum time). Short clips loop whole until the time is up, longer clips play to the end, and images stay up for the full time
+
 ## [7.28.0] - 2026-11-16
 
 ### Features
