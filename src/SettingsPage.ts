@@ -356,6 +356,16 @@ export class SettingsPage {
         },
       },
       {
+        id: 'slashdir',
+        label: 'slashdir',
+        colors: {
+          background: '#110F1A',
+          primary: '#181525',
+          secondary: '#221E33',
+          accent: '#B49BFF',
+        },
+      },
+      {
         id: 'amoled',
         label: 'AMOLED',
         colors: {
