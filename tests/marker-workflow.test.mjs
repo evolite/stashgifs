@@ -11,25 +11,47 @@ const sceneUrl = 'http://stash.test/scene/1/stream.m3u8';
 const markerUrl = 'http://stash.test/scene/1/scene_marker/2/stream';
 const sceneSources = [{ src: sceneUrl, type: 'application/x-mpegURL' }];
 
-it('preserves the cursor when the first short-form batch is empty', async () => {
+async function checkSceneCursor(source) {
   const offsets = [];
+  const cutoffs = [];
   const rendered = [];
-  const marker = { id: 'shortform-121', scene: { id: '121' } };
+  let reload;
+  const marker = { id: `${source}-121`, scene: { id: '121' } };
+  const shortForm = source === 'shortform';
+  const fetchPage = (filters, duration, offset) => {
+    offsets.push(offset);
+    cutoffs.push(duration);
+    return {
+      markers: offset === 0 ? [] : [marker],
+      totalCount: 121,
+      nextOffset: offset === 0 ? 120 : null,
+      sortSeed: filters.sortSeed,
+    };
+  };
   const feed = Object.assign(Object.create(FeedContainer.prototype), {
     currentFilters: {},
     latestLoadId: 0,
     postOrder: [],
+    posts: new Map(),
+    loadObservers: new Map(),
     excludedTagIds: [],
     filterState: { tags: new Map() },
-    settings: { includeMarkersInFeed: false, includeImagesInFeed: false },
+    settings: {
+      includeMarkersInFeed: false,
+      includeImagesInFeed: false,
+      includeShortForm: shortForm,
+      includeScenePreviews: !shortForm,
+    },
     api: {
-      async fetchShortFormVideos(filters, _duration, _limit, offset) {
-        offsets.push(offset);
-        return { markers: offset === 0 ? [] : [marker], totalCount: 121,
-          nextOffset: offset === 0 ? 120 : null, sortSeed: filters.sortSeed };
-      },
+      async fetchShortFormVideos(filters, duration, _limit, offset) { return fetchPage(filters, duration, offset); },
+      async fetchScenePreviews(filters, _limit, offset, _signal, duration) { return fetchPage(filters, duration, offset); },
     },
     seenHistory: { filter: items => items },
+    applyThemeSettings() {},
+    handlePostDisplaySettingsChange() {},
+    refreshAutoplayAfterLayout() {},
+    scheduleSettingsReload() { reload = this.refreshFeed(); },
+    scrollToTop() {},
     updateExcludedTagIds() {},
     hideError() {},
     clearPosts() {},
@@ -43,19 +65,30 @@ it('preserves the cursor when the first short-form batch is empty', async () => 
 
   await feed.loadVideos();
   assert.deepEqual(offsets, [0]);
-  assert.equal(feed.shortFormScanPaused, true);
+  assert.equal(feed.sceneScanPaused, true);
   assert.equal(feed.hasMore, false, 'the feed waits for the user to continue');
 
   await feed.loadVideos(undefined, true);
   assert.deepEqual(offsets, [0, 120]);
   assert.deepEqual(rendered.map(item => item.data.id), [marker.id]);
-  assert.equal(feed.shortFormScanPaused, false);
-});
+  assert.equal(feed.sceneScanPaused, false);
+  assert.equal(feed.hasMore, false);
+
+  feed.updateSettings({ shortFormMaxDuration: 150 });
+  assert.ok(reload, 'changing the cutoff schedules a feed refresh');
+  await reload;
+  assert.deepEqual(offsets, [0, 120, 0]);
+  assert.deepEqual(cutoffs, [120, 120, 150]);
+}
+
+for (const source of ['shortform', 'scenepreview']) {
+  it(`preserves the ${source} cursor across empty batches and resets it after a cutoff change`, () => checkSceneCursor(source));
+}
 
 it('passes the long-scene threshold to Random even when Short-Form is disabled', async () => {
   const requests = [];
   const feed = Object.assign(Object.create(FeedContainer.prototype), {
-    settings: { includeShortForm: false, shortFormMaxDuration: 42, randomLongScenesOnly: true },
+    settings: { includeShortForm: false, shortFormMaxDuration: 42 },
     api: {
       fetchSceneMarkers: async filters => {
         requests.push(filters);
@@ -65,11 +98,11 @@ it('passes the long-scene threshold to Random even when Short-Form is disabled',
     filterMarkersByName: markers => markers,
   });
   await feed.fetchRandomScenesForLoad({}, 8);
-  feed.settings.randomLongScenesOnly = false;
+  delete feed.settings.shortFormMaxDuration;
   await feed.fetchRandomScenesForLoad({}, 8);
   assert.equal(requests[0].randomMinSceneDuration, 42);
   assert.equal(requests[0].shuffleMode, true);
-  assert.equal(requests[1].randomMinSceneDuration, undefined);
+  assert.equal(requests[1].randomMinSceneDuration, 120);
 });
 
 it('selects the full scene only for real markers in the new mode, even with HD off', async () => {

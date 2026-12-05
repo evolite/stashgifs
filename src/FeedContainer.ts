@@ -4,6 +4,7 @@ import { SeenHistory } from './SeenHistory.js';
 import { AutoplayUnlock } from './AutoplayUnlock.js';
 import { mixContent, shuffle } from './content/mix.js';
 import { computeHasMore } from './content/hasMore.js';
+import { DEFAULT_SHORT_FORM_MAX_DURATION, getShortFormMaxDuration } from './content/sceneDuration.js';
 import { FilterHistory } from './FilterHistory.js';
 import { SavedSearches } from './SavedSearches.js';
 
@@ -35,10 +36,9 @@ const DEFAULT_SETTINGS: FeedSettings = {
   searchMarkersByName: false,
   imagesOnly: false,
   includeShortForm: true,
-  shortFormMaxDuration: 120,
+  shortFormMaxDuration: DEFAULT_SHORT_FORM_MAX_DURATION,
   shortFormFolder: '',
   shortFormTags: [],
-  randomLongScenesOnly: false,
   playMarkersToEnd: false,
   includeScenePreviews: false,
   autoHideSearchBar: true,
@@ -90,8 +90,8 @@ export class FeedContainer {
   private imagesLoadedCount: number = 0;
   private markersLoadedCount: number = 0;
   private shortFormOffset: number | null = 0;
-  private shortFormScanPaused = false;
-  private scenePreviewUnfilteredOffset: number = 0;
+  private sceneScanPaused = false;
+  private scenePreviewOffset: number | null = 0;
   private markerPageSize: number = 0;
   private imagePageSize: number = 0;
   private isLoading: boolean = false;
@@ -570,7 +570,6 @@ export class FeedContainer {
       changed('includeImagesInFeed') ||
       changed('includeRandomInFeed') ||
       changed('randomIncludeScenesWithMarkers') ||
-      changed('randomLongScenesOnly') ||
       enabledFileTypesChanged ||
       changed('imagesOnly') ||
       changed('includeShortForm') ||
@@ -3050,7 +3049,8 @@ export class FeedContainer {
       this.markersLoadedCount = 0;
       this.imagesLoadedCount = 0;
       this.shortFormOffset = 0;
-      this.shortFormScanPaused = false;
+      this.scenePreviewOffset = 0;
+      this.sceneScanPaused = false;
       this.markerPageSize = 0;
       this.imagePageSize = 0;
       if (this.appendRetryTimeoutId) {
@@ -3270,7 +3270,7 @@ export class FeedContainer {
     shortFormCount: number;
     shortFormNextOffset: number | null;
     randomCount: number;
-    scenePreviewCount: number;
+    scenePreviewNextOffset: number | null;
   }> {
     const { currentFilters, limits, signal, loadingFlags, append } = options;
     const { limit, markerLimit, shortFormLimit } = limits;
@@ -3304,8 +3304,6 @@ export class FeedContainer {
       fetchDuration
     });
 
-    this.updateScenePreviewOffsetIfNeeded(shouldLoadScenePreviews, append, scenePreviewResult);
-
     return {
       markers: markersResult.markers,
       images: imagesResult.images,
@@ -3317,7 +3315,7 @@ export class FeedContainer {
       shortFormCount: shortFormResult.totalCount,
       shortFormNextOffset: shortFormResult.nextOffset,
       randomCount: randomResult.totalCount,
-      scenePreviewCount: scenePreviewResult.totalCount,
+      scenePreviewNextOffset: scenePreviewResult.nextOffset,
     };
   }
 
@@ -3331,13 +3329,13 @@ export class FeedContainer {
     markerOffset: number;
     imageOffset: number;
     shortFormOffset: number | null;
-    scenePreviewOffset: number;
+    scenePreviewOffset: number | null;
   } {
     return {
       markerOffset: append ? this.markersLoadedCount : 0,
       imageOffset: append ? this.imagesLoadedCount : 0,
       shortFormOffset: append ? this.shortFormOffset : 0,
-      scenePreviewOffset: append ? this.scenePreviewUnfilteredOffset : 0
+      scenePreviewOffset: append ? this.scenePreviewOffset : 0
     };
   }
 
@@ -3409,7 +3407,7 @@ export class FeedContainer {
       limit,
       shuffleMode: true,
       includeScenesWithoutMarkers: !this.settings.randomIncludeScenesWithMarkers,
-      randomMinSceneDuration: this.settings.randomLongScenesOnly ? this.settings.shortFormMaxDuration || 120 : undefined,
+      randomMinSceneDuration: getShortFormMaxDuration(this.settings.shortFormMaxDuration),
     };
     const result = await this.api.fetchSceneMarkers(filters, signal);
     return {
@@ -3421,59 +3419,18 @@ export class FeedContainer {
   private async fetchScenePreviewsIfNeeded(options: {
     currentFilters: FilterOptions;
     scenePreviewLimit: number;
-    scenePreviewOffset: number;
+    scenePreviewOffset: number | null;
     signal: AbortSignal | undefined;
     shouldLoadScenePreviews: boolean;
-  }): Promise<{ markers: SceneMarker[]; totalCount: number; unfilteredOffsetConsumed?: number }> {
+  }): Promise<{ markers: SceneMarker[]; nextOffset: number | null }> {
     const { currentFilters, scenePreviewLimit, scenePreviewOffset, signal, shouldLoadScenePreviews } = options;
-    if (!shouldLoadScenePreviews) {
-      return { markers: [], totalCount: 0, unfilteredOffsetConsumed: 0 };
-    }
-    return this.fetchScenePreviewVideosForLoad(currentFilters, scenePreviewLimit, scenePreviewOffset, signal);
-  }
-
-  private async fetchScenePreviewVideosForLoad(
-    currentFilters: FilterOptions,
-    limit: number,
-    offset: number,
-    signal?: AbortSignal
-  ): Promise<{ markers: SceneMarker[]; totalCount: number; unfilteredOffsetConsumed: number }> {
-    if (!this.api) {
-      return { markers: [], totalCount: 0, unfilteredOffsetConsumed: 0 };
+    if (!this.api || !shouldLoadScenePreviews || scenePreviewOffset === null) {
+      return { markers: [], nextOffset: null };
     }
 
-    const result = await this.api.fetchScenePreviews(currentFilters, limit, offset, signal);
+    const minDuration = getShortFormMaxDuration(this.settings.shortFormMaxDuration);
+    const result = await this.api.fetchScenePreviews(currentFilters, scenePreviewLimit, scenePreviewOffset, signal, minDuration);
     return this.finalizeMarkersResult(result, currentFilters);
-  }
-
-  private updateScenePreviewOffsetIfNeeded(
-    shouldLoadScenePreviews: boolean,
-    append: boolean,
-    scenePreviewResult: { unfilteredOffsetConsumed?: number }
-  ): void {
-    if (!shouldLoadScenePreviews) {
-      return;
-    }
-    this.updateScenePreviewUnfilteredOffset(append, scenePreviewResult);
-  }
-
-  private updateScenePreviewUnfilteredOffset(
-    append: boolean,
-    scenePreviewResult: { unfilteredOffsetConsumed?: number }
-  ): void {
-    const unfilteredOffsetConsumed = scenePreviewResult.unfilteredOffsetConsumed;
-    if (typeof unfilteredOffsetConsumed !== 'number') {
-      return;
-    }
-
-    const scenesPerPage = 24;
-    if (append) {
-      const page = Math.floor(this.scenePreviewUnfilteredOffset / scenesPerPage) + 1;
-      this.scenePreviewUnfilteredOffset = (page - 1) * scenesPerPage + unfilteredOffsetConsumed;
-      return;
-    }
-
-    this.scenePreviewUnfilteredOffset = unfilteredOffsetConsumed;
   }
 
   private logFetchedContentResults(options: {
@@ -3559,7 +3516,7 @@ export class FeedContainer {
       pagination: {
         offset,
         expectedLimit,
-        totalContentLength: markers.length + shortFormMarkers.length + scenePreviewMarkers.length + images.length
+        totalContentLength: markers.length + shortFormMarkers.length + images.length
       },
       shouldLoadRandom,
       append
@@ -3596,21 +3553,21 @@ export class FeedContainer {
     this.finalizeLoadState(append, page, firstCards);
   }
 
-  private holdForShortFormScan(contentCount: number, hasMoreShortForm: boolean, page: number): boolean {
-    const wasPaused = this.shortFormScanPaused;
-    const pauseShortForm = contentCount === 0 && hasMoreShortForm;
-    if (wasPaused !== pauseShortForm) {
-      this.shortFormScanPaused = pauseShortForm;
+  private holdForSceneScan(contentCount: number, hasMoreScenes: boolean, page: number): boolean {
+    const wasPaused = this.sceneScanPaused;
+    const pauseScan = contentCount === 0 && hasMoreScenes;
+    if (wasPaused !== pauseScan) {
+      this.sceneScanPaused = pauseScan;
       this.endCard?.remove();
       this.endCard = undefined;
     }
-    if (contentCount === 0 && (wasPaused || pauseShortForm)) {
+    if (contentCount === 0 && (wasPaused || pauseScan)) {
       this.hasMore = false;
       this.currentPage = page;
       this.hideSkeletonLoaders();
       return true;
     }
-    if (hasMoreShortForm) this.hasMore = true;
+    if (hasMoreScenes) this.hasMore = true;
     return false;
   }
 
@@ -3656,7 +3613,7 @@ export class FeedContainer {
         shortFormCount,
         shortFormNextOffset,
         randomCount,
-        scenePreviewCount,
+        scenePreviewNextOffset,
       } = await this.fetchAllContent({
         currentFilters,
         limits: {
@@ -3683,6 +3640,7 @@ export class FeedContainer {
         return;
       }
       this.shortFormOffset = shortFormNextOffset;
+      this.scenePreviewOffset = scenePreviewNextOffset;
 
       const allMarkersForContent = shuffle([...markers, ...shortFormMarkers, ...randomMarkers]);
       const mergedContent = this.processFetchedContent({
@@ -3694,7 +3652,7 @@ export class FeedContainer {
         },
         counts: {
           markerCount: markerCount + randomCount,
-          shortFormCount: shortFormCount + scenePreviewCount,
+          shortFormCount,
           imageCount
         },
         realMarkersCount: markers.length,
@@ -3703,7 +3661,9 @@ export class FeedContainer {
         append,
         shouldLoadRandom
       });
-      if (this.holdForShortFormScan(mergedContent.length, shortFormNextOffset !== null, page)) {
+      if (!shouldLoadMarkers && !shouldLoadImages && !shouldLoadRandom) this.hasMore = false;
+      const hasMoreScenes = shortFormNextOffset !== null || scenePreviewNextOffset !== null;
+      if (this.holdForSceneScan(mergedContent.length, hasMoreScenes, page)) {
         return;
       }
 
@@ -3790,7 +3750,7 @@ export class FeedContainer {
       return { markers: [], totalCount: 0, nextOffset: null };
     }
 
-    const maxDuration = this.settings.shortFormMaxDuration || 120;
+    const maxDuration = getShortFormMaxDuration(this.settings.shortFormMaxDuration);
     const result = await this.api.fetchShortFormVideos(
       currentFilters,
       maxDuration,
@@ -4115,7 +4075,7 @@ export class FeedContainer {
     const shouldShow = !this.hasMore;
     const present = this.endCard?.parentNode === container;
     if (shouldShow && !present) {
-      const onContinue = this.shortFormScanPaused ? () => this.loadVideos(undefined, true) : undefined;
+      const onContinue = this.sceneScanPaused ? () => this.loadVideos(undefined, true) : undefined;
       this.endCard = buildEndOfFeedCard(() => this.openSearchFromEndCard(), onContinue);
       container.appendChild(this.endCard);
     } else if (!shouldShow && this.endCard) {

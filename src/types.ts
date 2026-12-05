@@ -113,7 +113,6 @@ export interface FeedSettings {
   searchMarkersByName?: boolean;
   includeRandomInFeed?: boolean;
   randomIncludeScenesWithMarkers?: boolean;
-  randomLongScenesOnly?: boolean;
   includeImagesInFeed?: boolean;
   imagesOnly?: boolean;
   orientationFilter?: ('landscape' | 'portrait' | 'square')[];
