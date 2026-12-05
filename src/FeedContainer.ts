@@ -56,6 +56,7 @@ const DEFAULT_SETTINGS: FeedSettings = {
   showSceneTitle: false,
   excludedTagNames: ['VR'],
   imagesInGalleryOnly: false,
+  unratedOnly: false,
   galleryIds: [],
   seenHistorySize: 500,
   contentLimit: 5000,
@@ -92,6 +93,9 @@ export class FeedContainer {
   private shortFormOffset: number | null = 0;
   private shortFormScanPaused = false;
   private scenePreviewUnfilteredOffset: number = 0;
+  private unratedOffsets: { markers: number | null; images: number | null; previews: number | null } = {
+    markers: 0, images: 0, previews: 0,
+  };
   private markerPageSize: number = 0;
   private imagePageSize: number = 0;
   private isLoading: boolean = false;
@@ -579,6 +583,7 @@ export class FeedContainer {
       shortFormTagsChanged ||
       changed('includeScenePreviews') ||
       changed('imagesInGalleryOnly') ||
+      changed('unratedOnly') ||
       galleryIdsChanged ||
       changed('contentLimit') ||
       changed('includeSubtags') ||
@@ -3050,6 +3055,7 @@ export class FeedContainer {
       this.markersLoadedCount = 0;
       this.imagesLoadedCount = 0;
       this.shortFormOffset = 0;
+      this.unratedOffsets = { markers: 0, images: 0, previews: 0 };
       this.shortFormScanPaused = false;
       this.markerPageSize = 0;
       this.imagePageSize = 0;
@@ -3062,12 +3068,11 @@ export class FeedContainer {
   }
 
   private checkAbortAndCleanup(signal?: AbortSignal): boolean {
-    if (signal?.aborted) {
-      this.isLoading = false;
+    if (!signal?.aborted) return false;
+    if (signal === this.activeLoadVideosAbortController?.signal) {
       this.hideSkeletonLoaders();
-      return true;
     }
-    return false;
+    return true;
   }
 
   private async fetchMarkersForLoad(
@@ -3075,14 +3080,16 @@ export class FeedContainer {
     limit: number,
     offset: number,
     signal?: AbortSignal
-  ): Promise<{ markers: SceneMarker[]; totalCount: number }> {
-    const result = await this.api.fetchSceneMarkers({
-      ...currentFilters,
-      limit,
-      offset,
-    }, signal);
-
-    return this.finalizeMarkersResult(result, currentFilters);
+  ): Promise<{ markers: SceneMarker[]; totalCount: number; nextOffset?: number | null }> {
+    while (true) {
+      const result = this.finalizeMarkersResult(await this.api.fetchSceneMarkers({
+        ...currentFilters,
+        limit,
+        offset,
+      }, signal), currentFilters);
+      if (result.markers.length > 0 || result.nextOffset == null || signal?.aborted) return result;
+      offset = result.nextOffset;
+    }
   }
 
   private finalizeMarkersResult<T extends { sortSeed?: string; markers: SceneMarker[] }>(
@@ -3271,6 +3278,8 @@ export class FeedContainer {
     shortFormNextOffset: number | null;
     randomCount: number;
     scenePreviewCount: number;
+    scenePreviewOffsetConsumed?: number;
+    unratedOffsets: FeedContainer['unratedOffsets'];
   }> {
     const { currentFilters, limits, signal, loadingFlags, append } = options;
     const { limit, markerLimit, shortFormLimit } = limits;
@@ -3279,7 +3288,7 @@ export class FeedContainer {
     this.ensureSortSeed(currentFilters);
 
     const { markerPageSize, imagePageSize } = this.calculatePaginationForContent(append, markerLimit, limit);
-    const { markerOffset, imageOffset, shortFormOffset, scenePreviewOffset } = this.getLoadOffsets(append);
+    const { markerOffset, imageOffset, shortFormOffset, scenePreviewOffset } = this.getLoadOffsets(append, currentFilters.unratedOnly === true);
 
     const fetchStart = performance.now();
     const [markersResult, imagesResult, shortFormResult, randomResult, scenePreviewResult] = await Promise.all([
@@ -3304,8 +3313,6 @@ export class FeedContainer {
       fetchDuration
     });
 
-    this.updateScenePreviewOffsetIfNeeded(shouldLoadScenePreviews, append, scenePreviewResult);
-
     return {
       markers: markersResult.markers,
       images: imagesResult.images,
@@ -3318,6 +3325,12 @@ export class FeedContainer {
       shortFormNextOffset: shortFormResult.nextOffset,
       randomCount: randomResult.totalCount,
       scenePreviewCount: scenePreviewResult.totalCount,
+      scenePreviewOffsetConsumed: scenePreviewResult.unfilteredOffsetConsumed,
+      unratedOffsets: {
+        markers: markersResult.nextOffset ?? null,
+        images: imagesResult.nextOffset ?? null,
+        previews: scenePreviewResult.nextOffset ?? null,
+      },
     };
   }
 
@@ -3327,29 +3340,29 @@ export class FeedContainer {
     }
   }
 
-  private getLoadOffsets(append: boolean): {
-    markerOffset: number;
-    imageOffset: number;
+  private getLoadOffsets(append: boolean, unratedOnly: boolean): {
+    markerOffset: number | null;
+    imageOffset: number | null;
     shortFormOffset: number | null;
-    scenePreviewOffset: number;
+    scenePreviewOffset: number | null;
   } {
     return {
-      markerOffset: append ? this.markersLoadedCount : 0,
-      imageOffset: append ? this.imagesLoadedCount : 0,
+      markerOffset: append ? (unratedOnly ? this.unratedOffsets.markers : this.markersLoadedCount) : 0,
+      imageOffset: append ? (unratedOnly ? this.unratedOffsets.images : this.imagesLoadedCount) : 0,
       shortFormOffset: append ? this.shortFormOffset : 0,
-      scenePreviewOffset: append ? this.scenePreviewUnfilteredOffset : 0
+      scenePreviewOffset: append ? (unratedOnly ? this.unratedOffsets.previews : this.scenePreviewUnfilteredOffset) : 0,
     };
   }
 
   private async fetchMarkersIfNeeded(options: {
     currentFilters: FilterOptions;
     markerPageSize: number;
-    markerOffset: number;
+    markerOffset: number | null;
     signal: AbortSignal | undefined;
     shouldLoadMarkers: boolean;
-  }): Promise<{ markers: SceneMarker[]; totalCount: number }> {
+  }): Promise<{ markers: SceneMarker[]; totalCount: number; nextOffset?: number | null }> {
     const { currentFilters, markerPageSize, markerOffset, signal, shouldLoadMarkers } = options;
-    if (!shouldLoadMarkers) {
+    if (!shouldLoadMarkers || markerOffset === null) {
       return { markers: [], totalCount: 0 };
     }
     return this.fetchMarkersForLoad(currentFilters, markerPageSize, markerOffset, signal);
@@ -3358,12 +3371,12 @@ export class FeedContainer {
   private async fetchImagesIfNeeded(options: {
     currentFilters: FilterOptions;
     imagePageSize: number;
-    imageOffset: number;
+    imageOffset: number | null;
     signal: AbortSignal | undefined;
     shouldLoadImages: boolean;
-  }): Promise<{ images: Image[]; totalCount: number }> {
+  }): Promise<{ images: Image[]; totalCount: number; nextOffset?: number | null }> {
     const { currentFilters, imagePageSize, imageOffset, signal, shouldLoadImages } = options;
-    if (!shouldLoadImages) {
+    if (!shouldLoadImages || imageOffset === null) {
       return { images: [], totalCount: 0 };
     }
     return this.loadImages(currentFilters, imagePageSize, imageOffset, signal);
@@ -3421,12 +3434,12 @@ export class FeedContainer {
   private async fetchScenePreviewsIfNeeded(options: {
     currentFilters: FilterOptions;
     scenePreviewLimit: number;
-    scenePreviewOffset: number;
+    scenePreviewOffset: number | null;
     signal: AbortSignal | undefined;
     shouldLoadScenePreviews: boolean;
-  }): Promise<{ markers: SceneMarker[]; totalCount: number; unfilteredOffsetConsumed?: number }> {
+  }): Promise<{ markers: SceneMarker[]; totalCount: number; unfilteredOffsetConsumed?: number; nextOffset?: number | null }> {
     const { currentFilters, scenePreviewLimit, scenePreviewOffset, signal, shouldLoadScenePreviews } = options;
-    if (!shouldLoadScenePreviews) {
+    if (!shouldLoadScenePreviews || scenePreviewOffset === null) {
       return { markers: [], totalCount: 0, unfilteredOffsetConsumed: 0 };
     }
     return this.fetchScenePreviewVideosForLoad(currentFilters, scenePreviewLimit, scenePreviewOffset, signal);
@@ -3437,7 +3450,7 @@ export class FeedContainer {
     limit: number,
     offset: number,
     signal?: AbortSignal
-  ): Promise<{ markers: SceneMarker[]; totalCount: number; unfilteredOffsetConsumed: number }> {
+  ): Promise<{ markers: SceneMarker[]; totalCount: number; unfilteredOffsetConsumed: number; nextOffset?: number | null }> {
     if (!this.api) {
       return { markers: [], totalCount: 0, unfilteredOffsetConsumed: 0 };
     }
@@ -3446,22 +3459,10 @@ export class FeedContainer {
     return this.finalizeMarkersResult(result, currentFilters);
   }
 
-  private updateScenePreviewOffsetIfNeeded(
-    shouldLoadScenePreviews: boolean,
-    append: boolean,
-    scenePreviewResult: { unfilteredOffsetConsumed?: number }
-  ): void {
-    if (!shouldLoadScenePreviews) {
-      return;
-    }
-    this.updateScenePreviewUnfilteredOffset(append, scenePreviewResult);
-  }
-
   private updateScenePreviewUnfilteredOffset(
     append: boolean,
-    scenePreviewResult: { unfilteredOffsetConsumed?: number }
+    unfilteredOffsetConsumed?: number
   ): void {
-    const unfilteredOffsetConsumed = scenePreviewResult.unfilteredOffsetConsumed;
     if (typeof unfilteredOffsetConsumed !== 'number') {
       return;
     }
@@ -3536,6 +3537,7 @@ export class FeedContainer {
     const { markerCount, shortFormCount, imageCount } = counts;
 
     const mergedContent = this.seenHistory.filter(mixContent(markers, shortFormMarkers, images, scenePreviewMarkers), append, !!currentFilters.savedFilterId);
+    if (currentFilters.unratedOnly) return mergedContent;
 
     const expectedLimit = currentFilters.limit || FeedContainer.CONTENT_LOAD_LIMIT;
 
@@ -3625,6 +3627,7 @@ export class FeedContainer {
 
     try {
       const currentFilters: FilterOptions = { ...(filters || this.currentFilters) };
+      currentFilters.unratedOnly = this.settings.unratedOnly === true;
       await Promise.all([
         this.updateExcludedTagIds(),
         this.filterState.tags.size > 0
@@ -3657,6 +3660,8 @@ export class FeedContainer {
         shortFormNextOffset,
         randomCount,
         scenePreviewCount,
+        scenePreviewOffsetConsumed,
+        unratedOffsets,
       } = await this.fetchAllContent({
         currentFilters,
         limits: {
@@ -3676,13 +3681,20 @@ export class FeedContainer {
         append
       });
 
-      this.currentFilters = currentFilters;
       await this.ratingConfigReady;
 
       if (reqId !== this.latestLoadId || this.checkAbortAndCleanup(signal)) {
         return;
       }
+      this.currentFilters = currentFilters;
       this.shortFormOffset = shortFormNextOffset;
+      if (currentFilters.unratedOnly) {
+        this.unratedOffsets = unratedOffsets;
+        this.hasMore = Object.values(unratedOffsets).some((offset) => offset !== null)
+          || shortFormNextOffset !== null || randomMarkers.length > 0;
+      } else if (shouldLoadScenePreviews) {
+        this.updateScenePreviewUnfilteredOffset(append, scenePreviewOffsetConsumed);
+      }
 
       const allMarkersForContent = shuffle([...markers, ...shortFormMarkers, ...randomMarkers]);
       const mergedContent = this.processFetchedContent({
@@ -3718,6 +3730,11 @@ export class FeedContainer {
         this.seenSkipCount = 0;
       }
 
+      if (currentFilters.unratedOnly && mergedContent.length === 0 && !this.hasMore) {
+        this.hideSkeletonLoaders();
+        return;
+      }
+
       await this.renderAndFinalizeContent(
         mergedContent,
         [...allMarkersForContent, ...scenePreviewMarkers],
@@ -3728,10 +3745,12 @@ export class FeedContainer {
         page
       );
     } catch (error: unknown) {
-      this.handleLoadError(error, append);
+      if (reqId === this.latestLoadId) this.handleLoadError(error, append);
     } finally {
-      this.isLoading = false;
-      if (reqId === this.latestLoadId) this.updateEndCard();
+      if (reqId === this.latestLoadId) {
+        this.isLoading = false;
+        this.updateEndCard();
+      }
     }
   }
 
@@ -3829,6 +3848,7 @@ export class FeedContainer {
         ? { orientationFilter: filters.orientationFilter }
         : {}),
       ...(filters.dateRangeFilter ? { dateRangeFilter: filters.dateRangeFilter } : {}),
+      ...(filters.unratedOnly ? { unratedOnly: true } : {}),
       ...(filters.sortSeed ? { sortSeed: filters.sortSeed } : {}),
       ...(this.settings.imagesInGalleryOnly
         ? { imagesInGalleryOnly: true, galleryIds: this.settings.galleryIds ?? [] }
@@ -3842,7 +3862,7 @@ export class FeedContainer {
     limit: number,
     offset: number,
     signal?: AbortSignal
-  ): Promise<{ images: Image[]; totalCount: number }> {
+  ): Promise<{ images: Image[]; totalCount: number; nextOffset?: number | null }> {
     if (!this.shouldLoadImages() || !this.api) {
       return { images: [], totalCount: 0 };
     }
@@ -3851,7 +3871,7 @@ export class FeedContainer {
       const fileExtensions = this.settings.enabledFileTypes || ['.jpg', '.png', '.gif', '.mp4', '.m4v', '.webm'];
       const imageFiltersWithOrientation = this.buildImageFilters(filters);
 
-      const { images: graphQLImages, totalCount, sortSeed } = await this.api.findImages(
+      const { images: graphQLImages, totalCount, sortSeed, nextOffset } = await this.api.findImages(
         fileExtensions,
         Object.keys(imageFiltersWithOrientation).length > 0 ? imageFiltersWithOrientation : undefined,
         limit,
@@ -3864,7 +3884,7 @@ export class FeedContainer {
       }
 
       const images = graphQLImages.map((img) => this.convertGraphQLImageToImage(img));
-      return { images, totalCount };
+      return { images, totalCount, nextOffset };
     } catch (error) {
       console.error('FeedContainer: Failed to load images', error);
       return { images: [], totalCount: 0 };

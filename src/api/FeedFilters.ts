@@ -25,6 +25,12 @@ export type ImageFilterOptions = {
   showPerformerTags?: boolean;
   savedFilterId?: string;
   sortSeed?: string;
+  unratedOnly?: boolean;
+};
+
+const UNRATED_SCENE_CRITERION: SceneFilterInput = {
+  rating100: { value: 0, modifier: 'IS_NULL' },
+  OR: { rating100: { value: 0, modifier: 'EQUALS' } },
 };
 
 export type TagSource = { marker: boolean; scene: boolean; performer: boolean; image: boolean };
@@ -364,6 +370,7 @@ export class FeedFilters {
     this.applyTagAndPerformerFilters(filters, sceneFilter, { isMarkerFilter: false });
     this.applyOrientationToSceneFilter(sceneFilter, filters);
 
+    if (filters?.unratedOnly) sceneFilter.AND = UNRATED_SCENE_CRITERION;
     return Object.keys(sceneFilter).length > 0 ? sceneFilter : null;
   }
 
@@ -423,6 +430,7 @@ export class FeedFilters {
     this.applyOrientationToSceneFilter(sceneFilter, filters);
     const createdAt = this.resolveCreatedAtCriterion(filters?.dateRangeFilter);
     if (createdAt) sceneFilter.created_at = createdAt;
+    if (filters?.unratedOnly) sceneFilter.AND = UNRATED_SCENE_CRITERION;
     return Object.keys(sceneFilter).length > 0 ? sceneFilter : null;
   }
 

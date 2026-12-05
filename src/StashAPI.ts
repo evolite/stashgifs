@@ -44,6 +44,10 @@ interface ShortFormPage {
   sortSeed: string;
 }
 
+function isUnrated(rating: number | null | undefined): boolean {
+  return rating == null || rating === 0;
+}
+
 export class StashAPI {
   private readonly baseUrl: string;
   private readonly apiKey?: string;
@@ -58,6 +62,7 @@ export class StashAPI {
 
   private static readonly SHORT_FORM_SCENES_PER_PAGE = 24;
   private static readonly SHORT_FORM_MAX_PAGES_PER_LOAD = 5;
+  private static readonly UNRATED_SCAN_PAGE_SIZE = 100;
   private static readonly DEFAULT_CONTENT_LIMIT = 5000;
   private _maxContentLimit = StashAPI.DEFAULT_CONTENT_LIMIT;
 
@@ -100,7 +105,7 @@ export class StashAPI {
     this.gqlClient.destroy();
   }
 
-  async fetchSceneMarkers(filters?: FilterOptions, signal?: AbortSignal): Promise<{ markers: SceneMarker[]; totalCount: number; sortSeed?: string }> {
+  async fetchSceneMarkers(filters?: FilterOptions, signal?: AbortSignal): Promise<{ markers: SceneMarker[]; totalCount: number; sortSeed?: string; nextOffset?: number | null }> {
     if (this.io.isAborted(signal)) return { markers: [], totalCount: 0 };
 
     if (filters?.shuffleMode) {
@@ -118,6 +123,14 @@ export class StashAPI {
       const filter = this.filters.buildFindFilter(filters, savedFilterCriteria, page, limit);
       const sceneMarkerFilter = this.filters.buildSceneMarkerFilter(filters, savedFilterCriteria);
 
+      if (filters?.unratedOnly) {
+        const result = await this.scanMatchingPages(limit, filters.offset ?? 0, signal, async (page, per_page) => {
+          const { markers, totalCount } = await this.executeMarkerQueryWithCount({ ...filter, page, per_page }, sceneMarkerFilter, signal);
+          return { items: markers, totalCount };
+        }, (marker) => isUnrated(marker.scene.rating100));
+        return { markers: result.items, totalCount: result.totalCount, nextOffset: result.nextOffset, sortSeed: filter.sort };
+      }
+
       const { markers, totalCount } = await this.executeMarkerQueryWithCount(filter, sceneMarkerFilter, signal);
       if (this.io.isAborted(signal)) return { markers: [], totalCount: 0 };
 
@@ -130,6 +143,34 @@ export class StashAPI {
   private async getSavedFilterCriteria(filters?: { savedFilterId?: string }, signal?: AbortSignal): Promise<GetSavedFilterResponse['findSavedFilter']> {
     if (!filters?.savedFilterId) return null;
     return await this.getSavedFilter(filters.savedFilterId, signal);
+  }
+
+  private async scanMatchingPages<T>(
+    limit: number,
+    offset: number,
+    signal: AbortSignal | undefined,
+    fetchPage: (page: number, perPage: number) => Promise<{ items: T[]; totalCount: number }>,
+    matches: (item: T) => boolean,
+  ): Promise<{ items: T[]; totalCount: number; nextOffset: number | null }> {
+    const perPage = StashAPI.UNRATED_SCAN_PAGE_SIZE;
+    const found: T[] = [];
+
+    while (!this.io.isAborted(signal)) {
+      const page = Math.floor(offset / perPage) + 1;
+      const { items, totalCount } = await fetchPage(page, perPage);
+      if (this.io.isAborted(signal)) break;
+      const pageStart = (page - 1) * perPage;
+      const pageEnd = Math.min(pageStart + items.length, totalCount);
+      while (offset < pageEnd && found.length < limit) {
+        const item = items[offset - pageStart];
+        offset++;
+        if (matches(item)) found.push(item);
+      }
+      const hasMore = offset < pageEnd || (items.length === perPage && offset < totalCount);
+      if (found.length > 0 || !hasMore) return { items: found, totalCount, nextOffset: hasMore ? offset : null };
+    }
+
+    return { items: [], totalCount: 0, nextOffset: null };
   }
 
   extractTagAndPerformerFilters(filters?: FilterOptions): ReturnType<FeedFilters['extractTagAndPerformerFilters']> {
@@ -275,7 +316,8 @@ export class StashAPI {
 
     try {
       const sceneFilter = this.filters.buildShortFormSceneFilter(filters, maxDuration, scope);
-      const matches = this.filters.shortFormSceneMatcher(maxDuration, scope);
+      const matchesScope = this.filters.shortFormSceneMatcher(maxDuration, scope);
+      const matches = (scene: Scene) => matchesScope(scene) && (!filters?.unratedOnly || isUnrated(scene.rating100));
       const selected: Scene[] = [];
       let nextOffset: number | null = offset;
       let totalCount = 0;
@@ -378,7 +420,7 @@ export class StashAPI {
     limit: number = 20,
     offset: number = 0,
     signal?: AbortSignal
-  ): Promise<{ markers: SceneMarker[]; totalCount: number; unfilteredOffsetConsumed: number; sortSeed: string }> {
+  ): Promise<{ markers: SceneMarker[]; totalCount: number; unfilteredOffsetConsumed: number; sortSeed: string; nextOffset?: number | null }> {
     if (this.io.isAborted(signal)) return { markers: [], totalCount: 0, unfilteredOffsetConsumed: 0, sortSeed: generateRandomSortSeed() };
 
     try {
@@ -386,6 +428,20 @@ export class StashAPI {
       const sceneFilter = this.filters.buildScenePreviewFilter(filters);
 
       const sortSeed = filters?.sortSeed || generateRandomSortSeed();
+
+      if (filters?.unratedOnly) {
+        const result = await this.scanMatchingPages(limit, offset, signal, async (page, per_page) => {
+          const { scenes, count } = await this.fetchScenesQuery({ page, per_page, sort: sortSeed }, sceneFilter, signal);
+          return { items: scenes, totalCount: Math.min(count, this._maxContentLimit) };
+        }, (scene) => !!scene.paths?.preview);
+        return {
+          markers: this.createScenePreviewMarkers(result.items),
+          totalCount: result.totalCount,
+          nextOffset: result.nextOffset,
+          unfilteredOffsetConsumed: 0,
+          sortSeed,
+        };
+      }
 
       const page = await this.fetchSceneListPage(sceneFilter, offset, sortSeed, signal);
       if (!page || this.io.isAborted(signal)) {
@@ -427,7 +483,7 @@ export class StashAPI {
     limit: number = 40,
     offset: number = 0,
     signal?: AbortSignal
-  ): Promise<{ images: GQLImage[]; totalCount: number; sortSeed: string }> {
+  ): Promise<{ images: GQLImage[]; totalCount: number; sortSeed: string; nextOffset?: number | null }> {
     if (this.io.isAborted(signal)) return { images: [], totalCount: 0, sortSeed: generateRandomSortSeed() };
 
     if (!Array.isArray(fileExtensions)) {
@@ -455,23 +511,26 @@ export class StashAPI {
       direction: 'DESC',
     };
 
-    const variables = {
-      filter: findFilter,
-      image_filter: imageFilter,
-      image_ids: null as number[] | null,
+    const fetchImages = async (filter: FindFilterInput) => {
+      const result = await this.gqlClient.query<FindImagesResponse>({
+        query: queries.FIND_IMAGES,
+        variables: { filter, image_filter: imageFilter, image_ids: null },
+        signal,
+      });
+      return {
+        items: result.data?.findImages?.images || [],
+        totalCount: Math.min(result.data?.findImages?.count ?? 0, this._maxContentLimit),
+      };
     };
 
     try {
-      const result = await this.gqlClient.query<FindImagesResponse>({
-        query: queries.FIND_IMAGES,
-        variables,
-        signal,
-      });
-
+      if (filters?.unratedOnly) {
+        const result = await this.scanMatchingPages(limit, offset, signal, (page, per_page) =>
+          fetchImages({ ...findFilter, page, per_page }), (item) => isUnrated(item.rating100));
+        return { images: result.items, totalCount: result.totalCount, nextOffset: result.nextOffset, sortSeed };
+      }
+      const { items: images, totalCount } = await fetchImages(findFilter);
       if (this.io.isAborted(signal)) return { images: [], totalCount: 0, sortSeed: generateRandomSortSeed() };
-
-      const images = result.data?.findImages?.images || [];
-      const totalCount = Math.min(result.data?.findImages?.count ?? 0, this._maxContentLimit);
 
       return { images, totalCount, sortSeed };
     } catch (e: unknown) {
