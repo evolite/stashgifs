@@ -387,31 +387,46 @@
 }
 
 .vp-progress__track {
+  --vp-progress-height: 1px;
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
-  height: 4px;
-  background: rgba(255, 255, 255, 0.18);
+  height: 16px;
   cursor: pointer;
   z-index: 12;
-  transition: height 0.15s ease;
   touch-action: none;
+}
+
+.vp-progress__track::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--vp-progress-height);
+  background: rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+  transition: height 0.15s ease;
 }
 
 .vp-progress__track:hover,
 .vp-progress__track:focus-visible,
 .vp-progress__track:active {
-  height: 16px;
+  --vp-progress-height: 16px;
   outline: none;
 }
 
 .vp-progress__fill {
-  height: 100%;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: var(--vp-progress-height);
   width: 0%;
   background: var(--color-accent);
   border-radius: 0 2px 2px 0;
   pointer-events: none;
+  transition: height 0.15s ease;
   will-change: width;
 }
 
