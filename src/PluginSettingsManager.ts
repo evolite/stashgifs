@@ -9,7 +9,10 @@ const LOCAL_MUTE_KEY = 'stashgifs-globalMuteState';
 const SETTINGS_VERSION = 1;
 const SAVE_DEBOUNCE_MS = 1000;
 
-type StoredFeedSettings = Partial<FeedSettings> & { shortFormTag?: Tag | null };
+type StoredFeedSettings = Partial<FeedSettings> & {
+  shortFormTag?: Tag | null;
+  randomLongScenesOnly?: boolean;
+};
 
 export interface PluginSettingsData {
   settings: Partial<FeedSettings>;
@@ -179,7 +182,7 @@ export class PluginSettingsManager {
   }
 
   private static migrateSettings(storedSettings: StoredFeedSettings): Partial<FeedSettings> {
-    const { shortFormTag, ...settings } = storedSettings;
+    const { shortFormTag, randomLongScenesOnly, ...settings } = storedSettings;
     if (settings.shortFormTags === undefined && shortFormTag !== undefined) {
       settings.shortFormTags = shortFormTag ? [shortFormTag] : [];
     }

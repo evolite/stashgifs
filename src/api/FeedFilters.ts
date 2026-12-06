@@ -34,6 +34,10 @@ export interface ShortFormScope {
   folder?: string;
 }
 
+function minimumSceneDurationCriterion(minimum: number): SceneFilterInput['duration'] {
+  return { value: Math.ceil(minimum) - 1, modifier: 'GREATER_THAN' };
+}
+
 function shortFormFolderPattern(folder?: string): { source: string; ignoreCase: boolean } | undefined {
   const path = folder?.trim();
   if (!path) return undefined;
@@ -359,7 +363,7 @@ export class FeedFilters {
       sceneFilter.has_markers = 'false';
     }
     if (filters?.randomMinSceneDuration !== undefined) {
-      sceneFilter.duration = { value: Math.ceil(filters.randomMinSceneDuration) - 1, modifier: 'GREATER_THAN' };
+      sceneFilter.duration = minimumSceneDurationCriterion(filters.randomMinSceneDuration);
     }
     this.applyTagAndPerformerFilters(filters, sceneFilter, { isMarkerFilter: false });
     this.applyOrientationToSceneFilter(sceneFilter, filters);
@@ -417,13 +421,13 @@ export class FeedFilters {
     };
   }
 
-  buildScenePreviewFilter(filters?: FilterOptions): SceneFilterInput | null {
-    const sceneFilter: SceneFilterInput = {};
+  buildScenePreviewFilter(filters: FilterOptions | undefined, minDuration: number): SceneFilterInput {
+    const sceneFilter: SceneFilterInput = { duration: minimumSceneDurationCriterion(minDuration) };
     this.applyTagAndPerformerFilters(filters, sceneFilter, { isMarkerFilter: false });
     this.applyOrientationToSceneFilter(sceneFilter, filters);
     const createdAt = this.resolveCreatedAtCriterion(filters?.dateRangeFilter);
     if (createdAt) sceneFilter.created_at = createdAt;
-    return Object.keys(sceneFilter).length > 0 ? sceneFilter : null;
+    return sceneFilter;
   }
 
   buildPathRegex(fileExtensions: string[]): string {

@@ -25,6 +25,7 @@ import { EntityApi } from './api/EntityApi.js';
 import { TagsApi, type MarkerTagUpdateData } from './api/TagsApi.js';
 import { FeedFilters, type ImageFilterOptions, type ShortFormScope } from './api/FeedFilters.js';
 import { generateRandomSortSeed } from './api/sortSeed.js';
+import { DEFAULT_SHORT_FORM_MAX_DURATION, meetsSceneDurationMinimum } from './content/sceneDuration.js';
 
 interface StashPluginApi {
   GQL: {
@@ -37,7 +38,7 @@ interface StashPluginApi {
 
 export { generateRandomSortSeed };
 
-interface ShortFormPage {
+interface ScenePostPage {
   markers: SceneMarker[];
   totalCount: number;
   nextOffset: number | null;
@@ -56,8 +57,8 @@ export class StashAPI {
   private readonly config = new ConfigApi(this.io);
   private readonly search = new SearchApi(this.io);
 
-  private static readonly SHORT_FORM_SCENES_PER_PAGE = 24;
-  private static readonly SHORT_FORM_MAX_PAGES_PER_LOAD = 5;
+  private static readonly SCENES_PER_PAGE = 24;
+  private static readonly MAX_SCENE_PAGES_PER_LOAD = 5;
   private static readonly DEFAULT_CONTENT_LIMIT = 5000;
   private _maxContentLimit = StashAPI.DEFAULT_CONTENT_LIMIT;
 
@@ -204,11 +205,7 @@ export class StashAPI {
 
       if (this.io.isAborted(signal)) return { markers: [], sortSeed, totalCount: 0 };
 
-      const minDuration = filters?.randomMinSceneDuration;
-      const eligibleScenes = minDuration === undefined ? scenes : scenes.filter((scene) => {
-        const duration = scene.files?.[0]?.duration ?? 0;
-        return Number.isFinite(duration) && duration >= minDuration;
-      });
+      const eligibleScenes = scenes.filter(scene => meetsSceneDurationMinimum(scene, filters?.randomMinSceneDuration));
       return { markers: this.createSyntheticMarkers(eligibleScenes, 'synthetic', limit), sortSeed, totalCount };
     } catch (error: unknown) {
       const emptyResult = { markers: [] as SceneMarker[], sortSeed: generateRandomSortSeed(), totalCount: 0 };
@@ -263,84 +260,69 @@ export class StashAPI {
 
   async fetchShortFormVideos(
     filters?: FilterOptions,
-    maxDuration: number = 120,
+    maxDuration: number = DEFAULT_SHORT_FORM_MAX_DURATION,
     limit: number = 20,
     offset: number = 0,
     signal?: AbortSignal,
     scope?: ShortFormScope
-  ): Promise<ShortFormPage> {
+  ): Promise<ScenePostPage> {
     const sortSeed = filters?.sortSeed || generateRandomSortSeed();
-    const retry: ShortFormPage = { markers: [], totalCount: 0, nextOffset: offset, sortSeed };
+    const retry: ScenePostPage = { markers: [], totalCount: 0, nextOffset: offset, sortSeed };
     if (this.io.isAborted(signal)) return retry;
 
     try {
       const sceneFilter = this.filters.buildShortFormSceneFilter(filters, maxDuration, scope);
       const matches = this.filters.shortFormSceneMatcher(maxDuration, scope);
-      const selected: Scene[] = [];
-      let nextOffset: number | null = offset;
-      let totalCount = 0;
-
-      for (let pages = 0; pages < StashAPI.SHORT_FORM_MAX_PAGES_PER_LOAD && selected.length < limit && nextOffset !== null; pages++) {
-        const page = await this.fetchSceneListPage(sceneFilter, nextOffset, sortSeed, signal, false);
-        if (this.io.isAborted(signal)) return retry;
-        totalCount = page?.totalCount ?? 0;
-        nextOffset = page && nextOffset < totalCount
-          ? StashAPI.scanShortFormPage(page, nextOffset, totalCount, limit, matches, selected)
-          : null;
-      }
-
-      return {
-        markers: this.createShortFormMarkers(selected),
-        totalCount,
-        nextOffset: totalCount > 0 ? nextOffset : null,
-        sortSeed,
-      };
+      const { scenes, totalCount, nextOffset } = await this.fetchMatchingScenePage(sceneFilter, matches, limit, offset, sortSeed, signal);
+      if (this.io.isAborted(signal)) return retry;
+      return { markers: this.createShortFormMarkers(scenes), totalCount, nextOffset, sortSeed };
     } catch (error: unknown) {
       return this.io.handleError('fetchShortFormVideos', error, signal, retry);
     }
   }
 
-  private static scanShortFormPage(
-    page: { scenes: Scene[]; offsetInPage: number },
+  private async fetchMatchingScenePage(
+    sceneFilter: SceneFilterInput | null,
+    matches: (scene: Scene) => boolean,
+    limit: number,
+    offset: number,
+    sortSeed: string,
+    signal?: AbortSignal,
+  ): Promise<{ scenes: Scene[]; totalCount: number; nextOffset: number | null }> {
+    const selected: Scene[] = [];
+    const perPage = StashAPI.SCENES_PER_PAGE;
+    let nextOffset: number | null = offset;
+    let totalCount = 0;
+
+    for (let pages = 0; pages < StashAPI.MAX_SCENE_PAGES_PER_LOAD && selected.length < limit && nextOffset !== null; pages++) {
+      const page = Math.floor(nextOffset / perPage) + 1;
+      const { scenes, count } = await this.fetchScenesQuery({ per_page: perPage, page, sort: sortSeed }, sceneFilter, signal);
+      if (this.io.isAborted(signal)) break;
+      totalCount = Math.min(count, this._maxContentLimit);
+      nextOffset = nextOffset < totalCount
+        ? StashAPI.scanScenePage(scenes, nextOffset, totalCount, limit, matches, selected)
+        : null;
+    }
+
+    return { scenes: selected, totalCount, nextOffset };
+  }
+
+  private static scanScenePage(
+    scenes: Scene[],
     cursor: number,
     totalCount: number,
     limit: number,
     matches: (scene: Scene) => boolean,
     selected: Scene[],
   ): number | null {
-    for (const scene of page.scenes.slice(page.offsetInPage)) {
+    for (const scene of scenes.slice(cursor % StashAPI.SCENES_PER_PAGE)) {
       cursor++;
       if (matches(scene)) selected.push(scene);
       if (selected.length === limit || cursor >= totalCount) break;
     }
     const more = cursor < totalCount
-      && (selected.length === limit || page.scenes.length === StashAPI.SHORT_FORM_SCENES_PER_PAGE);
+      && (selected.length === limit || scenes.length === StashAPI.SCENES_PER_PAGE);
     return more ? cursor : null;
-  }
-
-  private async fetchSceneListPage(
-    sceneFilter: SceneFilterInput | null,
-    offset: number,
-    sortSeed: string,
-    signal?: AbortSignal,
-    clampToLastPage = true
-  ): Promise<{ scenes: Scene[]; totalCount: number; offsetInPage: number } | null> {
-    const perPage = StashAPI.SHORT_FORM_SCENES_PER_PAGE;
-    const wantedPage = Math.floor(offset / perPage) + 1;
-    const query = (page: number) => this.fetchScenesQuery({ per_page: perPage, page, sort: sortSeed }, sceneFilter, signal);
-
-    let { scenes, count } = await query(wantedPage);
-    if (this.io.isAborted(signal)) return null;
-
-    const totalCount = Math.min(count, this._maxContentLimit);
-    if (totalCount === 0) return null;
-
-    const maxPage = Math.max(1, Math.ceil(totalCount / perPage));
-    if (clampToLastPage && wantedPage > maxPage) {
-      ({ scenes } = await query(maxPage));
-      if (this.io.isAborted(signal)) return null;
-    }
-    return { scenes, totalCount, offsetInPage: offset % perPage };
   }
 
   private createShortFormMarkers(scenes: Scene[]): SceneMarker[] {
@@ -377,33 +359,21 @@ export class StashAPI {
     filters?: FilterOptions,
     limit: number = 20,
     offset: number = 0,
-    signal?: AbortSignal
-  ): Promise<{ markers: SceneMarker[]; totalCount: number; unfilteredOffsetConsumed: number; sortSeed: string }> {
-    if (this.io.isAborted(signal)) return { markers: [], totalCount: 0, unfilteredOffsetConsumed: 0, sortSeed: generateRandomSortSeed() };
+    signal?: AbortSignal,
+    minDuration: number = DEFAULT_SHORT_FORM_MAX_DURATION,
+  ): Promise<ScenePostPage> {
+    const sortSeed = filters?.sortSeed || generateRandomSortSeed();
+    const retry: ScenePostPage = { markers: [], totalCount: 0, nextOffset: offset, sortSeed };
+    if (this.io.isAborted(signal)) return retry;
 
     try {
-
-      const sceneFilter = this.filters.buildScenePreviewFilter(filters);
-
-      const sortSeed = filters?.sortSeed || generateRandomSortSeed();
-
-      const page = await this.fetchSceneListPage(sceneFilter, offset, sortSeed, signal);
-      if (!page || this.io.isAborted(signal)) {
-        return { markers: [], totalCount: 0, unfilteredOffsetConsumed: 0, sortSeed: generateRandomSortSeed() };
-      }
-      const { scenes, totalCount, offsetInPage } = page;
-
-      const previewableScenes = scenes.filter((scene) => !!scene.paths?.preview);
-
-      const limitedScenes = previewableScenes.slice(offsetInPage, offsetInPage + limit);
-
-      const markers = this.createScenePreviewMarkers(limitedScenes);
-
-      const unfilteredOffsetConsumed = offsetInPage + limitedScenes.length;
-
-      return { markers, totalCount, unfilteredOffsetConsumed, sortSeed };
+      const sceneFilter = this.filters.buildScenePreviewFilter(filters, minDuration);
+      const matches = (scene: Scene) => !!scene.paths?.preview && meetsSceneDurationMinimum(scene, minDuration);
+      const { scenes, totalCount, nextOffset } = await this.fetchMatchingScenePage(sceneFilter, matches, limit, offset, sortSeed, signal);
+      if (this.io.isAborted(signal)) return retry;
+      return { markers: this.createScenePreviewMarkers(scenes), totalCount, nextOffset, sortSeed };
     } catch (error: unknown) {
-      return this.io.handleError('fetchScenePreviews', error, signal, { markers: [], totalCount: 0, unfilteredOffsetConsumed: 0, sortSeed: generateRandomSortSeed() });
+      return this.io.handleError('fetchScenePreviews', error, signal, retry);
     }
   }
 

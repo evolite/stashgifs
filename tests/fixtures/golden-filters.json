@@ -42,6 +42,12 @@
           "per_page": 24,
           "page": 1,
           "sort": "random_1"
+        },
+        "scene_filter": {
+          "duration": {
+            "value": 119,
+            "modifier": "GREATER_THAN"
+          }
         }
       }
     }
@@ -106,6 +112,10 @@
           "sort": "random_1"
         },
         "scene_filter": {
+          "duration": {
+            "value": 119,
+            "modifier": "GREATER_THAN"
+          },
           "tags": {
             "value": [
               "-1"
@@ -177,6 +187,10 @@
           "sort": "random_1"
         },
         "scene_filter": {
+          "duration": {
+            "value": 119,
+            "modifier": "GREATER_THAN"
+          },
           "tags": {
             "value": [
               "-1"
@@ -246,6 +260,10 @@
           "sort": "random_1"
         },
         "scene_filter": {
+          "duration": {
+            "value": 119,
+            "modifier": "GREATER_THAN"
+          },
           "performers": {
             "value": [
               10
@@ -318,6 +336,10 @@
           "sort": "random_1"
         },
         "scene_filter": {
+          "duration": {
+            "value": 119,
+            "modifier": "GREATER_THAN"
+          },
           "studios": {
             "value": [
               "20"
@@ -463,6 +485,10 @@
           "sort": "random_1"
         },
         "scene_filter": {
+          "duration": {
+            "value": 119,
+            "modifier": "GREATER_THAN"
+          },
           "tags": {
             "value": [
               "-1"
@@ -584,6 +610,10 @@
           "sort": "random_1"
         },
         "scene_filter": {
+          "duration": {
+            "value": 119,
+            "modifier": "GREATER_THAN"
+          },
           "tags": {
             "value": [
               "5"
@@ -664,6 +694,12 @@
           "per_page": 24,
           "page": 1,
           "sort": "random_1"
+        },
+        "scene_filter": {
+          "duration": {
+            "value": 119,
+            "modifier": "GREATER_THAN"
+          }
         }
       }
     }
@@ -712,6 +748,12 @@
           "per_page": 24,
           "page": 1,
           "sort": "random_1"
+        },
+        "scene_filter": {
+          "duration": {
+            "value": 119,
+            "modifier": "GREATER_THAN"
+          }
         }
       }
     }
@@ -776,6 +818,10 @@
           "sort": "random_1"
         },
         "scene_filter": {
+          "duration": {
+            "value": 119,
+            "modifier": "GREATER_THAN"
+          },
           "orientation": {
             "value": [
               "LANDSCAPE",
@@ -850,6 +896,10 @@
           "sort": "random_1"
         },
         "scene_filter": {
+          "duration": {
+            "value": 119,
+            "modifier": "GREATER_THAN"
+          },
           "tags": {
             "value": [],
             "modifier": "INCLUDES",
@@ -906,6 +956,12 @@
           "per_page": 24,
           "page": 1,
           "sort": "random_1"
+        },
+        "scene_filter": {
+          "duration": {
+            "value": 119,
+            "modifier": "GREATER_THAN"
+          }
         }
       }
     }
@@ -971,6 +1027,10 @@
           "sort": "random_1"
         },
         "scene_filter": {
+          "duration": {
+            "value": 119,
+            "modifier": "GREATER_THAN"
+          },
           "tags": {
             "value": [
               "2"

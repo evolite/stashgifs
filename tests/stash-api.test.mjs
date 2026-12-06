@@ -162,7 +162,7 @@ describe('short-form paging', () => {
   });
 });
 
-it('offers Random markers only for verified long primary files when enabled', async () => {
+it('splits Short-Form and Random at the cutoff using the primary file', async () => {
   const scenes = [
     { id: 'short-primary', files: [{ duration: 119.9 }, { duration: 300 }] },
     { id: 'exact-limit', files: [{ duration: 120 }] },
@@ -173,9 +173,41 @@ it('offers Random markers only for verified long primary files when enabled', as
   const result = await api.fetchSceneMarkers({ shuffleMode: true, randomMinSceneDuration: 120, limit: 2 });
   assert.deepEqual(result.markers.map(marker => marker.scene.id), ['exact-limit', 'long']);
   assert.deepEqual(api.calls[0].variables.scene_filter.duration, { value: 119, modifier: 'GREATER_THAN' });
+  const shortForm = await api.fetchShortFormVideos();
+  assert.deepEqual(shortForm.markers.map(marker => marker.scene.id), ['short-primary']);
   const unfiltered = await api.fetchSceneMarkers({ shuffleMode: true, limit: 4 });
   assert.equal(unfiltered.markers.length, 4);
-  assert.equal(api.calls[1].variables.scene_filter, undefined);
+  assert.equal(api.calls[2].variables.scene_filter, undefined);
+});
+
+it('loads previewable long scenes across pages and resumes at the next raw scene', async () => {
+  const scenes = Array.from({ length: 30 }, (_, index) => ({
+    id: String(index),
+    files: [{ duration: 119.9 }, { duration: 300 }],
+    paths: { preview: 'preview.mp4' },
+  }));
+  delete scenes[24].files[0].duration;
+  delete scenes[25].paths.preview;
+  scenes[25].files[0].duration = 300;
+  scenes[26].files[0].duration = 120;
+  scenes[28].files[0].duration = 400;
+  const api = await newStashApi((_op, variables) => {
+    const { page, per_page } = variables.filter;
+    const start = (page - 1) * per_page;
+    return { findScenes: { count: scenes.length, scenes: scenes.slice(start, start + per_page) } };
+  });
+  const filters = { orientationFilter: ['portrait'], sortSeed: 'random_12345678' };
+  const first = await api.fetchScenePreviews(filters, 1);
+  assert.deepEqual(first.markers.map(marker => marker.scene.id), ['26']);
+  assert.equal(first.markers[0].stream, 'preview.mp4');
+  assert.equal(first.nextOffset, 27);
+  const second = await api.fetchScenePreviews(filters, 2, first.nextOffset);
+  assert.deepEqual(second.markers.map(marker => marker.scene.id), ['28']);
+  assert.equal(second.nextOffset, null);
+  assert.deepEqual(api.calls.map(call => call.variables.filter.page), [1, 2, 2]);
+  assert.ok(api.calls.every(call => call.variables.filter.sort === filters.sortSeed));
+  assert.deepEqual(api.calls[0].variables.scene_filter.duration, { value: 119, modifier: 'GREATER_THAN' });
+  assert.ok(api.calls[0].variables.scene_filter.orientation);
 });
 
 describe('tag source routing', () => {
