@@ -9,6 +9,12 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [7.31.0] - 2026-12-06
+
+### Features
+
+- New "Unrated only" filter (Settings → Filters) shows only content without a rating across markers, images, Shorts, Random and Scene Previews. Markers go by their scene's rating. It works with searches and saved filters, and stays on between sessions
+
 ## [7.30.0] - 2026-12-06
 
 ### Features
