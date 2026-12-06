@@ -68,3 +68,15 @@ it('keeps the legacy short-form tag when loading local or server settings', asyn
   const cleared = new PluginSettingsManager(fakeApi({ server: { settings: { shortFormTag: server, shortFormTags: [] } } }));
   assert.deepEqual((await cleared.loadFromServer()).settings, { shortFormTags: [] });
 });
+
+it('persists enabling and disabling the unrated feed setting', async () => {
+  const api = fakeApi({});
+  const manager = new PluginSettingsManager(api);
+  for (const unratedOnly of [true, false]) {
+    manager.save({ settings: { unratedOnly } });
+    await manager.flush();
+    assert.equal(PluginSettingsManager.getLocalSettings().settings.unratedOnly, unratedOnly);
+    const reloaded = new PluginSettingsManager(fakeApi({ server: api.saved.at(-1) }));
+    assert.equal((await reloaded.loadFromServer()).settings.unratedOnly, unratedOnly);
+  }
+});

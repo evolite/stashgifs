@@ -99,7 +99,7 @@ export interface SceneFilterInput {
   };
   rating100?: {
     value: number;
-    modifier: ComparisonModifier;
+    modifier: ComparisonModifier | 'IS_NULL';
   };
   [key: string]: unknown; // Allow additional filter properties
 }

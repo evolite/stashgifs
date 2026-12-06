@@ -178,6 +178,72 @@ it('offers Random markers only for verified long primary files when enabled', as
   assert.equal(api.calls[1].variables.scene_filter, undefined);
 });
 
+describe('unrated feed content', () => {
+  const pageOf = (items, { page, per_page }) => items.slice((page - 1) * per_page, page * per_page);
+
+  it('scans past rated markers and keeps saved scene criteria and the raw cursor', async () => {
+    const markers = Array.from({ length: 104 }, (_, id) => ({ id, scene: { rating100: 70 } }));
+    markers[100].scene.rating100 = null;
+    markers[102].scene.rating100 = 0;
+    delete markers[103].scene.rating100;
+    const sceneFilter = { organized: true };
+    const api = await newStashApi((op, variables) => op === 'GetSavedFilter'
+      ? { findSavedFilter: { id: '3', object_filter: { scene_filter: sceneFilter } } }
+      : { findSceneMarkers: { count: markers.length, scene_markers: pageOf(markers, variables.filter) } });
+    const filters = { unratedOnly: true, savedFilterId: '3', savedFilterMode: 'SCENE_MARKERS', limit: 1 };
+    const first = await api.fetchSceneMarkers(filters);
+    const second = await api.fetchSceneMarkers({ ...filters, offset: first.nextOffset, sortSeed: first.sortSeed, limit: 2 });
+    assert.deepEqual(first.markers.map(({ id }) => id), [100]);
+    assert.equal(first.nextOffset, 101);
+    assert.deepEqual(second.markers.map(({ id }) => id), [102, 103]);
+    assert.equal(second.nextOffset, null);
+    const requests = ops(api, 'FindSceneMarkers');
+    assert.deepEqual(requests.map(({ variables }) => variables.filter.page), [1, 2, 2]);
+    assert.ok(requests.every(({ variables }) => variables.filter.sort === first.sortSeed));
+    assert.deepEqual(requests.map(({ variables }) => variables.scene_marker_filter.scene_filter), Array(3).fill(sceneFilter));
+  });
+
+  it('respects the content limit when the first pages of an image search are rated', async () => {
+    const images = Array.from({ length: 102 }, (_, id) => ({ id, rating100: id === 101 ? 0 : 1 }));
+    const api = await newStashApi((_op, variables) =>
+      ({ findImages: { count: images.length, images: pageOf(images, variables.filter) } }));
+    api.maxContentLimit = 101;
+    const enabled = await api.findImages(['.gif'], { unratedOnly: true }, 2);
+    assert.deepEqual(enabled.images, []);
+    assert.equal(enabled.nextOffset, null);
+    assert.deepEqual(api.calls.map(({ variables }) => variables.filter.page), [1, 2]);
+    const disabled = await api.findImages(['.gif'], { unratedOnly: false }, 2);
+    assert.deepEqual(disabled.images.map(({ id }) => id), [0, 1]);
+    assert.equal(disabled.nextOffset, undefined);
+  });
+
+  it('checks short-form scene ratings and sends the unrated criterion for random scenes and previews', async () => {
+    const scenes = [
+      { id: 'rated', rating100: 20, files: [{ duration: 30 }], paths: { preview: 'p' } },
+      { id: 'cleared', rating100: 0, files: [{ duration: 30 }] },
+      { id: 'unrated', rating100: null, files: [{ duration: 30 }], paths: { preview: 'p' } },
+    ];
+    const criterion = {
+      rating100: { value: 0, modifier: 'IS_NULL' },
+      OR: { rating100: { value: 0, modifier: 'EQUALS' } },
+    };
+    const api = await newStashApi((_op, variables) => {
+      if (!variables.scene_filter.AND) return { findScenes: { count: scenes.length, scenes } };
+      assert.deepEqual(variables.scene_filter.AND, criterion);
+      return { findScenes: { count: 2, scenes: scenes.slice(1) } };
+    });
+    const filters = { unratedOnly: true };
+    const short = await api.fetchShortFormVideos(filters);
+    const random = await api.fetchSceneMarkers({ ...filters, shuffleMode: true, limit: 2 });
+    const previews = await api.fetchScenePreviews({ ...filters, orientationFilter: ['portrait'] }, 1);
+    assert.deepEqual(short.markers.map(({ scene }) => scene.id), ['cleared', 'unrated']);
+    assert.deepEqual(random.markers.map(({ scene }) => scene.id), ['cleared', 'unrated']);
+    assert.deepEqual(previews.markers.map(({ scene }) => scene.id), ['unrated']);
+    assert.equal(previews.nextOffset, null);
+    assert.deepEqual(api.calls[2].variables.scene_filter.orientation, { value: 'PORTRAIT' });
+  });
+});
+
 describe('tag source routing', () => {
   it('resolves several tags in one request', async () => {
     const api = await newStashApi(() => ({}));
