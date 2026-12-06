@@ -38,10 +38,10 @@ describe('PluginSettingsManager.loadFromServer', () => {
 it('persists short-form scope and playback switches and clears the selected tags', async () => {
   const api = fakeApi({});
   const settings = {
+    shortFormMaxDuration: 180,
     shortFormTags: [{ id: '7', name: 'Short videos' }, { id: '9', name: 'Trailers' }],
     shortFormFolder: '/media/shorts',
     playMarkersToEnd: true,
-    randomLongScenesOnly: true,
   };
   const manager = new PluginSettingsManager(api);
   manager.save({ settings });
@@ -53,6 +53,23 @@ it('persists short-form scope and playback switches and clears the selected tags
   await manager.flush();
   const reloaded = new PluginSettingsManager(fakeApi({ server: api.saved[1] }));
   assert.deepEqual((await reloaded.loadFromServer()).settings, { ...settings, shortFormTags: [], shortFormFolder: '' });
+});
+
+it('drops both values of the retired Random switch when loading local or server settings', async () => {
+  const expected = {
+    shortFormMaxDuration: 75,
+    shortFormTags: [{ id: '7', name: 'Short videos' }],
+    shortFormFolder: '/media/shorts',
+  };
+  for (const randomLongScenesOnly of [true, false]) {
+    const stored = { ...expected, randomLongScenesOnly };
+    store.set('stashgifs-settings', JSON.stringify(stored));
+    assert.deepEqual(PluginSettingsManager.getLocalSettings().settings, expected);
+
+    const manager = new PluginSettingsManager(fakeApi({ server: { settings: stored } }));
+    assert.deepEqual((await manager.loadFromServer()).settings, expected);
+    assert.deepEqual(JSON.parse(store.get('stashgifs-settings')), expected);
+  }
 });
 
 it('keeps the legacy short-form tag when loading local or server settings', async () => {

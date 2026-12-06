@@ -28,16 +28,32 @@ export type ImageFilterOptions = {
   unratedOnly?: boolean;
 };
 
-const UNRATED_SCENE_CRITERION: SceneFilterInput = {
+type RatingFilter = {
+  AND?: RatingFilter;
+  OR?: RatingFilter;
+  NOT?: RatingFilter;
+  rating100?: SceneFilterInput['rating100'];
+};
+
+const UNRATED_RATING: RatingFilter = {
   rating100: { value: 0, modifier: 'IS_NULL' },
   OR: { rating100: { value: 0, modifier: 'EQUALS' } },
 };
+
+function withUnratedRating<T extends RatingFilter>(filter: T, enabled?: boolean): T {
+  if (!enabled || filter.OR || filter.NOT) return filter;
+  return { ...filter, AND: filter.AND ? withUnratedRating(filter.AND, true) : UNRATED_RATING };
+}
 
 export type TagSource = { marker: boolean; scene: boolean; performer: boolean; image: boolean };
 
 export interface ShortFormScope {
   tagIds?: string[];
   folder?: string;
+}
+
+function minimumSceneDurationCriterion(minimum: number): SceneFilterInput['duration'] {
+  return { value: Math.ceil(minimum) - 1, modifier: 'GREATER_THAN' };
 }
 
 function shortFormFolderPattern(folder?: string): { source: string; ignoreCase: boolean } | undefined {
@@ -166,6 +182,9 @@ export class FeedFilters {
     this.applyOrientationToMarkerFilter(sceneMarkerFilter, filters);
     const createdAt = this.resolveCreatedAtCriterion(filters?.dateRangeFilter);
     if (createdAt) sceneMarkerFilter.created_at = createdAt;
+    if (filters?.unratedOnly) {
+      sceneMarkerFilter.scene_filter = withUnratedRating(sceneMarkerFilter.scene_filter ?? {}, true);
+    }
 
     return sceneMarkerFilter;
   }
@@ -365,13 +384,13 @@ export class FeedFilters {
       sceneFilter.has_markers = 'false';
     }
     if (filters?.randomMinSceneDuration !== undefined) {
-      sceneFilter.duration = { value: Math.ceil(filters.randomMinSceneDuration) - 1, modifier: 'GREATER_THAN' };
+      sceneFilter.duration = minimumSceneDurationCriterion(filters.randomMinSceneDuration);
     }
     this.applyTagAndPerformerFilters(filters, sceneFilter, { isMarkerFilter: false });
     this.applyOrientationToSceneFilter(sceneFilter, filters);
 
-    if (filters?.unratedOnly) sceneFilter.AND = UNRATED_SCENE_CRITERION;
-    return Object.keys(sceneFilter).length > 0 ? sceneFilter : null;
+    const result = withUnratedRating(sceneFilter, filters?.unratedOnly);
+    return Object.keys(result).length > 0 ? result : null;
   }
 
   buildShortFormSceneFilter(filters?: FilterOptions, maxDuration?: number, scope?: ShortFormScope): SceneFilterInput {
@@ -395,7 +414,7 @@ export class FeedFilters {
     if (createdAt) sceneFilter.created_at = createdAt;
 
     const tagIds = scope?.tagIds ?? [];
-    if (tagIds.length > 0 && sceneFilter.tags?.value.length) return sceneFilter;
+    if (tagIds.length > 0 && sceneFilter.tags?.value.length) return withUnratedRating(sceneFilter, filters?.unratedOnly);
 
     const folder = shortFormFolderPattern(scope?.folder);
     const path: SceneFilterInput['path'] = folder && {
@@ -403,12 +422,13 @@ export class FeedFilters {
       modifier: 'MATCHES_REGEX',
     };
     if (tagIds.length > 0) {
+      if (path && filters?.unratedOnly) return withUnratedRating(sceneFilter, true);
       sceneFilter.AND = { tags: { value: tagIds, modifier: 'INCLUDES', depth: 0 } };
       if (path) sceneFilter.AND.OR = { path };
     } else if (path) {
       sceneFilter.path = path;
     }
-    return sceneFilter;
+    return withUnratedRating(sceneFilter, filters?.unratedOnly);
   }
 
   shortFormSceneMatcher(maxDuration: number, scope?: ShortFormScope): (scene: Scene) => boolean {
@@ -424,14 +444,13 @@ export class FeedFilters {
     };
   }
 
-  buildScenePreviewFilter(filters?: FilterOptions): SceneFilterInput | null {
-    const sceneFilter: SceneFilterInput = {};
+  buildScenePreviewFilter(filters: FilterOptions | undefined, minDuration: number): SceneFilterInput {
+    const sceneFilter: SceneFilterInput = { duration: minimumSceneDurationCriterion(minDuration) };
     this.applyTagAndPerformerFilters(filters, sceneFilter, { isMarkerFilter: false });
     this.applyOrientationToSceneFilter(sceneFilter, filters);
     const createdAt = this.resolveCreatedAtCriterion(filters?.dateRangeFilter);
     if (createdAt) sceneFilter.created_at = createdAt;
-    if (filters?.unratedOnly) sceneFilter.AND = UNRATED_SCENE_CRITERION;
-    return Object.keys(sceneFilter).length > 0 ? sceneFilter : null;
+    return withUnratedRating(sceneFilter, filters?.unratedOnly);
   }
 
   buildPathRegex(fileExtensions: string[]): string {
@@ -511,8 +530,9 @@ export class FeedFilters {
       const saved = normalizeSavedObjectFilter<ImageFilterInput>(savedFilterCriteria?.object_filter);
       const extra: ImageFilterInput = { path: { value: regexPattern, modifier: 'MATCHES_REGEX' } };
       this.applyImageMiscFilters(extra, filters);
+      if (filters.unratedOnly && (saved.OR || saved.NOT)) return { ...extra, AND: saved };
       if (saved.AND) extra.AND = saved.AND;
-      return { ...saved, AND: extra };
+      return withUnratedRating({ ...saved, AND: extra }, filters.unratedOnly);
     }
 
     const imageFilter: ImageFilterInput = {
@@ -531,10 +551,10 @@ export class FeedFilters {
 
     const depth = filters?.tagDepth ?? 0;
     if (this.applyImageTagFilters(imageFilter, filters, depth)) {
-      return imageFilter;
+      return withUnratedRating(imageFilter, filters?.unratedOnly);
     }
 
     this.applyImageMiscFilters(imageFilter, filters);
-    return imageFilter;
+    return withUnratedRating(imageFilter, filters?.unratedOnly);
   }
 }

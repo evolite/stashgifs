@@ -9,6 +9,15 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [7.30.0] - 2026-12-06
+
+### Features
+
+- New slashdir theme preset
+- Theme presets now style everything: text, borders, icons, buttons and the font, not just the background and accent. Switching presets restyles the page straight away, no reload needed
+- Shorts, Random and Scene Previews share one video length cutoff (Settings → Shorts → Options, default 120 seconds). Shorts play videos below it, Random and Scene Previews use scenes at or above it, so the same video no longer turns up in two places. This replaces Random's "Long scenes only" switch
+- A slimmer video progress bar: a thin line while you watch that grows when you hover or drag it, with the same easy-to-grab area as before
+
 ## [7.29.0] - 2026-12-04
 
 ### Features

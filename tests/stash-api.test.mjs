@@ -162,7 +162,7 @@ describe('short-form paging', () => {
   });
 });
 
-it('offers Random markers only for verified long primary files when enabled', async () => {
+it('splits Short-Form and Random at the cutoff using the primary file', async () => {
   const scenes = [
     { id: 'short-primary', files: [{ duration: 119.9 }, { duration: 300 }] },
     { id: 'exact-limit', files: [{ duration: 120 }] },
@@ -173,71 +173,125 @@ it('offers Random markers only for verified long primary files when enabled', as
   const result = await api.fetchSceneMarkers({ shuffleMode: true, randomMinSceneDuration: 120, limit: 2 });
   assert.deepEqual(result.markers.map(marker => marker.scene.id), ['exact-limit', 'long']);
   assert.deepEqual(api.calls[0].variables.scene_filter.duration, { value: 119, modifier: 'GREATER_THAN' });
+  const shortForm = await api.fetchShortFormVideos();
+  assert.deepEqual(shortForm.markers.map(marker => marker.scene.id), ['short-primary']);
   const unfiltered = await api.fetchSceneMarkers({ shuffleMode: true, limit: 4 });
   assert.equal(unfiltered.markers.length, 4);
-  assert.equal(api.calls[1].variables.scene_filter, undefined);
+  assert.equal(api.calls[2].variables.scene_filter, undefined);
+});
+
+it('loads previewable long scenes across pages and resumes at the next raw scene', async () => {
+  const scenes = Array.from({ length: 30 }, (_, index) => ({
+    id: String(index),
+    files: [{ duration: 119.9 }, { duration: 300 }],
+    paths: { preview: 'preview.mp4' },
+  }));
+  delete scenes[24].files[0].duration;
+  delete scenes[25].paths.preview;
+  scenes[25].files[0].duration = 300;
+  scenes[26].files[0].duration = 120;
+  scenes[28].files[0].duration = 400;
+  const api = await newStashApi((_op, variables) => {
+    const { page, per_page } = variables.filter;
+    const start = (page - 1) * per_page;
+    return { findScenes: { count: scenes.length, scenes: scenes.slice(start, start + per_page) } };
+  });
+  const filters = { orientationFilter: ['portrait'], sortSeed: 'random_12345678' };
+  const first = await api.fetchScenePreviews(filters, 1);
+  assert.deepEqual(first.markers.map(marker => marker.scene.id), ['26']);
+  assert.equal(first.markers[0].stream, 'preview.mp4');
+  assert.equal(first.nextOffset, 27);
+  const second = await api.fetchScenePreviews(filters, 2, first.nextOffset);
+  assert.deepEqual(second.markers.map(marker => marker.scene.id), ['28']);
+  assert.equal(second.nextOffset, null);
+  assert.deepEqual(api.calls.map(call => call.variables.filter.page), [1, 2, 2]);
+  assert.ok(api.calls.every(call => call.variables.filter.sort === filters.sortSeed));
+  assert.deepEqual(api.calls[0].variables.scene_filter.duration, { value: 119, modifier: 'GREATER_THAN' });
+  assert.ok(api.calls[0].variables.scene_filter.orientation);
 });
 
 describe('unrated feed content', () => {
+  const criterion = {
+    rating100: { value: 0, modifier: 'IS_NULL' },
+    OR: { rating100: { value: 0, modifier: 'EQUALS' } },
+  };
   const pageOf = (items, { page, per_page }) => items.slice((page - 1) * per_page, page * per_page);
 
-  it('scans past rated markers and keeps saved scene criteria and the raw cursor', async () => {
-    const markers = Array.from({ length: 104 }, (_, id) => ({ id, scene: { rating100: 70 } }));
-    markers[100].scene.rating100 = null;
-    markers[102].scene.rating100 = 0;
-    delete markers[103].scene.rating100;
-    const sceneFilter = { organized: true };
-    const api = await newStashApi((op, variables) => op === 'GetSavedFilter'
-      ? { findSavedFilter: { id: '3', object_filter: { scene_filter: sceneFilter } } }
-      : { findSceneMarkers: { count: markers.length, scene_markers: pageOf(markers, variables.filter) } });
+  it('combines the server rating filter with a saved marker scene filter and keeps normal paging', async () => {
+    const markers = [null, 0].map((rating100, id) => ({ id, scene: { rating100 } }));
+    const sceneFilter = { organized: true, AND: { id: { value: 100, modifier: 'LESS_THAN' } } };
+    const api = await newStashApi((op, variables) => {
+      if (op === 'GetSavedFilter') return { findSavedFilter: { id: '3', object_filter: { scene_filter: sceneFilter } } };
+      assert.deepEqual(variables.scene_marker_filter.scene_filter, {
+        ...sceneFilter,
+        AND: { ...sceneFilter.AND, AND: criterion },
+      });
+      return { findSceneMarkers: { count: markers.length, scene_markers: pageOf(markers, variables.filter) } };
+    });
     const filters = { unratedOnly: true, savedFilterId: '3', savedFilterMode: 'SCENE_MARKERS', limit: 1 };
     const first = await api.fetchSceneMarkers(filters);
-    const second = await api.fetchSceneMarkers({ ...filters, offset: first.nextOffset, sortSeed: first.sortSeed, limit: 2 });
-    assert.deepEqual(first.markers.map(({ id }) => id), [100]);
-    assert.equal(first.nextOffset, 101);
-    assert.deepEqual(second.markers.map(({ id }) => id), [102, 103]);
-    assert.equal(second.nextOffset, null);
+    const second = await api.fetchSceneMarkers({ ...filters, offset: 1, sortSeed: first.sortSeed });
+    assert.deepEqual(first.markers.map(({ id }) => id), [0]);
+    assert.deepEqual(second.markers.map(({ id }) => id), [1]);
+    assert.equal(second.totalCount, 2);
     const requests = ops(api, 'FindSceneMarkers');
-    assert.deepEqual(requests.map(({ variables }) => variables.filter.page), [1, 2, 2]);
+    assert.deepEqual(requests.map(({ variables }) => [variables.filter.page, variables.filter.per_page]), [[1, 1], [2, 1]]);
     assert.ok(requests.every(({ variables }) => variables.filter.sort === first.sortSeed));
-    assert.deepEqual(requests.map(({ variables }) => variables.scene_marker_filter.scene_filter), Array(3).fill(sceneFilter));
   });
 
-  it('respects the content limit when the first pages of an image search are rated', async () => {
-    const images = Array.from({ length: 102 }, (_, id) => ({ id, rating100: id === 101 ? 0 : 1 }));
-    const api = await newStashApi((_op, variables) =>
-      ({ findImages: { count: images.length, images: pageOf(images, variables.filter) } }));
-    api.maxContentLimit = 101;
+  it('adds the rating criterion to the image query only when enabled', async () => {
+    const images = [80, null, 0].map((rating100, id) => ({ id, rating100 }));
+    const api = await newStashApi((_op, variables) => {
+      const { path, AND } = variables.image_filter;
+      assert.equal(path.modifier, 'MATCHES_REGEX');
+      if (AND) assert.deepEqual(AND, criterion);
+      const matching = AND ? images.slice(1) : images;
+      return { findImages: { count: matching.length, images: pageOf(matching, variables.filter) } };
+    });
     const enabled = await api.findImages(['.gif'], { unratedOnly: true }, 2);
-    assert.deepEqual(enabled.images, []);
-    assert.equal(enabled.nextOffset, null);
-    assert.deepEqual(api.calls.map(({ variables }) => variables.filter.page), [1, 2]);
+    assert.deepEqual(enabled.images.map(({ id }) => id), [1, 2]);
+    assert.equal(enabled.totalCount, 2);
     const disabled = await api.findImages(['.gif'], { unratedOnly: false }, 2);
     assert.deepEqual(disabled.images.map(({ id }) => id), [0, 1]);
-    assert.equal(disabled.nextOffset, undefined);
+    assert.equal(disabled.totalCount, 3);
+    assert.deepEqual(api.calls.map(({ variables }) => [variables.filter.page, variables.filter.per_page]), [[1, 2], [1, 2]]);
+  });
+
+  it('retains a saved image disjunction under the file type filter', async () => {
+    const saved = { organized: true, OR: { rating100: { modifier: 'GREATER_THAN', value: 40 } } };
+    const api = await newStashApi((op) => op === 'GetSavedFilter'
+      ? { findSavedFilter: { id: '3', object_filter: saved } }
+      : { findImages: { count: 0, images: [] } });
+    await api.findImages(['.jpg'], { unratedOnly: true, savedFilterId: '3' });
+    const filter = ops(api, 'FindImages')[0].variables.image_filter;
+    assert.equal(filter.path.modifier, 'MATCHES_REGEX');
+    assert.deepEqual(filter.AND, saved);
   });
 
   it('checks short-form scene ratings and sends the unrated criterion for random scenes and previews', async () => {
     const scenes = [
-      { id: 'rated', rating100: 20, files: [{ duration: 30 }], paths: { preview: 'p' } },
-      { id: 'cleared', rating100: 0, files: [{ duration: 30 }] },
-      { id: 'unrated', rating100: null, files: [{ duration: 30 }], paths: { preview: 'p' } },
+      { id: 'rated', rating100: 20, files: [{ duration: 30 }], paths: { preview: 'p' }, tags: [{ id: '7' }] },
+      { id: 'cleared', rating100: 0, files: [{ duration: 30 }], tags: [{ id: '7' }] },
+      { id: 'folder', files: [{ duration: 30, path: '/shorts/folder.mp4' }] },
+      { id: 'out-of-scope', rating100: 0, files: [{ duration: 30, path: '/other.mp4' }] },
+      { id: 'unrated', rating100: null, files: [{ duration: 120 }], paths: { preview: 'p' } },
     ];
-    const criterion = {
-      rating100: { value: 0, modifier: 'IS_NULL' },
-      OR: { rating100: { value: 0, modifier: 'EQUALS' } },
-    };
+    const shortDuration = { value: 120, modifier: 'LESS_THAN' };
     const api = await newStashApi((_op, variables) => {
-      if (!variables.scene_filter.AND) return { findScenes: { count: scenes.length, scenes } };
       assert.deepEqual(variables.scene_filter.AND, criterion);
-      return { findScenes: { count: 2, scenes: scenes.slice(1) } };
+      const { duration } = variables.scene_filter;
+      if (duration?.modifier === 'LESS_THAN') {
+        assert.deepEqual(duration, shortDuration);
+        return { findScenes: { count: 4, scenes: scenes.slice(0, 4) } };
+      }
+      return { findScenes: { count: 1, scenes: scenes.slice(-1) } };
     });
     const filters = { unratedOnly: true };
-    const short = await api.fetchShortFormVideos(filters);
-    const random = await api.fetchSceneMarkers({ ...filters, shuffleMode: true, limit: 2 });
+    const short = await api.fetchShortFormVideos(filters, 120, 8, 0, undefined, { tagIds: ['7'], folder: '/shorts' });
+    const random = await api.fetchSceneMarkers({ ...filters, shuffleMode: true, limit: 1 });
     const previews = await api.fetchScenePreviews({ ...filters, orientationFilter: ['portrait'] }, 1);
-    assert.deepEqual(short.markers.map(({ scene }) => scene.id), ['cleared', 'unrated']);
-    assert.deepEqual(random.markers.map(({ scene }) => scene.id), ['cleared', 'unrated']);
+    assert.deepEqual(short.markers.map(({ scene }) => scene.id), ['cleared', 'folder']);
+    assert.deepEqual(random.markers.map(({ scene }) => scene.id), ['unrated']);
     assert.deepEqual(previews.markers.map(({ scene }) => scene.id), ['unrated']);
     assert.equal(previews.nextOffset, null);
     assert.deepEqual(api.calls[2].variables.scene_filter.orientation, { value: 'PORTRAIT' });

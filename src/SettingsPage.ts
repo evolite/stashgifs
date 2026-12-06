@@ -3,6 +3,7 @@ import * as version from './version.js';
 import { THEME, THEME_DEFAULTS, normalizeHexColor, normalizeReelInterval } from './utils.js';
 import { THEME_PRESETS, findPresetByColors, findThemePreset, resolveThemePresetId } from './theme.js';
 import type { ThemePreset } from './theme.js';
+import { getShortFormMaxDuration } from './content/sceneDuration.js';
 
 const FIELD_WIDTH = '160px';
 const NUMBER_WIDTH = '80px';
@@ -965,13 +966,15 @@ export class SettingsPage {
     this.attachTooltip(contentTypesTitle,
       'Select which content types appear in your feed.\n\n' +
       'Markers — Scene marker clips from your Stash library.\n' +
-      'Random — Full scenes played from a random position. Tag filters and search do not apply.\n' +
-      'Short-Form — Full scenes shorter than a set length (default 120 seconds).\n' +
+      'Random — Long scenes played from a random position. Tag filters and search do not apply.\n' +
+      'Shorts — Short videos played in full.\n' +
       'Images — Images and image-video files (GIFs, MP4s, etc.).\n' +
-      'Scene Previews — Short hover-preview clips generated for each scene.'
+      'Scene Previews — Hover-preview clips from long scenes.'
     );
     contentTypesTitleRow.appendChild(contentTypesTitle);
     contentTypesSection.appendChild(contentTypesTitleRow);
+
+    const subRowStyle = 'padding: 4px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px;';
 
     const { container: markersToggleContainer, input: includeMarkersToggle } = this.createToggleSwitch(
       this.settings.includeMarkersInFeed !== false,
@@ -988,7 +991,6 @@ export class SettingsPage {
     markersWrapper.appendChild(markersRow);
     contentTypesSection.appendChild(markersWrapper);
 
-    const subRowStyle = 'padding: 4px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px;';
     const isMobile = window.matchMedia('(max-width: 600px)').matches;
     const buildOptionsGroup = (title: string, open: boolean, summarize: () => string, ...children: HTMLElement[]) => {
       const label = document.createElement('span');
@@ -1040,38 +1042,55 @@ export class SettingsPage {
       this.settings.includeShortForm !== false,
       () => this.saveSettings()
     );
+    shortFormIncludeToggle.setAttribute('aria-label', 'Shorts');
     const shortFormRow = document.createElement('div');
     shortFormRow.style.display = 'flex';
     shortFormRow.style.justifyContent = 'space-between';
     shortFormRow.style.alignItems = 'center';
-    shortFormRow.appendChild(buildInfoLabel('Short-Form', 'Full scenes shorter than a set length (default 120 seconds).'));
+    shortFormRow.appendChild(buildInfoLabel('Shorts', 'Play short videos in full.'));
     shortFormRow.appendChild(shortFormIncludeToggleContainer);
-
-    const shortFormMaxDurationRow = document.createElement('div');
-    shortFormMaxDurationRow.style.cssText = subRowStyle;
-    const maxDurationLabel = document.createElement('span');
-    maxDurationLabel.textContent = 'Max duration (seconds)';
-    maxDurationLabel.style.cssText = `color: ${THEME.colors.textSecondary}; font-size: ${THEME.typography.sizeBody};`;
-    shortFormMaxDurationRow.appendChild(maxDurationLabel);
-    const maxDurationInput = document.createElement('input');
-    maxDurationInput.type = 'number';
-    maxDurationInput.value = String(this.settings.shortFormMaxDuration || 120);
-    maxDurationInput.min = '1';
-    maxDurationInput.max = '600';
-    this.applyFieldStyle(maxDurationInput, NUMBER_WIDTH);
-    maxDurationInput.addEventListener('input', () => {
-      clearTimeout((maxDurationInput as any).saveTimeout);
-      (maxDurationInput as any).saveTimeout = setTimeout(() => { this.saveSettings(); }, 500);
-    });
-    shortFormMaxDurationRow.appendChild(maxDurationInput);
 
     const shortFormWrapper = document.createElement('div');
     shortFormWrapper.style.marginBottom = '16px';
     shortFormWrapper.appendChild(shortFormRow);
+
+    const durationCutoff = document.createElement('div');
+    durationCutoff.style.cssText = `margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid ${THEME.colors.border};`;
+    const durationCutoffRow = document.createElement('div');
+    durationCutoffRow.style.cssText = subRowStyle;
+    const maxDurationLabel = document.createElement('label');
+    maxDurationLabel.htmlFor = 'stashgifs-video-length-cutoff';
+    maxDurationLabel.textContent = 'Video length cutoff (seconds)';
+    maxDurationLabel.style.cssText = `color: ${THEME.colors.textPrimary}; font-size: ${THEME.typography.sizeBody};`;
+    const maxDurationInput = document.createElement('input');
+    maxDurationInput.id = maxDurationLabel.htmlFor;
+    maxDurationInput.type = 'number';
+    maxDurationInput.value = String(getShortFormMaxDuration(this.settings.shortFormMaxDuration));
+    maxDurationInput.min = '1';
+    maxDurationInput.max = '600';
+    this.applyFieldStyle(maxDurationInput, NUMBER_WIDTH);
+    maxDurationInput.style.flexShrink = '0';
+    const durationCutoffHelp = document.createElement('div');
+    durationCutoffHelp.id = 'stashgifs-video-length-cutoff-help';
+    durationCutoffHelp.textContent = 'Shorts are below this length. Random and Scene Previews use scenes at or above it.';
+    durationCutoffHelp.style.cssText = `margin-top: 4px; color: ${THEME.colors.textSecondary}; font-size: ${THEME.typography.sizeMeta};`;
+    maxDurationInput.setAttribute('aria-describedby', durationCutoffHelp.id);
+    let cutoffSaveTimeout: ReturnType<typeof setTimeout>;
+    maxDurationInput.addEventListener('input', () => {
+      clearTimeout(cutoffSaveTimeout);
+      cutoffSaveTimeout = setTimeout(() => this.saveSettings(), 500);
+    });
+    maxDurationInput.addEventListener('change', () => {
+      clearTimeout(cutoffSaveTimeout);
+      this.saveSettings();
+    });
+    durationCutoffRow.append(maxDurationLabel, maxDurationInput);
+    durationCutoff.append(durationCutoffRow, durationCutoffHelp);
+
     const shortFormScope = document.createElement('div');
     shortFormScope.style.cssText = 'display: grid; gap: 8px; padding: 4px 0;';
     const scopeHelp = document.createElement('span');
-    scopeHelp.textContent = 'When set, these filters keep videos that match any selected tag or the folder. The duration limit still applies.';
+    scopeHelp.textContent = 'If you set a folder or pick tags, shorts must match the folder or at least one selected tag.';
     scopeHelp.style.color = THEME.colors.textMuted;
     scopeHelp.style.fontSize = THEME.typography.sizeMeta;
     const shortFormFolderLabel = document.createElement('label');
@@ -1101,14 +1120,13 @@ export class SettingsPage {
       search: async (query, signal) => await this.findShortFormTags?.(query, signal) ?? [],
     });
     shortFormScope.append(scopeHelp, shortFormTagPicker, shortFormFolderLabel, shortFormFolderInput);
-    const shortFormScoped = (this.settings.shortFormTags?.length ?? 0) > 0 || !!this.settings.shortFormFolder;
-    shortFormWrapper.appendChild(buildOptionsGroup('Short-Form options', shortFormScoped,
+    shortFormWrapper.appendChild(buildOptionsGroup('Shorts options', false,
       () => summaryOf(
-        `max ${maxDurationInput.value || 120}s`,
+        `under ${getShortFormMaxDuration(Math.trunc(maxDurationInput.valueAsNumber))}s`,
         plural(this.shortFormTags.length, 'tag'),
         shortFormFolderInput.value.trim() !== '' && 'folder',
       ),
-      shortFormMaxDurationRow, shortFormScope));
+      durationCutoff, shortFormScope));
     contentTypesSection.appendChild(shortFormWrapper);
 
     const { container: includeImagesToggleContainer, input: includeImagesToggle } = this.createToggleSwitch(
@@ -1131,7 +1149,7 @@ export class SettingsPage {
     randomRow.style.display = 'flex';
     randomRow.style.justifyContent = 'space-between';
     randomRow.style.alignItems = 'center';
-    randomRow.appendChild(buildInfoLabel('Random', 'Full scenes from your library played from a random position. Tag filters and search do not apply.'));
+    randomRow.appendChild(buildInfoLabel('Random', 'Play long scenes from a random position. Tag filters and search do not apply.'));
     randomRow.appendChild(includeRandomToggleContainer);
 
     const randomMarkersRow = document.createElement('div');
@@ -1164,19 +1182,12 @@ export class SettingsPage {
     (this as any).randomSnippetDurationInput = randomSnippetDurationInput;
 
     randomWrapper.appendChild(randomRow);
-    const randomLongScenes = buildContentOptionToggle(
-      'Long scenes only',
-      'Offer scenes at or above the Short-Form duration limit for marker creation.',
-      this.settings.randomLongScenesOnly === true,
-    );
-    const randomCustomised = this.settings.randomIncludeScenesWithMarkers === true || this.settings.randomLongScenesOnly === true;
-    randomWrapper.appendChild(buildOptionsGroup('Random options', randomCustomised,
+    randomWrapper.appendChild(buildOptionsGroup('Random options', this.settings.randomIncludeScenesWithMarkers === true,
       () => summaryOf(
         `${randomSnippetDurationInput.value || 20}s clips`,
         randomIncludeScenesWithMarkersToggle.checked && 'marked scenes',
-        randomLongScenes.input.checked && 'long only',
       ),
-      randomMarkersRow, randomLongScenes.row, randomSnippetDurationRow));
+      randomMarkersRow, randomSnippetDurationRow));
     contentTypesSection.appendChild(randomWrapper);
 
     const { container: includeScenePreviewsToggleContainer, input: includeScenePreviewsToggle } = this.createToggleSwitch(
@@ -1187,7 +1198,7 @@ export class SettingsPage {
     scenePreviewsRow.style.display = 'flex';
     scenePreviewsRow.style.justifyContent = 'space-between';
     scenePreviewsRow.style.alignItems = 'center';
-    scenePreviewsRow.appendChild(buildInfoLabel('Scene Previews', 'Short hover-preview clips generated for each scene.'));
+    scenePreviewsRow.appendChild(buildInfoLabel('Scene Previews', 'Play hover-preview clips from long scenes.'));
     scenePreviewsRow.appendChild(includeScenePreviewsToggleContainer);
     contentTypesSection.appendChild(scenePreviewsRow);
 
@@ -1538,7 +1549,6 @@ export class SettingsPage {
     (this as any).includeMarkersToggle = includeMarkersToggle;
     (this as any).playMarkersToEndToggle = markerPlayback.input;
     (this as any).includeRandomToggle = includeRandomToggle;
-    (this as any).randomLongScenesOnlyToggle = randomLongScenes.input;
     (this as any).includeImagesToggle = includeImagesToggle;
     (this as any).searchMarkersByNameToggle = searchMarkersByNameToggle;
     (this as any).shortFormIncludeToggle = shortFormIncludeToggle;
@@ -1734,7 +1744,7 @@ export class SettingsPage {
 
   private collectFormInputs(): Record<string, HTMLInputElement> | undefined {
     const inputNames = [
-      'fileTypesInput', 'maxDurationInput', 'includeMarkersToggle', 'playMarkersToEndToggle', 'includeRandomToggle', 'randomLongScenesOnlyToggle',
+      'fileTypesInput', 'maxDurationInput', 'includeMarkersToggle', 'playMarkersToEndToggle', 'includeRandomToggle',
       'randomIncludeScenesWithMarkersToggle', 'randomSnippetDurationInput', 'includeImagesToggle', 'searchMarkersByNameToggle',
       'shortFormIncludeToggle', 'shortFormFolderInput', 'includeScenePreviewsToggle', 'reelAutoScrollToggle', 'autoHideSearchBarToggle', 'hideBrowserBarsToggle', 'hdVideoToggle',
       'portraitToggle', 'landscapeToggle',
@@ -1772,8 +1782,8 @@ export class SettingsPage {
       .filter(ext => ext.length > 0)
       .map(ext => ext.startsWith('.') ? ext : `.${ext}`);
 
-    const maxDuration = Number.parseInt(inputs.maxDurationInput.value, 10);
-    const validMaxDuration = !Number.isNaN(maxDuration) && maxDuration > 0 ? maxDuration : 120;
+    const maxDuration = Math.trunc(inputs.maxDurationInput.valueAsNumber);
+    const validMaxDuration = getShortFormMaxDuration(maxDuration);
 
     const randomSnippetDuration = Number.parseInt(inputs.randomSnippetDurationInput.value, 10);
     const validRandomSnippetDuration = !Number.isNaN(randomSnippetDuration) && randomSnippetDuration > 0 ? randomSnippetDuration : 20;
@@ -1795,7 +1805,6 @@ export class SettingsPage {
       includeMarkersInFeed: inputs.includeMarkersToggle.checked,
       playMarkersToEnd: inputs.playMarkersToEndToggle.checked,
       includeRandomInFeed: inputs.includeRandomToggle.checked,
-      randomLongScenesOnly: inputs.randomLongScenesOnlyToggle.checked,
       randomIncludeScenesWithMarkers: inputs.randomIncludeScenesWithMarkersToggle.checked,
       randomSnippetDuration: validRandomSnippetDuration,
       includeImagesInFeed: inputs.includeImagesToggle.checked,
