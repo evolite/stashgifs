@@ -32,7 +32,7 @@ type RatingFilter = {
   AND?: RatingFilter;
   OR?: RatingFilter;
   NOT?: RatingFilter;
-  rating100?: SceneFilterInput['rating100'];
+  rating100?: NonNullable<SceneFilterInput['rating100']>;
 };
 
 const UNRATED_RATING: RatingFilter = {

@@ -3580,6 +3580,33 @@ export class FeedContainer {
     return false;
   }
 
+  private skipEmptyPage(options: {
+    onlyRated: boolean;
+    totalUnfiltered: number;
+    mergedCount: number;
+    append: boolean;
+    page: number;
+    signal?: AbortSignal;
+  }): boolean {
+    const { onlyRated, totalUnfiltered, mergedCount, append, page, signal } = options;
+    if (onlyRated) {
+      this.currentPage = page;
+      this.hideSkeletonLoaders();
+      if (this.hasMore) this.deferAutoAdvance(signal);
+      return true;
+    }
+    if (totalUnfiltered > 0 && mergedCount === 0 && append && this.seenSkipCount < 10) {
+      this.currentPage = page;
+      this.seenSkipCount++;
+      this.deferAutoAdvance();
+      return true;
+    }
+    if (mergedCount > 0) {
+      this.seenSkipCount = 0;
+    }
+    return false;
+  }
+
   async loadVideos(filters?: FilterOptions, append: boolean = false, signal?: AbortSignal, force: boolean = false): Promise<void> {
     if (!force && this.isLoading) {
       return;
@@ -3677,22 +3704,9 @@ export class FeedContainer {
         return;
       }
 
-      if (onlyRated) {
-        this.currentPage = page;
-        this.hideSkeletonLoaders();
-        if (this.hasMore) this.deferAutoAdvance(signal);
-        return;
-      }
-
       const totalUnfiltered = markers.length + shortFormMarkers.length + randomMarkers.length + scenePreviewMarkers.length + images.length;
-      if (totalUnfiltered > 0 && mergedContent.length === 0 && append && this.seenSkipCount < 10) {
-        this.currentPage = page;
-        this.seenSkipCount++;
-        this.deferAutoAdvance();
+      if (this.skipEmptyPage({ onlyRated, totalUnfiltered, mergedCount: mergedContent.length, append, page, signal })) {
         return;
-      }
-      if (mergedContent.length > 0) {
-        this.seenSkipCount = 0;
       }
 
       await this.renderAndFinalizeContent(
