@@ -19,6 +19,11 @@ type FilterModifier = 'INCLUDES' | 'INCLUDES_ALL' | 'EXCLUDES';
  */
 type ComparisonModifier = 'GREATER_THAN' | 'LESS_THAN' | 'EQUALS';
 
+interface RatingCriterionInput {
+  value: number;
+  modifier: ComparisonModifier | 'IS_NULL';
+}
+
 /**
  * FindFilterType - Common filter for pagination and sorting
  */
@@ -71,6 +76,7 @@ export interface SceneMarkerFilterInput {
 export interface SceneFilterInput {
   AND?: SceneFilterInput;
   OR?: SceneFilterInput;
+  NOT?: SceneFilterInput;
   path?: NonNullable<ImageFilterInput['path']>;
   duration?: { value: number; modifier: ComparisonModifier };
   created_at?: TimestampCriterionInput;
@@ -97,10 +103,7 @@ export interface SceneFilterInput {
     modifier: FilterModifier;
     depth?: number;
   };
-  rating100?: {
-    value: number;
-    modifier: ComparisonModifier;
-  };
+  rating100?: RatingCriterionInput;
   [key: string]: unknown; // Allow additional filter properties
 }
 
@@ -119,6 +122,10 @@ export interface TagFilterInput {
  * ImageFilterType - Filter for images
  */
 export interface ImageFilterInput {
+  AND?: ImageFilterInput;
+  OR?: ImageFilterInput;
+  NOT?: ImageFilterInput;
+  rating100?: RatingCriterionInput;
   created_at?: TimestampCriterionInput;
   path?: {
     value: string;

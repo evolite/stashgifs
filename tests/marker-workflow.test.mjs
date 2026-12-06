@@ -85,6 +85,52 @@ for (const source of ['shortform', 'scenepreview']) {
   it(`preserves the ${source} cursor across empty batches and resets it after a cutoff change`, () => checkSceneCursor(source));
 }
 
+it('continues past a rated-only saved filter page without changing the raw offset', async () => {
+  const offsets = [];
+  const rendered = [];
+  const markers = Array.from({ length: 9 }, (_, index) => ({
+    id: String(index),
+    scene: { id: String(index), rating100: index === 8 ? 0 : 80 },
+  }));
+  let continued = false;
+  const feed = Object.assign(Object.create(FeedContainer.prototype), {
+    currentFilters: { savedFilterId: '5', savedFilterMode: 'SCENE_MARKERS' },
+    latestLoadId: 0,
+    postOrder: [],
+    excludedTagIds: [],
+    filterState: { tags: new Map() },
+    settings: { unratedOnly: true },
+    api: {
+      async fetchSceneMarkers({ offset, limit, unratedOnly }) {
+        offsets.push(offset);
+        assert.equal(unratedOnly, true);
+        return { markers: markers.slice(offset, offset + limit), totalCount: markers.length };
+      },
+    },
+    seenHistory: { filter: items => items },
+    deferAutoAdvance() { continued = true; },
+    updateExcludedTagIds() {},
+    hideError() {},
+    clearPosts() {},
+    showSkeletonLoaders() {},
+    hideSkeletonLoaders() {},
+    updateEndCard() {},
+    handleLoadError(error) { throw error; },
+    renderPostsProgressively(content) { rendered.push(...content); },
+    finalizeLoadState() {},
+  });
+
+  await feed.loadVideos();
+  assert.deepEqual(rendered, []);
+  assert.equal(continued, true);
+  assert.equal(feed.hasMore, true);
+
+  await feed.loadVideos(undefined, true);
+  assert.deepEqual(offsets, [0, 8]);
+  assert.deepEqual(rendered.map(({ data }) => data.id), ['8']);
+  assert.equal(feed.hasMore, false);
+});
+
 it('passes the long-scene threshold to Random even when Short-Form is disabled', async () => {
   const requests = [];
   const feed = Object.assign(Object.create(FeedContainer.prototype), {

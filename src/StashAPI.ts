@@ -26,6 +26,7 @@ import { TagsApi, type MarkerTagUpdateData } from './api/TagsApi.js';
 import { FeedFilters, type ImageFilterOptions, type ShortFormScope } from './api/FeedFilters.js';
 import { generateRandomSortSeed } from './api/sortSeed.js';
 import { DEFAULT_SHORT_FORM_MAX_DURATION, meetsSceneDurationMinimum } from './content/sceneDuration.js';
+import { isUnrated } from './content/ratings.js';
 
 interface StashPluginApi {
   GQL: {
@@ -272,7 +273,8 @@ export class StashAPI {
 
     try {
       const sceneFilter = this.filters.buildShortFormSceneFilter(filters, maxDuration, scope);
-      const matches = this.filters.shortFormSceneMatcher(maxDuration, scope);
+      const matchesScope = this.filters.shortFormSceneMatcher(maxDuration, scope);
+      const matches = (scene: Scene) => matchesScope(scene) && (!filters?.unratedOnly || isUnrated(scene.rating100));
       const { scenes, totalCount, nextOffset } = await this.fetchMatchingScenePage(sceneFilter, matches, limit, offset, sortSeed, signal);
       if (this.io.isAborted(signal)) return retry;
       return { markers: this.createShortFormMarkers(scenes), totalCount, nextOffset, sortSeed };
@@ -368,7 +370,8 @@ export class StashAPI {
 
     try {
       const sceneFilter = this.filters.buildScenePreviewFilter(filters, minDuration);
-      const matches = (scene: Scene) => !!scene.paths?.preview && meetsSceneDurationMinimum(scene, minDuration);
+      const matches = (scene: Scene) => !!scene.paths?.preview && meetsSceneDurationMinimum(scene, minDuration)
+        && (!filters?.unratedOnly || isUnrated(scene.rating100));
       const { scenes, totalCount, nextOffset } = await this.fetchMatchingScenePage(sceneFilter, matches, limit, offset, sortSeed, signal);
       if (this.io.isAborted(signal)) return retry;
       return { markers: this.createScenePreviewMarkers(scenes), totalCount, nextOffset, sortSeed };

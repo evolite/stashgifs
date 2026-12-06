@@ -85,6 +85,7 @@ export interface FilterOptions {
   rating?: number;
   rating100?: number;
   query?: string;
+  unratedOnly?: boolean;
   limit?: number;
   offset?: number;
   savedFilterId?: string;
@@ -135,6 +136,7 @@ export interface FeedSettings {
   showVerifiedCheckmarks?: boolean;
   showProductionAge?: boolean;
   excludedTagNames?: string[];
+  unratedOnly?: boolean;
   imagesInGalleryOnly?: boolean;
   galleryIds?: string[];
   seenHistorySize?: number;

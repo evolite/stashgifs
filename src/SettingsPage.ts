@@ -174,6 +174,10 @@ export class SettingsPage {
 
     const responsiveStyle = document.createElement('style');
     responsiveStyle.textContent = `
+      .sg-unrated-toggle > input:focus-visible + span {
+        outline: 2px solid ${THEME.colors.accentPrimary};
+        outline-offset: 3px;
+      }
       @media (max-width: 600px) {
         .sg-settings-overlay { padding: 0 !important; }
         .sg-settings-modal { max-width: none !important; height: 100% !important; max-height: none !important; border-radius: 0 !important; box-shadow: none !important; }
@@ -1366,6 +1370,14 @@ export class SettingsPage {
     });
     filtersSection.appendChild(excludedTagsContainer);
 
+    const unratedRow = createLabelledRow('Unrated only', 'Show only unrated content. Markers use their scene’s rating.');
+    const unratedToggle = this.createToggleSwitch(this.settings.unratedOnly === true, () => this.saveSettings());
+    unratedToggle.container.classList.add('sg-unrated-toggle');
+    unratedToggle.input.setAttribute('aria-label', 'Unrated only');
+    unratedRow.appendChild(unratedToggle.container);
+    filtersSection.appendChild(unratedRow);
+    (this as any).unratedOnlyToggle = unratedToggle.input;
+
     const includeSubtagsContainer = document.createElement('div');
     includeSubtagsContainer.style.display = 'flex';
     includeSubtagsContainer.style.justifyContent = 'space-between';
@@ -1740,7 +1752,7 @@ export class SettingsPage {
       'showVerifiedCheckmarksToggle', 'showProductionAgeToggle', 'showStudioChipsToggle', 'showPerformerEmbellishmentToggle', 'sceneTitleToggle', 'showSceneTagsToggle', 'showPerformerTagsToggle',
       'showMalePerformersToggle', 'showFemalePerformersToggle', 'showOtherGenderPerformersToggle',
       'showBookmarkToggle', 'showOCountToggle', 'showRatingToggle', 'ratingHotkeysToggle', 'arrowSeekInput', 'showViewCountToggle',
-      'excludedTagsInput',
+      'excludedTagsInput', 'unratedOnlyToggle',
       'includeSubtagsToggle', 'trackWatchHistoryToggle', 'seenHistorySizeInput', 'contentLimitInput', 'tagDisplayLimitInput',
       'performerDisplayLimitInput',
     ];
@@ -1831,6 +1843,7 @@ export class SettingsPage {
       arrowSeekSeconds: validArrowSeekSeconds,
       showViewCountBadge: inputs.showViewCountToggle.checked,
       excludedTagNames,
+      unratedOnly: inputs.unratedOnlyToggle.checked,
       includeSubtags: inputs.includeSubtagsToggle.checked,
       imagesInGalleryOnly: galleryOnlyToggle?.checked ?? false,
       galleryIds: gallerySelectedIds ? [...gallerySelectedIds] : [],

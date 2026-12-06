@@ -2,7 +2,8 @@ import { SceneMarker, FilterOptions, FeedSettings, VideoPostData, ImagePostData,
 import { FilterState, type SavedFilter } from './FilterState.js';
 import { SeenHistory } from './SeenHistory.js';
 import { AutoplayUnlock } from './AutoplayUnlock.js';
-import { mixContent, shuffle } from './content/mix.js';
+import { mixContent, shuffle, type ContentItem } from './content/mix.js';
+import { isUnrated } from './content/ratings.js';
 import { computeHasMore } from './content/hasMore.js';
 import { DEFAULT_SHORT_FORM_MAX_DURATION, getShortFormMaxDuration } from './content/sceneDuration.js';
 import { FilterHistory } from './FilterHistory.js';
@@ -56,6 +57,7 @@ const DEFAULT_SETTINGS: FeedSettings = {
   showSceneTitle: false,
   excludedTagNames: ['VR'],
   imagesInGalleryOnly: false,
+  unratedOnly: false,
   galleryIds: [],
   seenHistorySize: 500,
   contentLimit: 5000,
@@ -578,6 +580,7 @@ export class FeedContainer {
       shortFormTagsChanged ||
       changed('includeScenePreviews') ||
       changed('imagesInGalleryOnly') ||
+      changed('unratedOnly') ||
       galleryIdsChanged ||
       changed('contentLimit') ||
       changed('includeSubtags') ||
@@ -695,11 +698,12 @@ export class FeedContainer {
     filters.showPerformerTags = this.settings.showPerformerTags ?? false;
   }
 
-  private deferAutoAdvance(retries = 5): void {
+  private deferAutoAdvance(signal?: AbortSignal, retries = 5): void {
     if (retries <= 0) return;
     requestAnimationFrame(() => {
+      if (signal?.aborted) return;
       if (this.isLoading) {
-        this.deferAutoAdvance(retries - 1);
+        this.deferAutoAdvance(signal, retries - 1);
       } else if (this.hasMore) {
         void this.loadVideos(undefined, true);
       }
@@ -3487,12 +3491,16 @@ export class FeedContainer {
     append: boolean;
     shouldLoadRandom?: boolean;
     realMarkersCount?: number;
-  }): Array<{ type: 'marker' | 'image'; data: SceneMarker | Image; date?: string }> {
+  }): { mergedContent: ContentItem[]; onlyRated: boolean } {
     const { content, counts, currentFilters, offset, append, shouldLoadRandom, realMarkersCount } = options;
     const { markers, shortFormMarkers, scenePreviewMarkers, images } = content;
     const { markerCount, shortFormCount, imageCount } = counts;
 
-    const mergedContent = this.seenHistory.filter(mixContent(markers, shortFormMarkers, images, scenePreviewMarkers), append, !!currentFilters.savedFilterId);
+    const savedUnratedFilter = currentFilters.unratedOnly === true && !!currentFilters.savedFilterId;
+    const eligibleMarkers = savedUnratedFilter ? markers.filter(({ scene }) => isUnrated(scene.rating100)) : markers;
+    const eligibleImages = savedUnratedFilter ? images.filter(({ rating100 }) => isUnrated(rating100)) : images;
+    const mixed = mixContent(eligibleMarkers, shortFormMarkers, eligibleImages, scenePreviewMarkers);
+    const mergedContent = this.seenHistory.filter(mixed, append, !!currentFilters.savedFilterId);
 
     const expectedLimit = currentFilters.limit || FeedContainer.CONTENT_LOAD_LIMIT;
 
@@ -3522,7 +3530,8 @@ export class FeedContainer {
       append
     });
 
-    return mergedContent;
+    const onlyRated = savedUnratedFilter && mixed.length === 0 && markers.length + images.length > 0;
+    return { mergedContent, onlyRated };
   }
 
   private async renderAndFinalizeContent(
@@ -3582,6 +3591,7 @@ export class FeedContainer {
 
     try {
       const currentFilters: FilterOptions = { ...(filters || this.currentFilters) };
+      currentFilters.unratedOnly = this.settings.unratedOnly === true;
       await Promise.all([
         this.updateExcludedTagIds(),
         this.filterState.tags.size > 0
@@ -3643,7 +3653,7 @@ export class FeedContainer {
       this.scenePreviewOffset = scenePreviewNextOffset;
 
       const allMarkersForContent = shuffle([...markers, ...shortFormMarkers, ...randomMarkers]);
-      const mergedContent = this.processFetchedContent({
+      const { mergedContent, onlyRated } = this.processFetchedContent({
         content: {
           markers: allMarkersForContent,
           shortFormMarkers: [],
@@ -3664,6 +3674,13 @@ export class FeedContainer {
       if (!shouldLoadMarkers && !shouldLoadImages && !shouldLoadRandom) this.hasMore = false;
       const hasMoreScenes = shortFormNextOffset !== null || scenePreviewNextOffset !== null;
       if (this.holdForSceneScan(mergedContent.length, hasMoreScenes, page)) {
+        return;
+      }
+
+      if (onlyRated) {
+        this.currentPage = page;
+        this.hideSkeletonLoaders();
+        if (this.hasMore) this.deferAutoAdvance(signal);
         return;
       }
 
@@ -3789,6 +3806,7 @@ export class FeedContainer {
         ? { orientationFilter: filters.orientationFilter }
         : {}),
       ...(filters.dateRangeFilter ? { dateRangeFilter: filters.dateRangeFilter } : {}),
+      ...(filters.unratedOnly ? { unratedOnly: true } : {}),
       ...(filters.sortSeed ? { sortSeed: filters.sortSeed } : {}),
       ...(this.settings.imagesInGalleryOnly
         ? { imagesInGalleryOnly: true, galleryIds: this.settings.galleryIds ?? [] }
