@@ -16,7 +16,37 @@ Install it via Stash's plugin system using the `index.yml` file. - https://surgi
 - **Interactions** - Favorite content with a tap, add tags to content, rate scenes and images. Each post links back to the content in Stash.
 - **Keyboard shortcuts** - `K` play/pause, `M` mute, `F` favorite, `O` o-count, `B` bookmark, arrow keys to step and seek, `1`-`9`/`0` to rate (rating keys can be turned off in settings). Press `?` for the full list.
 - **Mobile-friendly** - Touch-optimized interface that works on phones and tablets.
+- **AI performer suggestions (optional)** - Click `?` on a post with no performer to get face-matched suggestions from your own performers' profile pictures.
 
 Includes detailed customization!
+
+## AI performer suggestions (optional)
+
+Off by default. Everything runs on your own hardware; nothing leaves your network.
+
+**Requirements**
+
+1. **Python 3 in Stash.** The official `stashapp/stash` Docker image already has it. The StashGifs plugin script uses only the standard library.
+2. **An [Immich machine-learning](https://github.com/immich-app/immich/tree/main/machine-learning) container** that Stash can reach. Pick the image tag for your hardware:
+
+   | Hardware | Image tag | Container needs |
+   |---|---|---|
+   | AMD GPU | `release-rocm` | `/dev/kfd` and `/dev/dri` |
+   | NVIDIA GPU | `release-cuda` | NVIDIA container toolkit |
+   | Intel GPU | `release-openvino` | `/dev/dri` |
+   | CPU only | `release` | - |
+
+   ```sh
+   docker run -d --name immich-ml --network <stash network> \
+     -v immich-ml-cache:/cache ghcr.io/immich-app/immich-machine-learning:release-rocm
+   ```
+   The first face request downloads the models and, on a GPU, compiles them. That can take a couple of minutes, once.
+3. **Tell Stash where it is**, if it isn't at `http://immich-ml:3003`: set `FACE_ML_URL` in the Stash container's environment.
+
+**Setup**: in StashGifs settings, turn on *AI Performer Suggestions*. The status line below the toggle checks each step and says what to fix. Once it reports no faces learned yet, press *Build face gallery*. Press *Rebuild* after adding performers or changing profile pictures; this can also be run from Stash → Settings → Tasks → *Rebuild face gallery*.
+
+**Tuning** (Stash environment): `FACE_MATCH_THRESHOLD` (default `0.45`; raise it for fewer, surer suggestions). `FACE_MODEL` (default `buffalo_l`; also `buffalo_m`, `buffalo_s`, `antelopev2`). Changing the model empties the gallery until you rebuild it.
+
+The face model (InsightFace `buffalo_l`) is licensed for non-commercial use.
 
 Quality validated using SonarQubes Static Code Analyzer and [fallow](https://docs.fallow.tools/integrations/agent-skills) .

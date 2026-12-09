@@ -9,6 +9,8 @@ import { adjustImageDialogPosition, toggleImageFavorite } from './utils/imagePos
 import { buildPerformerTierBadge, formatRatingValue10, performerTierFromRating100, tierRingStyle, PERFECT_RATING_GRADIENT, type PerformerTier } from './utils/performerBadge.js';
 import { OverlayManager } from './utils/OverlayManager.js';
 import type { PostButton } from './Hotkeys.js';
+import type { FaceMatch } from './api/FaceApi.js';
+import { aiSuggestionsEnabled, suggestPerformers } from './utils/aiSuggestions.js';
 import { PerformerExtended, StudioExtended } from './graphql/types.js';
 import { Performer, Tag, VideoPostData, ImageBasedPostData, Image } from './types.js';
 
@@ -150,6 +152,7 @@ export abstract class BasePost {
   private selectedPerformerId: string | undefined;
   private selectedPerformerName: string | undefined;
   protected selectedPerformerImagePath: string | undefined;
+  private aiPerformerSuggestions?: Promise<FaceMatch[]>;
   private addPerformerDebounceTimer: ReturnType<typeof setTimeout> | undefined;
   private onAddPerformerDialogOutsideClick: (e: Event) => void = () => {};
   private onAddPerformerDialogKeydown: (e: KeyboardEvent) => void = () => {};
@@ -2920,6 +2923,7 @@ export abstract class BasePost {
     if (this.addPerformerDialogInput) this.addPerformerDialogInput.value = '';
     if (this.addPerformerDialogSuggestions) this.addPerformerDialogSuggestions.style.display = 'none';
     this.updateAddPerformerDialogState();
+    if (aiSuggestionsEnabled()) void this.showAiPerformerSuggestions();
     if (this.addPerformerDialog) {
       this.addPerformerDialog.hidden = false;
       this.addPerformerDialog.setAttribute('aria-hidden', 'false');
@@ -3015,19 +3019,57 @@ export abstract class BasePost {
     }
   }
 
-  private displayPerformerSuggestions(performers: Array<{ id: string; name: string; image_path?: string }>): void {
+  private showPerformerSuggestionMessage(text: string): void {
     if (!this.addPerformerDialogSuggestions) return;
     this.addPerformerDialogSuggestions.innerHTML = '';
-    if (performers.length === 0) {
-      const noResults = document.createElement('div');
-      noResults.textContent = 'No performers found';
-      noResults.style.padding = '12px';
-      noResults.style.color = THEME.colors.textMuted;
-      noResults.style.fontSize = '14px';
-      this.addPerformerDialogSuggestions.appendChild(noResults);
-      this.addPerformerDialogSuggestions.style.display = 'block';
+    const message = document.createElement('div');
+    message.textContent = text;
+    message.style.padding = '12px';
+    message.style.color = THEME.colors.textMuted;
+    message.style.fontSize = '14px';
+    this.addPerformerDialogSuggestions.appendChild(message);
+    this.addPerformerDialogSuggestions.style.display = 'block';
+  }
+
+  private async showAiPerformerSuggestions(): Promise<void> {
+    if (!this.api) return;
+    const stillWanted = () => this.isAddPerformerDialogOpen && !this.addPerformerDialogInput?.value.trim();
+    this.showPerformerSuggestionMessage('Identifying faces…');
+    this.aiPerformerSuggestions ??= suggestPerformers(this.container, this.getCurrentPerformerIds());
+    let matches: FaceMatch[];
+    try {
+      matches = await this.aiPerformerSuggestions;
+    } catch (error) {
+      this.aiPerformerSuggestions = undefined;
+      if (stillWanted()) this.showPerformerSuggestionMessage((error as Error).message);
       return;
     }
+    if (!stillWanted() || !this.addPerformerDialogSuggestions) return;
+    if (matches.length === 0) {
+      this.showPerformerSuggestionMessage('No known faces found');
+      return;
+    }
+    this.addPerformerDialogSuggestions.innerHTML = '';
+    for (const m of matches) {
+      const item = this.createMenuSuggestionItem(`${m.name} · ${Math.round(m.score * 100)}%`, () => {
+        this.selectPerformerForAdd(m.id, m.name);
+        void this.commitAddPerformer();
+      });
+      this.addPerformerDialogSuggestions.appendChild(item);
+    }
+  }
+
+  protected getCurrentPerformerIds(): string[] {
+    return extractValidPerformerIds(this.getImageData().image.performers ?? []);
+  }
+
+  private displayPerformerSuggestions(performers: Array<{ id: string; name: string; image_path?: string }>): void {
+    if (!this.addPerformerDialogSuggestions) return;
+    if (performers.length === 0) {
+      this.showPerformerSuggestionMessage('No performers found');
+      return;
+    }
+    this.addPerformerDialogSuggestions.innerHTML = '';
     this.addPerformerDialogSuggestions.style.display = 'block';
     for (const performer of performers) {
       const item = this.createMenuSuggestionItem(performer.name, () => this.selectPerformerForAdd(performer.id, performer.name, performer.image_path));

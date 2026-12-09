@@ -1,4 +1,5 @@
 import { FeedSettings, Tag } from './types.js';
+import { createAiStatusLine } from './utils/aiSuggestions.js';
 import * as version from './version.js';
 import { THEME, THEME_DEFAULTS, normalizeHexColor, normalizeReelInterval } from './utils.js';
 import { THEME_PRESETS, findPresetByColors, findThemePreset, resolveThemePresetId } from './theme.js';
@@ -926,6 +927,17 @@ export class SettingsPage {
       this.settings.enableRatingHotkeys !== false,
       'ratingHotkeysToggle',
     );
+    appendButtonToggle(
+      'AI Performer Suggestions',
+      'When adding a performer, match the faces in the current frame against performer profile pictures. Needs the Immich machine-learning container and the "Rebuild face gallery" task.',
+      this.settings.aiPerformerSuggestions === true,
+      'aiPerformerSuggestionsToggle',
+    );
+    const aiToggle = (this as any).aiPerformerSuggestionsToggle as HTMLInputElement;
+    const aiStatus = createAiStatusLine(() => aiToggle.checked);
+    buttonsGroup.appendChild(aiStatus.element);
+    aiToggle.addEventListener('change', aiStatus.refresh);
+    aiStatus.refresh();
 
     const arrowSeekRow = document.createElement('div');
     arrowSeekRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;';
@@ -1754,7 +1766,7 @@ export class SettingsPage {
       'showBookmarkToggle', 'showOCountToggle', 'showRatingToggle', 'ratingHotkeysToggle', 'arrowSeekInput', 'showViewCountToggle',
       'excludedTagsInput', 'unratedOnlyToggle',
       'includeSubtagsToggle', 'trackWatchHistoryToggle', 'seenHistorySizeInput', 'contentLimitInput', 'tagDisplayLimitInput',
-      'performerDisplayLimitInput',
+      'performerDisplayLimitInput', 'aiPerformerSuggestionsToggle',
     ];
     const inputs: Record<string, HTMLInputElement> = {};
     for (const name of inputNames) {
@@ -1829,6 +1841,7 @@ export class SettingsPage {
       showVerifiedCheckmarks: inputs.showVerifiedCheckmarksToggle.checked,
       showProductionAge: inputs.showProductionAgeToggle.checked,
       showStudioChips: inputs.showStudioChipsToggle.checked,
+      aiPerformerSuggestions: inputs.aiPerformerSuggestionsToggle.checked,
       showPerformerEmbellishment: inputs.showPerformerEmbellishmentToggle.checked,
       showMalePerformers: inputs.showMalePerformersToggle.checked,
       showFemalePerformers: inputs.showFemalePerformersToggle.checked,

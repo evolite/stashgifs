@@ -1669,6 +1669,10 @@ export class VideoPost extends VideoPostBase {
     dialog.style.transform = `translateX(calc(-50% + ${offsetX}px)) translateY(0) scale(1)`;
   }
 
+  protected getCurrentPerformerIds(): string[] {
+    return extractValidPerformerIds(this.data.marker.scene.performers ?? []);
+  }
+
   protected async doAddPerformerApiCall(performerId: string, performerName: string): Promise<void> {
     const sceneId = this.data.marker.scene.id;
     const currentIds = extractValidPerformerIds(this.data.marker.scene.performers ?? []);

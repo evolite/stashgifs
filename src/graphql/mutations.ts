@@ -172,3 +172,15 @@ export const CONFIGURE_PLUGIN = `
     configurePlugin(plugin_id: $plugin_id, input: $input)
   }
 `;
+
+export const RUN_PLUGIN_OPERATION = `
+  mutation RunPluginOperation($plugin_id: ID!, $args: Map) {
+    runPluginOperation(plugin_id: $plugin_id, args: $args)
+  }
+`;
+
+export const RUN_PLUGIN_TASK = `
+  mutation RunPluginTask($plugin_id: ID!, $task_name: String) {
+    runPluginTask(plugin_id: $plugin_id, task_name: $task_name)
+  }
+`;

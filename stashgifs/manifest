@@ -84,3 +84,4 @@ files:
 - app\assets\DiscoveryPanel.js
 - app\assets\DiscoveryPanel.js.map
 - stashgifs.mjs
+- face\face_plugin.py

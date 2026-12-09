@@ -21,6 +21,7 @@ import { MediaUrls } from './api/MediaUrls.js';
 import { ApiIO } from './api/ApiIO.js';
 import { SearchApi } from './api/SearchApi.js';
 import { ConfigApi } from './api/ConfigApi.js';
+import { FaceApi, type FaceHealth, type IdentifyResult } from './api/FaceApi.js';
 import { EntityApi } from './api/EntityApi.js';
 import { TagsApi, type MarkerTagUpdateData } from './api/TagsApi.js';
 import { FeedFilters, type ImageFilterOptions, type ShortFormScope } from './api/FeedFilters.js';
@@ -57,6 +58,7 @@ export class StashAPI {
   private readonly filters = new FeedFilters(this.tags.tagSources);
   private readonly config = new ConfigApi(this.io);
   private readonly search = new SearchApi(this.io);
+  private readonly faces = new FaceApi(this.io);
 
   private static readonly SCENES_PER_PAGE = 24;
   private static readonly MAX_SCENE_PAGES_PER_LOAD = 5;
@@ -461,6 +463,18 @@ export class StashAPI {
 
   searchMarkersByTitle(term: string, limit: number = 20, signal?: AbortSignal): Promise<Array<{ id: string; title: string }>> {
     return this.search.searchMarkersByTitle(term, limit, signal);
+  }
+
+  identifyPerformers(jpegBase64: string, excludeIds: string[]): Promise<IdentifyResult> {
+    return this.faces.identifyPerformers(jpegBase64, excludeIds);
+  }
+
+  faceHealth(): Promise<FaceHealth> {
+    return this.faces.faceHealth();
+  }
+
+  buildFaceGallery(): Promise<void> {
+    return this.faces.buildFaceGallery();
   }
 
   searchPerformers(term: string, limit: number = 10, signal?: AbortSignal): Promise<Array<{ id: string; name: string; aliases?: string[]; image_path?: string }>> {
