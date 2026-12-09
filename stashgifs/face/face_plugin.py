@@ -11,9 +11,12 @@ The gallery is built in two phases (task "Rebuild face gallery", incremental):
 Modes (args.mode):
   identify  {image: base64 jpeg, exclude_ids, top_k} -> {problem, faces: [{box, matches: [{id, name, score}]}]}
   refresh   rebuilds the gallery
-  health    -> {problem, ml_url, performers, faces, built_at}
+  health    -> {problem, ml_url, performers, faces, built_at, external: [{site, performers}]}
 
-problem is null when everything works, else the first broken link: "ml_unreachable" or "gallery_empty".
+problem is null when everything works, else the first broken link: "ml_unreachable", "gallery_empty" or
+"needs_numpy" (faces from the face-crawler side project exist but numpy couldn't be installed).
+Matches carry source "local", or the site (e.g. "stashdb.org") plus endpoint/stash_id/image_url for performers
+not in this Stash yet (see external.py).
 """
 
 import base64
@@ -29,6 +32,9 @@ import urllib.request
 import uuid
 from array import array
 from concurrent.futures import ThreadPoolExecutor
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import external  # noqa: E402  (sibling module, reads the face-crawler's external/ databases)
 
 
 def env(name, default, kind=float):
@@ -463,6 +469,12 @@ def identify(conn, args):
     for row, emb in rows:
         by_performer.setdefault(row["id"], []).append((row, emb))
     centroids = [(pid, c) for pid, c in gallery.centroids() if pid in by_performer]
+    try:
+        sites, _ = external.load_sites(gallery.dir, MODEL)
+    except Exception as e:  # a broken external/ folder must never break local suggestions
+        log("w", f"ignoring external faces: {e}")
+        sites = []
+    local_names = {row["id"]: row["name"] for row, _ in rows}
     result = []
     for box, face in faces:
         if centroids:
@@ -474,9 +486,14 @@ def identify(conn, args):
         for row, emb in candidates:
             score = dot(face, emb)
             if score >= MATCH_THRESHOLD and score > best.get(row["id"], {}).get("score", -1):
-                best[row["id"]] = {"id": row["id"], "name": row["name"], "score": round(score, 3)}
-        matches = sorted(best.values(), key=lambda m: m["score"], reverse=True)
-        result.append({"box": box[:4], "matches": matches[:top_k]})
+                best[row["id"]] = {"id": row["id"], "name": row["name"], "score": round(score, 3), "source": "local"}
+        found = []
+        for site in sites:
+            try:
+                found += site.match(face, exclude, local_names)
+            except Exception as e:
+                log("w", f"ignoring external faces from {site.manifest.get('site')}: {e}")
+        result.append({"box": box[:4], "matches": external.merge(list(best.values()), found, top_k)})
     return {"problem": None, "faces": result}
 
 
@@ -492,10 +509,16 @@ def health(conn):
     gallery = Gallery(conn)
     with_face = [m for m in gallery.meta if m["has_face"]]
     performers = len({m["id"] for m in with_face})
-    problem = "ml_unreachable" if not ml_reachable() else "gallery_empty" if not performers else None
+    try:
+        _, external_problem = external.load_sites(gallery.dir, MODEL)
+    except Exception as e:
+        log("w", f"ignoring external faces: {e}")
+        external_problem = None
+    problem = ("ml_unreachable" if not ml_reachable() else "gallery_empty" if not performers
+               else external_problem)
     built_at = os.path.getmtime(gallery.meta_path) if gallery.meta else None
     return {"problem": problem, "ml_url": ML_URL, "performers": performers, "faces": len(with_face),
-            "built_at": built_at}
+            "built_at": built_at, "external": external.summary(gallery.dir, MODEL)}
 
 
 def main():

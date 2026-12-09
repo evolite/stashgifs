@@ -28,7 +28,15 @@ function problemMessage(problem: FaceProblem, mlUrl?: string): string {
     }
     case 'gallery_empty':
       return 'No faces learned yet.';
+    case 'needs_numpy':
+      return 'Couldn\'t install numpy in Stash for the StashDB/FansDB faces (needs internet once).';
   }
+}
+
+const SITE_LABELS: Record<string, string> = { 'stashdb.org': 'StashDB', 'fansdb.cc': 'FansDB' };
+
+export function siteLabel(site: string): string {
+  return SITE_LABELS[site] ?? site;
 }
 
 const MAX_EDGE = 1280;
@@ -72,6 +80,18 @@ export async function suggestPerformers(root: HTMLElement, excludeIds: string[])
   return [...best.values()].sort((a, b) => b.score - a.score);
 }
 
+export function suggestionLabel(m: FaceMatch): string {
+  const external = m.source && m.source !== 'local' ? ` · new from ${siteLabel(m.source)}` : '';
+  const disambiguation = m.disambiguation ? ` (${m.disambiguation})` : '';
+  return `${m.name}${disambiguation} · ${Math.round(m.score * 100)}%${external}`;
+}
+
+export async function resolveSuggestion(m: FaceMatch): Promise<{ id: string; name: string }> {
+  if (!m.source || m.source === 'local') return m;
+  if (!api) throw new Error('Not ready yet');
+  return api.findOrCreateStashBoxPerformer(m);
+}
+
 const BUILD_POLL_MS = 5000;
 const BUILD_POLL_LIMIT = 720;
 
@@ -108,7 +128,8 @@ export function createAiStatusLine(isEnabled: () => boolean): { element: HTMLEle
   const render = (health: FaceHealth) => {
     lastBuiltAt = health.built_at;
     if (!health.problem) {
-      show(`Ready · ${health.performers} performers · ${health.faces ?? health.performers} faces`, THEME.colors.success, 'Rebuild', build);
+      const sites = (health.external ?? []).map(e => ` · ${siteLabel(e.site)}: ${e.performers}`).join('');
+      show(`Ready · ${health.performers} performers · ${health.faces ?? health.performers} faces${sites}`, THEME.colors.success, 'Rebuild', build);
       return;
     }
     if (health.detail) console.warn('AI performer suggestions:', health.detail);

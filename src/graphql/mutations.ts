@@ -184,3 +184,12 @@ export const RUN_PLUGIN_TASK = `
     runPluginTask(plugin_id: $plugin_id, task_name: $task_name)
   }
 `;
+
+export const PERFORMER_CREATE = `
+  mutation PerformerCreate($input: PerformerCreateInput!) {
+    performerCreate(input: $input) {
+      id
+      name
+    }
+  }
+`;

@@ -10,7 +10,7 @@ import { buildPerformerTierBadge, formatRatingValue10, performerTierFromRating10
 import { OverlayManager } from './utils/OverlayManager.js';
 import type { PostButton } from './Hotkeys.js';
 import type { FaceMatch } from './api/FaceApi.js';
-import { aiSuggestionsEnabled, suggestPerformers } from './utils/aiSuggestions.js';
+import { aiSuggestionsEnabled, resolveSuggestion, suggestPerformers, suggestionLabel } from './utils/aiSuggestions.js';
 import { PerformerExtended, StudioExtended } from './graphql/types.js';
 import { Performer, Tag, VideoPostData, ImageBasedPostData, Image } from './types.js';
 
@@ -3052,14 +3052,20 @@ export abstract class BasePost {
     this.addPerformerDialogSuggestions.innerHTML = '';
     const api = this.api;
     for (const m of matches) {
-      const details = api.getPerformerDetails(m.id);
-      const item = this.createMenuSuggestionItem(`${m.name} · ${Math.round(m.score * 100)}%`, () => {
-        void details.then((performer) => {
-          this.selectPerformerForAdd(m.id, m.name, performer?.image_path);
-          return this.commitAddPerformer();
-        });
-      });
+      const details = m.source && m.source !== 'local' ? undefined : api.getPerformerDetails(m.id);
+      const item = this.createMenuSuggestionItem(suggestionLabel(m), () => { void this.addSuggestedPerformer(m, details); });
       this.addPerformerDialogSuggestions.appendChild(item);
+    }
+  }
+
+  private async addSuggestedPerformer(m: FaceMatch, details?: Promise<{ image_path?: string } | null>): Promise<void> {
+    try {
+      const performer = await resolveSuggestion(m);
+      const info = await (details ?? this.api?.getPerformerDetails(performer.id));
+      this.selectPerformerForAdd(performer.id, performer.name, info?.image_path);
+      await this.commitAddPerformer();
+    } catch (error) {
+      showToast(`Couldn't add ${m.name}: ${(error as Error).message}`);
     }
   }
 

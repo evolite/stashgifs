@@ -255,3 +255,13 @@ export const FIND_IMAGES = `
   }
 `;
 
+export const FIND_PERFORMER_BY_STASH_ID = `
+  query FindPerformerByStashId($filter: PerformerFilterType) {
+    findPerformers(performer_filter: $filter, filter: { per_page: 1 }) {
+      performers {
+        id
+        name
+      }
+    }
+  }
+`;
