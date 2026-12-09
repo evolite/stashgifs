@@ -265,3 +265,39 @@ export const FIND_PERFORMER_BY_STASH_ID = `
     }
   }
 `;
+
+export const PLUGINS = `
+  query Plugins {
+    plugins {
+      id
+      enabled
+      version
+    }
+  }
+`;
+
+export const INSTALLED_PLUGIN_PACKAGES = `
+  query InstalledPluginPackages {
+    installedPackages(type: Plugin) {
+      package_id
+      sourceURL
+    }
+  }
+`;
+
+export const AVAILABLE_PLUGIN_PACKAGES = `
+  query AvailablePluginPackages($source: String!) {
+    availablePackages(type: Plugin, source: $source) {
+      package_id
+    }
+  }
+`;
+
+export const FIND_JOB = `
+  query FindJob($input: FindJobInput!) {
+    findJob(input: $input) {
+      status
+      error
+    }
+  }
+`;

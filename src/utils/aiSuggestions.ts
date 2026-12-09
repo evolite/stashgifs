@@ -17,10 +17,16 @@ export function aiSuggestionsEnabled(): boolean {
   return enabled;
 }
 
-function problemMessage(problem: FaceProblem, mlUrl?: string): string {
+function problemMessage(problem: FaceProblem, mlUrl?: string, version?: string): string {
   switch (problem) {
+    case 'plugin_missing':
+      return 'AI suggestions need the StashNet plugin.';
+    case 'plugin_disabled':
+      return 'StashNet is turned off in Stash.';
+    case 'plugin_outdated':
+      return version ? `StashNet ${version} is too old for this StashGifs.` : 'This StashNet is too old for this StashGifs.';
     case 'plugin_unavailable':
-      return 'Install the StashNet plugin in Stash (Settings → Plugins), then reload plugins.';
+      return 'Stash can\'t run the StashNet plugin. Reload plugins in Stash (Settings → Plugins).';
     case 'ml_unreachable':
     {
       const where = mlUrl ? ' at ' + mlUrl : '';
@@ -67,7 +73,8 @@ export async function suggestPerformers(root: HTMLElement, excludeIds: string[],
     result = await api.identifyPerformers(frame, excludeIds, item);
   } catch (error) {
     console.warn('AI performer suggestions failed', error);
-    throw new Error(problemMessage('plugin_unavailable'));
+    const health = await api.faceHealth();
+    throw new Error(`${problemMessage(health.problem ?? 'plugin_unavailable', health.ml_url, health.version)} Fix it in StashGifs settings.`);
   }
   if (result.problem === 'gallery_empty') throw new Error('No faces learned yet. Build the face gallery in StashGifs settings.');
   if (result.problem) throw new Error(problemMessage(result.problem));
@@ -134,16 +141,43 @@ export function createAiStatusLine(isEnabled: () => boolean): { element: HTMLEle
       return;
     }
     if (health.detail) console.warn('AI performer suggestions:', health.detail);
-    const message = problemMessage(health.problem, health.ml_url);
-    if (health.problem === 'gallery_empty') show(message, THEME.colors.textSecondary, 'Build face gallery', build);
-    else show(message, THEME.colors.danger, 'Check again', refresh);
+    const message = problemMessage(health.problem, health.ml_url, health.version);
+    const muted = THEME.colors.textSecondary;
+    switch (health.problem) {
+      case 'plugin_missing':
+        if (health.installable) show(message, muted, 'Install StashNet', fix('Installing StashNet… (after any running Stash tasks)', () => api?.installStashNet()));
+        else show(`${message} Add it in Stash → Settings → Plugins.`, THEME.colors.danger, 'Check again', refresh);
+        return;
+      case 'plugin_disabled':
+        show(message, muted, 'Turn on', fix('Turning on StashNet…', () => api?.enableStashNet()));
+        return;
+      case 'plugin_outdated':
+        show(message, muted, 'Update StashNet', fix('Updating StashNet… (after any running Stash tasks)', () => api?.updateStashNet()));
+        return;
+      case 'gallery_empty':
+        show(message, muted, 'Build face gallery', build);
+        return;
+      default:
+        show(message, THEME.colors.danger, 'Check again', refresh);
+    }
+  };
+
+  const fix = (working: string, action: () => Promise<void> | undefined) => async (): Promise<void> => {
+    show(working, THEME.colors.textMuted);
+    try {
+      await action();
+      await refresh();
+    } catch (error) {
+      console.warn('AI performer suggestions:', error);
+      show(`${working.split('…')[0]} failed: ${(error as Error).message}`, THEME.colors.danger, 'Try again', fix(working, action));
+    }
   };
 
   const poll = (since: number | null | undefined, remaining: number) => {
     pollTimer = setTimeout(async () => {
       if (!element.isConnected || !api) return;
       const health = await api.faceHealth();
-      const finished = health.built_at !== since || health.problem === 'ml_unreachable' || health.problem === 'plugin_unavailable';
+      const finished = health.built_at !== since || (health.problem !== null && health.problem !== 'gallery_empty');
       if (!finished && remaining > 0) poll(since, remaining - 1);
       else render(health);
     }, BUILD_POLL_MS);

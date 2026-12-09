@@ -193,3 +193,27 @@ export const PERFORMER_CREATE = `
     }
   }
 `;
+
+export const INSTALL_PLUGIN_PACKAGES = `
+  mutation InstallPluginPackages($packages: [PackageSpecInput!]!) {
+    installPackages(type: Plugin, packages: $packages)
+  }
+`;
+
+export const UPDATE_PLUGIN_PACKAGES = `
+  mutation UpdatePluginPackages($packages: [PackageSpecInput!]) {
+    updatePackages(type: Plugin, packages: $packages)
+  }
+`;
+
+export const SET_PLUGINS_ENABLED = `
+  mutation SetPluginsEnabled($enabledMap: BoolMap!) {
+    setPluginsEnabled(enabledMap: $enabledMap)
+  }
+`;
+
+export const RELOAD_PLUGINS = `
+  mutation ReloadPlugins {
+    reloadPlugins
+  }
+`;

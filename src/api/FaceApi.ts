@@ -2,7 +2,14 @@ import * as mutations from '../graphql/mutations.js';
 import * as queries from '../graphql/queries.js';
 import type { ApiIO } from './ApiIO.js';
 
-export type FaceProblem = 'plugin_unavailable' | 'ml_unreachable' | 'gallery_empty' | 'needs_numpy';
+export type FaceProblem =
+  | 'plugin_missing'
+  | 'plugin_disabled'
+  | 'plugin_outdated'
+  | 'plugin_unavailable'
+  | 'ml_unreachable'
+  | 'gallery_empty'
+  | 'needs_numpy';
 
 export interface FaceMatch {
   id: string;
@@ -22,6 +29,8 @@ export interface FaceHealth {
   built_at?: number | null;
   external?: Array<{ site: string; performers: number }>;
   people?: number;
+  version?: string;
+  installable?: boolean;
   detail?: string;
 }
 
@@ -38,6 +47,20 @@ export interface IdentifyResult {
 }
 
 const PLUGIN_ID = 'stashnet';
+const STASHGIFS_ID = 'stashgifs';
+export const MIN_STASHNET = '0.2.0';
+const JOB_POLL_MS = 2000;
+const JOB_TIMEOUT_MS = 3_600_000;
+
+export function versionAtLeast(version: string | undefined, minimum: string): boolean {
+  const parts = (v: string) => v.split(/[.-]/).slice(0, 3).map(n => Number.parseInt(n, 10) || 0);
+  if (!version) return false;
+  const [a, b] = [parts(version), parts(minimum)];
+  for (let i = 0; i < 3; i++) {
+    if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
+  }
+  return true;
+}
 
 export class FaceApi {
   constructor(private readonly io: ApiIO) {}
@@ -49,16 +72,79 @@ export class FaceApi {
     });
     if (result.errors?.length) throw new Error(result.errors[0].message);
     const output = result.data?.runPluginOperation;
-    if (!output) throw new Error('No response from the StashGifs plugin');
+    if (!output) throw new Error('No response from the StashNet plugin');
     return output;
   }
 
+  private async query<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
+    const result = await this.io.gql.query<T>({ query, variables });
+    if (result.errors?.length || !result.data) throw new Error(result.errors?.[0]?.message ?? 'No response from Stash');
+    return result.data;
+  }
+
+  private async mutate<T>(mutation: string, variables?: Record<string, unknown>): Promise<T> {
+    const result = await this.io.gql.mutate<T>({ mutation, variables });
+    if (result.errors?.length || !result.data) throw new Error(result.errors?.[0]?.message ?? 'No response from Stash');
+    return result.data;
+  }
+
+  async stashNetSource(): Promise<string | undefined> {
+    const installed = await this.query<{ installedPackages: Array<{ package_id: string; sourceURL: string }> }>(queries.INSTALLED_PLUGIN_PACKAGES);
+    const source = installed.installedPackages.find(p => p.package_id === STASHGIFS_ID)?.sourceURL;
+    if (!source) return undefined;
+    const available = await this.query<{ availablePackages: Array<{ package_id: string }> }>(queries.AVAILABLE_PLUGIN_PACKAGES, { source });
+    return available.availablePackages.some(p => p.package_id === PLUGIN_ID) ? source : undefined;
+  }
+
   async faceHealth(): Promise<FaceHealth> {
+    try {
+      const { plugins } = await this.query<{ plugins: Array<{ id: string; enabled: boolean; version?: string }> }>(queries.PLUGINS);
+      const plugin = plugins.find(p => p.id === PLUGIN_ID);
+      if (!plugin) {
+        const installable = await this.stashNetSource().then(Boolean, () => false);
+        return { problem: 'plugin_missing', installable };
+      }
+      if (!plugin.enabled) return { problem: 'plugin_disabled' };
+      if (!versionAtLeast(plugin.version, MIN_STASHNET)) return { problem: 'plugin_outdated', version: plugin.version };
+    } catch (error) {
+      return { problem: 'plugin_unavailable', detail: (error as Error).message };
+    }
     try {
       return await this.runOperation<FaceHealth>({ mode: 'health' });
     } catch (error) {
       return { problem: 'plugin_unavailable', detail: (error as Error).message };
     }
+  }
+
+  private async waitForJob(id: string): Promise<void> {
+    const deadline = Date.now() + JOB_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+      const { findJob } = await this.query<{ findJob: { status: string; error?: string | null } | null }>(queries.FIND_JOB, { input: { id } });
+      if (!findJob || findJob.status === 'FINISHED') return;
+      if (findJob.status === 'FAILED' || findJob.status === 'CANCELLED') throw new Error(findJob.error || 'The Stash job failed');
+      await new Promise(resolve => setTimeout(resolve, JOB_POLL_MS));
+    }
+    throw new Error('Stash is still working on it; check Settings → Tasks');
+  }
+
+  private async packageJob(mutation: string, field: 'installPackages' | 'updatePackages'): Promise<void> {
+    const sourceURL = await this.stashNetSource();
+    if (!sourceURL) throw new Error('StashNet isn\'t in the plugin source StashGifs came from');
+    const data = await this.mutate<Record<string, string>>(mutation, { packages: [{ id: PLUGIN_ID, sourceURL }] });
+    await this.waitForJob(data[field]);
+    await this.mutate(mutations.RELOAD_PLUGINS);
+  }
+
+  installStashNet(): Promise<void> {
+    return this.packageJob(mutations.INSTALL_PLUGIN_PACKAGES, 'installPackages');
+  }
+
+  updateStashNet(): Promise<void> {
+    return this.packageJob(mutations.UPDATE_PLUGIN_PACKAGES, 'updatePackages');
+  }
+
+  async enableStashNet(): Promise<void> {
+    await this.mutate(mutations.SET_PLUGINS_ENABLED, { enabledMap: { [PLUGIN_ID]: true } });
   }
 
   async identifyPerformers(jpegBase64: string, excludeIds: string[], item?: FaceItem): Promise<IdentifyResult> {

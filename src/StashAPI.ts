@@ -477,6 +477,18 @@ export class StashAPI {
     return this.faces.buildFaceGallery();
   }
 
+  installStashNet(): Promise<void> {
+    return this.faces.installStashNet();
+  }
+
+  updateStashNet(): Promise<void> {
+    return this.faces.updateStashNet();
+  }
+
+  enableStashNet(): Promise<void> {
+    return this.faces.enableStashNet();
+  }
+
   findOrCreateStashBoxPerformer(match: FaceMatch): Promise<{ id: string; name: string }> {
     return this.faces.findOrCreateStashBoxPerformer(match);
   }
