@@ -1935,11 +1935,7 @@ export abstract class BasePost {
 
     const performers = this.filterPerformersByGender((options.performers ?? []).filter((p) => p?.id && p?.name));
     const performersSection = this.createPerformersContainer(performers.length);
-    if (performers.length > 0) {
-      this.appendPerformerChips(performersSection, performers);
-    } else {
-      performersSection.appendChild(this.createAddPerformerPlaceholder());
-    }
+    this.fillPerformersSection(performersSection, performers);
     header.appendChild(performersSection);
 
     if (this.showSceneTitle && options.title) {
@@ -2820,7 +2816,12 @@ export abstract class BasePost {
     }
   }
 
-  protected createAddPerformerPlaceholder(): HTMLElement {
+  protected fillPerformersSection(section: HTMLElement, performers: Performer[]): void {
+    this.appendPerformerChips(section, performers);
+    section.appendChild(this.createAddPerformerPlaceholder(performers.length > 0));
+  }
+
+  protected createAddPerformerPlaceholder(subtle = false): HTMLElement {
     const chip = document.createElement('div');
     chip.setAttribute('role', 'button');
     chip.setAttribute('tabindex', '0');
@@ -2840,16 +2841,19 @@ export abstract class BasePost {
     chip.style.background = THEME.colors.backgroundSecondary;
     chip.style.border = `2px dashed ${THEME.colors.textMuted}`;
     chip.style.color = THEME.colors.textMuted;
-    chip.style.transition = 'border-color 0.15s ease, color 0.15s ease';
+    chip.style.transition = 'border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease';
     chip.style.position = 'relative';
-    chip.addEventListener('mouseenter', () => {
-      chip.style.borderColor = THEME.colors.accentPrimary;
-      chip.style.color = THEME.colors.accentPrimary;
-    });
-    chip.addEventListener('mouseleave', () => {
-      chip.style.borderColor = THEME.colors.textMuted;
-      chip.style.color = THEME.colors.textMuted;
-    });
+    const rest = subtle ? '0.35' : '1';
+    chip.style.opacity = rest;
+    const highlight = (on: boolean) => {
+      chip.style.borderColor = on ? THEME.colors.accentPrimary : THEME.colors.textMuted;
+      chip.style.color = on ? THEME.colors.accentPrimary : THEME.colors.textMuted;
+      chip.style.opacity = on ? '1' : rest;
+    };
+    chip.addEventListener('mouseenter', () => highlight(true));
+    chip.addEventListener('mouseleave', () => highlight(false));
+    chip.addEventListener('focus', () => highlight(true));
+    chip.addEventListener('blur', () => highlight(false));
     const open = () => this.openAddPerformerDialog(chip);
     chip.addEventListener('click', open);
     chip.addEventListener('keydown', (e) => {

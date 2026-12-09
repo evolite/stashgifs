@@ -128,11 +128,7 @@ export class VideoPost extends VideoPostBase {
       (p) => p?.id && p?.name
     ));
     const performersSection = this.createPerformersContainer(performers.length);
-    if (performers.length > 0) {
-      this.appendPerformerChips(performersSection, performers);
-    } else {
-      performersSection.appendChild(this.createAddPerformerPlaceholder());
-    }
+    this.fillPerformersSection(performersSection, performers);
     return performersSection;
   }
 
