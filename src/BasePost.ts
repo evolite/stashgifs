@@ -153,6 +153,7 @@ export abstract class BasePost {
   private selectedPerformerName: string | undefined;
   protected selectedPerformerImagePath: string | undefined;
   private aiPerformerSuggestions?: Promise<Suggestions>;
+  private faceComparison?: HTMLElement;
   private addPerformerDebounceTimer: ReturnType<typeof setTimeout> | undefined;
   private onAddPerformerDialogOutsideClick: (e: Event) => void = () => {};
   private onAddPerformerDialogKeydown: (e: KeyboardEvent) => void = () => {};
@@ -2973,6 +2974,7 @@ export abstract class BasePost {
   private closeAddPerformerDialog(): void {
     if (!this.isAddPerformerDialogOpen) return;
     this.isAddPerformerDialogOpen = false;
+    this.hideFaceComparison();
     this.setCardElevated(false);
     if (this.addPerformerDebounceTimer) {
       clearTimeout(this.addPerformerDebounceTimer);
@@ -3023,7 +3025,13 @@ export abstract class BasePost {
     }
   }
 
+  private hideFaceComparison(): void {
+    this.faceComparison?.remove();
+    this.faceComparison = undefined;
+  }
+
   private showPerformerSuggestionMessage(text: string): void {
+    this.hideFaceComparison();
     if (!this.addPerformerDialogSuggestions) return;
     this.addPerformerDialogSuggestions.innerHTML = '';
     const message = document.createElement('div');
@@ -3058,8 +3066,10 @@ export abstract class BasePost {
     list.innerHTML = '';
     const api = this.api;
     const compare = this.createFaceComparison(face, wholeFrame);
-    list.style.maxHeight = 'min(460px, 70vh)';
-    list.appendChild(compare.element);
+    this.hideFaceComparison();
+    this.faceComparison = compare.element;
+    (document.fullscreenElement ?? document.body).appendChild(compare.element);
+    this.placeFaceComparison(compare.element);
     matches.forEach((m, index) => {
       const details = m.local ? api.getPerformerDetails(m.id) : undefined;
       const picture = details ? details.then((d) => d?.image_path) : Promise.resolve(m.image_url);
@@ -3080,6 +3090,19 @@ export abstract class BasePost {
       if (index === 0) preview();
       list.appendChild(row);
     });
+  }
+
+  private placeFaceComparison(panel: HTMLElement): void {
+    const dialog = this.addPerformerDialog?.getBoundingClientRect();
+    const right = dialog ? window.innerWidth - dialog.right : 0;
+    const besideDialog = dialog && right >= 360;
+    const space = besideDialog ? right : window.innerWidth;
+    const fitsHeight = 2 * (window.innerHeight * 0.9 - 70) * 0.8 + 48;
+    const width = Math.max(240, Math.min(640, space - 32, fitsHeight));
+    panel.style.width = `${width}px`;
+    panel.style.left = `${(besideDialog ? dialog.right : 0) + (space - width) / 2}px`;
+    panel.style.top = '50%';
+    panel.style.transform = 'translateY(-50%)';
   }
 
   private createSuggestionLinks(m: FaceMatch): HTMLElement {
@@ -3137,18 +3160,27 @@ export abstract class BasePost {
 
   private createFaceComparison(face: string, wholeFrame: boolean): { element: HTMLElement; show: (m: FaceMatch, picture: Promise<string | undefined>) => void } {
     const element = document.createElement('div');
+    element.className = 'face-comparison';
+    element.style.position = 'fixed';
+    element.style.zIndex = '10000';
+    element.style.pointerEvents = 'none';
     element.style.display = 'grid';
     element.style.gridTemplateColumns = '1fr 1fr';
-    element.style.gap = '8px';
-    element.style.padding = '10px 12px 12px';
+    element.style.gap = '16px';
+    element.style.padding = '16px';
+    element.style.borderRadius = '16px';
+    element.style.background = THEME.colors.backgroundPrimary;
+    element.style.border = `1px solid ${THEME.colors.border}`;
+    element.style.boxShadow = '0 16px 48px rgba(0, 0, 0, 0.6)';
     const column = (picture: HTMLElement, caption: string) => {
       const figure = document.createElement('div');
       figure.style.minWidth = '0';
       const text = document.createElement('div');
       text.textContent = caption;
-      text.style.marginTop = '6px';
-      text.style.fontSize = '12px';
-      text.style.color = THEME.colors.textMuted;
+      text.style.marginTop = '8px';
+      text.style.fontSize = '15px';
+      text.style.textAlign = 'center';
+      text.style.color = THEME.colors.textPrimary;
       text.style.whiteSpace = 'nowrap';
       text.style.overflow = 'hidden';
       text.style.textOverflow = 'ellipsis';
@@ -3199,9 +3231,9 @@ export abstract class BasePost {
       this.showPerformerSuggestionMessage('No performers found');
       return;
     }
+    this.hideFaceComparison();
     this.addPerformerDialogSuggestions.innerHTML = '';
     this.addPerformerDialogSuggestions.style.display = 'block';
-    this.addPerformerDialogSuggestions.style.maxHeight = '200px';
     for (const performer of performers) {
       const item = this.createMenuSuggestionItem(performer.name, () => this.selectPerformerForAdd(performer.id, performer.name, performer.image_path));
       this.addPerformerDialogSuggestions.appendChild(item);
