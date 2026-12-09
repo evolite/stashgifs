@@ -8,10 +8,9 @@ export interface FaceMatch {
   id: string;
   name: string;
   score: number;
-  source?: string;
+  local: boolean;
+  stash_ids?: Array<{ endpoint: string; stash_id: string }>;
   disambiguation?: string;
-  endpoint?: string;
-  stash_id?: string;
   image_url?: string;
 }
 
@@ -22,6 +21,7 @@ export interface FaceHealth {
   faces?: number;
   built_at?: number | null;
   external?: Array<{ site: string; performers: number }>;
+  people?: number;
   detail?: string;
 }
 
@@ -66,17 +66,19 @@ export class FaceApi {
   }
 
   async findOrCreateStashBoxPerformer(match: FaceMatch): Promise<{ id: string; name: string }> {
-    const stashId = { endpoint: match.endpoint, stash_id: match.stash_id };
-    const found = await this.io.gql.query<{ findPerformers: { performers: Array<{ id: string; name: string }> } }>({
-      query: queries.FIND_PERFORMER_BY_STASH_ID,
-      variables: { filter: { stash_id_endpoint: { ...stashId, modifier: 'EQUALS' } } },
-    });
-    const existing = found.data?.findPerformers.performers[0];
-    if (existing) return existing;
+    const stashIds = match.stash_ids ?? [];
+    for (const stashId of stashIds) {
+      const found = await this.io.gql.query<{ findPerformers: { performers: Array<{ id: string; name: string }> } }>({
+        query: queries.FIND_PERFORMER_BY_STASH_ID,
+        variables: { filter: { stash_id_endpoint: { ...stashId, modifier: 'EQUALS' } } },
+      });
+      const existing = found.data?.findPerformers.performers[0];
+      if (existing) return existing;
+    }
     const created = await this.io.gql.mutate<{ performerCreate: { id: string; name: string } }>({
       mutation: mutations.PERFORMER_CREATE,
       variables: {
-        input: { name: match.name, disambiguation: match.disambiguation || undefined, image: match.image_url, stash_ids: [stashId] },
+        input: { name: match.name, disambiguation: match.disambiguation || undefined, image: match.image_url, stash_ids: stashIds },
       },
     });
     if (created.errors?.length || !created.data) throw new Error(created.errors?.[0]?.message ?? 'Could not create performer');

@@ -81,13 +81,14 @@ export async function suggestPerformers(root: HTMLElement, excludeIds: string[],
 }
 
 export function suggestionLabel(m: FaceMatch): string {
-  const external = m.source && m.source !== 'local' ? ` · new from ${siteLabel(m.source)}` : '';
+  const sites = (m.stash_ids ?? []).map(s => siteLabel(new URL(s.endpoint).hostname)).join(' + ');
+  const external = m.local ? '' : ` · new from ${sites || 'StashDB'}`;
   const disambiguation = m.disambiguation ? ` (${m.disambiguation})` : '';
   return `${m.name}${disambiguation} · ${Math.round(m.score * 100)}%${external}`;
 }
 
 export async function resolveSuggestion(m: FaceMatch): Promise<{ id: string; name: string }> {
-  if (!m.source || m.source === 'local') return m;
+  if (m.local) return m;
   if (!api) throw new Error('Not ready yet');
   return api.findOrCreateStashBoxPerformer(m);
 }
@@ -128,8 +129,8 @@ export function createAiStatusLine(isEnabled: () => boolean): { element: HTMLEle
   const render = (health: FaceHealth) => {
     lastBuiltAt = health.built_at;
     if (!health.problem) {
-      const sites = (health.external ?? []).map(e => ` · ${siteLabel(e.site)}: ${e.performers}`).join('');
-      show(`Ready · ${health.performers} performers · ${health.faces ?? health.performers} faces${sites}`, THEME.colors.success, 'Rebuild', build);
+      const everyone = health.people && health.people > (health.performers ?? 0) ? ` · ${health.people.toLocaleString()} people in all` : '';
+      show(`Ready · ${health.performers} yours · ${health.faces ?? health.performers} faces${everyone}`, THEME.colors.success, 'Rebuild', build);
       return;
     }
     if (health.detail) console.warn('AI performer suggestions:', health.detail);

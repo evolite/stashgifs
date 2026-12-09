@@ -3052,7 +3052,7 @@ export abstract class BasePost {
     this.addPerformerDialogSuggestions.innerHTML = '';
     const api = this.api;
     for (const m of matches) {
-      const details = m.source && m.source !== 'local' ? undefined : api.getPerformerDetails(m.id);
+      const details = m.local ? api.getPerformerDetails(m.id) : undefined;
       const item = this.createMenuSuggestionItem(suggestionLabel(m), () => { void this.addSuggestedPerformer(m, details); });
       this.addPerformerDialogSuggestions.appendChild(item);
     }
