@@ -1683,7 +1683,7 @@ export class FeedContainer {
           dynamicContainer.appendChild(placeholderText);
         }
         
-        dynamicContainer.offsetHeight;
+        void dynamicContainer.offsetHeight;
         
         setTimeout(() => {
           if (placeholderText) {

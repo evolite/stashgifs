@@ -22,7 +22,10 @@ function problemMessage(problem: FaceProblem, mlUrl?: string): string {
     case 'plugin_unavailable':
       return 'Stash can\'t run the StashGifs face plugin. Update StashGifs, then reload plugins in Stash.';
     case 'ml_unreachable':
-      return `Can't reach Immich ML${mlUrl ? ` at ${mlUrl}` : ''}. Is the container running?`;
+    {
+      const where = mlUrl ? ' at ' + mlUrl : '';
+      return `Can't reach Immich ML${where}. Is the container running?`;
+    }
     case 'gallery_empty':
       return 'No faces learned yet.';
   }
