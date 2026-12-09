@@ -10,7 +10,7 @@ import { buildPerformerTierBadge, formatRatingValue10, performerTierFromRating10
 import { OverlayManager } from './utils/OverlayManager.js';
 import type { PostButton } from './Hotkeys.js';
 import type { FaceItem, FaceMatch } from './api/FaceApi.js';
-import { aiSuggestionsEnabled, resolveSuggestion, suggestPerformers, suggestionLabel } from './utils/aiSuggestions.js';
+import { aiSuggestionsEnabled, resolveSuggestion, suggestPerformers, suggestionLabel, type Suggestions } from './utils/aiSuggestions.js';
 import { PerformerExtended, StudioExtended } from './graphql/types.js';
 import { Performer, Tag, VideoPostData, ImageBasedPostData, Image } from './types.js';
 
@@ -152,7 +152,7 @@ export abstract class BasePost {
   private selectedPerformerId: string | undefined;
   private selectedPerformerName: string | undefined;
   protected selectedPerformerImagePath: string | undefined;
-  private aiPerformerSuggestions?: Promise<FaceMatch[]>;
+  private aiPerformerSuggestions?: Promise<Suggestions>;
   private addPerformerDebounceTimer: ReturnType<typeof setTimeout> | undefined;
   private onAddPerformerDialogOutsideClick: (e: Event) => void = () => {};
   private onAddPerformerDialogKeydown: (e: KeyboardEvent) => void = () => {};
@@ -3040,26 +3040,107 @@ export abstract class BasePost {
     const stillWanted = () => this.isAddPerformerDialogOpen && !this.addPerformerDialogInput?.value.trim();
     this.showPerformerSuggestionMessage('Identifying faces…');
     this.aiPerformerSuggestions ??= suggestPerformers(this.container, this.getCurrentPerformerIds(), this.getFaceItem());
-    let matches: FaceMatch[];
+    let suggestions: Suggestions;
     try {
-      matches = await this.aiPerformerSuggestions;
+      suggestions = await this.aiPerformerSuggestions;
     } catch (error) {
       this.aiPerformerSuggestions = undefined;
       if (stillWanted()) this.showPerformerSuggestionMessage((error as Error).message);
       return;
     }
-    if (!stillWanted() || !this.addPerformerDialogSuggestions) return;
+    const { matches, face } = suggestions;
+    const list = this.addPerformerDialogSuggestions;
+    if (!stillWanted() || !list) return;
     if (matches.length === 0) {
       this.showPerformerSuggestionMessage('No known faces found');
       return;
     }
-    this.addPerformerDialogSuggestions.innerHTML = '';
+    list.innerHTML = '';
     const api = this.api;
-    for (const m of matches) {
+    const compare = face ? this.createFaceComparison(face) : undefined;
+    if (compare) list.style.maxHeight = 'min(460px, 70vh)';
+    if (compare) list.appendChild(compare.element);
+    matches.forEach((m, index) => {
       const details = m.local ? api.getPerformerDetails(m.id) : undefined;
+      const picture = details ? details.then((d) => d?.image_path) : Promise.resolve(m.image_url);
       const item = this.createMenuSuggestionItem(suggestionLabel(m), () => { void this.addSuggestedPerformer(m, details); });
-      this.addPerformerDialogSuggestions.appendChild(item);
-    }
+      item.style.display = 'flex';
+      item.style.alignItems = 'center';
+      item.style.gap = '10px';
+      const thumb = this.createSuggestionPicture(picture, m.name, '36px', '45px');
+      item.prepend(thumb);
+      const preview = () => compare?.show(m, picture);
+      item.addEventListener('mouseenter', preview);
+      item.addEventListener('focus', preview);
+      if (index === 0) preview();
+      list.appendChild(item);
+    });
+  }
+
+  private createSuggestionPicture(src: Promise<string | undefined>, name: string, width: string, height: string): HTMLElement {
+    const box = document.createElement('div');
+    box.style.width = width;
+    box.style.height = height;
+    box.style.flexShrink = '0';
+    box.style.borderRadius = '8px';
+    box.style.overflow = 'hidden';
+    box.style.background = THEME.colors.backgroundSecondary;
+    box.style.display = 'flex';
+    box.style.alignItems = 'center';
+    box.style.justifyContent = 'center';
+    box.style.color = THEME.colors.textMuted;
+    box.style.fontWeight = THEME.typography.weightTitle;
+    box.textContent = name.charAt(0).toUpperCase();
+    void src.then((path) => {
+      const url = normalizeMediaUrl(path);
+      if (!url) return;
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = name;
+      img.style.width = '100%';
+      img.style.height = '100%';
+      img.style.objectFit = 'cover';
+      img.style.objectPosition = 'top center';
+      img.addEventListener('load', () => box.replaceChildren(img), { once: true });
+    });
+    return box;
+  }
+
+  private createFaceComparison(face: string): { element: HTMLElement; show: (m: FaceMatch, picture: Promise<string | undefined>) => void } {
+    const element = document.createElement('div');
+    element.style.display = 'grid';
+    element.style.gridTemplateColumns = '1fr 1fr';
+    element.style.gap = '8px';
+    element.style.padding = '10px 12px 12px';
+    const column = (picture: HTMLElement, caption: string) => {
+      const figure = document.createElement('div');
+      figure.style.minWidth = '0';
+      const text = document.createElement('div');
+      text.textContent = caption;
+      text.style.marginTop = '6px';
+      text.style.fontSize = '12px';
+      text.style.color = THEME.colors.textMuted;
+      text.style.whiteSpace = 'nowrap';
+      text.style.overflow = 'hidden';
+      text.style.textOverflow = 'ellipsis';
+      figure.append(picture, text);
+      return { figure, text };
+    };
+    const fill = (el: HTMLElement) => { el.style.width = '100%'; el.style.height = 'auto'; el.style.aspectRatio = '4 / 5'; return el; };
+    const here = column(fill(this.createSuggestionPicture(Promise.resolve(face), '?', '100%', 'auto')), 'In this post');
+    const slot = document.createElement('div');
+    const them = column(slot, '');
+    element.append(here.figure, them.figure);
+    let shown: FaceMatch | undefined;
+    return {
+      element,
+      show: (m, picture) => {
+        if (shown === m) return;
+        shown = m;
+        slot.replaceChildren(fill(this.createSuggestionPicture(picture, m.name, '100%', 'auto')));
+        them.text.textContent = `${m.name} · ${Math.round(m.score * 100)}%`;
+      },
+    };
   }
 
   private async addSuggestedPerformer(m: FaceMatch, details?: Promise<{ image_path?: string } | null>): Promise<void> {
@@ -3089,6 +3170,7 @@ export abstract class BasePost {
     }
     this.addPerformerDialogSuggestions.innerHTML = '';
     this.addPerformerDialogSuggestions.style.display = 'block';
+    this.addPerformerDialogSuggestions.style.maxHeight = '200px';
     for (const performer of performers) {
       const item = this.createMenuSuggestionItem(performer.name, () => this.selectPerformerForAdd(performer.id, performer.name, performer.image_path));
       this.addPerformerDialogSuggestions.appendChild(item);

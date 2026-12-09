@@ -47,7 +47,7 @@ export function siteLabel(site: string): string {
 
 const MAX_EDGE = 1280;
 
-function captureFrame(root: HTMLElement): string | null {
+function captureFrame(root: HTMLElement): HTMLCanvasElement | null {
   const video = [...root.querySelectorAll('video')].find(v => v.readyState >= 2 && v.videoWidth > 0);
   const img = [...root.querySelectorAll('img')]
     .filter(i => i.complete && i.naturalWidth > 0)
@@ -61,16 +61,38 @@ function captureFrame(root: HTMLElement): string | null {
   canvas.width = Math.round(w * scale);
   canvas.height = Math.round(h * scale);
   canvas.getContext('2d')?.drawImage(source, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/jpeg', 0.9).split(',')[1] ?? null;
+  return canvas;
 }
 
-export async function suggestPerformers(root: HTMLElement, excludeIds: string[], item?: FaceItem): Promise<FaceMatch[]> {
+function cropFace(frame: HTMLCanvasElement, box: number[]): string | undefined {
+  if (box.length < 4) return undefined;
+  const [x1, y1, x2, y2] = box;
+  const side = Math.max(x2 - x1, y2 - y1) * 1.6;
+  const left = Math.max(0, (x1 + x2) / 2 - side / 2);
+  const top = Math.max(0, (y1 + y2) / 2 - side / 2);
+  const w = Math.min(side, frame.width - left);
+  const h = Math.min(side * 1.25, frame.height - top);
+  if (w <= 0 || h <= 0) return undefined;
+  const out = document.createElement('canvas');
+  out.width = 240;
+  out.height = Math.round(240 * h / w);
+  out.getContext('2d')?.drawImage(frame, left, top, w, h, 0, 0, out.width, out.height);
+  return out.toDataURL('image/jpeg', 0.9);
+}
+
+export interface Suggestions {
+  matches: FaceMatch[];
+  face?: string;
+}
+
+export async function suggestPerformers(root: HTMLElement, excludeIds: string[], item?: FaceItem): Promise<Suggestions> {
   if (!api) throw new Error('Not ready yet');
   const frame = captureFrame(root);
-  if (!frame) throw new Error('Wait for the media to load, then try again.');
+  const jpeg = frame?.toDataURL('image/jpeg', 0.9).split(',')[1];
+  if (!frame || !jpeg) throw new Error('Wait for the media to load, then try again.');
   let result;
   try {
-    result = await api.identifyPerformers(frame, excludeIds, item);
+    result = await api.identifyPerformers(jpeg, excludeIds, item);
   } catch (error) {
     console.warn('AI performer suggestions failed', error);
     const health = await api.faceHealth();
@@ -84,7 +106,10 @@ export async function suggestPerformers(root: HTMLElement, excludeIds: string[],
       if ((best.get(m.id)?.score ?? -1) < m.score) best.set(m.id, m);
     }
   }
-  return [...best.values()].sort((a, b) => b.score - a.score);
+  return {
+    matches: [...best.values()].sort((a, b) => b.score - a.score),
+    face: cropFace(frame, result.faces[0]?.box ?? []),
+  };
 }
 
 export function suggestionLabel(m: FaceMatch): string {
