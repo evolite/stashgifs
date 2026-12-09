@@ -2319,12 +2319,8 @@ export abstract class BasePost {
       const dialogRect = state.dialog.getBoundingClientRect();
       const cardRect = this.container.getBoundingClientRect();
 
-      if (dialogRect.bottom > globalThis.innerHeight - 8) {
-        const anchorEl = this.addTagButton ?? options.buttonGroup;
-        if (anchorEl) {
-          state.dialog.style.top = `${anchorEl.offsetTop - state.dialog.offsetHeight - 6}px`;
-        }
-      }
+      const anchorEl = this.addTagButton ?? options.buttonGroup;
+      if (anchorEl) this.openDialogUpwardIfLow(state.dialog, anchorEl.getBoundingClientRect(), cardRect);
 
       let offsetX = 0;
       const desiredLeft = dialogRect.left;
@@ -2485,6 +2481,12 @@ export abstract class BasePost {
     } catch (error) {
       console.error('Failed to search tags', error);
     }
+  }
+
+  private openDialogUpwardIfLow(dialog: HTMLElement, anchorRect: DOMRect, cardRect: DOMRect): void {
+    if (globalThis.innerHeight - anchorRect.bottom >= Math.max(dialog.offsetHeight, 360) + 14) return;
+    dialog.style.top = 'auto';
+    dialog.style.bottom = `${cardRect.bottom - anchorRect.top + 6}px`;
   }
 
   protected createDialogContainer(className: string): HTMLElement {
@@ -2944,11 +2946,7 @@ export abstract class BasePost {
         this.addPerformerDialog.style.transform = 'translateY(0) scale(1)';
         this.addPerformerDialog.style.opacity = '1';
 
-        const dlgRect = this.addPerformerDialog.getBoundingClientRect();
-        if (dlgRect.bottom > globalThis.innerHeight - 8) {
-          const aboveTop = anchorRect.top - cardRect.top - this.addPerformerDialog.offsetHeight - 6;
-          this.addPerformerDialog.style.top = `${aboveTop}px`;
-        }
+        this.openDialogUpwardIfLow(this.addPerformerDialog, anchorRect, cardRect);
       });
     }
     this.onAddPerformerDialogOutsideClick = (event: Event) => {
@@ -3093,16 +3091,13 @@ export abstract class BasePost {
   }
 
   private placeFaceComparison(panel: HTMLElement): void {
-    const dialog = this.addPerformerDialog?.getBoundingClientRect();
-    const right = dialog ? window.innerWidth - dialog.right : 0;
-    const besideDialog = dialog && right >= 360;
-    const space = besideDialog ? right : window.innerWidth;
+    const space = window.innerWidth;
     const fitsHeight = 2 * (window.innerHeight * 0.9 - 70) * 0.8 + 48;
     const width = Math.max(240, Math.min(640, space - 32, fitsHeight));
     panel.style.width = `${width}px`;
-    panel.style.left = `${(besideDialog ? dialog.right : 0) + (space - width) / 2}px`;
+    panel.style.left = '50%';
     panel.style.top = '50%';
-    panel.style.transform = 'translateY(-50%)';
+    panel.style.transform = 'translate(-50%, -50%)';
   }
 
   private createSuggestionLinks(m: FaceMatch): HTMLElement {
@@ -3168,10 +3163,11 @@ export abstract class BasePost {
     element.style.gridTemplateColumns = '1fr 1fr';
     element.style.gap = '16px';
     element.style.padding = '16px';
-    element.style.borderRadius = '16px';
-    element.style.background = THEME.colors.backgroundPrimary;
+    element.style.borderRadius = THEME.radius.card;
+    element.style.background = THEME.colors.backgroundSecondary;
+    element.style.backdropFilter = 'blur(18px) saturate(160%)';
     element.style.border = `1px solid ${THEME.colors.border}`;
-    element.style.boxShadow = '0 16px 48px rgba(0, 0, 0, 0.6)';
+    element.style.boxShadow = '0 8px 32px rgba(0, 0, 0, 0.4)';
     const column = (picture: HTMLElement, caption: string) => {
       const figure = document.createElement('div');
       figure.style.minWidth = '0';
