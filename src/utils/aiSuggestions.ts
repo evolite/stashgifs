@@ -1,6 +1,7 @@
 import type { FaceHealth, FaceItem, FaceMatch, FaceProblem } from '../api/FaceApi.js';
 import type { StashAPI } from '../StashAPI.js';
 import { THEME } from '../utils.js';
+import { getStashBaseUrl } from './baseUrl.js';
 
 let enabled = false;
 let api: StashAPI | undefined;
@@ -80,9 +81,18 @@ function cropFace(frame: HTMLCanvasElement, box: number[]): string | undefined {
   return out.toDataURL('image/jpeg', 0.9);
 }
 
+function wholeFrame(frame: HTMLCanvasElement): string {
+  const out = document.createElement('canvas');
+  out.width = 320;
+  out.height = Math.round(320 * frame.height / frame.width);
+  out.getContext('2d')?.drawImage(frame, 0, 0, out.width, out.height);
+  return out.toDataURL('image/jpeg', 0.85);
+}
+
 export interface Suggestions {
   matches: FaceMatch[];
-  face?: string;
+  face: string;
+  wholeFrame: boolean;
 }
 
 export async function suggestPerformers(root: HTMLElement, excludeIds: string[], item?: FaceItem): Promise<Suggestions> {
@@ -106,10 +116,25 @@ export async function suggestPerformers(root: HTMLElement, excludeIds: string[],
       if ((best.get(m.id)?.score ?? -1) < m.score) best.set(m.id, m);
     }
   }
+  const face = cropFace(frame, result.faces[0]?.box ?? []);
   return {
     matches: [...best.values()].sort((a, b) => b.score - a.score),
-    face: cropFace(frame, result.faces[0]?.box ?? []),
+    face: face ?? wholeFrame(frame),
+    wholeFrame: !face,
   };
+}
+
+export function suggestionLinks(m: FaceMatch): Array<{ label: string; href: string }> {
+  const links = m.local ? [{ label: 'Stash', href: `${getStashBaseUrl()}/performers/${encodeURIComponent(m.id)}` }] : [];
+  for (const s of m.stash_ids ?? []) {
+    try {
+      const site = new URL(s.endpoint);
+      links.push({ label: siteLabel(site.hostname), href: `${site.origin}/performers/${encodeURIComponent(s.stash_id)}` });
+    } catch {
+      continue;
+    }
+  }
+  return links;
 }
 
 export function suggestionLabel(m: FaceMatch): string {

@@ -132,3 +132,18 @@ describe('AI suggestions: people without Stash IDs', () => {
     assert.equal(suggestionLabel({ id: 'p', name: 'Ann', score: 0.82, local: false, stash_ids: [{ endpoint: 'https://stashdb.org/graphql', stash_id: 'a' }] }), 'Ann · 82% · new from StashDB');
   });
 });
+
+describe('AI suggestions: links to check a suggestion', () => {
+  it('links your performer to Stash and every person to their sites', async () => {
+    const { suggestionLinks } = await loadTs('src/utils/aiSuggestions.ts');
+    const sdb = { endpoint: 'https://stashdb.org/graphql', stash_id: 'abc' };
+    const fdb = { endpoint: 'https://fansdb.cc/graphql', stash_id: 'f 1' };
+    const local = suggestionLinks({ id: '7', name: 'Ann', score: 0.8, local: true, stash_ids: [sdb] });
+    assert.deepEqual(local.map((l) => l.label), ['Stash', 'StashDB']);
+    assert.match(local[0].href, /\/performers\/7$/);
+    assert.equal(local[1].href, 'https://stashdb.org/performers/abc');
+    const external = suggestionLinks({ id: 'person:x', name: 'Bea', score: 0.5, local: false, stash_ids: [sdb, fdb] });
+    assert.deepEqual(external.map((l) => l.href), ['https://stashdb.org/performers/abc', 'https://fansdb.cc/performers/f%201']);
+    assert.deepEqual(suggestionLinks({ id: 'person:folder:Zed', name: 'Zed', score: 0.5, local: false, stash_ids: [] }), []);
+  });
+});

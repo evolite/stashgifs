@@ -10,7 +10,7 @@ import { buildPerformerTierBadge, formatRatingValue10, performerTierFromRating10
 import { OverlayManager } from './utils/OverlayManager.js';
 import type { PostButton } from './Hotkeys.js';
 import type { FaceItem, FaceMatch } from './api/FaceApi.js';
-import { aiSuggestionsEnabled, resolveSuggestion, suggestPerformers, suggestionLabel, type Suggestions } from './utils/aiSuggestions.js';
+import { aiSuggestionsEnabled, resolveSuggestion, suggestPerformers, suggestionLabel, suggestionLinks, type Suggestions } from './utils/aiSuggestions.js';
 import { PerformerExtended, StudioExtended } from './graphql/types.js';
 import { Performer, Tag, VideoPostData, ImageBasedPostData, Image } from './types.js';
 
@@ -3048,7 +3048,7 @@ export abstract class BasePost {
       if (stillWanted()) this.showPerformerSuggestionMessage((error as Error).message);
       return;
     }
-    const { matches, face } = suggestions;
+    const { matches, face, wholeFrame } = suggestions;
     const list = this.addPerformerDialogSuggestions;
     if (!stillWanted() || !list) return;
     if (matches.length === 0) {
@@ -3057,9 +3057,9 @@ export abstract class BasePost {
     }
     list.innerHTML = '';
     const api = this.api;
-    const compare = face ? this.createFaceComparison(face) : undefined;
-    if (compare) list.style.maxHeight = 'min(460px, 70vh)';
-    if (compare) list.appendChild(compare.element);
+    const compare = this.createFaceComparison(face, wholeFrame);
+    list.style.maxHeight = 'min(460px, 70vh)';
+    list.appendChild(compare.element);
     matches.forEach((m, index) => {
       const details = m.local ? api.getPerformerDetails(m.id) : undefined;
       const picture = details ? details.then((d) => d?.image_path) : Promise.resolve(m.image_url);
@@ -3067,14 +3067,43 @@ export abstract class BasePost {
       item.style.display = 'flex';
       item.style.alignItems = 'center';
       item.style.gap = '10px';
-      const thumb = this.createSuggestionPicture(picture, m.name, '36px', '45px');
-      item.prepend(thumb);
-      const preview = () => compare?.show(m, picture);
-      item.addEventListener('mouseenter', preview);
+      item.style.flex = '1';
+      item.style.minWidth = '0';
+      item.prepend(this.createSuggestionPicture(picture, m.name, '36px', '45px'));
+      const row = document.createElement('div');
+      row.style.display = 'flex';
+      row.style.alignItems = 'center';
+      row.append(item, this.createSuggestionLinks(m));
+      const preview = () => compare.show(m, picture);
+      row.addEventListener('mouseenter', preview);
       item.addEventListener('focus', preview);
       if (index === 0) preview();
-      list.appendChild(item);
+      list.appendChild(row);
     });
+  }
+
+  private createSuggestionLinks(m: FaceMatch): HTMLElement {
+    const links = document.createElement('div');
+    links.style.display = 'flex';
+    links.style.flexDirection = 'column';
+    links.style.gap = '2px';
+    links.style.padding = '0 10px 0 4px';
+    links.style.flexShrink = '0';
+    for (const { label, href } of suggestionLinks(m)) {
+      const a = document.createElement('a');
+      a.href = href;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = `${label} ↗`;
+      a.title = `Open ${m.name} on ${label}`;
+      a.style.fontSize = '12px';
+      a.style.color = THEME.colors.accentPrimary;
+      a.style.textDecoration = 'none';
+      a.style.whiteSpace = 'nowrap';
+      a.addEventListener('click', (e) => e.stopPropagation());
+      links.appendChild(a);
+    }
+    return links;
   }
 
   private createSuggestionPicture(src: Promise<string | undefined>, name: string, width: string, height: string): HTMLElement {
@@ -3099,14 +3128,14 @@ export abstract class BasePost {
       img.alt = name;
       img.style.width = '100%';
       img.style.height = '100%';
-      img.style.objectFit = 'cover';
-      img.style.objectPosition = 'top center';
+      img.style.objectFit = box.dataset.fit === 'contain' ? 'contain' : 'cover';
+      img.style.objectPosition = box.dataset.fit === 'contain' ? 'center' : 'top center';
       img.addEventListener('load', () => box.replaceChildren(img), { once: true });
     });
     return box;
   }
 
-  private createFaceComparison(face: string): { element: HTMLElement; show: (m: FaceMatch, picture: Promise<string | undefined>) => void } {
+  private createFaceComparison(face: string, wholeFrame: boolean): { element: HTMLElement; show: (m: FaceMatch, picture: Promise<string | undefined>) => void } {
     const element = document.createElement('div');
     element.style.display = 'grid';
     element.style.gridTemplateColumns = '1fr 1fr';
@@ -3127,7 +3156,9 @@ export abstract class BasePost {
       return { figure, text };
     };
     const fill = (el: HTMLElement) => { el.style.width = '100%'; el.style.height = 'auto'; el.style.aspectRatio = '4 / 5'; return el; };
-    const here = column(fill(this.createSuggestionPicture(Promise.resolve(face), '?', '100%', 'auto')), 'In this post');
+    const herePicture = fill(this.createSuggestionPicture(Promise.resolve(face), '?', '100%', 'auto'));
+    if (wholeFrame) herePicture.dataset.fit = 'contain';
+    const here = column(herePicture, wholeFrame ? 'This post' : 'In this post');
     const slot = document.createElement('div');
     const them = column(slot, '');
     element.append(here.figure, them.figure);
