@@ -169,6 +169,14 @@ export class FaceApi {
       const existing = found.data?.findPerformers.performers[0];
       if (existing) return existing;
     }
+    if (!stashIds.length) {
+      const found = await this.io.gql.query<{ findPerformers: { performers: Array<{ id: string; name: string }> } }>({
+        query: queries.FIND_PERFORMER_BY_STASH_ID,
+        variables: { filter: { name: { value: match.name, modifier: 'EQUALS' } } },
+      });
+      const existing = found.data?.findPerformers.performers[0];
+      if (existing) return existing;
+    }
     const created = await this.io.gql.mutate<{ performerCreate: { id: string; name: string } }>({
       mutation: mutations.PERFORMER_CREATE,
       variables: {

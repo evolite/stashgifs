@@ -89,7 +89,7 @@ export async function suggestPerformers(root: HTMLElement, excludeIds: string[],
 
 export function suggestionLabel(m: FaceMatch): string {
   const sites = (m.stash_ids ?? []).map(s => siteLabel(new URL(s.endpoint).hostname)).join(' + ');
-  const external = m.local ? '' : ` · new from ${sites || 'StashDB'}`;
+  const external = m.local ? '' : ` · new${sites ? ` from ${sites}` : ''}`;
   const disambiguation = m.disambiguation ? ` (${m.disambiguation})` : '';
   return `${m.name}${disambiguation} · ${Math.round(m.score * 100)}%${external}`;
 }

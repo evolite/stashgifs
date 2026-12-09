@@ -112,3 +112,23 @@ describe('AI suggestions: fixing StashNet from StashGifs', () => {
     assert.deepEqual(api.calls.find((c) => c.op === 'SetPluginsEnabled').variables.enabledMap, { stashnet: true });
   });
 });
+
+describe('AI suggestions: people without Stash IDs', () => {
+  it('uses an existing performer with the same name, else creates one by name', async () => {
+    const created = [];
+    const api = await newStashApi((op, variables) => {
+      if (op === 'FindPerformerByStashId') return { findPerformers: { performers: variables.filter.name?.value === 'Known' ? [{ id: '5', name: 'Known' }] : [] } };
+      if (op === 'PerformerCreate') { created.push(variables.input); return { performerCreate: { id: '9', name: variables.input.name } }; }
+      throw new Error(op);
+    });
+    assert.deepEqual(await api.findOrCreateStashBoxPerformer({ id: 'person:folder:Known', name: 'Known', score: 0.5, local: false, stash_ids: [] }), { id: '5', name: 'Known' });
+    assert.deepEqual(await api.findOrCreateStashBoxPerformer({ id: 'person:folder:Zed', name: 'Zed', score: 0.5, local: false, stash_ids: [] }), { id: '9', name: 'Zed' });
+    assert.deepEqual(created.map((c) => [c.name, c.stash_ids]), [['Zed', []]]);
+  });
+
+  it('labels them just "new"', async () => {
+    const { suggestionLabel } = await loadTs('src/utils/aiSuggestions.ts');
+    assert.equal(suggestionLabel({ id: 'person:folder:Zed', name: 'Zed', score: 0.5, local: false, stash_ids: [] }), 'Zed · 50% · new');
+    assert.equal(suggestionLabel({ id: 'p', name: 'Ann', score: 0.82, local: false, stash_ids: [{ endpoint: 'https://stashdb.org/graphql', stash_id: 'a' }] }), 'Ann · 82% · new from StashDB');
+  });
+});
