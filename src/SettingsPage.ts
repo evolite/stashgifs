@@ -929,7 +929,7 @@ export class SettingsPage {
     );
     appendButtonToggle(
       'AI Performer Suggestions',
-      'When adding a performer, match the faces in the current frame against performer profile pictures. Needs the Immich machine-learning container and the "Rebuild face gallery" task.',
+      'When adding a performer, suggest who is in the frame. Needs the StashNet plugin and its Immich machine-learning container.',
       this.settings.aiPerformerSuggestions === true,
       'aiPerformerSuggestionsToggle',
     );

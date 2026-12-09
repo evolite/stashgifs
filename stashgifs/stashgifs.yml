@@ -2,15 +2,6 @@ name: StashGifs
 description: Social Media style browsing experience
 url: https://github.com/evolite/stashgifs
 version: 7.31.0
-exec:
-  - python3
-  - "{pluginDir}/face/face_plugin.py"
-interface: raw
-tasks:
-  - name: Rebuild face gallery
-    description: Re-learn performer faces from profile pictures (needs the Immich machine-learning container)
-    defaultArgs:
-      mode: refresh
 ui:
   assets:
     /: .

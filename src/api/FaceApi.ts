@@ -37,7 +37,7 @@ export interface IdentifyResult {
   faces: Array<{ box: number[]; matches: FaceMatch[] }>;
 }
 
-const PLUGIN_ID = 'stashgifs';
+const PLUGIN_ID = 'stashnet';
 
 export class FaceApi {
   constructor(private readonly io: ApiIO) {}

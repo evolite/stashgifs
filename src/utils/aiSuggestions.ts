@@ -20,11 +20,11 @@ export function aiSuggestionsEnabled(): boolean {
 function problemMessage(problem: FaceProblem, mlUrl?: string): string {
   switch (problem) {
     case 'plugin_unavailable':
-      return 'Stash can\'t run the StashGifs face plugin. Update StashGifs, then reload plugins in Stash.';
+      return 'Install the StashNet plugin in Stash (Settings → Plugins), then reload plugins.';
     case 'ml_unreachable':
     {
       const where = mlUrl ? ' at ' + mlUrl : '';
-      return `Can't reach Immich ML${where}. Is the container running?`;
+      return `Can't reach Immich ML${where}. Is the container running? The address is in StashNet's plugin settings.`;
     }
     case 'gallery_empty':
       return 'No faces learned yet.';
