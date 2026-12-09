@@ -25,6 +25,13 @@ export interface FaceHealth {
   detail?: string;
 }
 
+export interface FaceItem {
+  type: 'scene' | 'image';
+  id: string;
+  start?: number;
+  end?: number;
+}
+
 export interface IdentifyResult {
   problem: FaceProblem | null;
   faces: Array<{ box: number[]; matches: FaceMatch[] }>;
@@ -54,8 +61,8 @@ export class FaceApi {
     }
   }
 
-  async identifyPerformers(jpegBase64: string, excludeIds: string[]): Promise<IdentifyResult> {
-    return this.runOperation<IdentifyResult>({ mode: 'identify', image: jpegBase64, exclude_ids: excludeIds, top_k: 3 });
+  async identifyPerformers(jpegBase64: string, excludeIds: string[], item?: FaceItem): Promise<IdentifyResult> {
+    return this.runOperation<IdentifyResult>({ mode: 'identify', image: jpegBase64, exclude_ids: excludeIds, top_k: 3, item });
   }
 
   async findOrCreateStashBoxPerformer(match: FaceMatch): Promise<{ id: string; name: string }> {

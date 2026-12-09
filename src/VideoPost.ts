@@ -7,6 +7,7 @@ import { VideoPostBase, BaseVideoPostOptions } from './VideoPostBase.js';
 import { BookmarkManager } from './BookmarkManager.js';
 import { FAVORITE_TAG_NAME } from './FavoritesManager.js';
 import type { PostButton } from './Hotkeys.js';
+import type { FaceItem } from './api/FaceApi.js';
 
 const MARKER_TAG_NAME = 'StashGifs Marker';
 
@@ -1671,6 +1672,10 @@ export class VideoPost extends VideoPostBase {
 
   protected getCurrentPerformerIds(): string[] {
     return extractValidPerformerIds(this.data.marker.scene.performers ?? []);
+  }
+
+  protected override getFaceItem(): FaceItem {
+    return { type: 'scene', id: this.data.marker.scene.id, start: this.data.startTime, end: this.data.endTime };
   }
 
   protected async doAddPerformerApiCall(performerId: string, performerName: string): Promise<void> {

@@ -9,7 +9,8 @@ The gallery is built in two phases (task "Rebuild face gallery", incremental):
      performer's existing faces and nobody else better (see accept_faces), so untagged co-stars are never learned.
 
 Modes (args.mode):
-  identify  {image: base64 jpeg, exclude_ids, top_k} -> {problem, faces: [{box, matches: [{id, name, score}]}]}
+  identify  {image: base64 jpeg, exclude_ids, top_k, item?: {type: scene|image, id, start?, end?}}
+            -> {problem, frames, faces: [{box, matches: [{id, name, score}]}]} (one entry: scores span all frames)
   refresh   rebuilds the gallery
   health    -> {problem, ml_url, performers, faces, built_at, external: [{site, performers}]}
 
@@ -21,7 +22,6 @@ not in this Stash yet (see external.py).
 
 import base64
 import hashlib
-import heapq
 import json
 import math
 import os
@@ -44,18 +44,34 @@ def env(name, default, kind=float):
 ML_URL = os.environ.get("FACE_ML_URL", "http://immich-ml:3003").rstrip("/")
 MODEL = os.environ.get("FACE_MODEL", "buffalo_l")
 MIN_FACE_SCORE = env("FACE_MIN_SCORE", "0.7")
-MATCH_THRESHOLD = env("FACE_MATCH_THRESHOLD", "0.45")
-MINE_SCENES = env("FACE_MINE_SCENES", "4", int)
-MINE_IMAGES = env("FACE_MINE_IMAGES", "6", int)
+# Matching compares faces with each performer's average face. Measured on 395 held-out tagged items: a single
+# frame at 0.40 names the right performer 67% of the time (wrong one 5%); averaging CLIP_FRAMES frames of a clip
+# at 0.35 gets 73% (wrong one 3.5%), and suggests someone for 5% of faces of performers who aren't in Stash.
+# The default 0.25 favours finding the performer, since a person picks from the list: 83% with 8 frames (79% with
+# one), but a wrong performer tops the list 8% of the time (14%), and a performer who isn't in Stash gets
+# suggestions 34% of the time (71%).
+MATCH_THRESHOLD = env("FACE_MATCH_THRESHOLD", "0.25")
+MATCH_THRESHOLD_CLIP = env("FACE_MATCH_THRESHOLD_CLIP", "0.25")
+CLIP_FRAMES = env("FACE_CLIP_FRAMES", "8", int)
+MINE_SCENES = env("FACE_MINE_SCENES", "8", int)
+MINE_IMAGES = env("FACE_MINE_IMAGES", "12", int)
 MINE_FRAMES = (0.15, 0.38, 0.62, 0.85)[: env("FACE_MINE_FRAMES", "4", int)]
-MAX_PER_PERFORMER = env("FACE_MAX_PER_PERFORMER", "12", int)
-WORKERS = env("FACE_WORKERS", "6", int)
-ACCEPT_SOLO = 0.50
-ACCEPT_MULTI = 0.55
+MAX_PER_PERFORMER = env("FACE_MAX_PER_PERFORMER", "16", int)
+WORKERS = env("FACE_WORKERS", "3", int)
+# Tagging already confirms who is in an item, so a face only has to resemble the tagged performer: different
+# people score >= 0.25 against each other in under 0.1% of pairs (buffalo_l). It's still rejected when it
+# resembles another tagged performer, or an untagged known performer clearly better (UNTAGGED_GUARD).
+ACCEPT_SOLO = env("FACE_ACCEPT_SOLO", "0.25")
+ACCEPT_MULTI = env("FACE_ACCEPT_MULTI", "0.30")
 MULTI_MARGIN = 0.05
+UNTAGGED_GUARD = 0.35
 DUPLICATE = 0.92
 BOOTSTRAP_FRAMES = 3
-SHORTLIST = 25
+BOOTSTRAP_AGREE = 0.40
+PROFILE_MIN_SCORE = 0.5
+PROFILE_UPSCALE_BELOW = 480
+# Bump when the learning rules change: items examined under older rules are examined again.
+RULES = 2
 LEARN_MIN_HEIGHT = env("FACE_LEARN_MIN_HEIGHT", "90")
 LEARN_MIN_SCORE = env("FACE_LEARN_MIN_SCORE", "0.8")
 
@@ -112,7 +128,7 @@ class Stash:
         has_performers = "performer_count: {value: 0, modifier: GREATER_THAN}"
         scenes = self.query(
             f"{{ findScenes(filter: {{per_page: -1}}, scene_filter: {{{has_performers}}}) "
-            "{ scenes { id performers { id } files { path duration } } } }"
+            "{ scenes { id performers { id } paths { screenshot } scene_markers { screenshot } files { path duration } } } }"
         )["findScenes"]["scenes"]
         images = self.query(
             f"{{ findImages(filter: {{per_page: -1}}, image_filter: {{{has_performers}}}) "
@@ -123,21 +139,42 @@ class Stash:
         for s in scenes:
             f = (s.get("files") or [None])[0]
             if f and f.get("duration"):
-                frames = [(f["path"], round(f["duration"] * frac, 1)) for frac in MINE_FRAMES]
+                frames = scene_frames(s, f)
                 items.append((f"scene:{s['id']}", [p["id"] for p in s["performers"]], frames))
         for i in images:
             f = (i.get("visual_files") or [None])[0]
             if f and f.get("path"):
-                seconds = round(f["duration"] / 2, 1) if f.get("duration") else None
-                items.append((f"image:{i['id']}", [p["id"] for p in i["performers"]], [(f["path"], seconds)]))
+                if f.get("duration"):
+                    frames = [(f["path"], round(f["duration"] * frac, 1)) for frac in MINE_FRAMES]
+                else:
+                    frames = [(f["path"], None)]
+                items.append((f"image:{i['id']}", [p["id"] for p in i["performers"]], frames))
         return items
 
 
-def ml_faces(image_bytes):
+def spread(values, count):
+    """Up to `count` items evenly spread over `values`."""
+    if len(values) <= count:
+        return list(values)
+    return [values[round(i * (len(values) - 1) / max(count - 1, 1))] for i in range(count)]
+
+
+def scene_frames(scene, file):
+    """Frames to read from a scene: Stash's own full-size images first (cover, marker screenshots: no decoding),
+    then keyframes from the video only for what's still missing to reach len(MINE_FRAMES)."""
+    cover = (scene.get("paths") or {}).get("screenshot")
+    markers = [m["screenshot"] for m in scene.get("scene_markers") or [] if m.get("screenshot")]
+    stored = ([cover] if cover else []) + spread(markers, len(MINE_FRAMES))
+    missing = max(len(MINE_FRAMES) + 1 - len(stored), 0)
+    decoded = [(file["path"], round(file["duration"] * frac, 1)) for frac in spread(MINE_FRAMES, missing)]
+    return [(url, None) for url in stored] + decoded
+
+
+def ml_faces(image_bytes, min_score=MIN_FACE_SCORE):
     """Returns [(box, unit embedding)] from Immich ML, highest-confidence face first."""
     entries = {
         "facial-recognition": {
-            "detection": {"modelName": MODEL, "options": {"minScore": MIN_FACE_SCORE}},
+            "detection": {"modelName": MODEL, "options": {"minScore": min_score}},
             "recognition": {"modelName": MODEL},
         }
     }
@@ -165,14 +202,32 @@ def ml_faces(image_bytes):
 
 
 def extract_frame(path, seconds):
-    """JPEG of one frame (or a still image), longest side at most 1280 px."""
-    seek = ["-ss", str(seconds)] if seconds is not None else []
-    cmd = ["ffmpeg", "-v", "error", *seek, "-i", path, "-frames:v", "1",
+    """JPEG of one frame (or a still image), longest side at most 1280 px. Videos give the keyframe nearest to
+    `seconds` (no decoding forward from it, about 5x less CPU than an exact seek), on one thread."""
+    seek = ["-ss", str(seconds), "-skip_frame", "nokey"] if seconds is not None else []
+    cmd = ["ffmpeg", "-v", "error", "-threads", "1", *seek, "-i", path, "-frames:v", "1",
            "-vf", "scale='min(1280,iw)':-2", "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "3", "-"]
     out = subprocess.run(cmd, capture_output=True, timeout=60)
     if out.returncode != 0 or not out.stdout:
         raise RuntimeError(out.stderr.decode(errors="replace").strip()[:200] or "ffmpeg produced no frame")
     return out.stdout
+
+
+def upscale_small(image_bytes):
+    """Small pictures (thumbnails) enlarged so the detector finds their faces; others unchanged."""
+    side = PROFILE_UPSCALE_BELOW
+    cmd = ["ffmpeg", "-v", "error", "-i", "-", "-frames:v", "1",
+           "-vf", f"scale='if(lt(max(iw,ih),{side}),iw*{side * 2}/max(iw,ih),iw)':-2:flags=lanczos",
+           "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "2", "-"]
+    out = subprocess.run(cmd, input=image_bytes, capture_output=True, timeout=60)
+    return out.stdout if out.returncode == 0 and out.stdout else image_bytes
+
+
+def profile_face(image_bytes):
+    """The performer's face in a profile picture: the largest one, at a lower detection score than frames need
+    (the picture is known to show the performer)."""
+    faces = ml_faces(upscale_small(image_bytes), PROFILE_MIN_SCORE)
+    return max(faces, key=lambda f: f[0][4])[1] if faces else None
 
 
 def local_profile_pictures(performers):
@@ -198,20 +253,20 @@ class Gallery:
         self.vec_path = os.path.join(self.dir, "vectors.bin")
         self.centroid_path = os.path.join(self.dir, "centroids.bin")
         self.mined_path = os.path.join(self.dir, "mined.json")
-        self.meta, self.vectors, self.dim, self.mined = [], array("f"), 0, {}
+        self.meta, self.vectors, self.dim, self.mined, self.rules = [], array("f"), 0, {}, 0
         self.centroid_ids, self.centroid_vectors = [], array("f")
         if os.path.exists(self.meta_path):
             with open(self.meta_path) as f:
                 saved = json.load(f)
             if saved.get("version") == 2 and saved.get("model") == MODEL:
-                self.meta, self.dim = saved["entries"], saved["dim"]
+                self.meta, self.dim, self.rules = saved["entries"], saved["dim"], saved.get("rules", 1)
                 with open(self.vec_path, "rb") as f:
                     self.vectors.frombytes(f.read())
                 if saved.get("centroids") and os.path.exists(self.centroid_path):
                     self.centroid_ids = saved["centroids"]
                     with open(self.centroid_path, "rb") as f:
                         self.centroid_vectors.frombytes(f.read())
-                if os.path.exists(self.mined_path):
+                if self.rules == RULES and os.path.exists(self.mined_path):
                     with open(self.mined_path) as f:
                         self.mined = json.load(f)
 
@@ -242,7 +297,7 @@ class Gallery:
             (self.vec_path, lambda f: vectors.tofile(f), "wb"),
             (self.centroid_path, lambda f: centroid_vectors.tofile(f), "wb"),
             (self.mined_path, lambda f: json.dump(mined, f), "w"),
-            (self.meta_path, lambda f: json.dump({"version": 2, "model": MODEL, "dim": dim,
+            (self.meta_path, lambda f: json.dump({"version": 2, "model": MODEL, "dim": dim, "rules": RULES,
                                                   "centroids": list(groups), "entries": [r for r, _ in rows]}, f), "w"),
         ]
         for path, write, mode in writes:
@@ -260,14 +315,11 @@ def refresh_profiles(stash, gallery, performers):
     rows, failed, changed = [], 0, set()
     for n, (key, pid, name, url) in enumerate(wanted):
         log("p", 0.2 * n / max(len(wanted), 1))
-        if known_url.get(key) == url:
-            emb = known_emb.get(key)
-        else:
-            emb = None
+        emb = known_emb.get(key)
+        if known_url.get(key) != url or (emb is None and gallery.rules != RULES):
             changed.add(pid)
             try:
-                faces = ml_faces(stash.get(url))
-                emb = faces[0][1] if faces else None
+                emb = profile_face(stash.get(url))
             except Exception as e:
                 url = None
                 failed += 1
@@ -308,12 +360,15 @@ def pick_items(items, refs, mined, names):
     return picked
 
 
-def read_item(frames):
-    """Faces per frame: [[(box, emb), ...], ...]. Raises if every frame failed."""
+def read_item(stash, frames):
+    """Learnable faces per frame: [[(box, emb), ...], ...], embeddings as compact float32 arrays (frames are kept
+    in memory for the second learning pass). Raises if every frame failed."""
     result, errors = [], []
     for path, seconds in frames:
         try:
-            result.append(ml_faces(extract_frame(path, seconds)))
+            image = stash.get(path) if path.startswith(("http://", "https://")) else extract_frame(path, seconds)
+            faces = ml_faces(image)
+            result.append([(box, array("f", emb)) for box, emb in faces if learnable(box)])
         except Exception as e:
             errors.append(str(e))
     if errors and not result:
@@ -331,16 +386,21 @@ class Matcher:
     def best(self, emb, pid):
         return max((dot(emb, e) for e in self.refs.get(pid, [])), default=-1.0)
 
-    def top_overall(self, emb):
-        return max(self.centroids, key=lambda pid: dot(emb, self.centroids[pid]), default=None)
+    def best_untagged(self, emb, tagged):
+        return max((dot(emb, c) for pid, c in self.centroids.items() if pid not in tagged), default=-1.0)
 
 
 def accept_faces(matcher, tagged, wanted, frames):
-    """Verified faces for the performers in `wanted` from one item: {pid: [(score, emb, frame index)]}."""
+    """Faces of the tagged performers in `wanted` from one item: {pid: [(score, emb, frame index)]}.
+    A face goes to the tagged performer it resembles most; it needs ACCEPT_SOLO/ACCEPT_MULTI, a margin over the
+    other tagged performers, and no untagged known performer that resembles it clearly better. At most one face
+    per performer per frame."""
     accepted = {}
     known = [pid for pid in tagged if pid in matcher.refs]
-    solo = len(tagged) == 1
+    threshold = ACCEPT_SOLO if len(tagged) == 1 else ACCEPT_MULTI
+    tagged_set = set(tagged)
     for index, faces in enumerate(frames):
+        best_in_frame = {}
         for box, emb in faces:
             if not learnable(box):
                 continue
@@ -349,15 +409,21 @@ def accept_faces(matcher, tagged, wanted, frames):
                 continue
             score, pid = scores[0]
             margin = score - scores[1][0] if len(scores) > 1 else 1.0
-            threshold = ACCEPT_SOLO if solo else ACCEPT_MULTI
-            if pid in wanted and score >= threshold and margin >= MULTI_MARGIN and matcher.top_overall(emb) == pid:
-                accepted.setdefault(pid, []).append((score, emb, index))
+            if pid not in wanted or score < threshold or margin < MULTI_MARGIN:
+                continue
+            untagged = matcher.best_untagged(emb, tagged_set)
+            if untagged >= UNTAGGED_GUARD and untagged >= score + MULTI_MARGIN:
+                continue
+            if score > best_in_frame.get(pid, (-1.0,))[0]:
+                best_in_frame[pid] = (score, emb, index)
+        for pid, face in best_in_frame.items():
+            accepted.setdefault(pid, []).append(face)
     return accepted
 
 
 def bootstrap_faces(frames_by_item):
     """Faces for a performer with no reference yet, from solo items only: the largest face per frame, then the
-    biggest group that agrees with each other across at least BOOTSTRAP_FRAMES frames from 2+ items."""
+    biggest group that agrees with each other across at least BOOTSTRAP_FRAMES frames (one clip is enough)."""
     candidates = []
     for key, frames in frames_by_item.items():
         for index, faces in enumerate(frames):
@@ -367,10 +433,10 @@ def bootstrap_faces(frames_by_item):
                 candidates.append((key, index, emb))
     best_group = []
     for _, _, emb in candidates:
-        group = [c for c in candidates if dot(emb, c[2]) >= ACCEPT_SOLO]
+        group = [c for c in candidates if dot(emb, c[2]) >= BOOTSTRAP_AGREE]
         if len(group) > len(best_group):
             best_group = group
-    if len(best_group) < BOOTSTRAP_FRAMES or len({c[0] for c in best_group}) < 2:
+    if len(best_group) < BOOTSTRAP_FRAMES:
         return []
     return [(1.0, emb, (key, index)) for key, index, emb in best_group]
 
@@ -400,8 +466,15 @@ def mine(stash, profile_rows, kept_rows, mined, names):
 
     def work(entry):
         key, (tagged, frames, wanted) = entry
-        return key, tagged, wanted, read_item(frames)
+        return key, tagged, wanted, read_item(stash, frames)
 
+    def learn(pid, key, faces):
+        for score, emb, index in add_diverse(faces_now.setdefault(pid, []), faces, MAX_PER_PERFORMER):
+            faces_now[pid].append(emb)
+            new_rows.append(({"key": f"{key}#{index}:{pid}", "id": pid, "name": names[pid], "url": key,
+                              "has_face": True, "source": "mined"}, emb))
+
+    read = []
     with ThreadPoolExecutor(WORKERS) as pool:
         futures = [pool.submit(work, entry) for entry in picked.items()]
         for n, future in enumerate(futures):
@@ -412,23 +485,30 @@ def mine(stash, profile_rows, kept_rows, mined, names):
                 failed += 1
                 log("w", f"{list(picked)[n]}: {e}")
                 continue
+            read.append((key, tagged, wanted, frames))
             for pid in wanted:
                 mined.setdefault(pid, []).append(key)
             for pid, faces in accept_faces(matcher, tagged, wanted, frames).items():
-                for score, emb, index in add_diverse(faces_now[pid], faces, MAX_PER_PERFORMER):
-                    faces_now[pid].append(emb)
-                    new_rows.append(({"key": f"{key}#{index}:{pid}", "id": pid, "name": names[pid], "url": key,
-                                      "has_face": True, "source": "mined"}, emb))
+                learn(pid, key, faces)
             if len(tagged) == 1 and tagged[0] in wanted and tagged[0] not in refs:
                 bootstrap.setdefault(tagged[0], {})[key] = frames
     for pid, frames_by_item in bootstrap.items():
-        for score, emb, (key, index) in add_diverse([], bootstrap_faces(frames_by_item), MAX_PER_PERFORMER):
+        found = bootstrap_faces(frames_by_item)
+        for score, emb, (key, index) in add_diverse(faces_now.setdefault(pid, []), found, MAX_PER_PERFORMER):
+            faces_now[pid].append(emb)
             new_rows.append(({"key": f"{key}#{index}:{pid}", "id": pid, "name": names[pid], "url": key,
                               "has_face": True, "source": "mined"}, emb))
+    # Second pass over the same frames: faces learned above (other angles, bootstrapped performers) let more of
+    # them be recognised. The matcher is still a fixed snapshot, so this pass can't feed on itself.
+    matcher = Matcher({pid: embs for pid, embs in faces_now.items() if embs})
+    for key, tagged, wanted, frames in read:
+        for pid, faces in accept_faces(matcher, tagged, wanted, frames).items():
+            learn(pid, key, faces)
     return new_rows, failed
 
 
 def refresh(conn):
+    os.nice(10)  # a background rebuild; ffmpeg children inherit this
     if not ml_reachable():
         raise RuntimeError(f"Immich ML isn't reachable at {ML_URL}")
     stash, gallery = Stash(conn), Gallery(conn)
@@ -452,49 +532,87 @@ def refresh(conn):
     return {"performers": performers_with_face, "faces": faces, "new": len(new_rows), "failed": failed}
 
 
+def clip_frames(stash, item):
+    """(path, seconds) of CLIP_FRAMES - 1 keyframes spread over the post's video: a scene (within the played
+    start/end range) or an image that is a clip. Empty for still images and unknown items."""
+    kind, item_id = (item or {}).get("type"), str((item or {}).get("id") or "")
+    if not item_id.isdigit():
+        return []
+    if kind == "scene":
+        files = stash.query(f"{{ findScene(id: {item_id}) {{ files {{ path duration }} }} }}")["findScene"]
+        files = (files or {}).get("files") or []
+    elif kind == "image":
+        image = stash.query(f"{{ findImage(id: {item_id}) {{ visual_files {{ ... on VideoFile {{ path duration }} }} }} }}")
+        files = (image["findImage"] or {}).get("visual_files") or []
+    else:
+        return []
+    file = files[0] if files else {}
+    if not file.get("path") or not file.get("duration"):
+        return []
+    start = max(float(item.get("start") or 0), 0.0)
+    end = min(float(item.get("end") or file["duration"]), file["duration"])
+    if end <= start:
+        start, end = 0.0, file["duration"]
+    count = CLIP_FRAMES - 1
+    return [(file["path"], round(start + (end - start) * (k + 0.5) / count, 1)) for k in range(count)]
+
+
+def clip_faces(stash, frames):
+    """Faces of each readable frame; unreadable frames are skipped (the current frame alone still works)."""
+    def read(frame):
+        try:
+            return ml_faces(extract_frame(*frame))
+        except Exception as e:
+            log("w", f"identify: skipping frame {frame[1]}s: {e}")
+            return None
+    with ThreadPoolExecutor(WORKERS) as pool:
+        return [faces for faces in pool.map(read, frames) if faces is not None]
+
+
 def identify(conn, args):
+    """Scores each performer by their average face. With an item (`{type: scene|image, id, start, end}`) that is
+    a video, frames spread over it are added and each performer's score is averaged over the frames with a face
+    (best face per frame), which is steadier than any single frame."""
     gallery = Gallery(conn)
-    exclude = {str(i) for i in args.get("exclude_ids") or []}
-    top_k = int(args.get("top_k") or 3)
-    rows = [(row, emb) for row, emb in gallery.embeddings() if row["id"] not in exclude]
     if not gallery.meta:
         return {"problem": "gallery_empty", "faces": []}
+    exclude = {str(i) for i in args.get("exclude_ids") or []}
+    top_k = int(args.get("top_k") or 3)
+    stash = Stash(conn)
     try:
-        faces = ml_faces(base64.b64decode(args["image"]))
+        current = ml_faces(base64.b64decode(args["image"]))
+        frames = [current] + clip_faces(stash, clip_frames(stash, args.get("item")))
     except urllib.error.HTTPError as e:
         raise RuntimeError(f"Immich ML failed: HTTP {e.code}") from e
     except (urllib.error.URLError, TimeoutError, ConnectionError):
         return {"problem": "ml_unreachable", "faces": []}
-    by_performer = {}
-    for row, emb in rows:
-        by_performer.setdefault(row["id"], []).append((row, emb))
-    centroids = [(pid, c) for pid, c in gallery.centroids() if pid in by_performer]
+    frames = [faces for faces in frames if faces]
+    if not frames:
+        return {"problem": None, "faces": []}
+    centroids = [(pid, c) for pid, c in gallery.centroids() if pid not in exclude]
+    totals = dict.fromkeys((pid for pid, _ in centroids), 0.0)
+    for faces in frames:
+        for pid, c in centroids:
+            totals[pid] += max(dot(emb, c) for _, emb in faces)
+    threshold = MATCH_THRESHOLD_CLIP if len(frames) >= 3 else MATCH_THRESHOLD
+    names = {row["id"]: row["name"] for row in gallery.meta}
+    local = [{"id": pid, "name": names.get(pid, pid), "score": round(total / len(frames), 3), "source": "local"}
+             for pid, total in totals.items() if total / len(frames) >= threshold]
     try:
         sites, _ = external.load_sites(gallery.dir, MODEL)
     except Exception as e:  # a broken external/ folder must never break local suggestions
         log("w", f"ignoring external faces: {e}")
         sites = []
-    local_names = {row["id"]: row["name"] for row, _ in rows}
-    result = []
-    for box, face in faces:
-        if centroids:
-            shortlist = heapq.nlargest(SHORTLIST, centroids, key=lambda pc: dot(face, pc[1]))
-            candidates = [entry for pid, _ in shortlist for entry in by_performer[pid]]
-        else:
-            candidates = rows
-        best = {}
-        for row, emb in candidates:
-            score = dot(face, emb)
-            if score >= MATCH_THRESHOLD and score > best.get(row["id"], {}).get("score", -1):
-                best[row["id"]] = {"id": row["id"], "name": row["name"], "score": round(score, 3), "source": "local"}
-        found = []
+    found = []
+    for _, face in current:
         for site in sites:
             try:
-                found += site.match(face, exclude, local_names)
+                found += site.match(face, exclude, names)
             except Exception as e:
                 log("w", f"ignoring external faces from {site.manifest.get('site')}: {e}")
-        result.append({"box": box[:4], "matches": external.merge(list(best.values()), found, top_k)})
-    return {"problem": None, "faces": result}
+    box = max(current, key=lambda f: f[0][4])[0][:4] if current else []
+    return {"problem": None, "faces": [{"box": box, "matches": external.merge(local, found, top_k)}],
+            "frames": len(frames)}
 
 
 def ml_reachable():

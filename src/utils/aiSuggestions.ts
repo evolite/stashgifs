@@ -1,4 +1,4 @@
-import type { FaceHealth, FaceMatch, FaceProblem } from '../api/FaceApi.js';
+import type { FaceHealth, FaceItem, FaceMatch, FaceProblem } from '../api/FaceApi.js';
 import type { StashAPI } from '../StashAPI.js';
 import { THEME } from '../utils.js';
 
@@ -58,13 +58,13 @@ function captureFrame(root: HTMLElement): string | null {
   return canvas.toDataURL('image/jpeg', 0.9).split(',')[1] ?? null;
 }
 
-export async function suggestPerformers(root: HTMLElement, excludeIds: string[]): Promise<FaceMatch[]> {
+export async function suggestPerformers(root: HTMLElement, excludeIds: string[], item?: FaceItem): Promise<FaceMatch[]> {
   if (!api) throw new Error('Not ready yet');
   const frame = captureFrame(root);
   if (!frame) throw new Error('Wait for the media to load, then try again.');
   let result;
   try {
-    result = await api.identifyPerformers(frame, excludeIds);
+    result = await api.identifyPerformers(frame, excludeIds, item);
   } catch (error) {
     console.warn('AI performer suggestions failed', error);
     throw new Error(problemMessage('plugin_unavailable'));

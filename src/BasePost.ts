@@ -9,7 +9,7 @@ import { adjustImageDialogPosition, toggleImageFavorite } from './utils/imagePos
 import { buildPerformerTierBadge, formatRatingValue10, performerTierFromRating100, tierRingStyle, PERFECT_RATING_GRADIENT, type PerformerTier } from './utils/performerBadge.js';
 import { OverlayManager } from './utils/OverlayManager.js';
 import type { PostButton } from './Hotkeys.js';
-import type { FaceMatch } from './api/FaceApi.js';
+import type { FaceItem, FaceMatch } from './api/FaceApi.js';
 import { aiSuggestionsEnabled, resolveSuggestion, suggestPerformers, suggestionLabel } from './utils/aiSuggestions.js';
 import { PerformerExtended, StudioExtended } from './graphql/types.js';
 import { Performer, Tag, VideoPostData, ImageBasedPostData, Image } from './types.js';
@@ -3035,7 +3035,7 @@ export abstract class BasePost {
     if (!this.api) return;
     const stillWanted = () => this.isAddPerformerDialogOpen && !this.addPerformerDialogInput?.value.trim();
     this.showPerformerSuggestionMessage('Identifying faces…');
-    this.aiPerformerSuggestions ??= suggestPerformers(this.container, this.getCurrentPerformerIds());
+    this.aiPerformerSuggestions ??= suggestPerformers(this.container, this.getCurrentPerformerIds(), this.getFaceItem());
     let matches: FaceMatch[];
     try {
       matches = await this.aiPerformerSuggestions;
@@ -3071,6 +3071,10 @@ export abstract class BasePost {
 
   protected getCurrentPerformerIds(): string[] {
     return extractValidPerformerIds(this.getImageData().image.performers ?? []);
+  }
+
+  protected getFaceItem(): FaceItem | undefined {
+    return { type: 'image', id: this.getImageData().image.id };
   }
 
   private displayPerformerSuggestions(performers: Array<{ id: string; name: string; image_path?: string }>): void {

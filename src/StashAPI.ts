@@ -21,7 +21,7 @@ import { MediaUrls } from './api/MediaUrls.js';
 import { ApiIO } from './api/ApiIO.js';
 import { SearchApi } from './api/SearchApi.js';
 import { ConfigApi } from './api/ConfigApi.js';
-import { FaceApi, type FaceHealth, type FaceMatch, type IdentifyResult } from './api/FaceApi.js';
+import { FaceApi, type FaceHealth, type FaceItem, type FaceMatch, type IdentifyResult } from './api/FaceApi.js';
 import { EntityApi } from './api/EntityApi.js';
 import { TagsApi, type MarkerTagUpdateData } from './api/TagsApi.js';
 import { FeedFilters, type ImageFilterOptions, type ShortFormScope } from './api/FeedFilters.js';
@@ -465,8 +465,8 @@ export class StashAPI {
     return this.search.searchMarkersByTitle(term, limit, signal);
   }
 
-  identifyPerformers(jpegBase64: string, excludeIds: string[]): Promise<IdentifyResult> {
-    return this.faces.identifyPerformers(jpegBase64, excludeIds);
+  identifyPerformers(jpegBase64: string, excludeIds: string[], item?: FaceItem): Promise<IdentifyResult> {
+    return this.faces.identifyPerformers(jpegBase64, excludeIds, item);
   }
 
   faceHealth(): Promise<FaceHealth> {
