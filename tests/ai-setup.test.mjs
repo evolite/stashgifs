@@ -5,10 +5,12 @@ import { newStashApi, loadTs } from './helpers.mjs';
 const SOURCE = 'https://plugins.test/index.yml';
 const ops = (api) => api.calls.map((c) => c.op);
 
-function stash({ plugin, health = { problem: null, performers: 3 }, installedFrom = SOURCE, offers = true, job = 'FINISHED' } = {}) {
+function stash({ plugin, health = { problem: null, performers: 3 }, installedFrom = SOURCE, offers = true, job = 'FINISHED', after = { enabled: true, version: '0.3.0' } } = {}) {
+  let reloaded = false;
   return (op, variables) => {
+    const current = reloaded ? after : plugin;
     switch (op) {
-      case 'Plugins': return { plugins: plugin ? [{ id: 'stashnet', ...plugin }] : [{ id: 'stashgifs', enabled: true, version: '7.31.0' }] };
+      case 'Plugins': return { plugins: [{ id: 'stashgifs', enabled: true, version: '7.31.0' }, ...(current ? [{ id: 'stashnet', ...current }] : [])] };
       case 'InstalledPluginPackages': return { installedPackages: installedFrom ? [{ package_id: 'stashgifs', sourceURL: installedFrom }] : [] };
       case 'AvailablePluginPackages': return { availablePackages: offers ? [{ package_id: 'stashgifs' }, { package_id: 'stashnet' }] : [{ package_id: 'stashgifs' }] };
       case 'RunPluginOperation': return { runPluginOperation: health };
@@ -16,7 +18,7 @@ function stash({ plugin, health = { problem: null, performers: 3 }, installedFro
       case 'UpdatePluginPackages': return { updatePackages: '8' };
       case 'FindJob': return { findJob: { status: job, error: job === 'FAILED' ? 'download failed' : null } };
       case 'SetPluginsEnabled': return { setPluginsEnabled: true };
-      case 'ReloadPlugins': return { reloadPlugins: true };
+      case 'ReloadPlugins': reloaded = true; return { reloadPlugins: true };
       default: throw new Error(`unexpected ${op} ${JSON.stringify(variables)}`);
     }
   };
@@ -72,14 +74,24 @@ describe('AI suggestions: fixing StashNet from StashGifs', () => {
     const install = api.calls.find((c) => c.op === 'InstallPluginPackages');
     assert.deepEqual(install.variables.packages, [{ id: 'stashnet', sourceURL: SOURCE }]);
     assert.deepEqual(api.calls.find((c) => c.op === 'FindJob').variables.input, { id: '7' });
-    assert.equal(ops(api).at(-1), 'ReloadPlugins');
+    assert.deepEqual(ops(api).slice(-2), ['ReloadPlugins', 'Plugins'], 'reloads, then checks StashNet is there');
   });
 
   it('updates the same way', async () => {
     const api = await newStashApi(stash({ plugin: { enabled: true, version: '0.1.0' } }));
     await api.updateStashNet();
     assert.deepEqual(api.calls.find((c) => c.op === 'UpdatePluginPackages').variables.packages, [{ id: 'stashnet', sourceURL: SOURCE }]);
-    assert.equal(ops(api).at(-1), 'ReloadPlugins');
+    assert.deepEqual(ops(api).slice(-2), ['ReloadPlugins', 'Plugins'], 'reloads, then checks StashNet is there');
+  });
+
+  it('fails when Stash finished the job but StashNet did not appear (Stash only logs download errors)', async () => {
+    const api = await newStashApi(stash({ after: null }));
+    await assert.rejects(api.installStashNet(), /couldn't download StashNet/);
+  });
+
+  it('fails an update that left the old version in place', async () => {
+    const api = await newStashApi(stash({ plugin: { enabled: true, version: '0.1.0' }, after: { enabled: true, version: '0.1.0' } }));
+    await assert.rejects(api.updateStashNet(), /couldn't download StashNet/);
   });
 
   it('reports a failed install job and does not reload', async () => {

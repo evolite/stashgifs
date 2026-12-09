@@ -96,10 +96,14 @@ export class FaceApi {
     return available.availablePackages.some(p => p.package_id === PLUGIN_ID) ? source : undefined;
   }
 
+  private async stashNetPlugin(): Promise<{ id: string; enabled: boolean; version?: string } | undefined> {
+    const { plugins } = await this.query<{ plugins: Array<{ id: string; enabled: boolean; version?: string }> }>(queries.PLUGINS);
+    return plugins.find(p => p.id === PLUGIN_ID);
+  }
+
   async faceHealth(): Promise<FaceHealth> {
     try {
-      const { plugins } = await this.query<{ plugins: Array<{ id: string; enabled: boolean; version?: string }> }>(queries.PLUGINS);
-      const plugin = plugins.find(p => p.id === PLUGIN_ID);
+      const plugin = await this.stashNetPlugin();
       if (!plugin) {
         const installable = await this.stashNetSource().then(Boolean, () => false);
         return { problem: 'plugin_missing', installable };
@@ -133,6 +137,10 @@ export class FaceApi {
     const data = await this.mutate<Record<string, string>>(mutation, { packages: [{ id: PLUGIN_ID, sourceURL }] });
     await this.waitForJob(data[field]);
     await this.mutate(mutations.RELOAD_PLUGINS);
+    const plugin = await this.stashNetPlugin();
+    if (!plugin || !versionAtLeast(plugin.version, MIN_STASHNET)) {
+      throw new Error('Stash couldn\'t download StashNet; its log (Settings → Logs) says why');
+    }
   }
 
   installStashNet(): Promise<void> {
