@@ -3050,10 +3050,14 @@ export abstract class BasePost {
       return;
     }
     this.addPerformerDialogSuggestions.innerHTML = '';
+    const api = this.api;
     for (const m of matches) {
+      const details = api.getPerformerDetails(m.id);
       const item = this.createMenuSuggestionItem(`${m.name} · ${Math.round(m.score * 100)}%`, () => {
-        this.selectPerformerForAdd(m.id, m.name);
-        void this.commitAddPerformer();
+        void details.then((performer) => {
+          this.selectPerformerForAdd(m.id, m.name, performer?.image_path);
+          return this.commitAddPerformer();
+        });
       });
       this.addPerformerDialogSuggestions.appendChild(item);
     }
