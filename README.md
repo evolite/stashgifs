@@ -45,7 +45,9 @@ Off by default. Everything runs on your own hardware; nothing leaves your networ
 
 **Setup**: in StashGifs settings, turn on *AI Performer Suggestions*. The status line below the toggle checks each step and says what to fix. Once it reports no faces learned yet, press *Build face gallery*. Press *Rebuild* after adding performers or changing profile pictures; this can also be run from Stash → Settings → Tasks → *Rebuild face gallery*.
 
-**Tuning** (Stash environment): `FACE_MATCH_THRESHOLD` (default `0.45`; raise it for fewer, surer suggestions). `FACE_MODEL` (default `buffalo_l`; also `buffalo_m`, `buffalo_s`, `antelopev2`). Changing the model empties the gallery until you rebuild it.
+**Where the faces come from**: first each performer's profile picture. The rebuild then also learns faces from frames of the scenes and images a performer is tagged in. A face is only kept when it matches that performer's known faces better than anyone else's, so untagged co-stars are never learned. Performers without a usable profile picture are learned from their solo scenes when the same face appears across at least two of them. The first rebuild can take a while; later ones only look at new content.
+
+**Tuning** (Stash environment): `FACE_MATCH_THRESHOLD` (default `0.45`; raise it for fewer, surer suggestions). `FACE_MODEL` (default `buffalo_l`; also `buffalo_m`, `buffalo_s`, `antelopev2`). Changing the model empties the gallery until you rebuild it. `FACE_MINE_SCENES` (4), `FACE_MINE_IMAGES` (6), `FACE_MINE_FRAMES` (4, frames per scene), `FACE_MAX_PER_PERFORMER` (12) and `FACE_WORKERS` (6) control how much the rebuild learns; `FACE_LEARN_MIN_HEIGHT` (90 px) and `FACE_LEARN_MIN_SCORE` (0.8) keep small or doubtful faces out.
 
 The face model (InsightFace `buffalo_l`) is licensed for non-commercial use.
 

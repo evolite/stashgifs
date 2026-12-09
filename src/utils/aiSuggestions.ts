@@ -70,7 +70,7 @@ export async function suggestPerformers(root: HTMLElement, excludeIds: string[])
 }
 
 const BUILD_POLL_MS = 5000;
-const BUILD_POLL_LIMIT = 120;
+const BUILD_POLL_LIMIT = 720;
 
 export function createAiStatusLine(isEnabled: () => boolean): { element: HTMLElement; refresh: () => void } {
   const element = document.createElement('div');
@@ -105,7 +105,7 @@ export function createAiStatusLine(isEnabled: () => boolean): { element: HTMLEle
   const render = (health: FaceHealth) => {
     lastBuiltAt = health.built_at;
     if (!health.problem) {
-      show(`Ready · ${health.performers} performers learned`, THEME.colors.success, 'Rebuild', build);
+      show(`Ready · ${health.performers} performers · ${health.faces ?? health.performers} faces`, THEME.colors.success, 'Rebuild', build);
       return;
     }
     if (health.detail) console.warn('AI performer suggestions:', health.detail);

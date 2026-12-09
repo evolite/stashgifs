@@ -9,6 +9,7 @@ export interface FaceHealth {
   problem: FaceProblem | null;
   ml_url?: string;
   performers?: number;
+  faces?: number;
   built_at?: number | null;
   detail?: string;
 }
