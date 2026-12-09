@@ -35,7 +35,7 @@ function problemMessage(problem: FaceProblem, mlUrl?: string, version?: string):
     case 'gallery_empty':
       return 'No faces learned yet.';
     case 'needs_numpy':
-      return 'Couldn\'t install numpy in Stash for the StashDB/FansDB faces (needs internet once).';
+      return 'StashNet couldn\'t install numpy in Stash (it needs internet once).';
   }
 }
 

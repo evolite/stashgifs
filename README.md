@@ -22,7 +22,7 @@ Includes detailed customization!
 
 ## AI performer suggestions (optional)
 
-Off by default. When a post has no performer, StashGifs suggests who is in the frame, including performers from StashDB/FansDB you don't have yet. The face recognition runs on your own hardware through the separate **[StashNet](https://github.com/evolite/stashnet)** plugin and an Immich machine-learning container; nothing leaves your network.
+Off by default. When a post has no performer, StashGifs suggests who is in the frame, including people you don't have yet from StashNet's external databases. The face recognition runs on your own hardware through the separate **[StashNet](https://github.com/evolite/stashnet)** plugin and an Immich machine-learning container; nothing leaves your network.
 
 **Setup**: turn on *AI Performer Suggestions* in StashGifs settings. The status line below the toggle checks each step and offers a button for the next one:
 1. **StashNet installed, turned on and up to date**: *Install StashNet*, *Turn on* or *Update StashNet* do it from the plugin source StashGifs came from. If you installed StashGifs some other way, add StashNet in Stash → Settings → Plugins.
