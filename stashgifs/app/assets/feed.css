@@ -1265,6 +1265,7 @@
   backdrop-filter: blur(18px) saturate(160%) !important;
   -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
   overflow-y: auto !important;
+  font-family: var(--font-family);
   padding-bottom: 20px !important;
   padding-left: 0 !important;
   padding-right: 0 !important;
@@ -1298,23 +1299,32 @@
 
 .feed-suggestion-section { display: flex; flex-direction: column; gap: 8px; }
 .feed-pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.feed-pill-with-delete { display: flex; align-items: center; gap: 2px; }
-.feed-pill-delete {
-  min-width: 24px;
-  min-height: 44px;
-  padding: 4px 2px;
+.feed-pill-button.feed-pill-button--deletable { padding: 0; gap: 0; }
+.feed-pill-main {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 4px 8px 14px;
   border: none;
   background: transparent;
   color: inherit;
-  font-size: 16px;
-  line-height: 1;
-  opacity: 0.5;
+  font: inherit;
   cursor: pointer;
 }
-.feed-pill-delete:hover { opacity: 1; }
-.feed-skeleton-row { display: flex; align-items: center; gap: 12px; padding: 12px; }
-.feed-skeleton-row__leading { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; }
-.feed-skeleton-row__text { height: 16px; border-radius: 4px; }
+.feed-pill-main .icon-svg { width: 14px; height: 14px; margin-right: 6px; flex-shrink: 0; }
+.feed-pill-delete {
+  align-self: stretch;
+  padding: 0 12px 0 6px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.feed-pill-delete:hover { color: var(--color-text-primary); }
+.feed-pill-avatar { width: 22px; height: 22px; margin: -3px 7px -3px -8px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.feed-skeleton-chip { height: 36px; border-radius: 999px; }
 .feed-active-pill .icon-svg { width: 12px; height: 12px; flex-shrink: 0; }
 
 .feed-section-label {
@@ -1330,6 +1340,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  max-width: 100%;
+  min-height: 36px;
+  box-sizing: border-box;
+  font-family: inherit;
   padding: 8px 14px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--color-separator);
@@ -1367,8 +1381,9 @@
   width: 100%;
   display: flex;
   align-items: center;
-  gap: var(--spacing-md);
-  padding: var(--spacing-md);
+  gap: 12px;
+  padding: 6px 10px;
+  font-family: inherit;
   border-radius: var(--radius-lg);
   border: none;
   background: transparent;
@@ -1387,8 +1402,8 @@
 }
 
 .feed-list-button__leading {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background: var(--opacity-08);
   display: flex;
@@ -1415,7 +1430,7 @@
 }
 
 .feed-list-button__title {
-  font-size: var(--font-body);
+  font-size: var(--font-subheadline);
   font-weight: 500;
   color: var(--color-text-primary);
 }

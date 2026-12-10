@@ -27,7 +27,7 @@ import type { SettingsPage } from './SettingsPage.js';
 import { debounce, showToast, normalizeMediaUrl, isStandaloneNavigator, isMobileDevice, detectVideoFromVisualFiles, isMp4File, getImageUrlForDisplay, THEME, THEME_DEFAULTS, buildFullUrl, applyTheme, resolveTheme, setIcon } from './utils.js';
 import { GQLImage } from './graphql/types.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
-import { SETTINGS_SVG, STASHGIFS_LOGO_SVG, IMAGE_SVG, MARKER_SVG, HEART_SVG_OUTLINE } from './icons.js';
+import { SETTINGS_SVG, STASHGIFS_LOGO_SVG, IMAGE_SVG, MARKER_SVG, HEART_SVG_OUTLINE, BOOKMARK_SVG_OUTLINE } from './icons.js';
 import { buildEndOfFeedCard, END_CARD_POST_ID } from './EndOfFeedCard.js';
 import { handleHotkey, type HotkeyActions } from './Hotkeys.js';
 import { configureAiSuggestions, setAiAutoSuggestions, setAiSuggestionsEnabled } from './utils/aiSuggestions.js';
@@ -823,14 +823,46 @@ export class FeedContainer {
     });
   }
 
-  private createPillButton(label: string, onSelect: () => void | Promise<void>, iconSvg?: string): HTMLElement {
+  private createPillButton(
+    label: string,
+    onSelect: () => void | Promise<void>,
+    options: { icon?: string; image?: string; onDelete?: () => void; deleteLabel?: string } = {}
+  ): HTMLElement {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'feed-pill-button';
-    if (iconSvg) button.innerHTML = iconSvg;
+    if (options.image) {
+      const img = document.createElement('img');
+      img.className = 'feed-pill-avatar';
+      img.src = options.image;
+      img.alt = '';
+      button.appendChild(img);
+    } else if (options.icon) {
+      button.insertAdjacentHTML('beforeend', options.icon);
+    }
     button.append(label);
     this.attachSuggestionClickHandler(button, onSelect);
-    return button;
+
+    const onDelete = options.onDelete;
+    if (!onDelete) return button;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'feed-pill-button feed-pill-button--deletable';
+    button.className = 'feed-pill-main';
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'feed-pill-delete';
+    del.textContent = '×';
+    del.setAttribute('aria-label', options.deleteLabel ?? `Remove ${label}`);
+    del.title = options.deleteLabel ?? `Remove ${label}`;
+    del.addEventListener('mousedown', (e) => e.preventDefault());
+    del.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      onDelete();
+      wrapper.remove();
+    });
+    wrapper.append(button, del);
+    return wrapper;
   }
 
   private createListButton(
@@ -901,22 +933,16 @@ export class FeedContainer {
   }
 
   private createLoadingSkeletons(container: HTMLElement): HTMLElement {
-    const loadingSection = this.createSuggestionSection(container, 'Suggested');
-    const widths = [120, 140, 100, 130, 110, 150];
-    for (const width of widths) {
-      const row = document.createElement('div');
-      row.className = 'feed-skeleton-row';
-      const leading = document.createElement('div');
-      leading.className = 'chip-skeleton feed-skeleton-row__leading';
-      leading.dataset.suggestionSkeleton = 'true';
-      const text = document.createElement('div');
-      text.className = 'chip-skeleton feed-skeleton-row__text';
-      text.dataset.suggestionSkeleton = 'true';
-      text.style.width = `${width}px`;
-      row.append(leading, text);
-      loadingSection.appendChild(row);
+    const section = this.createSuggestionSection(container, 'Suggested');
+    const row = this.createPillRow(section);
+    for (const width of [110, 150, 90, 130, 120, 100]) {
+      const chip = document.createElement('div');
+      chip.className = 'chip-skeleton feed-skeleton-chip';
+      chip.dataset.suggestionSkeleton = 'true';
+      chip.style.width = `${width}px`;
+      row.appendChild(chip);
     }
-    return loadingSection;
+    return section;
   }
 
   private applyPreset(next: Partial<FilterSnapshot>): void {
@@ -925,25 +951,53 @@ export class FeedContainer {
     this.applyFilters();
   }
 
-  private createSavedFiltersSection(container: HTMLElement): void {
-    const pillRow = this.createPillRow(this.createSuggestionSection(container, 'Saved filters'));
+  private createSavedSection(container: HTMLElement): void {
+    const row = this.createPillRow(this.createSuggestionSection(container, 'Saved'));
 
-    pillRow.appendChild(this.createPillButton('Favorites', async () => {
+    row.appendChild(this.createPillButton('Favorites', async () => {
       const favoriteTagId = await this.favoritesManager.getFavoriteTagId().catch((error: unknown) => {
         console.error('Failed to load favorite tag', error);
         return null;
       });
       if (favoriteTagId) this.toggleFilter('tags', Number.parseInt(favoriteTagId, 10), 'Favorites');
       this.closeSuggestions();
-    }, HEART_SVG_OUTLINE));
+    }, { icon: HEART_SVG_OUTLINE }));
+
+    for (const search of this.savedSearches.list()) {
+      row.appendChild(this.createPillButton(search.name, () => this.applyPreset(search), {
+        icon: BOOKMARK_SVG_OUTLINE,
+        onDelete: () => this.savedSearches.delete(search.id),
+        deleteLabel: `Delete saved search "${search.name}"`,
+      }));
+    }
 
     for (const filter of this.getApplicableSavedFilters()) {
-      pillRow.appendChild(this.createPillButton(
-        filter.name,
-        () => this.applyPreset({ savedFilter: filter }),
-        filter.mode === 'IMAGES' ? IMAGE_SVG : MARKER_SVG
-      ));
+      row.appendChild(this.createPillButton(filter.name, () => this.applyPreset({ savedFilter: filter }), {
+        icon: filter.mode === 'IMAGES' ? IMAGE_SVG : MARKER_SVG,
+      }));
     }
+  }
+
+  private createSuggestedSection(
+    container: HTMLElement,
+    tags: Array<{ id: string; name: string }>,
+    performers: Array<{ id: string; name: string; image_path?: string }>
+  ): void {
+    if (tags.length === 0 && performers.length === 0) return;
+    const row = this.createPillRow(this.createSuggestionSection(container, 'Suggested'));
+    for (const tag of tags) row.appendChild(this.createEntityChip('tags', tag));
+    for (const performer of performers) row.appendChild(this.createEntityChip('performers', performer));
+  }
+
+  private createEntityChip(kind: FilterKind, item: { id: string; name: string; image_path?: string }): HTMLElement {
+    const id = Number.parseInt(item.id, 10);
+    const image = kind === 'tags' ? undefined : normalizeMediaUrl(item.image_path ?? '') || undefined;
+    const label = kind === 'tags' ? `#${item.name}` : `${image ? '' : '@'}${item.name}`;
+    const chip = this.createPillButton(label, () => {
+      this.toggleFilter(kind, id, item.name);
+      chip.classList.toggle('feed-pill-button--selected', this.filterState[kind].has(id));
+    }, { image });
+    return chip;
   }
 
   private static readonly DATE_RANGE_KEYWORDS = ['created', 'new', 'recent', 'recently'];
@@ -970,30 +1024,6 @@ export class FeedContainer {
         this.closeSuggestions();
         this.onFiltersChanged();
       }));
-    }
-  }
-
-  private createSavedSearchesSection(container: HTMLElement): void {
-    const searches = this.savedSearches.list();
-    if (searches.length === 0) return;
-    const pillRow = this.createPillRow(this.createSuggestionSection(container, 'My searches'));
-
-    for (const search of searches) {
-      const wrapper = document.createElement('div');
-      wrapper.className = 'feed-pill-with-delete';
-      const pill = this.createPillButton(search.name, () => this.applyPreset(search));
-      const del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'feed-pill-delete';
-      del.textContent = '×';
-      del.setAttribute('aria-label', `Delete saved search "${search.name}"`);
-      del.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.savedSearches.delete(search.id);
-        wrapper.remove();
-      });
-      wrapper.append(pill, del);
-      pillRow.appendChild(wrapper);
     }
   }
 
@@ -1055,8 +1085,7 @@ export class FeedContainer {
     await this.loadSavedFiltersIfNeeded();
     if (!ensureLatest()) return;
 
-    this.createSavedSearchesSection(container);
-    this.createSavedFiltersSection(container);
+    this.createSavedSection(container);
     suggestions.style.display = 'flex';
 
     let loadingSection: HTMLElement | null = null;
@@ -1072,8 +1101,8 @@ export class FeedContainer {
         freshPerformers = shuffle([...this.preloadedPerformers]);
       } else {
         [freshTags, freshPerformers] = await Promise.all([
-          this.api.searchMarkerTags('', 6),
-          this.api.searchPerformers('', 6),
+          this.api.searchMarkerTags('', 8),
+          this.api.searchPerformers('', 8),
         ]);
       }
     } catch (error) {
@@ -1083,8 +1112,11 @@ export class FeedContainer {
     (loadingSection as HTMLElement | null)?.remove();
     if (!ensureLatest()) return;
 
-    this.createEntitySection(container, 'tags', this.filterUnselected(freshTags, this.filterState.tags).slice(0, 3), 'Suggested tags');
-    this.createEntitySection(container, 'performers', this.filterUnselected(freshPerformers, this.filterState.performers).slice(0, 3), 'Suggested performers');
+    this.createSuggestedSection(
+      container,
+      this.filterUnselected(freshTags, this.filterState.tags).slice(0, 5),
+      this.filterUnselected(freshPerformers, this.filterState.performers).slice(0, 5)
+    );
 
     if (container.children.length === 0) {
       this.appendEmptyState(container, 'No suggestions available yet.');

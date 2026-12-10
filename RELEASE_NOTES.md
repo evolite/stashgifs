@@ -19,7 +19,7 @@ A version without a section gets a one-line "maintenance release" note.
 - The short video cutoff is its own setting, since it also decides what counts for Random and Scene previews
 - A StashNet problem shows once at the top of AI settings, with the button to fix it
 - Version and links moved to a footer in settings
-- Search is more consistent: every filter you pick shows as a pill you can remove, changing filters always jumps to the top, and the suggestion headings share one style. Save only shows when there is something it can save
+- Search is tidier: one Saved row (Favorites, your saved searches with a bookmark and a ×, and Stash saved filters) and one Suggested row of tag and performer chips, with compact result lists. Every filter you pick shows as a pill you can remove, changing filters always jumps to the top, and Save only shows when there is something it can save
 - Keyboard shortcuts are listed in settings, under Shortcuts. Press ? to open them; the keyboard button in the header is gone
 
 ### Bug Fixes
