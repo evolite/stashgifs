@@ -9,9 +9,9 @@ import { toggleImageFavorite } from './utils/imagePostUtils.js';
 import { buildPerformerTierBadge, formatRatingValue10, performerTierFromRating100, tierRingStyle, PERFECT_RATING_GRADIENT, type PerformerTier } from './utils/performerBadge.js';
 import { OverlayManager } from './utils/OverlayManager.js';
 import type { PostButton } from './Hotkeys.js';
-import type { FaceItem, FaceMatch } from './api/FaceApi.js';
+import type { FaceItem, FaceMatch, TagSuggestions } from './api/FaceApi.js';
 import { pressWithFeedback } from './utils/pressFeedback.js';
-import { aiAutoSuggestionsActive, aiSuggestionsEnabled, quickMatch, resolveSuggestion, scoreColor, suggestPerformers, suggestionLabel, suggestionLinks, type FaceView, type Suggestions } from './utils/aiSuggestions.js';
+import { aiAutoSuggestionsActive, aiSuggestionsEnabled, currentFrameJpeg, quickMatch, resolveSuggestion, scoreColor, suggestPerformers, suggestionLabel, suggestionLinks, type FaceView, type Suggestions } from './utils/aiSuggestions.js';
 import { PerformerExtended, StudioExtended } from './graphql/types.js';
 import { Performer, Tag, VideoPostData, ImageBasedPostData, Image, SearchedPerformer } from './types.js';
 
@@ -56,8 +56,15 @@ interface PerformerRatingInfo {
   background: string;
 }
 
+export interface SuggestedTagsSection {
+  section: HTMLElement;
+  row: HTMLElement;
+  hint?: HTMLElement;
+}
+
 interface AddTagDialogState {
   dialog?: HTMLElement;
+  suggested?: SuggestedTagsSection;
   input?: HTMLInputElement;
   suggestions?: HTMLElement;
   createButton?: HTMLButtonElement;
@@ -116,6 +123,8 @@ export abstract class BasePost {
   protected heartButton?: HTMLElement;
   protected buttonGroup?: HTMLElement;
   protected addTagDialogState: AddTagDialogState = { isOpen: false };
+  private suggestedTagsCache = new Map<string, Promise<TagSuggestions>>();
+  private suggestedTagsRequest = 0;
   protected ratingSystemConfig?: { type?: string; starPrecision?: string } | null;
   protected ratingControl?: RatingControl;
   protected isFavorite: boolean = false;
@@ -2700,6 +2709,8 @@ export abstract class BasePost {
     });
 
     dialog.appendChild(inputWrapper);
+    state.suggested = this.createSuggestedTagsSection();
+    dialog.appendChild(state.suggested.section);
 
     const buttonContainer = document.createElement('div');
     buttonContainer.style.display = 'flex';
@@ -2751,6 +2762,147 @@ export abstract class BasePost {
       },
       focusAfterClose: this.addTagButton
     });
+    const state = this.addTagDialogState;
+    if (!state.suggested || !state.isOpen) return;
+    void this.showTagSuggestions(state.suggested, {
+      have: () => (this.getImageData().image.tags || []).map((tag: { id: string }) => tag.id),
+      isOpen: () => state.isOpen,
+      pick: (id, name) => {
+        state.selectedTagId = id;
+        state.selectedTagName = name;
+        if (state.input) state.input.value = name;
+        if (state.suggestions) state.suggestions.style.display = 'none';
+        this.updateAddTagDialogState(state);
+        state.onSubmit?.();
+      },
+      dialog: () => state.dialog,
+    });
+  }
+
+  protected createSuggestedTagsSection(): SuggestedTagsSection {
+    const section = document.createElement('div');
+    section.className = 'marker-dialog__suggested';
+    this.applyDialogSurface(section);
+    section.style.padding = '10px 12px';
+    section.style.marginTop = '8px';
+    section.style.display = 'none';
+    const title = document.createElement('div');
+    title.textContent = 'Suggested tags';
+    title.style.fontSize = '12px';
+    title.style.fontWeight = '500';
+    title.style.color = THEME.colors.textMuted;
+    title.style.marginBottom = '8px';
+    section.appendChild(title);
+    const row = document.createElement('div');
+    row.style.display = 'flex';
+    row.style.flexWrap = 'wrap';
+    row.style.gap = '6px';
+    section.appendChild(row);
+    return { section, row };
+  }
+
+  protected hideTagSuggestions(target: SuggestedTagsSection): void {
+    this.suggestedTagsRequest++;
+    target.section.style.display = 'none';
+  }
+
+  protected async showTagSuggestions(target: SuggestedTagsSection, options: {
+    have: () => string[];
+    isOpen: () => boolean;
+    pick: (id: string, name: string) => void;
+    dialog: () => HTMLElement | undefined;
+  }): Promise<void> {
+    const { section, row } = target;
+    const request = ++this.suggestedTagsRequest;
+    const api = this.api;
+    const item = this.getSimilarItem();
+    if (!this.onFindSimilar || !api || !item) {
+      section.style.display = 'none';
+      return;
+    }
+    const video = this.container.querySelector('video');
+    const moment = video && Number.isFinite(video.currentTime) ? Math.round(video.currentTime) : '';
+    const frame = currentFrameJpeg(this.container);
+    const key = `${item.type}:${item.id}:${frame ? moment : item.at ?? ''}`;
+    let pending = this.suggestedTagsCache.get(key);
+    if (!pending) {
+      pending = api.suggestTags({ type: item.type, id: item.id, at: item.at }, [], 16, frame).then((result) => {
+        if (result.problem) console.debug('Tag suggestions unavailable', result.problem);
+        return result;
+      });
+      pending.catch(() => this.suggestedTagsCache.delete(key));
+      this.suggestedTagsCache.set(key, pending);
+    }
+    const reposition = () => {
+      const dialog = options.dialog();
+      if (dialog) this.positionAtPerformers(dialog);
+    };
+    row.innerHTML = '';
+    const loading = document.createElement('span');
+    loading.textContent = 'Finding tags…';
+    loading.style.color = THEME.colors.textMuted;
+    loading.style.fontSize = THEME.typography.sizeMeta;
+    row.appendChild(loading);
+    section.style.display = 'block';
+    reposition();
+
+    let result: TagSuggestions = { problem: null, tags: [] };
+    try {
+      result = await pending;
+    } catch (error) {
+      console.debug('Tag suggestions failed', error);
+    }
+    if (request !== this.suggestedTagsRequest || !options.isOpen()) return;
+    const have = new Set(options.have());
+    const shown = result.tags.filter((t) => !have.has(t.id)).slice(0, 8);
+    row.innerHTML = '';
+    target.hint?.remove();
+    target.hint = undefined;
+    if (shown.length === 0) {
+      section.style.display = 'none';
+    } else {
+      for (const tag of shown) {
+        row.appendChild(this.createDialogTagChip(tag.name, () => options.pick(tag.id, tag.name), `${Math.round(tag.share * 100)}%`));
+      }
+      if (result.needsUpdate) {
+        const hint = document.createElement('div');
+        hint.textContent = 'From the post\'s look. Update StashNet to suggest from what\'s on screen.';
+        hint.style.marginTop = '8px';
+        hint.style.fontSize = '12px';
+        hint.style.color = THEME.colors.textMuted;
+        section.appendChild(hint);
+        target.hint = hint;
+      }
+    }
+    reposition();
+  }
+
+  protected createDialogTagChip(name: string, onClick: () => void, note?: string): HTMLButtonElement {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.textContent = name;
+    chip.style.padding = '6px 12px';
+    chip.style.background = THEME.colors.backgroundSecondary;
+    chip.style.border = `1px solid ${THEME.colors.border}`;
+    chip.style.borderRadius = THEME.radius.tag;
+    chip.style.color = THEME.colors.textPrimary;
+    chip.style.fontSize = THEME.typography.sizeMeta;
+    chip.style.cursor = 'pointer';
+    chip.style.transition = 'all 0.15s ease';
+    if (note) {
+      const muted = document.createElement('span');
+      muted.textContent = ` ${note}`;
+      muted.style.color = THEME.colors.textMuted;
+      chip.appendChild(muted);
+    }
+    chip.addEventListener('mouseenter', () => {
+      chip.style.background = THEME.colors.surfaceHover;
+    });
+    chip.addEventListener('mouseleave', () => {
+      chip.style.background = THEME.colors.backgroundSecondary;
+    });
+    chip.addEventListener('click', onClick);
+    return chip;
   }
 
   private async addTagToImage(): Promise<void> {
