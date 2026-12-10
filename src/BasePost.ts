@@ -2484,9 +2484,31 @@ export abstract class BasePost {
   }
 
   private openDialogUpwardIfLow(dialog: HTMLElement, anchorRect: DOMRect, cardRect: DOMRect): void {
-    if (globalThis.innerHeight - anchorRect.bottom >= Math.max(dialog.offsetHeight, 360) + 14) return;
+    const upward = globalThis.innerHeight - anchorRect.bottom < Math.max(dialog.offsetHeight, 360) + 14;
+    this.setDialogUpward(dialog, upward);
+    if (!upward) return;
     dialog.style.top = 'auto';
     dialog.style.bottom = `${cardRect.bottom - anchorRect.top + 6}px`;
+  }
+
+  protected setDialogUpward(dialog: HTMLElement, upward: boolean): void {
+    if ((dialog.dataset.upward === 'true') === upward) return;
+    dialog.dataset.upward = String(upward);
+    const children = [...dialog.children] as HTMLElement[];
+    for (const child of children) {
+      const { marginTop, marginBottom } = child.style;
+      child.style.marginTop = marginBottom;
+      child.style.marginBottom = marginTop;
+    }
+    dialog.append(...children.reverse());
+    const radius = THEME.radius.card;
+    for (const list of dialog.querySelectorAll<HTMLElement>('[data-dropdown]')) {
+      list.style.top = upward ? 'auto' : '100%';
+      list.style.bottom = upward ? '100%' : 'auto';
+      list.style.borderTop = upward ? `1px solid ${THEME.colors.border}` : 'none';
+      list.style.borderBottom = upward ? 'none' : `1px solid ${THEME.colors.border}`;
+      list.style.borderRadius = upward ? `${radius} ${radius} 0 0` : `0 0 ${radius} ${radius}`;
+    }
   }
 
   protected createDialogContainer(className: string): HTMLElement {
@@ -2559,6 +2581,7 @@ export abstract class BasePost {
     suggestions.style.maxHeight = '200px';
     suggestions.style.overflowY = 'auto';
     suggestions.style.zIndex = '201';
+    suggestions.dataset.dropdown = '';
 
     inputWrapper.appendChild(input);
     inputWrapper.appendChild(suggestions);

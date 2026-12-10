@@ -1003,6 +1003,7 @@ export class VideoPost extends VideoPostBase {
       this.markerDialog.style.transform = 'translateX(-50%) translateY(0) scale(1)';
       this.markerDialog.style.pointerEvents = 'auto';
       
+      this.setDialogUpward(this.markerDialog, true);
       requestAnimationFrame(() => {
         this.adjustDialogPosition(this.markerDialog!);
       });
