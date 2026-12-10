@@ -23,6 +23,7 @@ export abstract class VideoPostBase extends BasePost {
   protected hasFailedPermanently: boolean = false;
   protected errorPlaceholder?: HTMLElement;
   protected hdModeFromSettings: boolean = false;
+  private backdropToggleBound = false;
   private progressBar?: { track: HTMLElement; fill: HTMLElement; cleanup: () => void };
 
   constructor(
@@ -94,23 +95,39 @@ export abstract class VideoPostBase extends BasePost {
     }
     container.classList.add(aspectRatioClass);
 
-    const togglePlayback = (target: EventTarget | null): void => {
-      if (target !== container && (target as HTMLElement | null)?.closest('button, [role="slider"]')) return;
-      this.togglePlayback();
+    this.bindPlaybackToggle(container, (target) =>
+      target === container || !(target as HTMLElement | null)?.closest('button, [role="slider"]')
+    );
+
+    return container;
+  }
+
+  protected override applyReelModeLayout(elements: {
+    header: HTMLElement;
+    playerContainer: HTMLElement;
+    footer: HTMLElement;
+  }): void {
+    super.applyReelModeLayout(elements);
+    if (this.backdropToggleBound) return;
+    this.backdropToggleBound = true;
+    this.bindPlaybackToggle(this.container, (target) => target === this.container);
+  }
+
+  private bindPlaybackToggle(element: HTMLElement, shouldToggle: (target: EventTarget | null) => boolean): void {
+    const toggle = (target: EventTarget | null): void => {
+      if (shouldToggle(target)) this.togglePlayback();
     };
 
     if (isMobileDevice()) {
       this.touchCleanups.push(
-        setupTouchHandlers(container, {
-          onTap: (e) => togglePlayback(e.target),
+        setupTouchHandlers(element, {
+          onTap: (e) => toggle(e.target),
         }),
-        preventClickAfterTouch(container)
+        preventClickAfterTouch(element)
       );
     } else {
-      container.addEventListener('click', (e: MouseEvent) => togglePlayback(e.target));
+      element.addEventListener('click', (e: MouseEvent) => toggle(e.target));
     }
-
-    return container;
   }
 
   protected attemptReloadIfUnloaded(): IVideoPlayer | undefined {

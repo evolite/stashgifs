@@ -191,6 +191,8 @@ export class FeedContainer {
     
     this.autoplayUnlock.start();
     document.addEventListener('keydown', this.onHotkey);
+    this.scrollContainer.addEventListener('wheel', this.releaseSearchFocus, { passive: true });
+    this.scrollContainer.addEventListener('touchstart', this.releaseSearchFocus, { passive: true });
 
   }
 
@@ -1970,6 +1972,7 @@ export class FeedContainer {
         queryInput.disabled = false;
         queryInput.style.opacity = '1';
         loadingSpinner.style.display = 'none';
+        queryInput.blur();
       }
     };
 
@@ -2122,6 +2125,7 @@ export class FeedContainer {
           'button.feed-list-button:not(.feed-list-button--selected):not([data-saved-filter]), button.feed-suggestion-chip:not(.feed-suggestion-chip--selected)'
         ) as HTMLButtonElement | null;
         if (firstResult) firstResult.click();
+        queryInput.blur();
       });
     });
     
@@ -4574,8 +4578,17 @@ export class FeedContainer {
 
   private readonly onHotkey = (event: KeyboardEvent): void => handleHotkey(event, this.hotkeyActions);
 
+  private readonly releaseSearchFocus = (event: Event): void => {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLInputElement) || !active.classList.contains('feed-filters__input')) return;
+    if ((event.target as HTMLElement | null)?.closest?.('.feed-filters__suggestions, .feed-filters__input')) return;
+    active.blur();
+  };
+
   private teardownListeners(): void {
     document.removeEventListener('keydown', this.onHotkey);
+    this.scrollContainer?.removeEventListener('wheel', this.releaseSearchFocus);
+    this.scrollContainer?.removeEventListener('touchstart', this.releaseSearchFocus);
     globalThis.visualViewport?.removeEventListener('resize', this.syncReelHeight);
     globalThis.removeEventListener('resize', this.syncReelHeight);
     this.filterHistory.stop();
