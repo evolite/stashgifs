@@ -12,7 +12,7 @@ import type { PostButton } from './Hotkeys.js';
 import type { FaceItem, FaceMatch } from './api/FaceApi.js';
 import { aiSuggestionsEnabled, resolveSuggestion, scoreColor, suggestPerformers, suggestionLabel, suggestionLinks, type Suggestions } from './utils/aiSuggestions.js';
 import { PerformerExtended, StudioExtended } from './graphql/types.js';
-import { Performer, Tag, VideoPostData, ImageBasedPostData, Image } from './types.js';
+import { Performer, Tag, VideoPostData, ImageBasedPostData, Image, SearchedPerformer } from './types.js';
 
 export interface BasePostOptions {
   favoritesManager?: FavoritesManager;
@@ -147,7 +147,6 @@ export abstract class BasePost {
   private addPerformerDialog: HTMLElement | null = null;
   private addPerformerDialogInput: HTMLInputElement | null = null;
   private addPerformerDialogSuggestions: HTMLElement | null = null;
-  private addPerformerDialogAddButton: HTMLButtonElement | null = null;
   private isAddPerformerDialogOpen = false;
   private selectedPerformerId: string | undefined;
   private selectedPerformerName: string | undefined;
@@ -2713,8 +2712,7 @@ export abstract class BasePost {
       onSubmit();
     });
     buttonContainer.appendChild(addButton);
-
-    dialog.appendChild(buttonContainer);
+    inputWrapper.style.marginBottom = '0';
   }
 
   protected openAddTagDialog(): void {
@@ -2909,37 +2907,16 @@ export abstract class BasePost {
     this.addPerformerDialogSuggestions = suggestions;
     input.addEventListener('input', () => this.handleAddPerformerInput());
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && this.selectedPerformerId && this.addPerformerDialogAddButton && !this.addPerformerDialogAddButton.disabled) {
+      if (e.key === 'Enter') {
         e.preventDefault();
-        void this.commitAddPerformer();
+        suggestions.querySelector<HTMLButtonElement>('button')?.click();
       } else if (e.key === 'Escape') {
         e.preventDefault();
         this.closeAddPerformerDialog();
       }
     });
+    inputWrapper.style.marginBottom = '0';
     dialog.appendChild(inputWrapper);
-    const buttons = document.createElement('div');
-    buttons.style.display = 'flex';
-    buttons.style.gap = '8px';
-    buttons.style.justifyContent = 'flex-end';
-    buttons.style.marginTop = '12px';
-    buttons.appendChild(this.createDialogCancelButton(() => this.closeAddPerformerDialog()));
-    const addBtn = document.createElement('button');
-    addBtn.type = 'button';
-    addBtn.textContent = 'Add';
-    addBtn.disabled = true;
-    addBtn.style.padding = '8px 16px';
-    addBtn.style.background = THEME.colors.accentPrimary;
-    addBtn.style.border = `1px solid ${THEME.colors.accentPrimary}`;
-    addBtn.style.color = THEME.colors.textMuted;
-    addBtn.style.fontSize = '14px';
-    addBtn.style.cursor = 'not-allowed';
-    addBtn.style.borderRadius = THEME.radius.button;
-    addBtn.style.transition = 'all 0.2s ease';
-    addBtn.addEventListener('click', () => { void this.commitAddPerformer(); });
-    this.addPerformerDialogAddButton = addBtn;
-    buttons.appendChild(addBtn);
-    dialog.appendChild(buttons);
     return dialog;
   }
 
@@ -2956,7 +2933,6 @@ export abstract class BasePost {
     this.selectedPerformerImagePath = undefined;
     if (this.addPerformerDialogInput) this.addPerformerDialogInput.value = '';
     if (this.addPerformerDialogSuggestions) this.addPerformerDialogSuggestions.style.display = 'none';
-    this.updateAddPerformerDialogState();
     if (aiSuggestionsEnabled()) void this.showAiPerformerSuggestions();
     if (this.addPerformerDialog) {
       this.addPerformerDialog.hidden = false;
@@ -3028,7 +3004,6 @@ export abstract class BasePost {
     this.selectedPerformerId = undefined;
     this.selectedPerformerName = undefined;
     this.selectedPerformerImagePath = undefined;
-    this.updateAddPerformerDialogState();
     if (this.addPerformerDebounceTimer) clearTimeout(this.addPerformerDebounceTimer);
     if (searchTerm.length === 0) {
       if (this.addPerformerDialogSuggestions) this.addPerformerDialogSuggestions.style.display = 'none';
@@ -3099,30 +3074,13 @@ export abstract class BasePost {
     matches.forEach((m, index) => {
       const details = m.local ? api.getPerformerDetails(m.id) : undefined;
       const picture = details ? details.then((d) => d?.image_path) : Promise.resolve(m.image_url);
-      const item = this.createMenuSuggestionItem('', () => { void this.addSuggestedPerformer(m, details); });
-      item.style.display = 'flex';
-      item.style.alignItems = 'center';
-      item.style.gap = '10px';
-      item.style.flex = '1';
-      item.style.minWidth = '0';
-      const label = suggestionLabel(m);
-      const text = document.createElement('div');
-      text.style.minWidth = '0';
-      const name = document.createElement('div');
-      name.textContent = label.name;
-      name.style.fontWeight = '600';
-      const source = document.createElement('div');
-      source.textContent = label.source;
-      source.style.fontSize = '12px';
-      source.style.color = THEME.colors.textMuted;
-      text.append(name, source);
-      const thumb = this.createSuggestionPicture(picture, m.name, '44px', '44px');
-      thumb.style.borderRadius = '50%';
-      item.append(this.withScoreBadge(thumb, m.score, '11px'), text);
-      const row = document.createElement('div');
-      row.style.display = 'flex';
-      row.style.alignItems = 'center';
-      row.append(item, this.createSuggestionLinks(m));
+      const { row, item } = this.createPerformerRow({
+        ...suggestionLabel(m),
+        picture,
+        links: suggestionLinks(m),
+        score: m.score,
+        onClick: () => { void this.addSuggestedPerformer(m, details); },
+      });
       const preview = () => compare.show(m, picture);
       row.addEventListener('mouseenter', preview);
       item.addEventListener('focus', preview);
@@ -3141,28 +3099,28 @@ export abstract class BasePost {
     panel.style.transform = 'translate(-50%, -50%)';
   }
 
-  private createSuggestionLinks(m: FaceMatch): HTMLElement {
-    const links = document.createElement('div');
-    links.style.display = 'flex';
-    links.style.flexDirection = 'column';
-    links.style.gap = '2px';
-    links.style.padding = '0 10px 0 4px';
-    links.style.flexShrink = '0';
-    for (const { label, href } of suggestionLinks(m)) {
+  private createSuggestionLinks(links: Array<{ label: string; href: string }>, name: string): HTMLElement {
+    const box = document.createElement('div');
+    box.style.display = 'flex';
+    box.style.flexDirection = 'column';
+    box.style.gap = '2px';
+    box.style.padding = '0 10px 0 4px';
+    box.style.flexShrink = '0';
+    for (const { label, href } of links) {
       const a = document.createElement('a');
       a.href = href;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
       a.textContent = `${label} ↗`;
-      a.title = `Open ${m.name} on ${label}`;
+      a.title = `Open ${name} on ${label}`;
       a.style.fontSize = '12px';
       a.style.color = THEME.colors.accentPrimary;
       a.style.textDecoration = 'none';
       a.style.whiteSpace = 'nowrap';
       a.addEventListener('click', (e) => e.stopPropagation());
-      links.appendChild(a);
+      box.appendChild(a);
     }
-    return links;
+    return box;
   }
 
   private withScoreBadge(picture: HTMLElement, score: number, fontSize: string): HTMLElement {
@@ -3288,48 +3246,76 @@ export abstract class BasePost {
     return { type: 'image', id: this.getImageData().image.id };
   }
 
-  private displayPerformerSuggestions(performers: Array<{ id: string; name: string; image_path?: string }>): void {
-    if (!this.addPerformerDialogSuggestions) return;
+  private displayPerformerSuggestions(performers: SearchedPerformer[]): void {
+    const list = this.addPerformerDialogSuggestions;
+    if (!list) return;
     if (performers.length === 0) {
       this.showPerformerSuggestionMessage('No performers found');
       return;
     }
     this.hideFaceComparison();
-    this.addPerformerDialogSuggestions.innerHTML = '';
-    this.showDropdown(this.addPerformerDialogSuggestions);
-    for (const performer of performers) {
-      const item = this.createMenuSuggestionItem(performer.name, () => this.selectPerformerForAdd(performer.id, performer.name, performer.image_path));
-      this.addPerformerDialogSuggestions.appendChild(item);
+    list.innerHTML = '';
+    this.showDropdown(list);
+    for (const p of performers) {
+      const name = p.disambiguation ? `${p.name} (${p.disambiguation})` : p.name;
+      list.appendChild(this.createPerformerRow({
+        name,
+        source: (p.aliases ?? []).slice(0, 2).join(', '),
+        picture: Promise.resolve(p.image_path),
+        links: suggestionLinks({ id: p.id, name: p.name, score: 0, local: true, stash_ids: p.stash_ids }),
+        onClick: () => this.selectPerformerForAdd(p.id, p.name, p.image_path),
+      }).row);
     }
+  }
+
+  private createPerformerRow(options: {
+    name: string;
+    source: string;
+    picture: Promise<string | undefined>;
+    links: Array<{ label: string; href: string }>;
+    score?: number;
+    onClick: () => void;
+  }): { row: HTMLElement; item: HTMLButtonElement } {
+    const item = this.createMenuSuggestionItem('', options.onClick);
+    item.style.display = 'flex';
+    item.style.alignItems = 'center';
+    item.style.gap = '10px';
+    item.style.flex = '1';
+    item.style.minWidth = '0';
+    const text = document.createElement('div');
+    text.style.minWidth = '0';
+    const name = document.createElement('div');
+    name.textContent = options.name;
+    name.style.fontWeight = '600';
+    text.appendChild(name);
+    if (options.source) {
+      const source = document.createElement('div');
+      source.textContent = options.source;
+      source.style.fontSize = '12px';
+      source.style.color = THEME.colors.textMuted;
+      text.appendChild(source);
+    }
+    const thumb = this.createSuggestionPicture(options.picture, options.name, '44px', '44px');
+    thumb.style.borderRadius = '50%';
+    item.append(options.score === undefined ? thumb : this.withScoreBadge(thumb, options.score, '11px'), text);
+    const row = document.createElement('div');
+    row.style.display = 'flex';
+    row.style.alignItems = 'center';
+    row.append(item, this.createSuggestionLinks(options.links, options.name));
+    return { row, item };
   }
 
   private selectPerformerForAdd(id: string, name: string, imagePath?: string): void {
     this.selectedPerformerId = id;
     this.selectedPerformerName = name;
     this.selectedPerformerImagePath = imagePath;
-    if (this.addPerformerDialogInput) this.addPerformerDialogInput.value = name;
-    if (this.addPerformerDialogSuggestions) this.addPerformerDialogSuggestions.style.display = 'none';
-    this.updateAddPerformerDialogState();
-  }
-
-  private updateAddPerformerDialogState(): void {
-    if (!this.addPerformerDialogAddButton) return;
-    const hasPerformer = !!this.selectedPerformerId;
-    this.addPerformerDialogAddButton.disabled = !hasPerformer;
-    this.addPerformerDialogAddButton.style.color = hasPerformer ? THEME.colors.textPrimary : THEME.colors.textMuted;
-    this.addPerformerDialogAddButton.style.cursor = hasPerformer ? 'pointer' : 'not-allowed';
+    void this.commitAddPerformer();
   }
 
   private async commitAddPerformer(): Promise<void> {
     const performerId = this.selectedPerformerId;
     const performerName = this.selectedPerformerName;
     if (!performerId || !performerName || !this.api) return;
-    const addBtn = this.addPerformerDialogAddButton;
-    if (addBtn) {
-      addBtn.disabled = true;
-      addBtn.textContent = 'Adding...';
-      addBtn.style.cursor = 'not-allowed';
-    }
     try {
       await this.doAddPerformerApiCall(performerId, performerName);
       showToast(`Added "${performerName}"`);
@@ -3337,10 +3323,6 @@ export abstract class BasePost {
       this.refreshHeader();
     } catch {
       showToast('Failed to add performer. Please try again.');
-      if (addBtn) {
-        addBtn.textContent = 'Add';
-        this.updateAddPerformerDialogState();
-      }
     }
   }
 

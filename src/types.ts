@@ -262,3 +262,12 @@ export interface ImagePostData extends ImageBasedPostData {
 export interface ImageVideoPostData extends ImageBasedPostData {
   videoUrl?: string;
 }
+
+export interface SearchedPerformer {
+  id: string;
+  name: string;
+  disambiguation?: string;
+  aliases?: string[];
+  image_path?: string;
+  stash_ids?: Array<{ endpoint: string; stash_id: string }>;
+}

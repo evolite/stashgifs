@@ -899,13 +899,9 @@ export class VideoPost extends VideoPostBase {
     });
 
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && this.selectedTagId && this.markerDialogCreateButton && !this.markerDialogCreateButton.disabled) {
+      if (e.key === 'Enter') {
         e.preventDefault();
-        if (this.isAddTagMode) {
-          void this.addTagToMarker();
-        } else {
-          void this.createMarker();
-        }
+        suggestions.querySelector<HTMLButtonElement>('button')?.click();
       } else if (e.key === 'Escape') {
         e.preventDefault();
         this.closeMarkerDialog();
@@ -960,8 +956,7 @@ export class VideoPost extends VideoPostBase {
     });
     this.markerDialogCreateButton = createBtn;
     buttons.appendChild(createBtn);
-
-    dialog.appendChild(buttons);
+    recentSection.style.marginBottom = '0';
 
     return dialog;
   }
@@ -1208,6 +1203,8 @@ export class VideoPost extends VideoPostBase {
 
     if (this.isAddTagMode) {
       void this.addTagToMarker();
+    } else {
+      void this.createMarker();
     }
   }
 

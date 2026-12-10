@@ -123,6 +123,7 @@ export const PerformerFields = `
   fragment PerformerFields on Performer {
     id
     name
+    disambiguation
     aliases: alias_list
     image_path
     rating100

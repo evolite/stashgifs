@@ -1,4 +1,4 @@
-import { Scene, SceneMarker, FilterOptions, VideoSource, SavedFilterMode } from './types.js';
+import { Scene, SceneMarker, FilterOptions, VideoSource, SavedFilterMode, SearchedPerformer } from './types.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
 import * as queries from './graphql/queries.js';
 import {
@@ -493,7 +493,7 @@ export class StashAPI {
     return this.faces.findOrCreateStashBoxPerformer(match);
   }
 
-  searchPerformers(term: string, limit: number = 10, signal?: AbortSignal): Promise<Array<{ id: string; name: string; aliases?: string[]; image_path?: string }>> {
+  searchPerformers(term: string, limit: number = 10, signal?: AbortSignal): Promise<SearchedPerformer[]> {
     return this.search.searchPerformers(term, limit, signal);
   }
 
