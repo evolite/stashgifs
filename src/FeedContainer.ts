@@ -1851,6 +1851,7 @@ export class FeedContainer {
       document.body.appendChild(this.settingsContainer);
     }
 
+    this.playback?.pauseAll();
     SettingsPageCtor.mount(
       this.settingsContainer,
       this.settings,
@@ -1859,6 +1860,7 @@ export class FeedContainer {
       () => {
         this.settingsContainer?.remove();
         this.settingsContainer = undefined;
+        this.playback?.retryActive();
       },
       (query, signal) => this.api.findTagsForSelect(query, 30, signal),
     );
