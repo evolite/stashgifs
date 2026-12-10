@@ -938,10 +938,26 @@ export class SettingsPage {
     buttonsGroup.appendChild(aiStatus.element);
     appendButtonToggle(
       'Find Faces Automatically',
-      "While a post plays, check who's in it every few seconds; when someone new is recognised (40%+), pause and show the suggestions.",
+      "While a post plays, check who's in it every few seconds; when someone new is recognised, pause and show the suggestions.",
       this.settings.aiAutoSuggestions === true,
       'aiAutoSuggestionsToggle',
     );
+    const aiThresholdRow = document.createElement('div');
+    aiThresholdRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;';
+    aiThresholdRow.appendChild(buildInfoLabel('Automatic Pop-Up From (%)', 'How sure a face match must be before Find Faces Automatically pauses the post. Lower finds more people but is wrong more often.'));
+    const aiThresholdInput = document.createElement('input');
+    aiThresholdInput.type = 'number';
+    aiThresholdInput.value = String(this.settings.aiAutoThreshold ?? 40);
+    aiThresholdInput.min = '25';
+    aiThresholdInput.max = '95';
+    this.applyFieldStyle(aiThresholdInput, NUMBER_WIDTH);
+    aiThresholdInput.addEventListener('input', () => {
+      clearTimeout((aiThresholdInput as any).saveTimeout);
+      (aiThresholdInput as any).saveTimeout = setTimeout(() => { this.saveSettings(); }, 500);
+    });
+    aiThresholdRow.appendChild(aiThresholdInput);
+    buttonsGroup.appendChild(aiThresholdRow);
+    (this as any).aiThresholdInput = aiThresholdInput;
     aiToggle.addEventListener('change', aiStatus.refresh);
     aiStatus.refresh();
 
@@ -1772,7 +1788,7 @@ export class SettingsPage {
       'showBookmarkToggle', 'showOCountToggle', 'showRatingToggle', 'ratingHotkeysToggle', 'arrowSeekInput', 'showViewCountToggle',
       'excludedTagsInput', 'unratedOnlyToggle',
       'includeSubtagsToggle', 'trackWatchHistoryToggle', 'seenHistorySizeInput', 'contentLimitInput', 'tagDisplayLimitInput',
-      'performerDisplayLimitInput', 'aiPerformerSuggestionsToggle', 'aiAutoSuggestionsToggle',
+      'performerDisplayLimitInput', 'aiPerformerSuggestionsToggle', 'aiAutoSuggestionsToggle', 'aiThresholdInput',
     ];
     const inputs: Record<string, HTMLInputElement> = {};
     for (const name of inputNames) {
@@ -1806,6 +1822,8 @@ export class SettingsPage {
     const randomSnippetDuration = Number.parseInt(inputs.randomSnippetDurationInput.value, 10);
     const validRandomSnippetDuration = !Number.isNaN(randomSnippetDuration) && randomSnippetDuration > 0 ? randomSnippetDuration : 20;
 
+    const aiThreshold = Number.parseInt(inputs.aiThresholdInput.value, 10);
+    const validAiThreshold = Number.isNaN(aiThreshold) ? 40 : Math.min(95, Math.max(25, aiThreshold));
     const arrowSeekSeconds = Number.parseInt(inputs.arrowSeekInput.value, 10);
     const validArrowSeekSeconds = !Number.isNaN(arrowSeekSeconds) && arrowSeekSeconds > 0 ? Math.min(arrowSeekSeconds, 600) : 5;
 
@@ -1849,6 +1867,7 @@ export class SettingsPage {
       showStudioChips: inputs.showStudioChipsToggle.checked,
       aiPerformerSuggestions: inputs.aiPerformerSuggestionsToggle.checked,
       aiAutoSuggestions: inputs.aiAutoSuggestionsToggle.checked,
+      aiAutoThreshold: validAiThreshold,
       showPerformerEmbellishment: inputs.showPerformerEmbellishmentToggle.checked,
       showMalePerformers: inputs.showMalePerformersToggle.checked,
       showFemalePerformers: inputs.showFemalePerformersToggle.checked,

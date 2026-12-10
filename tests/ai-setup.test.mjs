@@ -183,4 +183,13 @@ describe('AI suggestions: automatic check', () => {
     release();
     assert.equal(await first, undefined);
   });
+
+  it('uses the threshold from settings', async () => {
+    const { quickMatch, setAiAutoSuggestions } = await setup(async () => ({ faces: [face([{ id: '4', name: 'D', score: 0.55 }])] }));
+    setAiAutoSuggestions(true, 60);
+    assert.equal(await quickMatch(root, []), undefined);
+    setAiAutoSuggestions(true, 50);
+    assert.equal((await quickMatch(root, []))?.id, '4');
+    setAiAutoSuggestions(false, 40);
+  });
 });

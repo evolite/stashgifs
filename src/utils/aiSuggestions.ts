@@ -12,14 +12,17 @@ export function configureAiSuggestions(stashApi: StashAPI): void {
 
 let autoEnabled = false;
 let autoBusy = false;
-export const AUTO_MIN_SCORE = 0.4;
+let autoMinScore = 0.4;
 
 function showAutoMode(): void {
   globalThis.document?.documentElement?.classList.toggle('ai-auto', enabled && autoEnabled);
 }
 
-export function setAiAutoSuggestions(value: boolean): void {
+export function setAiAutoSuggestions(value: boolean, thresholdPercent?: number): void {
   autoEnabled = value;
+  if (thresholdPercent !== undefined && Number.isFinite(thresholdPercent)) {
+    autoMinScore = Math.min(95, Math.max(25, thresholdPercent)) / 100;
+  }
   showAutoMode();
 }
 
@@ -37,7 +40,7 @@ export async function quickMatch(root: HTMLElement, excludeIds: string[]): Promi
     const skip = new Set(excludeIds);
     return result.faces
       .flatMap((face) => face.matches)
-      .filter((m) => m.score >= AUTO_MIN_SCORE && !skip.has(m.id))
+      .filter((m) => m.score >= autoMinScore && !skip.has(m.id))
       .sort((a, b) => b.score - a.score)[0];
   } catch (error) {
     console.debug('AI auto check failed', error);

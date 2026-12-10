@@ -150,6 +150,7 @@ export interface FeedSettings {
   showStudioChips?: boolean;
   aiPerformerSuggestions?: boolean;
   aiAutoSuggestions?: boolean;
+  aiAutoThreshold?: number;
   showPerformerEmbellishment?: boolean;
   showMalePerformers?: boolean;
   showFemalePerformers?: boolean;
