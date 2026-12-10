@@ -3265,6 +3265,8 @@ export abstract class BasePost {
     right.style.flexDirection = 'column';
     right.style.gap = '4px';
     const slot = document.createElement('div');
+    slot.style.position = 'relative';
+    slot.style.touchAction = 'pan-y';
     const name = caption('', '18px', THEME.colors.textPrimary, '600');
     name.style.marginTop = '6px';
     const source = caption('', '13px', THEME.colors.textMuted);
@@ -3272,12 +3274,67 @@ export abstract class BasePost {
     links.style.display = 'flex';
     links.style.justifyContent = 'center';
     links.style.gap = '12px';
-    const strip = document.createElement('div');
-    strip.style.display = 'flex';
-    strip.style.gap = '6px';
-    strip.style.overflowX = 'auto';
-    strip.style.paddingTop = '6px';
-    right.append(slot, name, source, links, strip);
+    const counter = caption('', '12px', THEME.colors.textMuted);
+    const arrow = (label: string, side: 'left' | 'right', step: number) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.setAttribute('aria-label', step < 0 ? 'Previous picture' : 'Next picture');
+      b.style.position = 'absolute';
+      b.style.top = '50%';
+      b.style[side] = '6px';
+      b.style.transform = 'translateY(-50%)';
+      b.style.zIndex = '1';
+      b.style.width = '34px';
+      b.style.height = '34px';
+      b.style.borderRadius = '50%';
+      b.style.border = 'none';
+      b.style.background = 'rgba(0, 0, 0, 0.5)';
+      b.style.color = '#fff';
+      b.style.fontSize = '20px';
+      b.style.lineHeight = '1';
+      b.style.cursor = 'pointer';
+      b.style.display = 'none';
+      b.addEventListener('click', (e) => { e.stopPropagation(); go(step); });
+      return b;
+    };
+    const prev = arrow('‹', 'left', -1);
+    const next = arrow('›', 'right', 1);
+    const frame = document.createElement('div');
+    slot.append(frame, prev, next);
+    let pictures: Array<Promise<string | undefined>> = [];
+    let index = 0;
+    let current: FaceMatch | undefined;
+    const render = () => {
+      if (!current) return;
+      const big = this.withScoreBadge(fill(this.createSuggestionPicture(pictures[index], current.name, '100%', 'auto')), current.score, '15px');
+      big.style.paddingBottom = '10px';
+      frame.replaceChildren(big);
+      const many = pictures.length > 1;
+      prev.style.display = many ? 'block' : 'none';
+      next.style.display = many ? 'block' : 'none';
+      counter.textContent = many ? `${index + 1} / ${pictures.length}` : '';
+    };
+    const go = (step: number) => {
+      if (pictures.length < 2) return;
+      index = (index + step + pictures.length) % pictures.length;
+      render();
+    };
+    let swipeX: number | undefined;
+    slot.addEventListener('pointerdown', (e) => { swipeX = e.clientX; });
+    slot.addEventListener('pointerup', (e) => {
+      if (swipeX === undefined) return;
+      const dx = e.clientX - swipeX;
+      swipeX = undefined;
+      if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+    });
+    slot.addEventListener('wheel', (e) => {
+      const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (Math.abs(d) < 4) return;
+      e.preventDefault();
+      go(d > 0 ? 1 : -1);
+    }, { passive: false });
+    right.append(slot, counter, name, source, links);
     const buttons = document.createElement('div');
     buttons.style.gridColumn = '1 / -1';
     buttons.style.display = 'grid';
@@ -3316,36 +3373,18 @@ export abstract class BasePost {
           (a as HTMLElement).style.fontSize = '13px';
           return a;
         }));
-        let active: HTMLElement | undefined;
-        const showLarge = (src: Promise<string | undefined>, thumb?: HTMLElement) => {
-          const big = this.withScoreBadge(fill(this.createSuggestionPicture(src, m.name, '100%', 'auto')), m.score, '15px');
-          big.style.paddingBottom = '10px';
-          slot.replaceChildren(big);
-          if (active) active.style.outline = 'none';
-          active = thumb;
-          if (thumb) thumb.style.outline = `2px solid ${THEME.colors.accentPrimary}`;
-        };
-        const addThumb = (src: Promise<string | undefined>) => {
-          const thumb = this.createSuggestionPicture(src, m.name, '40px', '50px');
-          thumb.style.borderRadius = '6px';
-          thumb.style.cursor = 'pointer';
-          thumb.style.outlineOffset = '1px';
-          thumb.addEventListener('click', () => showLarge(src, thumb));
-          thumb.addEventListener('mouseenter', () => showLarge(src, thumb));
-          strip.appendChild(thumb);
-          return thumb;
-        };
-        strip.replaceChildren();
-        strip.style.display = 'none';
-        showLarge(picture, addThumb(picture));
+        current = m;
+        pictures = [picture];
+        index = 0;
+        render();
         void this.api?.performerPictures(m).then((urls) => {
-          if (shown !== m || urls.length === 0) return;
-          for (const url of urls.slice(0, 7)) addThumb(Promise.resolve(url));
-          strip.style.display = 'flex';
+          if (current !== m || urls.length === 0) return;
+          pictures = [picture, ...urls.slice(0, 11).map((u) => Promise.resolve<string | undefined>(u))];
+          render();
         });
       },
       keys: (key) => {
-        const action = ({ y: actions.yes, n: actions.no, m: actions.maybe } as Record<string, () => void>)[key];
+        const action = ({ y: actions.yes, n: actions.no, m: actions.maybe, arrowleft: () => go(-1), arrowright: () => go(1) } as Record<string, () => void>)[key];
         action?.();
         return action !== undefined;
       },
