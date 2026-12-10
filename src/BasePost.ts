@@ -3071,7 +3071,8 @@ export abstract class BasePost {
     this.faceComparison = compare.element;
     (document.fullscreenElement ?? document.body).appendChild(compare.element);
     this.placeFaceComparison(compare.element);
-    matches.forEach((m, index) => {
+    list.style.maxHeight = 'none';
+    matches.slice(0, 3).forEach((m, index) => {
       const details = m.local ? api.getPerformerDetails(m.id) : undefined;
       const picture = details ? details.then((d) => d?.image_path) : Promise.resolve(m.image_url);
       const { row, item } = this.createPerformerRow({
