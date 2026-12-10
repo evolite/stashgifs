@@ -3232,12 +3232,12 @@ export abstract class BasePost {
     badge.style.lineHeight = '1.4';
     badge.style.boxShadow = '0 1px 4px rgba(0, 0, 0, 0.5)';
     if (plain) {
-      badge.style.bottom = '18px';
-      badge.style.padding = '0';
-      badge.style.background = 'transparent';
-      badge.style.boxShadow = 'none';
-      badge.style.color = scoreColor(score).replace('42%)', '62%)');
-      badge.style.textShadow = '0 2px 8px rgba(0, 0, 0, 0.65)';
+      const light = scoreColor(score).replace('42%)', '62%)');
+      badge.style.bottom = '12px';
+      badge.style.padding = '1px 8px';
+      badge.style.background = 'rgba(0, 0, 0, 0.55)';
+      badge.style.border = `1px solid ${light}`;
+      badge.style.color = light;
     }
     holder.append(picture, badge);
     return holder;
@@ -3299,14 +3299,7 @@ export abstract class BasePost {
       return el;
     };
     const fill = (el: HTMLElement) => { el.style.width = '100%'; el.style.height = 'auto'; el.style.aspectRatio = '4 / 5'; return el; };
-    const here = document.createElement('div');
-    here.style.minWidth = '0';
-    let hereImage: string | undefined;
     const ask = caption('Is this', '18px', THEME.colors.textPrimary, '600');
-    const slot = document.createElement('div');
-    slot.style.position = 'relative';
-    slot.style.minWidth = '0';
-    slot.style.touchAction = 'pan-y';
     const name = caption('', '18px', THEME.colors.textPrimary, '600');
     const overlay = (corner: 'left' | 'right') => {
       const el = document.createElement('div');
@@ -3319,72 +3312,96 @@ export abstract class BasePost {
       el.style.gap = '4px';
       return el;
     };
-    const sources = overlay('right');
-    const counter = overlay('left');
-    sources.style.gap = '8px';
-    counter.style.color = '#fff';
-    counter.style.fontSize = '13px';
-    counter.style.fontWeight = '600';
-    counter.style.textShadow = '0 2px 8px rgba(0, 0, 0, 0.65)';
-    const arrow = (label: string, side: 'left' | 'right', step: number) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = label;
-      b.setAttribute('aria-label', step < 0 ? 'Previous picture' : 'Next picture');
-      b.style.position = 'absolute';
-      b.style.top = '50%';
-      b.style[side] = '2px';
-      b.style.transform = 'translateY(-50%)';
-      b.style.zIndex = '1';
-      b.style.padding = '4px 6px';
-      b.style.border = 'none';
-      b.style.background = 'transparent';
-      b.style.color = '#fff';
-      b.style.textShadow = '0 2px 8px rgba(0, 0, 0, 0.65)';
-      b.style.fontSize = '34px';
-      b.style.lineHeight = '1';
-      b.style.cursor = 'pointer';
-      b.style.display = 'none';
-      b.addEventListener('click', (e) => { e.stopPropagation(); go(step); });
-      return b;
+    const browser = () => {
+      const slot = document.createElement('div');
+      slot.style.position = 'relative';
+      slot.style.minWidth = '0';
+      slot.style.touchAction = 'pan-y';
+      const shade = document.createElement('div');
+      shade.style.position = 'absolute';
+      shade.style.top = '0';
+      shade.style.left = '0';
+      shade.style.right = '0';
+      shade.style.height = '56px';
+      shade.style.borderRadius = '8px 8px 0 0';
+      shade.style.background = 'linear-gradient(rgba(0, 0, 0, 0.55), transparent)';
+      shade.style.pointerEvents = 'none';
+      shade.style.zIndex = '1';
+      const sources = overlay('right');
+      const counter = overlay('left');
+      sources.style.gap = '8px';
+      counter.style.color = '#fff';
+      counter.style.fontSize = '13px';
+      counter.style.fontWeight = '600';
+      counter.style.textShadow = '0 2px 8px rgba(0, 0, 0, 0.65)';
+      const arrow = (label: string, side: 'left' | 'right', step: number) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.setAttribute('aria-label', step < 0 ? 'Previous picture' : 'Next picture');
+        b.style.position = 'absolute';
+        b.style.top = '50%';
+        b.style[side] = '2px';
+        b.style.transform = 'translateY(-50%)';
+        b.style.zIndex = '1';
+        b.style.padding = '4px 6px';
+        b.style.border = 'none';
+        b.style.background = 'transparent';
+        b.style.color = '#fff';
+        b.style.textShadow = '0 2px 8px rgba(0, 0, 0, 0.65)';
+        b.style.fontSize = '34px';
+        b.style.lineHeight = '1';
+        b.style.cursor = 'pointer';
+        b.style.display = 'none';
+        b.addEventListener('click', (e) => { e.stopPropagation(); go(step); });
+        return b;
+      };
+      const prev = arrow('‹', 'left', -1);
+      const next = arrow('›', 'right', 1);
+      const frame = document.createElement('div');
+      slot.append(frame, shade, prev, next, counter, sources);
+      let count = 0;
+      let index = 0;
+      let draw: ((i: number) => HTMLElement) | undefined;
+      const render = () => {
+        if (!draw) return;
+        frame.replaceChildren(draw(index));
+        const many = count > 1;
+        prev.style.display = many ? 'block' : 'none';
+        next.style.display = many ? 'block' : 'none';
+        counter.textContent = many ? `${index + 1} / ${count}` : '';
+        counter.style.display = many ? 'flex' : 'none';
+        shade.style.display = many || sources.childElementCount > 0 ? 'block' : 'none';
+      };
+      const go = (step: number) => {
+        if (count < 2) return;
+        index = (index + step + count) % count;
+        render();
+      };
+      let swipeX: number | undefined;
+      slot.addEventListener('pointerdown', (e) => { swipeX = e.clientX; });
+      slot.addEventListener('pointerup', (e) => {
+        if (swipeX === undefined) return;
+        const dx = e.clientX - swipeX;
+        swipeX = undefined;
+        if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+      });
+      slot.addEventListener('wheel', (e) => {
+        const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (Math.abs(d) < 4) return;
+        e.preventDefault();
+        go(d > 0 ? 1 : -1);
+      }, { passive: false });
+      const set = (n: number, picture: (i: number) => HTMLElement) => {
+        count = n;
+        index = 0;
+        draw = picture;
+        render();
+      };
+      return { slot, sources, go, set };
     };
-    const prev = arrow('‹', 'left', -1);
-    const next = arrow('›', 'right', 1);
-    const frame = document.createElement('div');
-    slot.append(frame, prev, next, counter, sources);
-    let pictures: Array<Promise<string | undefined>> = [];
-    let index = 0;
-    let current: FaceMatch | undefined;
-    const render = () => {
-      if (!current) return;
-      const big = this.withScoreBadge(fill(this.createSuggestionPicture(pictures[index], current.name, '100%', 'auto')), current.score, '15px', true);
-      big.style.paddingBottom = '0';
-      frame.replaceChildren(big);
-      const many = pictures.length > 1;
-      prev.style.display = many ? 'block' : 'none';
-      next.style.display = many ? 'block' : 'none';
-      counter.textContent = many ? `${index + 1} / ${pictures.length}` : '';
-      counter.style.display = many ? 'flex' : 'none';
-    };
-    const go = (step: number) => {
-      if (pictures.length < 2) return;
-      index = (index + step + pictures.length) % pictures.length;
-      render();
-    };
-    let swipeX: number | undefined;
-    slot.addEventListener('pointerdown', (e) => { swipeX = e.clientX; });
-    slot.addEventListener('pointerup', (e) => {
-      if (swipeX === undefined) return;
-      const dx = e.clientX - swipeX;
-      swipeX = undefined;
-      if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
-    });
-    slot.addEventListener('wheel', (e) => {
-      const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      if (Math.abs(d) < 4) return;
-      e.preventDefault();
-      go(d > 0 ? 1 : -1);
-    }, { passive: false });
+    const here = browser();
+    const there = browser();
     const buttons = document.createElement('div');
     buttons.style.gridColumn = '1 / -1';
     buttons.style.display = 'grid';
@@ -3407,35 +3424,41 @@ export abstract class BasePost {
       return b;
     };
     buttons.append(button('Yes', 'Y', actions.yes, true), button('No', 'N', actions.no), button('Maybe', 'M', actions.maybe));
-    element.append(here, slot, ask, name, buttons);
+    element.append(here.slot, there.slot, ask, name, buttons);
     let shown: FaceMatch | undefined;
+    let shownFace: FaceView | undefined;
+    let current: FaceMatch | undefined;
     return {
       element,
       show: (m, picture, face) => {
         if (shown === m) return;
         shown = m;
-        if (face && face.image !== hereImage) {
-          hereImage = face.image;
-          const view = fill(this.createSuggestionPicture(Promise.resolve(face.image), '?', '100%', 'auto'));
-          if (face.wholeFrame) view.dataset.fit = 'contain';
-          here.replaceChildren(view);
+        if (face && face !== shownFace) {
+          shownFace = face;
+          here.set(face.length, (i) => {
+            const view = fill(this.createSuggestionPicture(Promise.resolve(face[i].image), '?', '100%', 'auto'));
+            if (face[i].wholeFrame) view.dataset.fit = 'contain';
+            return view;
+          });
         }
         const label = suggestionLabel(m);
         name.textContent = `${label.name}?`;
         name.title = `${label.name} · ${label.source}`;
-        sources.replaceChildren(...this.createSourceIcons(m));
+        there.sources.replaceChildren(...this.createSourceIcons(m));
         current = m;
-        pictures = [picture];
-        index = 0;
-        render();
+        const showPictures = (pictures: Array<Promise<string | undefined>>) => there.set(pictures.length, (i) => {
+          const big = this.withScoreBadge(fill(this.createSuggestionPicture(pictures[i], m.name, '100%', 'auto')), m.score, '15px', true);
+          big.style.paddingBottom = '0';
+          return big;
+        });
+        showPictures([picture]);
         void this.api?.performerPictures(m).then((urls) => {
           if (current !== m || urls.length === 0) return;
-          pictures = [picture, ...urls.slice(0, 11).map((u) => Promise.resolve<string | undefined>(u))];
-          render();
+          showPictures([picture, ...urls.slice(0, 11).map((u) => Promise.resolve<string | undefined>(u))]);
         });
       },
       keys: (key) => {
-        const action = ({ y: actions.yes, n: actions.no, m: actions.maybe, arrowleft: () => go(-1), arrowright: () => go(1) } as Record<string, () => void>)[key];
+        const action = ({ y: actions.yes, n: actions.no, m: actions.maybe, arrowleft: () => there.go(-1), arrowright: () => there.go(1), ',': () => here.go(-1), '.': () => here.go(1) } as Record<string, () => void>)[key];
         action?.();
         return action !== undefined;
       },

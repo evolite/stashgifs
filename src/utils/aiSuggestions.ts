@@ -134,10 +134,13 @@ function wholeFrame(frame: HTMLCanvasElement): string {
   return out.toDataURL('image/jpeg', 0.85);
 }
 
-export interface FaceView {
+export interface FacePicture {
   image: string;
   wholeFrame: boolean;
 }
+
+/** The pictures to browse for one match: its own face first, then the other faces, then the whole frame. */
+export type FaceView = FacePicture[];
 
 export interface Suggestions {
   matches: FaceMatch[];
@@ -164,17 +167,22 @@ export async function suggestPerformers(root: HTMLElement, excludeIds: string[],
   const best = new Map<string, FaceMatch>();
   const faces = new Map<string, FaceView>();
   const skip = new Set(excludeIds);
-  const whole = { image: wholeFrame(frame), wholeFrame: true };
-  for (const found of result.faces) {
+  const whole: FacePicture = { image: wholeFrame(frame), wholeFrame: true };
+  const crops = result.faces.map((found) => {
     const crop = cropFace(frame, found.box ?? []);
-    const view = crop ? { image: crop, wholeFrame: false } : whole;
+    return crop ? { image: crop, wholeFrame: false } : undefined;
+  });
+  const others = crops.filter((c): c is FacePicture => c !== undefined);
+  result.faces.forEach((found, i) => {
+    const own = crops[i];
+    const view = own ? [own, ...others.filter((c) => c !== own), whole] : [whole, ...others];
     for (const m of found.matches) {
       if (skip.has(m.id)) continue;
       if ((best.get(m.id)?.score ?? -1) >= m.score) continue;
       best.set(m.id, m);
       faces.set(m.id, view);
     }
-  }
+  });
   return {
     matches: [...best.values()].sort((a, b) => b.score - a.score),
     faces,
