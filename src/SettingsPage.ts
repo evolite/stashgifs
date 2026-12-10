@@ -217,6 +217,7 @@ export class SettingsPage {
       .sg-settings-footer a { color: ${colors.textSecondary}; text-decoration: none; }
       .sg-settings-footer a:hover { color: ${colors.accentPrimary}; }
       .sg-searching .sg-reveal-on-search { display: block !important; }
+      .sg-settings-content:not(.sg-searching) .sg-settings-pane-title { display: none; }
       .sg-chip { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; box-sizing: border-box; border: 1px solid ${colors.border}; border-radius: 18px; color: ${colors.textSecondary}; font-size: ${type.sizeBody}; cursor: pointer; user-select: none; }
       .sg-chip input { position: absolute; width: 0; height: 0; opacity: 0; }
       .sg-chip:has(input:checked) { background: ${colors.accentWeak}; border-color: ${colors.accentPrimary}; color: ${colors.textPrimary}; }
