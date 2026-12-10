@@ -9,6 +9,17 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [7.36.0] - 2026-12-10
+
+### Features
+
+- Settings are tidier: five sections (AI, Content, Playback, Filters & search, Display), and each page fits on a phone screen
+- Display: what shows on posts, performer extras and performer genders are now rows of chips you tap on or off
+- Options appear under their setting only when it's on (play markers to the scene end, random clip length, auto-scroll timing)
+- The short video cutoff is its own setting, since it also decides what counts for Random and Scene previews
+- A StashNet problem shows once at the top of AI settings, with the button to fix it
+- Version and links moved to a footer in settings
+
 ## [7.35.0] - 2026-12-10
 
 ### Features
