@@ -1,5 +1,6 @@
 import { FeedSettings, Tag } from './types.js';
 import { createAiStatusLine } from './utils/aiSuggestions.js';
+import { createAiSearchStatusLine } from './utils/aiSearch.js';
 import * as version from './version.js';
 import { THEME, THEME_DEFAULTS, normalizeHexColor, normalizeReelInterval } from './utils.js';
 import { THEME_PRESETS, findPresetByColors, findThemePreset, resolveThemePresetId } from './theme.js';
@@ -963,6 +964,18 @@ export class SettingsPage {
     (this as any).aiThresholdInput = aiThresholdInput;
     aiToggle.addEventListener('change', aiStatus.refresh);
     aiStatus.refresh();
+    appendButtonToggle(
+      'AI Search',
+      'Search by what is in the picture ("red dress on a beach") from the search bar, and show a More Like This button on posts. Needs StashNet and its search index.',
+      this.settings.aiSearch === true,
+      'aiSearchToggle',
+      aiGroup,
+    );
+    const aiSearchToggle = (this as any).aiSearchToggle as HTMLInputElement;
+    const aiSearchStatus = createAiSearchStatusLine(() => aiSearchToggle.checked);
+    aiGroup.appendChild(aiSearchStatus.element);
+    aiSearchToggle.addEventListener('change', aiSearchStatus.refresh);
+    aiSearchStatus.refresh();
 
     const arrowSeekRow = document.createElement('div');
     arrowSeekRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;';
@@ -1791,7 +1804,7 @@ export class SettingsPage {
       'showBookmarkToggle', 'showOCountToggle', 'showRatingToggle', 'ratingHotkeysToggle', 'arrowSeekInput', 'showViewCountToggle',
       'excludedTagsInput', 'unratedOnlyToggle',
       'includeSubtagsToggle', 'trackWatchHistoryToggle', 'seenHistorySizeInput', 'contentLimitInput', 'tagDisplayLimitInput',
-      'performerDisplayLimitInput', 'aiPerformerSuggestionsToggle', 'aiAutoSuggestionsToggle', 'aiThresholdInput',
+      'performerDisplayLimitInput', 'aiPerformerSuggestionsToggle', 'aiAutoSuggestionsToggle', 'aiThresholdInput', 'aiSearchToggle',
     ];
     const inputs: Record<string, HTMLInputElement> = {};
     for (const name of inputNames) {
@@ -1870,6 +1883,7 @@ export class SettingsPage {
       showStudioChips: inputs.showStudioChipsToggle.checked,
       aiPerformerSuggestions: inputs.aiPerformerSuggestionsToggle.checked,
       aiAutoSuggestions: inputs.aiAutoSuggestionsToggle.checked,
+      aiSearch: inputs.aiSearchToggle.checked,
       aiAutoThreshold: validAiThreshold,
       showPerformerEmbellishment: inputs.showPerformerEmbellishmentToggle.checked,
       showMalePerformers: inputs.showMalePerformersToggle.checked,

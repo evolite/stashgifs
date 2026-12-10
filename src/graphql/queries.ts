@@ -23,8 +23,8 @@ export const GET_CONFIGURATION = `
 export const FIND_SCENE_MARKERS = `
   ${SceneMarkerFields}
   ${SceneFields}
-  query FindSceneMarkers($filter: FindFilterType, $scene_marker_filter: SceneMarkerFilterType) {
-    findSceneMarkers(filter: $filter, scene_marker_filter: $scene_marker_filter) {
+  query FindSceneMarkers($filter: FindFilterType, $scene_marker_filter: SceneMarkerFilterType, $ids: [ID!]) {
+    findSceneMarkers(filter: $filter, scene_marker_filter: $scene_marker_filter, ids: $ids) {
       count
       scene_markers {
         ...SceneMarkerFields
@@ -52,8 +52,8 @@ export const GET_MARKER_COUNT = `
  */
 export const FIND_SCENES = `
   ${SceneFields}
-  query FindScenes($filter: FindFilterType, $scene_filter: SceneFilterType) {
-    findScenes(filter: $filter, scene_filter: $scene_filter) {
+  query FindScenes($filter: FindFilterType, $scene_filter: SceneFilterType, $ids: [ID!]) {
+    findScenes(filter: $filter, scene_filter: $scene_filter, ids: $ids) {
       count
       scenes {
         ...SceneFields
@@ -245,8 +245,8 @@ export const FIND_GALLERIES = `
 export const FIND_IMAGES = `
   ${SlimImageData}
   ${VisualFileData}
-  query FindImages($filter: FindFilterType, $image_filter: ImageFilterType, $image_ids: [Int!]) {
-    findImages(filter: $filter, image_filter: $image_filter, image_ids: $image_ids) {
+  query FindImages($filter: FindFilterType, $image_filter: ImageFilterType, $ids: [ID!]) {
+    findImages(filter: $filter, image_filter: $image_filter, ids: $ids) {
       count
       images {
         ...SlimImageData

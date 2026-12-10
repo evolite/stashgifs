@@ -26,6 +26,7 @@ export type ImageFilterOptions = {
   savedFilterId?: string;
   sortSeed?: string;
   unratedOnly?: boolean;
+  ids?: string[];
 };
 
 type RatingFilter = {

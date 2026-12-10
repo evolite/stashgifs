@@ -8,6 +8,7 @@ import { BookmarkManager } from './BookmarkManager.js';
 import { FAVORITE_TAG_NAME } from './FavoritesManager.js';
 import type { PostButton } from './Hotkeys.js';
 import type { FaceItem } from './api/FaceApi.js';
+import type { SimilarItem } from './BasePost.js';
 
 const MARKER_TAG_NAME = 'StashGifs Marker';
 
@@ -310,6 +311,8 @@ export class VideoPost extends VideoPostBase {
     this.buttonGroup = buttonGroup;
 
     this.addActionButtons(buttonGroup);
+    const similar = this.createSimilarButton();
+    if (similar) buttonGroup.appendChild(similar);
 
     const viewCount = this.data.marker.scene.play_count ?? 0;
     buttonGroup.appendChild(this.createViewCountBadge(viewCount));
@@ -1635,6 +1638,16 @@ export class VideoPost extends VideoPostBase {
 
   protected getCurrentPerformerIds(): string[] {
     return extractValidPerformerIds(this.data.marker.scene.performers ?? []);
+  }
+
+  protected override getSimilarItem(): SimilarItem {
+    const { marker } = this.data;
+    if (this.isRealMarker() && !this.isWholeSceneSyntheticContent()) {
+      return { type: 'marker', id: String(marker.id), label: marker.title || marker.primary_tag?.name || 'this marker' };
+    }
+    const video = this.container.querySelector('video');
+    const at = video && Number.isFinite(video.currentTime) ? Math.round(video.currentTime * 10) / 10 : undefined;
+    return { type: 'scene', id: String(marker.scene.id), at, label: marker.scene.title || 'this scene' };
   }
 
   protected override getFaceItem(): FaceItem {

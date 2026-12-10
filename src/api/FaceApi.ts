@@ -9,7 +9,8 @@ export type FaceProblem =
   | 'plugin_unavailable'
   | 'ml_unreachable'
   | 'gallery_empty'
-  | 'needs_numpy';
+  | 'needs_numpy'
+  | 'index_empty';
 
 export interface FaceMatch {
   id: string;
@@ -32,6 +33,30 @@ export interface FaceHealth {
   version?: string;
   installable?: boolean;
   detail?: string;
+  search?: SearchIndexHealth;
+}
+
+export interface SearchIndexHealth {
+  model: string;
+  items: number;
+  built_at: number | null;
+  marker: number;
+  image: number;
+  scene: number;
+}
+
+export type SearchType = 'marker' | 'image' | 'scene';
+
+export interface SearchHit {
+  type: SearchType;
+  id: string;
+  score: number;
+  at?: number;
+}
+
+export interface SearchResult {
+  problem: FaceProblem | null;
+  results: SearchHit[];
 }
 
 export interface FaceItem {
@@ -218,6 +243,18 @@ export class FaceApi {
       return [];
     });
     return [...new Set(urls.filter((u): u is string => !!u && u !== match.image_url))];
+  }
+
+  searchByLook(text: string, types: SearchType[], limit: number): Promise<SearchResult> {
+    return this.runOperation<SearchResult>({ mode: 'search', text, types, limit });
+  }
+
+  findSimilar(item: { type: SearchType; id: string; at?: number }, types: SearchType[], limit: number): Promise<SearchResult> {
+    return this.runOperation<SearchResult>({ mode: 'similar', item, types, limit });
+  }
+
+  async buildSearchIndex(): Promise<void> {
+    await this.runTask('Update search index', 'Build search index');
   }
 
   async buildFaceGallery(): Promise<void> {

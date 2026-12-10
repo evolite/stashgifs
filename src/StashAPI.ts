@@ -21,7 +21,7 @@ import { MediaUrls } from './api/MediaUrls.js';
 import { ApiIO } from './api/ApiIO.js';
 import { SearchApi } from './api/SearchApi.js';
 import { ConfigApi } from './api/ConfigApi.js';
-import { FaceApi, type FaceHealth, type FaceItem, type FaceMatch, type IdentifyResult } from './api/FaceApi.js';
+import { FaceApi, type FaceHealth, type FaceItem, type FaceMatch, type IdentifyResult, type SearchResult, type SearchType } from './api/FaceApi.js';
 import { EntityApi } from './api/EntityApi.js';
 import { TagsApi, type MarkerTagUpdateData } from './api/TagsApi.js';
 import { FeedFilters, type ImageFilterOptions, type ShortFormScope } from './api/FeedFilters.js';
@@ -122,7 +122,7 @@ export class StashAPI {
       const filter = this.filters.buildFindFilter(filters, savedFilterCriteria, page, limit);
       const sceneMarkerFilter = this.filters.buildSceneMarkerFilter(filters, savedFilterCriteria);
 
-      const { markers, totalCount } = await this.executeMarkerQueryWithCount(filter, sceneMarkerFilter, signal);
+      const { markers, totalCount } = await this.executeMarkerQueryWithCount(filter, sceneMarkerFilter, signal, filters?.ids);
       if (this.io.isAborted(signal)) return { markers: [], totalCount: 0 };
 
       return { markers, totalCount, sortSeed: filter.sort };
@@ -143,13 +143,15 @@ export class StashAPI {
   private async executeMarkerQueryWithCount(
     filter: FindFilterInput,
     sceneMarkerFilter: SceneMarkerFilterInput,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    ids?: string[]
   ): Promise<{ markers: SceneMarker[]; totalCount: number }> {
     const result = await this.gqlClient.query<FindSceneMarkersResponse>({
       query: queries.FIND_SCENE_MARKERS,
       variables: {
         filter,
         scene_marker_filter: Object.keys(sceneMarkerFilter).length > 0 ? sceneMarkerFilter : {},
+        ...(ids && { ids }),
       },
       signal,
     });
@@ -161,7 +163,7 @@ export class StashAPI {
     const totalCount = Math.min(responseData?.count ?? 0, this._maxContentLimit);
 
     const page = typeof filter.page === 'number' ? filter.page : 1;
-    if (totalCount > 0 && markers.length === 0 && page <= 1) {
+    if (totalCount > 0 && markers.length === 0 && page <= 1 && !ids) {
       return this.retryMarkerQueryWithCount(filter, sceneMarkerFilter, signal);
     }
 
@@ -219,11 +221,12 @@ export class StashAPI {
   private async fetchScenesQuery(
     filter: FindFilterInput,
     sceneFilter: SceneFilterInput | null,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    ids?: string[]
   ): Promise<{ scenes: Scene[]; count: number }> {
     const result = await this.gqlClient.query<FindScenesResponse>({
       query: queries.FIND_SCENES,
-      variables: { filter, ...(sceneFilter && { scene_filter: sceneFilter }) },
+      variables: { filter, ...(sceneFilter && { scene_filter: sceneFilter }), ...(ids && { ids }) },
       signal,
     });
     
@@ -433,7 +436,7 @@ export class StashAPI {
     const variables = {
       filter: findFilter,
       image_filter: imageFilter,
-      image_ids: null as number[] | null,
+      ids: filters?.ids ?? null,
     };
 
     try {
@@ -471,6 +474,47 @@ export class StashAPI {
 
   faceHealth(): Promise<FaceHealth> {
     return this.faces.faceHealth();
+  }
+
+  searchByLook(text: string, types: SearchType[], limit: number): Promise<SearchResult> {
+    return this.faces.searchByLook(text, types, limit);
+  }
+
+  findSimilar(item: { type: SearchType; id: string; at?: number }, types: SearchType[], limit: number): Promise<SearchResult> {
+    return this.faces.findSimilar(item, types, limit);
+  }
+
+  buildSearchIndex(): Promise<void> {
+    return this.faces.buildSearchIndex();
+  }
+
+  async fetchSceneMoments(hits: Array<{ id: string; at?: number }>, filters?: FilterOptions, signal?: AbortSignal): Promise<SceneMarker[]> {
+    if (!hits.length || this.io.isAborted(signal)) return [];
+    try {
+      const sceneFilter = this.filters.buildShuffleSceneFilter({ ...filters, includeScenesWithoutMarkers: false, randomMinSceneDuration: undefined });
+      const ids = hits.map((h) => h.id);
+      const { scenes } = await this.fetchScenesQuery({ per_page: ids.length, page: 1 }, sceneFilter, signal, ids);
+      const byId = new Map(scenes.map((s) => [String(s.id), s]));
+      const nonce = Math.random().toString(36).slice(2, 7);
+      return hits.flatMap((hit, i) => {
+        const scene = byId.get(hit.id);
+        if (!scene) return [];
+        const duration = scene.files?.[0]?.duration ?? 0;
+        const seconds = Math.max(0, Math.floor((hit.at ?? 0) - 2));
+        return [{
+          id: `synthetic-${scene.id}-${nonce}-v${i}`,
+          title: scene.title || 'Untitled',
+          seconds: duration ? Math.min(seconds, Math.max(0, duration - 1)) : seconds,
+          end_seconds: undefined,
+          stream: undefined,
+          scene,
+          primary_tag: undefined,
+          tags: [],
+        }];
+      });
+    } catch (error: unknown) {
+      return this.io.handleError('fetchSceneMoments', error, signal, []);
+    }
   }
 
   buildFaceGallery(): Promise<void> {

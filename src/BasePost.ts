@@ -2,7 +2,7 @@ import { FavoritesManager, FAVORITE_TAG_NAME } from './FavoritesManager.js';
 import { StashAPI } from './StashAPI.js';
 import { normalizeMediaUrl, showToast, isMobileDevice, THEME, applyMenuItemHover, extractValidPerformerIds, initPopoverDialog, formatViewCount, setIcon, normalizeReelInterval } from './utils.js';
 import { RatingControl } from './RatingControl.js';
-import { ADD_TAG_SVG, HEART_SVG_OUTLINE, HEART_SVG_FILLED, OCOUNT_SVG, EXTERNAL_LINK_SVG, STAR_SVG, STAR_SVG_OUTLINE, VERIFIED_SVG, EYE_SVG, CLAPPERBOARD_SVG } from './icons.js';
+import { ADD_TAG_SVG, HEART_SVG_OUTLINE, HEART_SVG_FILLED, OCOUNT_SVG, EXTERNAL_LINK_SVG, STAR_SVG, STAR_SVG_OUTLINE, VERIFIED_SVG, EYE_SVG, CLAPPERBOARD_SVG, SIMILAR_SVG } from './icons.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
 import { setupTouchHandlers, preventClickAfterTouch } from './utils/touchHandlers.js';
 import { adjustImageDialogPosition, toggleImageFavorite } from './utils/imagePostUtils.js';
@@ -15,6 +15,13 @@ import { aiAutoSuggestionsActive, aiSuggestionsEnabled, quickMatch, resolveSugge
 import { PerformerExtended, StudioExtended } from './graphql/types.js';
 import { Performer, Tag, VideoPostData, ImageBasedPostData, Image, SearchedPerformer } from './types.js';
 
+export interface SimilarItem {
+  type: 'marker' | 'image' | 'scene';
+  id: string;
+  at?: number;
+  label: string;
+}
+
 export interface BasePostOptions {
   favoritesManager?: FavoritesManager;
   api?: StashAPI;
@@ -23,6 +30,7 @@ export interface BasePostOptions {
   onPerformerChipClick?: (performerId: number, performerName: string) => void | Promise<void>;
   onTagChipClick?: (tagId: number, tagName: string) => void | Promise<void>;
   onStudioChipClick?: (studioId: number, studioName: string) => void | Promise<void>;
+  onFindSimilar?: (item: SimilarItem) => void;
   showVerifiedCheckmarks?: boolean;
   showProductionAge?: boolean;
   showStudioChips?: boolean;
@@ -105,6 +113,7 @@ export abstract class BasePost {
   protected readonly onPauseAll?: () => void;
   protected readonly onPerformerChipClick?: (performerId: number, performerName: string) => void | Promise<void>;
   protected readonly onTagChipClick?: (tagId: number, tagName: string) => void | Promise<void>;
+  protected readonly onFindSimilar?: (item: SimilarItem) => void;
   protected readonly onStudioChipClick?: (studioId: number, studioName: string) => void | Promise<void>;
   protected addTagButton?: HTMLElement;
   protected heartButton?: HTMLElement;
@@ -182,6 +191,7 @@ export abstract class BasePost {
     this.onPauseAll = options?.onPauseAll;
     this.onPerformerChipClick = options?.onPerformerChipClick;
     this.onTagChipClick = options?.onTagChipClick;
+    this.onFindSimilar = options?.onFindSimilar;
     this.onStudioChipClick = options?.onStudioChipClick;
     this.showVerifiedCheckmarks = options?.showVerifiedCheckmarks !== false;
     this.showProductionAge = options?.showProductionAge === true;
@@ -706,6 +716,8 @@ export abstract class BasePost {
       this.heartButton = this.createHeartButton();
       buttonGroup.appendChild(this.heartButton);
     }
+    const similar = this.createSimilarButton();
+    if (similar) buttonGroup.appendChild(similar);
     if (this.api) {
       this.oCountButton = this.createOCountButton();
       buttonGroup.appendChild(this.oCountButton);
@@ -731,6 +743,30 @@ export abstract class BasePost {
     const next = prev + 1;
     try { localStorage.setItem(key, String(next)); } catch { /* ignore quota errors */ }
     return next;
+  }
+
+  protected getSimilarItem(): SimilarItem | undefined {
+    const image = this.getImageData().image;
+    return { type: 'image', id: image.id, label: image.title || 'this image' };
+  }
+
+  protected createSimilarButton(): HTMLElement | undefined {
+    if (!this.onFindSimilar) return undefined;
+    const button = document.createElement('button');
+    button.className = 'icon-btn icon-btn--similar';
+    button.type = 'button';
+    button.setAttribute('aria-label', 'More like this');
+    button.title = 'More like this';
+    this.applyIconButtonStyles(button);
+    button.style.padding = '0';
+    button.innerHTML = SIMILAR_SVG;
+    button.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const item = this.getSimilarItem();
+      if (item) this.onFindSimilar?.(item);
+    });
+    return button;
   }
 
   protected createViewCountBadge(count: number): HTMLElement {

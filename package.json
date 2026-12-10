@@ -3,7 +3,7 @@
   "version": "7.33.0",
   "description": "StashGifs - TikTok-like vertical scroller interface for Stash.",
   "scripts": {
-    "prebuild": "node scripts/generate-version.js && cp node_modules/video.js/dist/video.min.js stashgifs/app/assets/vendor/video.min.js",
+    "prebuild": "node scripts/generate-version.js && cp node_modules/video.js/dist/video.min.js stashgifs/app/assets/vendor/video.min.js && node scripts/copy-fonts.js",
     "build": "tsc --noEmit && node scripts/bundle.js && node scripts/cache-bust.js",
     "watch": "node scripts/bundle.js --watch",
     "deploy:local": "rm -rf /home/evotech/Services/containers/data/stash/plugins/surging9143/stashgifs/stashgifs/app/assets && mkdir -p /home/evotech/Services/containers/data/stash/plugins/surging9143/stashgifs/stashgifs/app && cp -r stashgifs/app/assets /home/evotech/Services/containers/data/stash/plugins/surging9143/stashgifs/stashgifs/app/ && cp stashgifs/app/index.html /home/evotech/Services/containers/data/stash/plugins/surging9143/stashgifs/stashgifs/app/",
@@ -15,6 +15,9 @@
   },
   "devDependencies": {
     "@babel/parser": "7.28.5",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource-variable/sora": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2",
     "video.js": "^8.24.1",

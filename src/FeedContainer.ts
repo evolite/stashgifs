@@ -1,4 +1,6 @@
-import { SceneMarker, FilterOptions, FeedSettings, VideoPostData, ImagePostData, ImageVideoPostData, Image, SavedSearch, DateRangeFilter } from './types.js';
+import { SceneMarker, FilterOptions, FeedSettings, VideoPostData, ImagePostData, ImageVideoPostData, Image, SavedSearch, DateRangeFilter, type VisualQuery } from './types.js';
+import type { FaceProblem, SearchHit, SearchType } from './api/FaceApi.js';
+import type { SimilarItem } from './BasePost.js';
 import { FilterState, type SavedFilter } from './FilterState.js';
 import { SeenHistory } from './SeenHistory.js';
 import { AutoplayUnlock } from './AutoplayUnlock.js';
@@ -29,6 +31,7 @@ import { SETTINGS_SVG, KEYBOARD_SVG, STASHGIFS_LOGO_SVG, IMAGE_SVG, MARKER_SVG, 
 import { buildEndOfFeedCard, END_CARD_POST_ID } from './EndOfFeedCard.js';
 import { handleHotkey, toggleHotkeyHelp, type HotkeyActions } from './Hotkeys.js';
 import { configureAiSuggestions, setAiAutoSuggestions, setAiSuggestionsEnabled } from './utils/aiSuggestions.js';
+import { configureAiSearch } from './utils/aiSearch.js';
 
 const DEFAULT_SETTINGS: FeedSettings = {
   cardMaxWidth: 800,
@@ -52,6 +55,7 @@ const DEFAULT_SETTINGS: FeedSettings = {
   showProductionAge: false,
   showStudioChips: true,
   aiPerformerSuggestions: false,
+  aiSearch: false,
   aiAutoSuggestions: false,
   aiAutoThreshold: 40,
   showPerformerEmbellishment: false,
@@ -155,6 +159,7 @@ export class FeedContainer {
     const loadedSettings = settings && Object.keys(settings).length > 0 ? settings : this.loadSettingsFromStorage();
     this.settings = { ...DEFAULT_SETTINGS, ...loadedSettings };
     configureAiSuggestions(this.api);
+    configureAiSearch(this.api);
     setAiSuggestionsEnabled(this.settings.aiPerformerSuggestions === true);
     setAiAutoSuggestions(this.settings.aiAutoSuggestions === true, this.settings.aiAutoThreshold);
     this.api.maxContentLimit = this.settings.contentLimit ?? 5000;
@@ -609,6 +614,7 @@ export class FeedContainer {
       changed('contentLimit') ||
       changed('includeSubtags') ||
       changed('seenHistorySize') ||
+      changed('aiSearch') ||
       orientationFilterChanged ||
       excludedTagsChanged
     );
@@ -1426,6 +1432,20 @@ export class FeedContainer {
     }
 
     this.createMatchingDateRangeSection(container, trimmedText, updateSearchBarDisplay);
+
+    if (this.settings.aiSearch === true) {
+      const lookSection = document.createElement('div');
+      lookSection.style.display = 'flex';
+      lookSection.style.flexDirection = 'column';
+      lookSection.style.gap = '8px';
+      lookSection.appendChild(this.createSectionLabel('AI Search'));
+      lookSection.appendChild(this.createListButton(
+        `Find “${trimmedText}”`,
+        () => { void this.applyVisualQuery({ mode: 'search', text: trimmedText }); },
+        { leadingText: '✨', subtitle: 'By what is in the picture' }
+      ));
+      container.appendChild(lookSection);
+    }
 
     let tagItems: Array<{ id: string; name: string }> = [];
     let performerItems: Array<{ id: string; name: string; image_path?: string }> = [];
@@ -2483,6 +2503,7 @@ export class FeedContainer {
     }
 
     this.activePillsBar.style.display = 'flex';
+    this.appendVisualPill();
     this.appendMarkerNamePill();
     this.appendDateRangePill();
     this.appendTagPills();
@@ -2919,6 +2940,9 @@ export class FeedContainer {
       onPerformerChipClick: (performerId: number, performerName: string) => { this.handlePerformerChipClick(performerId, performerName); },
       onTagChipClick: (tagId: number, tagName: string) => { this.handleTagChipClick(tagId, tagName); },
       onStudioChipClick: (studioId: number, studioName: string) => { this.handleStudioChipClick(studioId, studioName); },
+      onFindSimilar: this.settings.aiSearch === true
+        ? (item: SimilarItem) => { void this.applyVisualQuery({ mode: 'similar', ...item }); }
+        : undefined,
       showVerifiedCheckmarks: this.settings.showVerifiedCheckmarks !== false,
       showProductionAge: this.settings.showProductionAge === true,
       showStudioChips: this.settings.showStudioChips !== false,
@@ -3658,6 +3682,11 @@ export class FeedContainer {
         return;
       }
 
+      if (currentFilters.visual) {
+        await this.loadVisualPage(currentFilters, append, signal, reqId, page);
+        return;
+      }
+
       const { shouldLoadMarkers, shouldLoadImages, shouldLoadShortForm, shouldLoadRandom, shouldLoadScenePreviews } = this.determineContentLoadingFlags(currentFilters);
 
       const markerLimit = shouldLoadMarkers ? limit : 0;
@@ -3750,6 +3779,146 @@ export class FeedContainer {
     }
   }
 
+  private static readonly VISUAL_RESULTS = 600;
+  private visualResults?: { key: string; hits: SearchHit[]; problem: FaceProblem | null };
+  private visualOffset = 0;
+
+  private visualTypes(filters: FilterOptions): SearchType[] {
+    if (this.settings.imagesOnly || (filters.savedFilterId && filters.savedFilterMode === 'IMAGES')) return ['image'];
+    const types: SearchType[] = [];
+    if (this.settings.includeMarkersInFeed !== false) types.push('marker');
+    if (this.shouldLoadImages()) types.push('image');
+    if (this.settings.includeRandomInFeed !== false || this.shouldLoadShortFormContent() || this.settings.includeScenePreviews) {
+      types.push('scene');
+    }
+    return types.length ? types : ['marker', 'image', 'scene'];
+  }
+
+  private async loadVisualPage(filters: FilterOptions, append: boolean, signal: AbortSignal | undefined, reqId: number, page: number): Promise<void> {
+    const visual = filters.visual!;
+    const types = this.visualTypes(filters);
+    const key = JSON.stringify([visual, types]);
+    if (!append) this.visualOffset = 0;
+    if (this.visualResults?.key !== key) {
+      this.visualOffset = 0;
+      try {
+        await this.fetchVisualResults(visual, types, key);
+      } catch (error) {
+        this.visualResults = undefined;
+        if (reqId !== this.latestLoadId) return;
+        this.hasMore = false;
+        this.hideSkeletonLoaders();
+        this.showError(`AI search failed: ${(error as Error).message}. Is StashNet installed and up to date?`);
+        return;
+      }
+    }
+    if (reqId !== this.latestLoadId || this.checkAbortAndCleanup(signal)) return;
+    const { hits, problem } = this.visualResults!;
+    if (problem) {
+      this.hasMore = false;
+      this.hideSkeletonLoaders();
+      this.showError(problem === 'index_empty'
+        ? 'AI search has nothing to search yet: build the search index in StashGifs settings (AI box).'
+        : problem === 'ml_unreachable'
+          ? "AI search can't reach Immich ML. Is the container running?"
+          : `AI search: StashNet reports ${problem}.`);
+      return;
+    }
+
+    const pageSize = FeedContainer.CONTENT_LOAD_LIMIT;
+    const items: ContentItem[] = [];
+    for (let rounds = 0; items.length < pageSize && this.visualOffset < hits.length && rounds < 5; rounds++) {
+      const chunk = hits.slice(this.visualOffset, this.visualOffset + pageSize * 2);
+      this.visualOffset += chunk.length;
+      items.push(...await this.fetchVisualChunk(chunk, filters, signal));
+      if (reqId !== this.latestLoadId || this.checkAbortAndCleanup(signal)) return;
+    }
+    this.currentFilters = filters;
+    this.hasMore = this.visualOffset < hits.length;
+    await this.ratingConfigReady;
+    if (reqId !== this.latestLoadId || this.checkAbortAndCleanup(signal)) return;
+    if (items.length === 0) {
+      this.hideSkeletonLoaders();
+      if (!append) this.showError(hits.length ? 'Nothing found that also matches your other filters.' : 'Nothing found.');
+      else if (this.hasMore) this.deferAutoAdvance(signal);
+      return;
+    }
+    const markers = items.filter((i) => i.type === 'marker').map((i) => i.data as SceneMarker);
+    await this.renderAndFinalizeContent(items, markers, true, filters, append, signal, page);
+  }
+
+  private async fetchVisualChunk(chunk: SearchHit[], filters: FilterOptions, signal?: AbortSignal): Promise<ContentItem[]> {
+    const ids = (type: SearchType) => chunk.filter((h) => h.type === type).map((h) => h.id);
+    const markerIds = ids('marker');
+    const imageIds = ids('image');
+    const sceneHits = chunk.filter((h) => h.type === 'scene');
+    const plain: FilterOptions = { ...filters, visual: undefined, shuffleMode: false, offset: 0 };
+    const [markerResult, imageResult, moments] = await Promise.all([
+      markerIds.length
+        ? this.api.fetchSceneMarkers({ ...plain, ids: markerIds, limit: markerIds.length }, signal)
+        : Promise.resolve({ markers: [] as SceneMarker[], totalCount: 0 }),
+      imageIds.length
+        ? this.loadImages({ ...plain, ids: imageIds }, imageIds.length, 0, signal)
+        : Promise.resolve({ images: [] as Image[], totalCount: 0 }),
+      this.api.fetchSceneMoments(sceneHits, plain, signal),
+    ]);
+    const found = new Map<string, ContentItem>();
+    for (const marker of markerResult.markers) found.set(`marker:${marker.id}`, { type: 'marker', data: marker });
+    for (const image of imageResult.images) found.set(`image:${image.id}`, { type: 'image', data: image });
+    for (const moment of moments) found.set(`scene:${moment.scene.id}`, { type: 'marker', data: moment });
+    return chunk.flatMap((hit) => {
+      const item = found.get(`${hit.type}:${hit.id}`);
+      return item ? [item] : [];
+    });
+  }
+
+  private async fetchVisualResults(visual: VisualQuery, types: SearchType[], key: string): Promise<void> {
+    const result = visual.mode === 'search'
+      ? await this.api.searchByLook(visual.text, types, FeedContainer.VISUAL_RESULTS)
+      : await this.api.findSimilar({ type: visual.type, id: visual.id, at: visual.at }, types, FeedContainer.VISUAL_RESULTS);
+    this.visualResults = { key, hits: result?.results ?? [], problem: result?.problem ?? null };
+  }
+
+  private visualPending?: string;
+
+  private async applyVisualQuery(visual: VisualQuery): Promise<void> {
+    const filters: FilterOptions = { ...this.buildCurrentFilterOptions(), visual };
+    const key = JSON.stringify([visual, this.visualTypes(filters)]);
+    if (this.visualPending === key) return;
+    this.visualPending = key;
+    this.closeSuggestions();
+    const queryInput = this.container.querySelector<HTMLInputElement>('.feed-filters__input');
+    if (queryInput) queryInput.value = '';
+    if (this.visualResults?.key !== key) {
+      showToast(visual.mode === 'search' ? `Searching for “${visual.text}”…` : 'Finding more like this…', 60_000);
+      try {
+        await this.fetchVisualResults(visual, this.visualTypes(filters), key);
+      } catch (error) {
+        console.warn('AI search failed', error);
+      }
+      document.querySelector('.toast-notification')?.remove();
+    }
+    if (this.visualPending !== key) return;
+    this.visualPending = undefined;
+    this.filterState.visual = visual;
+    this.updateActivePills();
+    this.scrollToTop();
+    this.applyFilters();
+  }
+
+  private appendVisualPill(): void {
+    const visual = this.filterState.visual;
+    if (!visual) return;
+    const label = visual.mode === 'search' ? `✨ “${visual.text}”` : `✨ Like ${visual.label}`;
+    this.activePillsBar!.appendChild(this.createActivePill(label, () => {
+      this.filterState.visual = undefined;
+      this.hideError();
+      this.updateActivePills();
+      this.updateQueryInputDisplay();
+      this.debouncedApplyFilters();
+    }));
+  }
+
   private processLoadedContent(options: {
     images: Image[];
     counts: {
@@ -3839,6 +4008,7 @@ export class FeedContainer {
 
     return {
       ...imageFilters,
+      ...(filters.ids ? { ids: filters.ids } : {}),
       ...(filters.savedFilterId && filters.savedFilterMode === 'IMAGES' ? { savedFilterId: filters.savedFilterId } : {}),
       ...(filters.orientationFilter && filters.orientationFilter.length > 0
         ? { orientationFilter: filters.orientationFilter }
@@ -4568,8 +4738,11 @@ export class FeedContainer {
     }
     card.appendChild(footer);
 
-    skeleton.style.height = '100vh';
-    skeleton.style.minHeight = '100vh';
+    skeleton.style.height = 'var(--reel-h)';
+    skeleton.style.minHeight = 'var(--reel-h)';
+    skeleton.style.width = '100%';
+    skeleton.style.maxWidth = '100%';
+    skeleton.style.margin = '0';
     card.style.border = 'none';
     card.style.borderRadius = '0';
     card.style.backgroundColor = 'transparent';

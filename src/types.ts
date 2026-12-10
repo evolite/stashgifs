@@ -77,6 +77,10 @@ interface ScenePaths {
 export type DateRangeFilter = 'week' | 'month' | 'year';
 export type SavedFilterMode = 'SCENE_MARKERS' | 'IMAGES';
 
+export type VisualQuery =
+  | { mode: 'search'; text: string }
+  | { mode: 'similar'; type: 'marker' | 'image' | 'scene'; id: string; at?: number; label: string };
+
 export interface FilterOptions {
   studios?: string[];
   performers?: string[];
@@ -101,6 +105,8 @@ export interface FilterOptions {
   studioDepth?: number;
   includeSceneTagsInMarkerFilter?: boolean;
   showPerformerTags?: boolean;
+  visual?: VisualQuery;
+  ids?: string[];
 }
 
 export interface FeedSettings {
@@ -151,6 +157,7 @@ export interface FeedSettings {
   aiPerformerSuggestions?: boolean;
   aiAutoSuggestions?: boolean;
   aiAutoThreshold?: number;
+  aiSearch?: boolean;
   showPerformerEmbellishment?: boolean;
   showMalePerformers?: boolean;
   showFemalePerformers?: boolean;

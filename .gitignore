@@ -43,3 +43,6 @@ src/changelog.ts
 
 # Generated from scripts/index.template.html by scripts/cache-bust.js (carries the per-build cache-bust token)
 stashgifs/app/index.html
+
+# Copied from @fontsource-variable packages by scripts/copy-fonts.js
+stashgifs/app/assets/fonts/

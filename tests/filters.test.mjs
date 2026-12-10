@@ -79,8 +79,19 @@ describe('FilterState', () => {
     state.reset();
     assert.equal(state.pillCount, 0);
     assert.deepEqual(state.toSnapshot(), {
-      tags: [], performers: [], studios: [], markerName: undefined, dateRange: undefined, savedFilter: undefined,
+      tags: [], performers: [], studios: [], markerName: undefined, dateRange: undefined, savedFilter: undefined, visual: undefined,
     });
+  });
+
+  it('keeps an AI search as one pill, in snapshots and in the feed query', () => {
+    const state = new FilterState();
+    const visual = { mode: 'similar', type: 'scene', id: '7', at: 31.5, label: 'Beach day' };
+    state.replace({ ...full, visual });
+    assert.equal(state.pillCount, 5);
+    assert.deepEqual(state.toFilterOptions({ limit: 8, includeSubtags: false }).visual, visual);
+    const copy = new FilterState();
+    copy.replace(state.toSnapshot());
+    assert.deepEqual(copy.visual, visual);
   });
 });
 

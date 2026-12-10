@@ -6,17 +6,6 @@ import { maybeShowWhatsNew } from './WhatsNew.js';
 import { applyTheme, resolveTheme } from './theme.js';
 import { installPressFeedback } from './utils/pressFeedback.js';
 
-function loadFonts(): void {
-  const existing = document.querySelector('link[data-stashgifs-fonts="true"]');
-  if (existing) return;
-
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = 'https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Sora:wght@400;600;700&display=swap';
-  link.dataset.stashgifsFonts = 'true';
-  document.head.appendChild(link);
-}
-
 function getSavedSettings(): Partial<FeedSettings> {
   const savedSettings = localStorage.getItem('stashgifs-settings');
   if (!savedSettings) return {};
@@ -71,7 +60,6 @@ function init(): void {
 
   globalThis.addEventListener('error', handleMediaError, true);
 
-  loadFonts();
   const savedSettings = getSavedSettings();
   
   interface WindowWithStashgifs extends Window {

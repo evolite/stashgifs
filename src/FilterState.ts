@@ -1,4 +1,4 @@
-import type { DateRangeFilter, FilterOptions, SavedFilterMode } from './types.js';
+import type { DateRangeFilter, FilterOptions, SavedFilterMode, VisualQuery } from './types.js';
 
 export type SavedFilter = { id: string; name: string; mode: SavedFilterMode };
 
@@ -9,6 +9,7 @@ export interface FilterSnapshot {
   markerName?: string;
   dateRange?: DateRangeFilter;
   savedFilter?: SavedFilter;
+  visual?: VisualQuery;
 }
 
 export class FilterState {
@@ -18,6 +19,7 @@ export class FilterState {
   markerName?: string;
   dateRange?: DateRangeFilter;
   savedFilter?: SavedFilter;
+  visual?: VisualQuery;
 
   replace(next: Partial<FilterSnapshot> = {}): void {
     this.tags.clear();
@@ -29,6 +31,7 @@ export class FilterState {
     this.markerName = next.markerName;
     this.dateRange = next.dateRange;
     this.savedFilter = next.savedFilter;
+    this.visual = next.visual;
   }
 
   reset(): void {
@@ -37,7 +40,7 @@ export class FilterState {
 
   get pillCount(): number {
     return this.tags.size + this.performers.size + this.studios.size
-      + (this.markerName ? 1 : 0) + (this.dateRange ? 1 : 0);
+      + (this.markerName ? 1 : 0) + (this.dateRange ? 1 : 0) + (this.visual ? 1 : 0);
   }
 
   toSnapshot(): FilterSnapshot {
@@ -48,6 +51,7 @@ export class FilterState {
       markerName: this.markerName,
       dateRange: this.dateRange,
       savedFilter: this.savedFilter,
+      visual: this.visual,
     };
   }
 
@@ -66,6 +70,7 @@ export class FilterState {
       tagDepth: depth,
       studioDepth: depth,
       dateRangeFilter: this.dateRange,
+      visual: this.visual,
     };
   }
 }

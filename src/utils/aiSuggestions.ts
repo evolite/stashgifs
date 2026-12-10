@@ -59,7 +59,7 @@ export function aiSuggestionsEnabled(): boolean {
   return enabled;
 }
 
-function problemMessage(problem: FaceProblem, mlUrl?: string, version?: string): string {
+export function problemMessage(problem: FaceProblem, mlUrl?: string, version?: string): string {
   switch (problem) {
     case 'plugin_missing':
       return 'AI suggestions need the StashNet plugin.';

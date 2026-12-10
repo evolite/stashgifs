@@ -1058,7 +1058,7 @@
             "modifier": "MATCHES_REGEX"
           }
         },
-        "image_ids": null
+        "ids": null
       }
     }
   ],
@@ -1084,7 +1084,7 @@
             "modifier": "INCLUDES_ALL"
           }
         },
-        "image_ids": null
+        "ids": null
       }
     }
   ],
@@ -1118,7 +1118,7 @@
             "depth": 0
           }
         },
-        "image_ids": null
+        "ids": null
       }
     }
   ],
@@ -1156,7 +1156,7 @@
             ]
           }
         },
-        "image_ids": null
+        "ids": null
       }
     }
   ],
@@ -1203,7 +1203,7 @@
             "modifier": "GREATER_THAN"
           }
         },
-        "image_ids": null
+        "ids": null
       }
     }
   ],
@@ -1256,7 +1256,7 @@
             }
           }
         },
-        "image_ids": null
+        "ids": null
       }
     }
   ]
