@@ -9,6 +9,23 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [7.32.0] - 2026-12-10
+
+### Features
+
+- AI performer suggestions: tap the ? chip on any post and StashGifs reads the faces in the frame on screen and suggests who it is, from your own Stash and from StashDB and FansDB. It needs the StashNet plugin and Immich's machine-learning container. Turn it on in Settings, which checks your setup and can install, turn on or update StashNet for you
+- A large comparison panel shows the face from the post next to each suggestion, with a colour-coded match score and links to the performer in Stash, StashDB or FansDB. Answer Yes, No or Maybe (Y / N / M). Picking someone not yet in your Stash creates them with their StashDB/FansDB IDs
+- Find Faces Automatically (Settings): while a post plays, StashGifs keeps checking it, and when it recognises someone new it pauses the post and opens the suggestions. "Automatic Pop-Up From (%)" sets how sure it must be (default 40%). The ? chip glows while auto mode is on
+- The ? chip now appears on every post, including posts that already have performers
+- Simpler add dialogs for performers, tags and markers: no Cancel / Add buttons (pick a result or press Enter; Escape or a click outside cancels), the top three results only, and performer search shows pictures, aliases and Stash / StashDB / FansDB links
+- Dialogs near the bottom of the screen open upward, with the best match right above the search box
+
+### Bug Fixes
+
+- The feed no longer scrolls, and reels no longer auto-advance, while a dialog is open on a post
+- A performer can no longer be added to the same post twice
+- Reopening AI suggestions checks the current frame again instead of showing the earlier result
+
 ## [7.31.0] - 2026-12-06
 
 ### Features
