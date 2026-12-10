@@ -5,6 +5,48 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.32.0] - 2026-12-10
+
+### Bug Fixes
+
+- Show performer image when adding from AI suggestions
+- Confirm StashNet actually installed before reporting success
+- AI wording for StashNet 0.4.0
+- Dialogs that open upward grow upward
+- Upward dialogs keep their buttons visible
+- AI suggestions search again every time the dialog opens
+- Reel auto-scroll waits while a dialog is open on the post
+- Upward dialogs keep their size; the list grows above them
+- Upward suggestion lists use the room above; round pictures
+- AI suggestion list always shows all three suggestions
+- A performer can't be added to the same post twice
+- The feed doesn't scroll while a dialog is open on a post
+
+### Features
+
+- AI performer suggestions via Immich machine learning
+- Learn faces from performers' scenes and images
+- Suggest performers from StashDB/FansDB faces (face-crawler database)
+- Learn more faces from tagged content and match on averaged clip frames
+- Suggestions from StashNet's one face database
+- AI suggestions check for StashNet and install it for you
+- Suggestions for people without Stash IDs
+- Add-performer chip also on posts that have performers
+- Compare the face with each suggested performer
+- Links to check a suggestion; comparison always shown
+- Face comparison as a large panel beside the dialog
+- Dialogs open upward near the bottom; centered comparison panel
+- Send the playback time with AI suggestion requests
+- Cleaner add dialogs; best match nearest the search box; score badge
+- Add dialogs without buttons; name search looks like AI suggestions
+- Show only the top three results when searching performers and tags
+- Find faces automatically; lean add dialogs
+- Elegant "thinking" animation on ? while auto mode is on
+- Auto mode twinkles instead of spinning
+- Colourful sparkles in the middle of ?; auto pop-up from 40%
+- Setting for the automatic pop-up threshold
+- AI glow inside the ? ring in auto mode
+
 ## [7.31.0] - 2026-12-06
 
 ### Features
