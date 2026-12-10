@@ -207,6 +207,7 @@ export class SettingsPage {
       .sg-settings-more { margin-left: 6px; color: ${colors.textMuted}; cursor: help; }
       .sg-settings-empty { padding: 32px 0; color: ${colors.textMuted}; font-size: ${type.sizeBody}; text-align: center; }
       .sg-search-miss { display: none !important; }
+      .sg-searching .sg-reveal-on-search { display: block !important; }
       .sg-chip { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; box-sizing: border-box; border: 1px solid ${colors.border}; border-radius: 18px; color: ${colors.textSecondary}; font-size: ${type.sizeBody}; cursor: pointer; user-select: none; }
       .sg-chip input { position: absolute; width: 0; height: 0; opacity: 0; }
       .sg-chip:has(input:checked) { background: ${colors.accentWeak}; border-color: ${colors.accentPrimary}; color: ${colors.textPrimary}; }
@@ -292,6 +293,7 @@ export class SettingsPage {
 
     const applySearch = () => {
       const query = searchInput.value.trim().toLowerCase();
+      content.classList.toggle('sg-searching', query !== '');
       if (!query) {
         emptyResult.hidden = true;
         for (const section of sections) {
@@ -782,13 +784,11 @@ export class SettingsPage {
       [...THEME_PRESETS.map((preset) => [preset.id, preset.label] as const), ['custom', 'Custom'] as const],
       '', 'themePresetSelect');
     addRow(themeGroup, 'Preset', 'A ready-made palette.', presetSelect);
-    const customColors = document.createElement('details');
+    const customColors = document.createElement('div');
+    customColors.className = 'sg-reveal-on-search';
     customColors.style.cssText = `margin: 0 0 8px; padding: 0 0 0 12px; border-left: 2px solid ${colors.border};`;
-    const customColorsSummary = document.createElement('summary');
-    customColorsSummary.textContent = 'Custom colours';
-    customColorsSummary.style.cssText = `min-height: 32px; padding: 7px 0; box-sizing: border-box; cursor: pointer; color: ${colors.textSecondary}; font-size: ${type.sizeMeta};`;
-    customColors.appendChild(customColorsSummary);
     themeGroup.el.appendChild(customColors);
+    const syncCustomColors = () => { customColors.style.display = presetSelect.value === 'custom' ? '' : 'none'; };
     const addColorRow = (label: string, hint: string, value: string, refKey: string) => {
       const control = document.createElement('div');
       control.style.cssText = 'display: flex; align-items: center; gap: 10px;';
@@ -833,6 +833,7 @@ export class SettingsPage {
     presetSelect.addEventListener('change', () => {
       const selectedPreset = findThemePreset(presetSelect.value);
       if (selectedPreset) setThemeInputs(selectedPreset);
+      syncCustomColors();
     });
     for (const row of colorRows) {
       row.input.addEventListener('input', () => {
@@ -842,6 +843,7 @@ export class SettingsPage {
       });
     }
     setPresetSelectValue();
+    syncCustomColors();
     const resetButton = document.createElement('button');
     resetButton.type = 'button';
     resetButton.textContent = 'Reset';
@@ -849,6 +851,7 @@ export class SettingsPage {
     resetButton.addEventListener('click', () => {
       const defaultPreset = findThemePreset('default');
       if (defaultPreset) setThemeInputs(defaultPreset);
+      syncCustomColors();
     });
     customColors.appendChild(addRow(themeGroup, 'Reset theme', 'Back to the default colours.', resetButton));
 
