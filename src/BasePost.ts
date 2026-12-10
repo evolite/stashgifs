@@ -1,6 +1,6 @@
 import { FavoritesManager, FAVORITE_TAG_NAME } from './FavoritesManager.js';
 import { StashAPI } from './StashAPI.js';
-import { normalizeMediaUrl, showToast, isMobileDevice, THEME, applyMenuItemHover, extractValidPerformerIds, initPopoverDialog, formatViewCount, setIcon, normalizeReelInterval } from './utils.js';
+import { normalizeMediaUrl, pressWithFeedback, showToast, isMobileDevice, THEME, applyMenuItemHover, extractValidPerformerIds, initPopoverDialog, formatViewCount, setIcon, normalizeReelInterval } from './utils.js';
 import { RatingControl } from './RatingControl.js';
 import { ADD_TAG_SVG, HEART_SVG_OUTLINE, HEART_SVG_FILLED, OCOUNT_SVG, EXTERNAL_LINK_SVG, STAR_SVG, STAR_SVG_OUTLINE, VERIFIED_SVG, EYE_SVG, CLAPPERBOARD_SVG } from './icons.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
@@ -1990,7 +1990,7 @@ export abstract class BasePost {
   pressButton(button: PostButton): boolean {
     const el = this.getButton(button);
     if (!el?.isConnected || getComputedStyle(el).display === 'none') return false;
-    el.click();
+    pressWithFeedback(el);
     return true;
   }
 
@@ -2926,7 +2926,8 @@ export abstract class BasePost {
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        suggestions.querySelector<HTMLButtonElement>('button')?.click();
+        const best = suggestions.querySelector<HTMLButtonElement>('button');
+        if (best) pressWithFeedback(best);
       } else if (e.key === 'Escape') {
         e.preventDefault();
         this.closeAddPerformerDialog();
@@ -3097,7 +3098,7 @@ export abstract class BasePost {
     }
     list.innerHTML = '';
     const api = this.api;
-    type Shown = { m: FaceMatch; row: HTMLElement; picture: Promise<string | undefined>; add: () => void };
+    type Shown = { m: FaceMatch; row: HTMLElement; picture: Promise<string | undefined>; add: () => Promise<void> };
     const shown: Shown[] = [];
     let current: Shown | undefined;
     const preview = (entry: Shown) => {
@@ -3125,8 +3126,8 @@ export abstract class BasePost {
     for (const m of matches.slice(0, 3)) {
       const details = m.local ? api.getPerformerDetails(m.id) : undefined;
       const picture = details ? details.then((d) => d?.image_path) : Promise.resolve(m.image_url);
-      const add = () => { void this.addSuggestedPerformer(m, details); };
-      const { row, item } = this.createPerformerRow({ ...suggestionLabel(m), picture, links: [], score: m.score, onClick: add });
+      const add = () => this.addSuggestedPerformer(m, details);
+      const { row, item } = this.createPerformerRow({ ...suggestionLabel(m), picture, links: [], score: m.score, onClick: () => { void add(); } });
       const entry: Shown = { m, row, picture, add };
       shown.push(entry);
       row.addEventListener('mouseenter', () => preview(entry));
@@ -3273,7 +3274,7 @@ export abstract class BasePost {
   }
 
   private createFaceComparison(
-    actions: { yes: () => void; no: () => void; maybe: () => void },
+    actions: { yes: () => Promise<void> | undefined; no: () => void; maybe: () => void },
   ): { element: HTMLElement; show: (m: FaceMatch, picture: Promise<string | undefined>, face?: FaceView) => void; keys: (key: string) => boolean } {
     const element = document.createElement('div');
     element.className = 'face-comparison';
@@ -3398,7 +3399,7 @@ export abstract class BasePost {
         draw = picture;
         render();
       };
-      return { slot, sources, go, set };
+      return { slot, sources, prev, next, set };
     };
     const here = browser();
     const there = browser();
@@ -3407,7 +3408,7 @@ export abstract class BasePost {
     buttons.style.display = 'grid';
     buttons.style.gridTemplateColumns = 'repeat(3, 1fr)';
     buttons.style.gap = '8px';
-    const button = (label: string, key: string, onClick: () => void, primary = false) => {
+    const button = (label: string, key: string, onClick: () => Promise<void> | void, primary = false) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = label;
@@ -3420,10 +3421,22 @@ export abstract class BasePost {
       b.style.border = `1px solid ${primary ? THEME.colors.accentPrimary : THEME.colors.border}`;
       b.style.background = primary ? THEME.colors.accentPrimary : THEME.colors.surface;
       b.style.color = primary ? THEME.colors.onAccent : THEME.colors.textPrimary;
-      b.addEventListener('click', onClick);
+      b.addEventListener('click', () => {
+        const busy = onClick();
+        if (!busy) return;
+        b.disabled = true;
+        b.classList.add('is-busy');
+        void busy.finally(() => {
+          b.disabled = false;
+          b.classList.remove('is-busy');
+        });
+      });
       return b;
     };
-    buttons.append(button('Yes', 'Y', actions.yes, true), button('No', 'N', actions.no), button('Maybe', 'M', actions.maybe));
+    const yes = button('Yes', 'Y', actions.yes, true);
+    const no = button('No', 'N', actions.no);
+    const maybe = button('Maybe', 'M', actions.maybe);
+    buttons.append(yes, no, maybe);
     element.append(here.slot, there.slot, ask, name, buttons);
     let shown: FaceMatch | undefined;
     let shownFace: FaceView | undefined;
@@ -3458,9 +3471,10 @@ export abstract class BasePost {
         });
       },
       keys: (key) => {
-        const action = ({ y: actions.yes, n: actions.no, m: actions.maybe, arrowleft: () => there.go(-1), arrowright: () => there.go(1), ',': () => here.go(-1), '.': () => here.go(1) } as Record<string, () => void>)[key];
-        action?.();
-        return action !== undefined;
+        const target = ({ y: yes, n: no, m: maybe, arrowleft: there.prev, arrowright: there.next, ',': here.prev, '.': here.next } as Record<string, HTMLButtonElement>)[key];
+        if (!target) return false;
+        if (!target.disabled && target.style.display !== 'none') pressWithFeedback(target);
+        return true;
       },
     };
   }
@@ -3471,7 +3485,7 @@ export abstract class BasePost {
     try {
       const performer = await resolveSuggestion(m);
       const info = await (details ?? this.api?.getPerformerDetails(performer.id));
-      this.selectPerformerForAdd(performer.id, performer.name, info?.image_path);
+      await this.selectPerformerForAdd(performer.id, performer.name, info?.image_path);
     } catch (error) {
       showToast(`Couldn't add ${m.name}: ${(error as Error).message}`);
     }
@@ -3504,7 +3518,7 @@ export abstract class BasePost {
         source: (p.aliases ?? []).slice(0, 2).join(', '),
         picture: Promise.resolve(p.image_path),
         links: suggestionLinks({ id: p.id, name: p.name, score: 0, local: true, stash_ids: p.stash_ids }),
-        onClick: () => this.selectPerformerForAdd(p.id, p.name, p.image_path),
+        onClick: () => { void this.selectPerformerForAdd(p.id, p.name, p.image_path); },
       }).row);
     }
   }
@@ -3547,11 +3561,11 @@ export abstract class BasePost {
     return { row, item };
   }
 
-  private selectPerformerForAdd(id: string, name: string, imagePath?: string): void {
+  private selectPerformerForAdd(id: string, name: string, imagePath?: string): Promise<void> {
     this.selectedPerformerId = id;
     this.selectedPerformerName = name;
     this.selectedPerformerImagePath = imagePath;
-    void this.commitAddPerformer();
+    return this.commitAddPerformer();
   }
 
   private async commitAddPerformer(): Promise<void> {
