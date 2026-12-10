@@ -1773,3 +1773,19 @@ body::-webkit-scrollbar,
   60% { opacity: 0.18; }
   100% { transform: scale(1); opacity: 0; }
 }
+
+.video-post__player {
+  transition: background-color 220ms ease-out;
+}
+
+.video-post__player .video-js {
+  transition: opacity 220ms ease-out;
+}
+
+.video-post__player--waiting {
+  background-color: transparent;
+}
+
+.video-post__player--waiting .video-js {
+  opacity: 0;
+}

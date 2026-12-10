@@ -60,6 +60,7 @@ export abstract class VideoPostBase extends BasePost {
     videoUrl: string,
     opts: { muted: boolean; startTime?: number; endTime?: number; sources?: VideoSource[] }
   ): VideoJsPlayer {
+    container.addEventListener('loadeddata', () => container.classList.remove('video-post__player--waiting'), { capture: true, once: true });
     return new VideoJsPlayer(container, videoUrl, {
       muted: opts.muted,
       autoplay: false,
@@ -83,7 +84,7 @@ export abstract class VideoPostBase extends BasePost {
 
   protected createVideoPlayerContainer(aspectRatio: number | undefined, aspectRatioClass: string): HTMLElement {
     const container = document.createElement('div');
-    container.className = 'video-post__player';
+    container.className = 'video-post__player video-post__player--waiting';
     container.style.position = 'relative';
     container.style.width = '100%';
 

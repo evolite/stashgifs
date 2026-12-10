@@ -4743,6 +4743,7 @@ export class FeedContainer {
     skeleton.style.width = '100%';
     skeleton.style.maxWidth = '100%';
     skeleton.style.margin = '0';
+    skeleton.style.backgroundColor = '#000';
     card.style.border = 'none';
     card.style.borderRadius = '0';
     card.style.backgroundColor = 'transparent';
@@ -4760,6 +4761,7 @@ export class FeedContainer {
     header.style.background = 'rgba(0, 0, 0, 0.35)';
     player.style.height = '100%';
     player.style.aspectRatio = 'auto';
+    player.style.backgroundColor = '#000';
     player.classList.remove('aspect-16-9');
     footer.style.position = 'absolute';
     footer.style.right = '16px';
