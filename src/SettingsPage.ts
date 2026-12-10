@@ -517,7 +517,7 @@ export class SettingsPage {
     const aiAuto = addToggle(aiFaces, 'Find faces automatically', 'Pauses and suggests when someone new is recognised.',
       this.settings.aiAutoSuggestions === true, 'aiAutoSuggestionsToggle',
       "While a post plays, check who's in it every few seconds; when someone new is recognised, pause and show the suggestions.");
-    const aiThreshold = addNumber(aiFaces, 'Pop up from (%)', 'How sure a match must be. Lower finds more, but is wrong more often.',
+    const aiThreshold = addNumber(aiFaces, 'Pop up from (%)', 'How sure a match must be: 25–95, default 40. Try 40–60; lower finds more but is wrong more often.',
       this.settings.aiAutoThreshold ?? 40, [25, 95], 'aiThresholdInput');
     showWhen([aiAuto.block], aiSuggest.input);
     showWhen([aiThreshold], aiSuggest.input, aiAuto.input);
