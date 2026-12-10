@@ -64,6 +64,8 @@ export function versionAtLeast(version: string | undefined, minimum: string): bo
 }
 
 export class FaceApi {
+  private readonly pictures = new Map<string, Promise<string[]>>();
+
   constructor(private readonly io: ApiIO) {}
 
   private async runOperation<T>(args: Record<string, unknown>): Promise<T> {
@@ -186,6 +188,36 @@ export class FaceApi {
     });
     if (created.errors?.length || !created.data) throw new Error(created.errors?.[0]?.message ?? 'Could not create performer');
     return created.data.performerCreate;
+  }
+
+  performerPictures(match: FaceMatch): Promise<string[]> {
+    const key = match.local ? `local:${match.id}` : match.id;
+    let pictures = this.pictures.get(key);
+    if (!pictures) {
+      pictures = this.loadPerformerPictures(match);
+      this.pictures.set(key, pictures);
+    }
+    return pictures;
+  }
+
+  private async loadPerformerPictures(match: FaceMatch): Promise<string[]> {
+    const fromStash = match.local
+      ? this.query<{ findImages: { images: Array<{ paths: { thumbnail?: string } }> }; findScenes: { scenes: Array<{ paths: { screenshot?: string } }> } }>(
+          queries.PERFORMER_PICTURES, { performer: [match.id] },
+        ).then((d) => [...d.findImages.images.map((i) => i.paths.thumbnail), ...d.findScenes.scenes.map((s) => s.paths.screenshot)])
+      : Promise.resolve([]);
+    const fromSites = (match.stash_ids ?? []).map((s) =>
+      this.query<{ scrapeSinglePerformer: Array<{ remote_site_id?: string; images?: string[] }> }>(
+        queries.SCRAPE_STASH_BOX_PERFORMER, { endpoint: s.endpoint, id: s.stash_id },
+      ).then((d) => d.scrapeSinglePerformer.find((p) => p.remote_site_id === s.stash_id)?.images ?? []),
+    );
+    const settled = await Promise.allSettled([fromStash, ...fromSites]);
+    const urls = settled.flatMap((r) => {
+      if (r.status === 'fulfilled') return r.value;
+      console.debug('Could not load more pictures', r.reason);
+      return [];
+    });
+    return [...new Set(urls.filter((u): u is string => !!u && u !== match.image_url))];
   }
 
   async buildFaceGallery(): Promise<void> {

@@ -3126,7 +3126,7 @@ export abstract class BasePost {
       const details = m.local ? api.getPerformerDetails(m.id) : undefined;
       const picture = details ? details.then((d) => d?.image_path) : Promise.resolve(m.image_url);
       const add = () => { void this.addSuggestedPerformer(m, details); };
-      const { row, item } = this.createPerformerRow({ ...suggestionLabel(m), picture, links: suggestionLinks(m), score: m.score, onClick: add });
+      const { row, item } = this.createPerformerRow({ ...suggestionLabel(m), picture, links: [], score: m.score, onClick: add });
       const entry: Shown = { m, row, picture, add };
       shown.push(entry);
       row.addEventListener('mouseenter', () => preview(entry));
@@ -3138,7 +3138,7 @@ export abstract class BasePost {
 
   private placeFaceComparison(panel: HTMLElement): void {
     const space = window.innerWidth;
-    const fitsHeight = 2 * (window.innerHeight * 0.9 - 170) * 0.8 + 48;
+    const fitsHeight = 2 * (window.innerHeight * 0.9 - 230) * 0.8 + 48;
     const width = Math.max(240, Math.min(640, space - 32, fitsHeight));
     panel.style.width = `${width}px`;
     panel.style.left = '50%';
@@ -3234,26 +3234,50 @@ export abstract class BasePost {
     element.style.zIndex = '10000';
     element.style.display = 'grid';
     element.style.gridTemplateColumns = '1fr 1fr';
-    element.style.gap = '16px';
+    element.style.columnGap = '16px';
+    element.style.rowGap = '12px';
+    element.style.alignItems = 'start';
     element.style.padding = '16px';
     this.applyDialogSurface(element);
-    const heading = document.createElement('div');
-    heading.style.gridColumn = '1 / -1';
-    heading.style.textAlign = 'center';
-    const question = document.createElement('div');
-    question.style.fontSize = '18px';
-    question.style.color = THEME.colors.textPrimary;
-    const who = document.createElement('strong');
-    question.append('Is this ', who, '?');
-    const source = document.createElement('div');
-    source.style.fontSize = '13px';
-    source.style.color = THEME.colors.textMuted;
-    heading.append(question, source);
+    const caption = (text: string, size: string, color: string, weight = '400') => {
+      const el = document.createElement('div');
+      el.textContent = text;
+      el.style.fontSize = size;
+      el.style.fontWeight = weight;
+      el.style.color = color;
+      el.style.textAlign = 'center';
+      el.style.overflow = 'hidden';
+      el.style.textOverflow = 'ellipsis';
+      el.style.whiteSpace = 'nowrap';
+      return el;
+    };
     const fill = (el: HTMLElement) => { el.style.width = '100%'; el.style.height = 'auto'; el.style.aspectRatio = '4 / 5'; return el; };
+    const left = document.createElement('div');
+    left.style.minWidth = '0';
     const here = fill(this.createSuggestionPicture(Promise.resolve(face), '?', '100%', 'auto'));
     if (wholeFrame) here.dataset.fit = 'contain';
+    const ask = caption('Is this', '18px', THEME.colors.textPrimary, '600');
+    ask.style.marginTop = '18px';
+    left.append(here, ask);
+    const right = document.createElement('div');
+    right.style.minWidth = '0';
+    right.style.display = 'flex';
+    right.style.flexDirection = 'column';
+    right.style.gap = '4px';
     const slot = document.createElement('div');
-    slot.style.minWidth = '0';
+    const name = caption('', '18px', THEME.colors.textPrimary, '600');
+    name.style.marginTop = '6px';
+    const source = caption('', '13px', THEME.colors.textMuted);
+    const links = document.createElement('div');
+    links.style.display = 'flex';
+    links.style.justifyContent = 'center';
+    links.style.gap = '12px';
+    const strip = document.createElement('div');
+    strip.style.display = 'flex';
+    strip.style.gap = '6px';
+    strip.style.overflowX = 'auto';
+    strip.style.paddingTop = '6px';
+    right.append(slot, name, source, links, strip);
     const buttons = document.createElement('div');
     buttons.style.gridColumn = '1 / -1';
     buttons.style.display = 'grid';
@@ -3276,7 +3300,7 @@ export abstract class BasePost {
       return b;
     };
     buttons.append(button('Yes', 'Y', actions.yes, true), button('No', 'N', actions.no), button('Maybe', 'M', actions.maybe));
-    element.append(heading, here, slot, buttons);
+    element.append(left, right, buttons);
     let shown: FaceMatch | undefined;
     return {
       element,
@@ -3284,11 +3308,41 @@ export abstract class BasePost {
         if (shown === m) return;
         shown = m;
         const label = suggestionLabel(m);
-        who.textContent = label.name;
+        name.textContent = label.name;
+        name.title = label.name;
         source.textContent = label.source;
-        const big = this.withScoreBadge(fill(this.createSuggestionPicture(picture, m.name, '100%', 'auto')), m.score, '15px');
-        big.style.paddingBottom = '10px';
-        slot.replaceChildren(big);
+        const found = suggestionLinks(m);
+        links.replaceChildren(...[...this.createSuggestionLinks(found, m.name).children].map((a) => {
+          (a as HTMLElement).style.fontSize = '13px';
+          return a;
+        }));
+        let active: HTMLElement | undefined;
+        const showLarge = (src: Promise<string | undefined>, thumb?: HTMLElement) => {
+          const big = this.withScoreBadge(fill(this.createSuggestionPicture(src, m.name, '100%', 'auto')), m.score, '15px');
+          big.style.paddingBottom = '10px';
+          slot.replaceChildren(big);
+          if (active) active.style.outline = 'none';
+          active = thumb;
+          if (thumb) thumb.style.outline = `2px solid ${THEME.colors.accentPrimary}`;
+        };
+        const addThumb = (src: Promise<string | undefined>) => {
+          const thumb = this.createSuggestionPicture(src, m.name, '40px', '50px');
+          thumb.style.borderRadius = '6px';
+          thumb.style.cursor = 'pointer';
+          thumb.style.outlineOffset = '1px';
+          thumb.addEventListener('click', () => showLarge(src, thumb));
+          thumb.addEventListener('mouseenter', () => showLarge(src, thumb));
+          strip.appendChild(thumb);
+          return thumb;
+        };
+        strip.replaceChildren();
+        strip.style.display = 'none';
+        showLarge(picture, addThumb(picture));
+        void this.api?.performerPictures(m).then((urls) => {
+          if (shown !== m || urls.length === 0) return;
+          for (const url of urls.slice(0, 7)) addThumb(Promise.resolve(url));
+          strip.style.display = 'flex';
+        });
       },
       keys: (key) => {
         const action = ({ y: actions.yes, n: actions.no, m: actions.maybe } as Record<string, () => void>)[key];
@@ -3297,6 +3351,7 @@ export abstract class BasePost {
       },
     };
   }
+
 
 
   private async addSuggestedPerformer(m: FaceMatch, details?: Promise<{ image_path?: string } | null>): Promise<void> {
@@ -3374,7 +3429,8 @@ export abstract class BasePost {
     const row = document.createElement('div');
     row.style.display = 'flex';
     row.style.alignItems = 'center';
-    row.append(item, this.createSuggestionLinks(options.links, options.name));
+    row.appendChild(item);
+    if (options.links.length) row.appendChild(this.createSuggestionLinks(options.links, options.name));
     return { row, item };
   }
 

@@ -202,3 +202,29 @@ describe('AI suggestions: automatic check', () => {
     setAiAutoSuggestions(false, 40);
   });
 });
+
+describe('More pictures of a suggested performer', () => {
+  const makeApi = async (answer) => {
+    const { FaceApi } = await loadTs('src/api/FaceApi.ts');
+    const calls = [];
+    const io = { gql: { query: async ({ query, variables }) => { calls.push(variables); return answer(query, variables); } } };
+    return { api: new FaceApi(io), calls };
+  };
+  const local = { id: '5', name: 'Ann', score: 0.6, local: true, image_url: 'p.jpg', stash_ids: [{ endpoint: 'https://stashdb.org/graphql', stash_id: 'abc' }] };
+
+  it('collects tagged content and stash-box photos, once per person', async () => {
+    const { api, calls } = await makeApi((query) => query.includes('scrapeSinglePerformer')
+      ? { data: { scrapeSinglePerformer: [{ remote_site_id: 'other', images: ['x.jpg'] }, { remote_site_id: 'abc', images: ['p.jpg', 's1.jpg'] }] } }
+      : { data: { findImages: { images: [{ paths: { thumbnail: 'i1.jpg' } }] }, findScenes: { scenes: [{ paths: { screenshot: 'sc1.jpg' } }] } } });
+    assert.deepEqual(await api.performerPictures(local), ['i1.jpg', 'sc1.jpg', 's1.jpg']);
+    await api.performerPictures(local);
+    assert.equal(calls.length, 2);
+  });
+
+  it('keeps the other pictures when a site lookup fails', async () => {
+    const { api } = await makeApi((query) => query.includes('scrapeSinglePerformer')
+      ? { errors: [{ message: 'no api key' }] }
+      : { data: { findImages: { images: [{ paths: { thumbnail: 'i1.jpg' } }] }, findScenes: { scenes: [] } } });
+    assert.deepEqual(await api.performerPictures(local), ['i1.jpg']);
+  });
+});

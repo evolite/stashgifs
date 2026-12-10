@@ -493,6 +493,10 @@ export class StashAPI {
     return this.faces.findOrCreateStashBoxPerformer(match);
   }
 
+  performerPictures(match: FaceMatch): Promise<string[]> {
+    return this.faces.performerPictures(match);
+  }
+
   searchPerformers(term: string, limit: number = 10, signal?: AbortSignal): Promise<SearchedPerformer[]> {
     return this.search.searchPerformers(term, limit, signal);
   }
