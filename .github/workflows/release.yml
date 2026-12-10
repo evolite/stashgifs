@@ -24,7 +24,7 @@ jobs:
       - name: Install git-cliff
         run: |
           set -euo pipefail
-          GC_VER=$(curl -sSf https://api.github.com/repos/orhun/git-cliff/releases/latest | python3 -c "import sys,json; print(json.load(sys.stdin)['tag_name'][1:])")
+          GC_VER=$(curl -sSf -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/orhun/git-cliff/releases/latest | python3 -c "import sys,json; print(json.load(sys.stdin)['tag_name'][1:])")
           INSTALL_DIR="$HOME/.local/bin"
           mkdir -p "$INSTALL_DIR"
           TMP_DIR=$(mktemp -d)
