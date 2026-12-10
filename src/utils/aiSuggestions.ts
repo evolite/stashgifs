@@ -265,7 +265,7 @@ export function createAiStatusLine(isEnabled: () => boolean): { element: HTMLEle
     lastBuiltAt = health.built_at;
     if (!health.problem) {
       const everyone = health.people && health.people > (health.performers ?? 0) ? ` · ${health.people.toLocaleString()} people in all` : '';
-      show(`Ready · ${health.performers} yours · ${health.faces ?? health.performers} faces${everyone}`, THEME.colors.success, 'Rebuild', build);
+      show(`Ready · ${health.performers} yours · ${health.faces ?? health.performers} faces${everyone}`, THEME.colors.success, 'Update gallery', build);
       return;
     }
     if (health.detail) console.warn('AI performer suggestions:', health.detail);
