@@ -33,11 +33,10 @@ const feedCases = {
   tagsDepth: { tags: ['1'], tagDepth: -1 },
   performers: { performers: ['10'] },
   studios: { studios: ['20'], studioDepth: -1 },
-  everything: { tags: ['1', '3', '4'], performers: ['10', '11'], studios: ['20'], dateRangeFilter: 'month', orientationFilter: ['portrait'], excludedTagIds: ['9'], showPerformerTags: true, includeSceneTagsInMarkerFilter: true },
+  everything: { tags: ['1', '3', '4'], performers: ['10', '11'], studios: ['20'], dateRangeFilter: 'month', excludedTagIds: ['9'], showPerformerTags: true, includeSceneTagsInMarkerFilter: true },
   savedFilter: { savedFilterId: '3', savedFilterMode: 'SCENE_MARKERS', tags: ['5'] },
   savedImages: { savedFilterId: '3', savedFilterMode: 'IMAGES' },
   query: { query: 'hello' },
-  orientation: { orientationFilter: ['landscape', 'square'] },
   excluded: { excludedTagIds: ['9', '9', '12'], showPerformerTags: false },
   offset: { offset: 16 },
   shuffle: { shuffleMode: true, tags: ['2'], includeScenesWithoutMarkers: true },
@@ -47,8 +46,8 @@ const imageCases = {
   tags: { tagIds: ['1', '3', '4', '5'], tagDepth: 1 },
   performerTags: { tagIds: ['3', '4'], showPerformerTags: true },
   excluded: { tagIds: ['4'], excludedTagIds: ['9'], showPerformerTags: true },
-  misc: { performerIds: ['10'], studioIds: ['20'], studioDepth: -1, imagesInGalleryOnly: true, galleryIds: ['1', '2'], orientationFilter: ['portrait'], dateRangeFilter: 'week' },
-  saved: { savedFilterId: '3', dateRangeFilter: 'year', orientationFilter: ['landscape'] },
+  misc: { performerIds: ['10'], studioIds: ['20'], studioDepth: -1, imagesInGalleryOnly: true, galleryIds: ['1', '2'], dateRangeFilter: 'week' },
+  saved: { savedFilterId: '3', dateRangeFilter: 'year' },
 };
 
 const normalize = (_key, value) => (typeof value === 'string'

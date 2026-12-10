@@ -438,7 +438,6 @@ export class FeedContainer {
     const previousShowStudioChips = this.settings.showStudioChips;
     const previousShowSceneTitle = this.settings.showSceneTitle;
     const previousExcludedTags = this.normalizeExcludedTagNames(this.settings.excludedTagNames ?? []);
-    const previousOrientation = this.normalizeOrientationFilter(this.settings.orientationFilter ?? []);
 
     const updatedSettings = { ...this.settings, ...newSettings };
     this.settings = updatedSettings;
@@ -459,11 +458,6 @@ export class FeedContainer {
       previousExcludedTags,
       this.normalizeExcludedTagNames(updatedSettings.excludedTagNames ?? [])
     );
-    const orientationFilterChanged = newSettings.orientationFilter !== undefined
-      && !this.areOrientationFiltersEqual(
-        previousOrientation,
-        this.normalizeOrientationFilter(updatedSettings.orientationFilter ?? [])
-      );
 
     if (newSettings.autoHideSearchBar !== undefined && newSettings.autoHideSearchBar === false) {
       this.showHeader();
@@ -476,7 +470,7 @@ export class FeedContainer {
       if (headerInner) headerInner.style.maxWidth = `${w}px`;
     }
 
-    if (this.shouldReloadFeed(newSettings, previousSettings, excludedTagsChanged, orientationFilterChanged)) {
+    if (this.shouldReloadFeed(newSettings, previousSettings, excludedTagsChanged)) {
       this.scheduleSettingsReload();
     }
   }
@@ -565,8 +559,7 @@ export class FeedContainer {
   private shouldReloadFeed(
     newSettings: Partial<FeedSettings>,
     previousSettings: FeedSettings,
-    excludedTagsChanged: boolean,
-    orientationFilterChanged: boolean
+    excludedTagsChanged: boolean
   ): boolean {
     const changed = <K extends keyof FeedSettings>(key: K): boolean =>
       newSettings[key] !== undefined && newSettings[key] !== previousSettings[key];
@@ -600,7 +593,6 @@ export class FeedContainer {
       galleryIdsChanged ||
       changed('includeSubtags') ||
       changed('aiSearch') ||
-      orientationFilterChanged ||
       excludedTagsChanged
     );
   }
@@ -625,15 +617,7 @@ export class FeedContainer {
     return names.map((name) => name.toLowerCase());
   }
 
-  private normalizeOrientationFilter(values: Array<'landscape' | 'portrait' | 'square'>): string[] {
-    return values.map((value) => value.toLowerCase());
-  }
-
   private areExcludedTagNamesEqual(a: string[], b: string[]): boolean {
-    return this.areStringListsEqual(a, b);
-  }
-
-  private areOrientationFiltersEqual(a: string[], b: string[]): boolean {
     return this.areStringListsEqual(a, b);
   }
 
@@ -697,15 +681,6 @@ export class FeedContainer {
     }
 
     delete filters.excludedTagIds;
-  }
-
-  private applyOrientationFilterToFilters(filters: FilterOptions): void {
-    if (this.settings.orientationFilter && this.settings.orientationFilter.length > 0) {
-      filters.orientationFilter = [...this.settings.orientationFilter];
-      return;
-    }
-
-    delete filters.orientationFilter;
   }
 
   private applySceneTagSettingToFilters(filters: FilterOptions): void {
@@ -3660,7 +3635,6 @@ export class FeedContainer {
           : undefined,
       ]);
       this.applyExcludedTagsToFilters(currentFilters);
-      this.applyOrientationFilterToFilters(currentFilters);
       this.applySceneTagSettingToFilters(currentFilters);
       const { limit, offset, page } = this.calculatePaginationParams(currentFilters, append);
 
@@ -3996,9 +3970,6 @@ export class FeedContainer {
       ...imageFilters,
       ...(filters.ids ? { ids: filters.ids } : {}),
       ...(filters.savedFilterId && filters.savedFilterMode === 'IMAGES' ? { savedFilterId: filters.savedFilterId } : {}),
-      ...(filters.orientationFilter && filters.orientationFilter.length > 0
-        ? { orientationFilter: filters.orientationFilter }
-        : {}),
       ...(filters.dateRangeFilter ? { dateRangeFilter: filters.dateRangeFilter } : {}),
       ...(filters.unratedOnly ? { unratedOnly: true } : {}),
       ...(filters.sortSeed ? { sortSeed: filters.sortSeed } : {}),

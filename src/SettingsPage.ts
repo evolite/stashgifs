@@ -207,6 +207,10 @@ export class SettingsPage {
       .sg-settings-more { margin-left: 6px; color: ${colors.textMuted}; cursor: help; }
       .sg-settings-empty { padding: 32px 0; color: ${colors.textMuted}; font-size: ${type.sizeBody}; text-align: center; }
       .sg-search-miss { display: none !important; }
+      .sg-chip { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; box-sizing: border-box; border: 1px solid ${colors.border}; border-radius: 18px; color: ${colors.textSecondary}; font-size: ${type.sizeBody}; cursor: pointer; user-select: none; }
+      .sg-chip input { position: absolute; width: 0; height: 0; opacity: 0; }
+      .sg-chip:has(input:checked) { background: ${colors.accentWeak}; border-color: ${colors.accentPrimary}; color: ${colors.textPrimary}; }
+      .sg-chip:has(input:focus-visible) { outline: 2px solid ${colors.accentPrimary}; outline-offset: 2px; }
       @media (max-width: 600px) {
         .sg-settings-overlay { padding: 0 !important; }
         .sg-settings-modal { max-width: none !important; height: 100% !important; max-height: none !important; border-radius: 0 !important; box-shadow: none !important; }
@@ -307,6 +311,7 @@ export class SettingsPage {
           for (const row of group.rows) {
             const match = row.text.includes(query);
             row.el.classList.toggle('sg-search-miss', !match);
+            if (match) row.el.closest('details')?.setAttribute('open', '');
             groupMatch ||= match;
           }
           group.el.classList.toggle('sg-search-miss', !groupMatch);
@@ -529,7 +534,7 @@ export class SettingsPage {
     const markers = addToggle(contentGroup, 'Markers', 'Scene marker clips.', this.settings.includeMarkersInFeed !== false, 'includeMarkersToggle');
     const markerPlayback = buildContentOptionToggle(
       'Play from marker to end',
-      'Play the scene from the marker timestamp until the scene ends, even when HD Video is off.',
+      'Play the scene from the marker timestamp until the scene ends, even with preview clips.',
       this.settings.playMarkersToEnd === true,
     );
     (this as any).playMarkersToEndToggle = markerPlayback.input;
@@ -696,20 +701,18 @@ export class SettingsPage {
     addToggle(contentGroup, 'Scene previews', 'Hover-preview clips from long scenes.', this.settings.includeScenePreviews === true, 'includeScenePreviewsToggle');
 
     const playbackGroup = addGroup(feed, 'Playback');
-    const hdVideo = addToggle(playbackGroup, 'HD video', 'Full scenes from Stash instead of preview clips.', this.settings.hdMode !== false, 'hdVideoToggle',
-      'Enables seek-to-marker, random start positions, and full resolution, but uses more bandwidth and may load slower on slow connections.');
-    const maxResolutionSelect = selectInput(
-      [['0', 'Off'], ['2160', '2160p (4K)'], ['1080', '1080p'], ['720', '720p'], ['480', '480p'], ['240', '240p']],
-      String(this.settings.maxResolution ?? 0), 'maxResolutionSelect');
-    maxResolutionSelect.addEventListener('change', () => this.saveSettings());
-    const maxResolution = addRow(playbackGroup, 'Maximum resolution', 'Taller scenes are transcoded down to this.', maxResolutionSelect,
-      'Scenes taller than this are streamed from Stash at the capped resolution instead of full 2K/4K/6K. Reduces buffering on high-res scenes. Does not affect preview clips.');
-    showWhen([maxResolution], hdVideo.input);
+    const videoQualitySelect = selectInput(
+      [['preview', 'Preview clips'], ['0', 'HD'], ['2160', 'HD up to 4K'], ['1080', 'HD up to 1080p'], ['720', 'HD up to 720p'], ['480', 'HD up to 480p']],
+      this.settings.hdMode === false ? 'preview' : String(this.settings.maxResolution ?? 0), 'videoQualitySelect');
+    videoQualitySelect.addEventListener('change', () => this.saveSettings());
+    addRow(playbackGroup, 'Video quality', 'HD plays full scenes from Stash; preview clips load fastest.', videoQualitySelect,
+      'HD enables seek-to-marker, random start positions and full resolution, but uses more bandwidth. A cap streams taller scenes transcoded down, which reduces buffering on 4K+ scenes.');
 
-    const autoScroll = addToggle(playbackGroup, 'Auto-scroll', 'Move on to the next post by itself.', this.settings.reelAutoScroll === true, 'reelAutoScrollToggle');
+    const browsingGroup = addGroup(feed, 'Browsing');
+    const autoScroll = addToggle(browsingGroup, 'Auto-scroll', 'Move on to the next post by itself.', this.settings.reelAutoScroll === true, 'reelAutoScrollToggle');
     const autoScrollMode = selectInput([['loop', 'After each loop'], ['interval', 'Minimum time']], this.settings.reelAutoScrollMode ?? 'loop', 'reelAutoScrollModeSelect');
-    const autoScrollModeBlock = addRow(playbackGroup, 'Move on', 'Minimum time lets short clips loop until the time is up.', autoScrollMode);
-    const autoScrollIntervalBlock = addNumber(playbackGroup, 'Minimum seconds', '', normalizeReelInterval(this.settings.reelAutoScrollInterval), [1, 600], 'reelAutoScrollIntervalInput');
+    const autoScrollModeBlock = addRow(browsingGroup, 'Move on', 'Minimum time lets short clips loop until the time is up.', autoScrollMode);
+    const autoScrollIntervalBlock = addNumber(browsingGroup, 'Minimum seconds', '', normalizeReelInterval(this.settings.reelAutoScrollInterval), [1, 600], 'reelAutoScrollIntervalInput');
     const syncAutoScrollRows = () => {
       autoScrollModeBlock.style.display = autoScroll.input.checked ? '' : 'none';
       autoScrollIntervalBlock.style.display = autoScroll.input.checked && autoScrollMode.value === 'interval' ? '' : 'none';
@@ -717,13 +720,10 @@ export class SettingsPage {
     autoScroll.input.addEventListener('change', syncAutoScrollRows);
     autoScrollMode.addEventListener('change', () => { syncAutoScrollRows(); this.saveSettings(); });
     syncAutoScrollRows();
+    addToggle(browsingGroup, 'Auto-hide search bar', 'Hides when you scroll down, comes back when you scroll up.', this.settings.autoHideSearchBar !== false, 'autoHideSearchBarToggle');
 
     const filters = addSection('Filters');
-    const orientationFilter = this.settings.orientationFilter ?? [];
-    const hasOrientationFilter = orientationFilter.length > 0;
     const showGroup = addGroup(filters, 'Show');
-    addToggle(showGroup, 'Portrait', 'Include portrait posts.', !hasOrientationFilter || orientationFilter.includes('portrait'), 'portraitToggle');
-    addToggle(showGroup, 'Landscape', 'Include landscape posts.', !hasOrientationFilter || orientationFilter.includes('landscape'), 'landscapeToggle');
     const unratedToggle = this.createToggleSwitch(this.settings.unratedOnly === true, () => this.saveSettings());
     unratedToggle.container.classList.add('sg-unrated-toggle');
     (this as any).unratedOnlyToggle = unratedToggle.input;
@@ -736,13 +736,6 @@ export class SettingsPage {
     saveSoon(excludedTagsInput);
     (this as any).excludedTagsInput = excludedTagsInput;
     addRow(showGroup, 'Excluded tags', 'Hide posts with any of these tags.', excludedTagsInput);
-
-    const matchingGroup = addGroup(filters, 'Tag matching');
-    addToggle(matchingGroup, 'Include sub-hierarchy', 'Tag and studio searches include child tags and studios.', this.settings.includeSubtags ?? false, 'includeSubtagsToggle');
-    addToggle(matchingGroup, 'Scene / image tags', 'Also match the scene’s tags, and show them on marker posts.', this.settings.showSceneTags === true, 'showSceneTagsToggle',
-      'Each tag matches one source only. Priority: marker → scene → performer (images: image → performer).');
-    addToggle(matchingGroup, 'Performer tags', 'Also match performers’ tags, and show them on posts.', this.settings.showPerformerTags === true, 'showPerformerTagsToggle',
-      'Each tag matches one source only. Priority: marker → scene → performer. Performer is lowest, so shared tags match elsewhere first.');
 
     const historyGroup = addGroup(filters, 'History');
     addToggle(historyGroup, 'Watch history', 'Update play count and resume time in Stash.', this.settings.trackWatchHistory !== false, 'trackWatchHistoryToggle');
@@ -761,16 +754,26 @@ export class SettingsPage {
     addToggle(performersGroup, 'Age', 'Age at production (*) when the date is known.', this.settings.showProductionAge === true, 'showProductionAgeToggle');
     addToggle(performersGroup, 'Studio', 'Studio logo and name next to the performers.', this.settings.showStudioChips !== false, 'showStudioChipsToggle');
     addToggle(performersGroup, 'Tier badges', 'Laurel badge on avatars, based on rating.', this.settings.showPerformerEmbellishment === true, 'showPerformerEmbellishmentToggle');
-    addToggle(performersGroup, 'Male performers', '', this.settings.showMalePerformers !== false, 'showMalePerformersToggle');
-    addToggle(performersGroup, 'Female performers', '', this.settings.showFemalePerformers !== false, 'showFemalePerformersToggle');
-    addToggle(performersGroup, 'Other performers', 'Trans, intersex, non-binary.', this.settings.showOtherGenderPerformers !== false, 'showOtherGenderPerformersToggle',
-      'Performers without a gender set are always shown.');
-
-    const controls = addSection('Controls');
-    const searchBarGroup = addGroup(controls, 'Search bar');
-    addToggle(searchBarGroup, 'Auto-hide search bar', 'Hides when you scroll down, comes back when you scroll up.', this.settings.autoHideSearchBar !== false, 'autoHideSearchBarToggle');
-    addToggle(searchBarGroup, 'Marker title search', 'Find markers by title; marker posts show their title.', this.settings.searchMarkersByName === true, 'searchMarkersByNameToggle',
-      'Adds a Title section to the search bar. Marker posts then show the marker title instead of its tags.');
+    const genderChips = document.createElement('div');
+    genderChips.style.cssText = 'display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px;';
+    for (const [label, checked, refKey] of [
+      ['Male', this.settings.showMalePerformers !== false, 'showMalePerformersToggle'],
+      ['Female', this.settings.showFemalePerformers !== false, 'showFemalePerformersToggle'],
+      ['Other', this.settings.showOtherGenderPerformers !== false, 'showOtherGenderPerformersToggle'],
+    ] as const) {
+      const chip = document.createElement('label');
+      chip.className = 'sg-chip';
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.checked = checked;
+      input.setAttribute('aria-label', `Show ${label.toLowerCase()} performers`);
+      input.addEventListener('change', () => this.saveSettings());
+      chip.append(input, label);
+      genderChips.appendChild(chip);
+      (this as any)[refKey] = input;
+    }
+    addRow(performersGroup, 'Show performers', 'Name chips and badges for these genders.', genderChips,
+      'Other covers trans, intersex and non-binary. Performers without a gender set are always shown.');
 
     const appearance = addSection('Appearance');
     const themeGroup = addGroup(appearance, 'Theme');
@@ -779,6 +782,13 @@ export class SettingsPage {
       [...THEME_PRESETS.map((preset) => [preset.id, preset.label] as const), ['custom', 'Custom'] as const],
       '', 'themePresetSelect');
     addRow(themeGroup, 'Preset', 'A ready-made palette.', presetSelect);
+    const customColors = document.createElement('details');
+    customColors.style.cssText = `margin: 0 0 8px; padding: 0 0 0 12px; border-left: 2px solid ${colors.border};`;
+    const customColorsSummary = document.createElement('summary');
+    customColorsSummary.textContent = 'Custom colours';
+    customColorsSummary.style.cssText = `min-height: 32px; padding: 7px 0; box-sizing: border-box; cursor: pointer; color: ${colors.textSecondary}; font-size: ${type.sizeMeta};`;
+    customColors.appendChild(customColorsSummary);
+    themeGroup.el.appendChild(customColors);
     const addColorRow = (label: string, hint: string, value: string, refKey: string) => {
       const control = document.createElement('div');
       control.style.cssText = 'display: flex; align-items: center; gap: 10px;';
@@ -789,7 +799,7 @@ export class SettingsPage {
       input.value = value;
       input.style.cssText = `width: 44px; height: 44px; padding: 0; cursor: pointer; border-radius: ${THEME.radius.button}; border: 1px solid ${colors.border}; background: ${colors.surface};`;
       control.append(valueLabel, input);
-      addRow(themeGroup, label, hint, control);
+      customColors.appendChild(addRow(themeGroup, label, hint, control));
       (this as any)[refKey] = input;
       const update = () => { valueLabel.textContent = input.value.toUpperCase(); };
       update();
@@ -840,7 +850,18 @@ export class SettingsPage {
       const defaultPreset = findThemePreset('default');
       if (defaultPreset) setThemeInputs(defaultPreset);
     });
-    addRow(themeGroup, 'Reset theme', 'Back to the default colours.', resetButton);
+    customColors.appendChild(addRow(themeGroup, 'Reset theme', 'Back to the default colours.', resetButton));
+
+    const advanced = addSection('Advanced');
+    const matchingGroup = addGroup(advanced, 'Tag matching');
+    addToggle(matchingGroup, 'Include sub-hierarchy', 'Tag and studio searches include child tags and studios.', this.settings.includeSubtags ?? false, 'includeSubtagsToggle');
+    addToggle(matchingGroup, 'Scene / image tags', 'Also match the scene’s tags, and show them on marker posts.', this.settings.showSceneTags === true, 'showSceneTagsToggle',
+      'Each tag matches one source only. Priority: marker → scene → performer (images: image → performer).');
+    addToggle(matchingGroup, 'Performer tags', 'Also match performers’ tags, and show them on posts.', this.settings.showPerformerTags === true, 'showPerformerTagsToggle',
+      'Each tag matches one source only. Priority: marker → scene → performer. Performer is lowest, so shared tags match elsewhere first.');
+    const advancedSearchGroup = addGroup(advanced, 'Search');
+    addToggle(advancedSearchGroup, 'Marker title search', 'Find markers by title; marker posts show their title.', this.settings.searchMarkersByName === true, 'searchMarkersByNameToggle',
+      'Adds a Title section to the search bar. Marker posts then show the marker title instead of its tags.');
 
     const about = addSection('About');
     const aboutBody = document.createElement('div');
@@ -1066,8 +1087,7 @@ export class SettingsPage {
     const inputNames = [
       'fileTypesInput', 'maxDurationInput', 'includeMarkersToggle', 'playMarkersToEndToggle', 'includeRandomToggle',
       'randomIncludeScenesWithMarkersToggle', 'randomSnippetDurationInput', 'includeImagesToggle', 'searchMarkersByNameToggle',
-      'shortFormIncludeToggle', 'shortFormFolderInput', 'includeScenePreviewsToggle', 'reelAutoScrollToggle', 'autoHideSearchBarToggle', 'hdVideoToggle',
-      'portraitToggle', 'landscapeToggle',
+      'shortFormIncludeToggle', 'shortFormFolderInput', 'includeScenePreviewsToggle', 'reelAutoScrollToggle', 'autoHideSearchBarToggle',
       'themeBackgroundInput', 'themePrimaryInput', 'themeSecondaryInput', 'themeAccentInput',
       'showProductionAgeToggle', 'showStudioChipsToggle', 'showPerformerEmbellishmentToggle', 'sceneTitleToggle', 'showSceneTagsToggle', 'showPerformerTagsToggle',
       'showMalePerformersToggle', 'showFemalePerformersToggle', 'showOtherGenderPerformersToggle',
@@ -1083,13 +1103,6 @@ export class SettingsPage {
       inputs[name] = el;
     }
     return inputs;
-  }
-
-  private parseOrientationFilter(portraitChecked: boolean, landscapeChecked: boolean): Array<'portrait' | 'landscape'> | undefined {
-    const selected: Array<'portrait' | 'landscape'> = [];
-    if (portraitChecked) selected.push('portrait');
-    if (landscapeChecked) selected.push('landscape');
-    return selected.length === 0 || selected.length === 2 ? undefined : selected;
   }
 
   private saveSettings(): void {
@@ -1116,12 +1129,13 @@ export class SettingsPage {
       .map((name) => name.trim())
       .filter((name) => name.length > 0);
 
+    const videoQuality = ((this as any).videoQualitySelect as HTMLSelectElement | undefined)?.value ?? 'preview';
     const galleryOnlyToggle = this.getFormInput('galleryOnlyToggle');
     const gallerySelectedIds = (this as any).gallerySelectedIds as Set<string> | undefined;
 
     const newSettings: Partial<FeedSettings> = {
-      hdMode: inputs.hdVideoToggle.checked,
-      maxResolution: Number(((this as any).maxResolutionSelect as HTMLSelectElement)?.value) || 0,
+      hdMode: videoQuality !== 'preview',
+      maxResolution: videoQuality === 'preview' ? this.settings.maxResolution ?? 0 : Number(videoQuality) || 0,
       includeMarkersInFeed: inputs.includeMarkersToggle.checked,
       playMarkersToEnd: inputs.playMarkersToEndToggle.checked,
       includeRandomInFeed: inputs.includeRandomToggle.checked,
@@ -1139,7 +1153,6 @@ export class SettingsPage {
       reelAutoScrollMode: ((this as any).reelAutoScrollModeSelect as HTMLSelectElement | undefined)?.value === 'interval' ? 'interval' : 'loop',
       reelAutoScrollInterval: normalizeReelInterval(Number.parseInt(((this as any).reelAutoScrollIntervalInput as HTMLInputElement | undefined)?.value ?? '', 10)),
       autoHideSearchBar: inputs.autoHideSearchBarToggle.checked,
-      orientationFilter: this.parseOrientationFilter(inputs.portraitToggle.checked, inputs.landscapeToggle.checked),
       themeBackground: inputs.themeBackgroundInput.value,
       themePrimary: inputs.themePrimaryInput.value,
       themeSecondary: inputs.themeSecondaryInput.value,

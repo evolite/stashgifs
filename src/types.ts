@@ -97,7 +97,6 @@ export interface FilterOptions {
   shuffleMode?: boolean;
   includeScenesWithoutMarkers?: boolean;
   randomMinSceneDuration?: number;
-  orientationFilter?: ('landscape' | 'portrait' | 'square')[];
   dateRangeFilter?: DateRangeFilter;
   sortSeed?: string;
   excludedTagIds?: string[];
@@ -122,7 +121,6 @@ export interface FeedSettings {
   randomIncludeScenesWithMarkers?: boolean;
   includeImagesInFeed?: boolean;
   imagesOnly?: boolean;
-  orientationFilter?: ('landscape' | 'portrait' | 'square')[];
   includeShortForm?: boolean;
   shortFormMaxDuration?: number;
   shortFormTags?: Tag[];

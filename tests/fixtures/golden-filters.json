@@ -394,9 +394,6 @@
               ],
               "modifier": "INCLUDES",
               "depth": 0
-            },
-            "orientation": {
-              "value": "PORTRAIT"
             }
           },
           "performers": {
@@ -464,9 +461,6 @@
             "modifier": "INCLUDES",
             "depth": 0
           },
-          "orientation": {
-            "value": "PORTRAIT"
-          },
           "created_at": {
             "value": "DATE",
             "modifier": "GREATER_THAN"
@@ -520,9 +514,6 @@
             ],
             "modifier": "INCLUDES",
             "depth": 0
-          },
-          "orientation": {
-            "value": "PORTRAIT"
           },
           "created_at": {
             "value": "DATE",
@@ -753,80 +744,6 @@
           "duration": {
             "value": 119,
             "modifier": "GREATER_THAN"
-          }
-        }
-      }
-    }
-  ],
-  "markers/orientation": [
-    {
-      "op": "FindSceneMarkers",
-      "variables": {
-        "filter": {
-          "per_page": 8,
-          "page": 1,
-          "sort": "random_1"
-        },
-        "scene_marker_filter": {
-          "scene_filter": {
-            "orientation": {
-              "value": [
-                "LANDSCAPE",
-                "SQUARE"
-              ]
-            }
-          }
-        }
-      }
-    }
-  ],
-  "shortform/orientation": [
-    {
-      "op": "FindScenes",
-      "variables": {
-        "filter": {
-          "per_page": 24,
-          "page": 1,
-          "sort": "random_1"
-        },
-        "scene_filter": {
-          "file_count": {
-            "value": 0,
-            "modifier": "GREATER_THAN"
-          },
-          "duration": {
-            "value": 120,
-            "modifier": "LESS_THAN"
-          },
-          "orientation": {
-            "value": [
-              "LANDSCAPE",
-              "SQUARE"
-            ]
-          }
-        }
-      }
-    }
-  ],
-  "previews/orientation": [
-    {
-      "op": "FindScenes",
-      "variables": {
-        "filter": {
-          "per_page": 24,
-          "page": 1,
-          "sort": "random_1"
-        },
-        "scene_filter": {
-          "duration": {
-            "value": 119,
-            "modifier": "GREATER_THAN"
-          },
-          "orientation": {
-            "value": [
-              "LANDSCAPE",
-              "SQUARE"
-            ]
           }
         }
       }
@@ -1181,9 +1098,6 @@
             ],
             "modifier": "INCLUDES_ALL"
           },
-          "orientation": {
-            "value": "PORTRAIT"
-          },
           "galleries": {
             "value": [
               "1",
@@ -1246,9 +1160,6 @@
             "path": {
               "value": "(?i)\\.(gif|mp4)$",
               "modifier": "MATCHES_REGEX"
-            },
-            "orientation": {
-              "value": "LANDSCAPE"
             },
             "created_at": {
               "value": "DATE",

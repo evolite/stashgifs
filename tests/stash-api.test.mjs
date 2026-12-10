@@ -196,7 +196,7 @@ it('loads previewable long scenes across pages and resumes at the next raw scene
     const start = (page - 1) * per_page;
     return { findScenes: { count: scenes.length, scenes: scenes.slice(start, start + per_page) } };
   });
-  const filters = { orientationFilter: ['portrait'], sortSeed: 'random_12345678' };
+  const filters = { sortSeed: 'random_12345678' };
   const first = await api.fetchScenePreviews(filters, 1);
   assert.deepEqual(first.markers.map(marker => marker.scene.id), ['26']);
   assert.equal(first.markers[0].stream, 'preview.mp4');
@@ -207,7 +207,6 @@ it('loads previewable long scenes across pages and resumes at the next raw scene
   assert.deepEqual(api.calls.map(call => call.variables.filter.page), [1, 2, 2]);
   assert.ok(api.calls.every(call => call.variables.filter.sort === filters.sortSeed));
   assert.deepEqual(api.calls[0].variables.scene_filter.duration, { value: 119, modifier: 'GREATER_THAN' });
-  assert.ok(api.calls[0].variables.scene_filter.orientation);
 });
 
 describe('unrated feed content', () => {
@@ -289,12 +288,11 @@ describe('unrated feed content', () => {
     const filters = { unratedOnly: true };
     const short = await api.fetchShortFormVideos(filters, 120, 8, 0, undefined, { tagIds: ['7'], folder: '/shorts' });
     const random = await api.fetchSceneMarkers({ ...filters, shuffleMode: true, limit: 1 });
-    const previews = await api.fetchScenePreviews({ ...filters, orientationFilter: ['portrait'] }, 1);
+    const previews = await api.fetchScenePreviews(filters, 1);
     assert.deepEqual(short.markers.map(({ scene }) => scene.id), ['cleared', 'folder']);
     assert.deepEqual(random.markers.map(({ scene }) => scene.id), ['unrated']);
     assert.deepEqual(previews.markers.map(({ scene }) => scene.id), ['unrated']);
     assert.equal(previews.nextOffset, null);
-    assert.deepEqual(api.calls[2].variables.scene_filter.orientation, { value: 'PORTRAIT' });
   });
 });
 

@@ -9,7 +9,6 @@ import type {
 import { normalizeSavedObjectFilter } from './savedFilterCriteria.js';
 import { generateRandomSortSeed } from './sortSeed.js';
 
-export type ImageOrientation = 'landscape' | 'portrait' | 'square';
 
 export type ImageFilterOptions = {
   performerIds?: number[];
@@ -18,7 +17,6 @@ export type ImageFilterOptions = {
   studioIds?: string[];
   studioDepth?: number;
   tagDepth?: number;
-  orientationFilter?: ImageOrientation[];
   dateRangeFilter?: DateRangeFilter;
   imagesInGalleryOnly?: boolean;
   galleryIds?: string[];
@@ -180,7 +178,6 @@ export class FeedFilters {
       this.applyTagAndPerformerFilters(filters, sceneMarkerFilter, { isMarkerFilter: true });
     }
 
-    this.applyOrientationToMarkerFilter(sceneMarkerFilter, filters);
     const createdAt = this.resolveCreatedAtCriterion(filters?.dateRangeFilter);
     if (createdAt) sceneMarkerFilter.created_at = createdAt;
     if (filters?.unratedOnly) {
@@ -244,51 +241,10 @@ export class FeedFilters {
     return { value: new Date(Date.now() - days * 86_400_000).toISOString(), modifier: 'GREATER_THAN' };
   }
 
-  private resolveOrientationEnumValues(filters?: { orientationFilter?: readonly string[] }): string[] {
-    const orientationFilter = filters?.orientationFilter ?? [];
-    if (orientationFilter.length === 0) {
-      return [];
-    }
-
-    const orientationMap: Record<string, string> = {
-      portrait: 'PORTRAIT',
-      landscape: 'LANDSCAPE',
-      square: 'SQUARE'
-    };
-
-    return orientationFilter
-      .map((value) => orientationMap[value])
-      .filter((value): value is string => Boolean(value));
-  }
-
   private applyStudiosToSceneFilter(targetFilter: SceneFilterInput, studioIds: string[], depth: number = 0): void {
     if (studioIds.length > 0) {
       targetFilter.studios = { value: studioIds, modifier: 'INCLUDES', depth };
     }
-  }
-
-  private applyOrientationToSceneFilter(targetFilter: SceneFilterInput, filters?: FilterOptions): void {
-    const orientations = this.resolveOrientationEnumValues(filters);
-    if (orientations.length === 0) {
-      return;
-    }
-
-    targetFilter.orientation = {
-      value: orientations.length === 1 ? orientations[0] : orientations
-    };
-  }
-
-  private applyOrientationToMarkerFilter(targetFilter: SceneMarkerFilterInput, filters?: FilterOptions): void {
-    const orientations = this.resolveOrientationEnumValues(filters);
-    if (orientations.length === 0) {
-      return;
-    }
-
-    const sceneFilter: SceneFilterInput = targetFilter.scene_filter ?? {};
-    sceneFilter.orientation = {
-      value: orientations.length === 1 ? orientations[0] : orientations
-    };
-    targetFilter.scene_filter = sceneFilter;
   }
 
   private groupTagsBySource(
@@ -388,7 +344,6 @@ export class FeedFilters {
       sceneFilter.duration = minimumSceneDurationCriterion(filters.randomMinSceneDuration);
     }
     this.applyTagAndPerformerFilters(filters, sceneFilter, { isMarkerFilter: false });
-    this.applyOrientationToSceneFilter(sceneFilter, filters);
 
     const result = withUnratedRating(sceneFilter, filters?.unratedOnly);
     return Object.keys(result).length > 0 ? result : null;
@@ -410,7 +365,6 @@ export class FeedFilters {
     }
 
     this.applyTagAndPerformerFilters(filters, sceneFilter, { isMarkerFilter: false });
-    this.applyOrientationToSceneFilter(sceneFilter, filters);
     const createdAt = this.resolveCreatedAtCriterion(filters?.dateRangeFilter);
     if (createdAt) sceneFilter.created_at = createdAt;
 
@@ -448,7 +402,6 @@ export class FeedFilters {
   buildScenePreviewFilter(filters: FilterOptions | undefined, minDuration: number): SceneFilterInput {
     const sceneFilter: SceneFilterInput = { duration: minimumSceneDurationCriterion(minDuration) };
     this.applyTagAndPerformerFilters(filters, sceneFilter, { isMarkerFilter: false });
-    this.applyOrientationToSceneFilter(sceneFilter, filters);
     const createdAt = this.resolveCreatedAtCriterion(filters?.dateRangeFilter);
     if (createdAt) sceneFilter.created_at = createdAt;
     return withUnratedRating(sceneFilter, filters?.unratedOnly);
@@ -499,13 +452,6 @@ export class FeedFilters {
   }
 
   private applyImageMiscFilters(imageFilter: ImageFilterInput, filters: ImageFilterOptions | undefined): void {
-    const imageOrientations = this.resolveOrientationEnumValues(filters);
-    if (imageOrientations.length > 0) {
-      imageFilter.orientation = {
-        value: imageOrientations.length === 1 ? imageOrientations[0] : imageOrientations,
-      };
-    }
-
     if (filters?.imagesInGalleryOnly) {
       const ids = filters.galleryIds ?? [];
       imageFilter.galleries = {
