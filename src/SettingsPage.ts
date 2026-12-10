@@ -12,6 +12,7 @@ const FIELD_WIDTH = '160px';
 const NUMBER_WIDTH = '80px';
 
 export class SettingsPage {
+  private static lastSectionIndex = 0;
   private themeBasePreset?: string;
   private readonly container: HTMLElement;
   private readonly settings: FeedSettings;
@@ -175,16 +176,46 @@ export class SettingsPage {
     this.pageStack = [];
     this.summaryRefreshers = [];
 
+    const colors = THEME.colors;
+    const type = THEME.typography;
     const responsiveStyle = document.createElement('style');
     responsiveStyle.textContent = `
       .sg-unrated-toggle > input:focus-visible + span {
-        outline: 2px solid ${THEME.colors.accentPrimary};
+        outline: 2px solid ${colors.accentPrimary};
         outline-offset: 3px;
       }
+      .sg-settings-body { flex: 1 1 auto; min-height: 0; display: flex; gap: 28px; }
+      .sg-settings-nav { flex: 0 0 190px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+      .sg-settings-nav-list { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+      .sg-settings-nav-item { position: relative; display: flex; align-items: center; gap: 8px; flex-shrink: 0; min-height: 40px; padding: 0 12px; border: none; border-radius: ${THEME.radius.button}; background: transparent; color: ${colors.textSecondary}; font-family: inherit; font-size: ${type.sizeBody}; text-align: left; white-space: nowrap; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
+      .sg-settings-nav-item:hover { background: ${colors.surfaceHover}; color: ${colors.textPrimary}; }
+      .sg-settings-nav-item[aria-current="page"] { background: ${colors.surface}; color: ${colors.textPrimary}; font-weight: ${type.weightBodyStrong}; }
+      .sg-settings-nav-item[aria-current="page"]::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: ${colors.accentPrimary}; }
+      .sg-settings-nav-item .sg-ai-badge { width: 22px; height: 22px; margin-left: -4px; }
+      .sg-settings-nav-item .sg-ai-badge::before, .sg-settings-nav-item .sg-ai-badge::after { inset: 3px; }
+      .sg-settings-nav-item .sg-ai-badge svg { width: 18px; height: 18px; }
+      .sg-settings-content { flex: 1 1 auto; min-width: 0; overflow-y: auto; padding-right: 4px; }
+      .sg-settings-pane { padding-bottom: 24px; }
+      .sg-settings-pane-title { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; color: ${colors.textPrimary}; font-size: ${type.sizeTitle}; font-weight: ${type.weightTitle}; }
+      .sg-settings-group { padding: 4px 0 8px; border-top: 1px solid ${colors.border}; }
+      .sg-settings-pane-title + .sg-settings-group { border-top: none; }
+      .sg-settings-group-title { margin: 16px 0 2px; color: ${colors.textMuted}; font-size: ${type.sizeMeta}; font-weight: ${type.weightBodyStrong}; letter-spacing: 0.06em; text-transform: uppercase; }
+      .sg-settings-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 52px; padding: 4px 0; }
+      .sg-settings-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+      .sg-settings-label-name { color: ${colors.textPrimary}; font-size: ${type.sizeBody}; }
+      .sg-settings-label-hint { color: ${colors.textMuted}; font-size: ${type.sizeMeta}; line-height: 1.35; }
+      .sg-settings-more { margin-left: 6px; color: ${colors.textMuted}; cursor: help; }
+      .sg-settings-empty { padding: 32px 0; color: ${colors.textMuted}; font-size: ${type.sizeBody}; text-align: center; }
+      .sg-search-miss { display: none !important; }
       @media (max-width: 600px) {
         .sg-settings-overlay { padding: 0 !important; }
         .sg-settings-modal { max-width: none !important; height: 100% !important; max-height: none !important; border-radius: 0 !important; box-shadow: none !important; }
-        .sg-settings-section { border: none !important; border-radius: 0 !important; border-bottom: 1px solid ${THEME.colors.border} !important; padding: 0 0 16px !important; margin: 0 0 16px !important; }
+        .sg-settings-body { flex-direction: column; gap: 12px; }
+        .sg-settings-nav { flex: 0 0 auto; gap: 10px; }
+        .sg-settings-nav-list { flex-direction: row; gap: 6px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+        .sg-settings-nav-item { min-height: 36px; border-radius: 18px; background: ${colors.surface}; }
+        .sg-settings-nav-item[aria-current="page"] { background: ${colors.accentWeak}; box-shadow: inset 0 0 0 1px ${colors.accentPrimary}; }
+        .sg-settings-nav-item[aria-current="page"]::before { display: none; }
       }
       @media (max-width: 400px) {
         .sg-settings-modal div:has(> .sg-field-wide) { flex-wrap: wrap !important; row-gap: 6px; }
@@ -195,864 +226,240 @@ export class SettingsPage {
     const modal = document.createElement('div');
     this.modal = modal;
     modal.classList.add('sg-settings-modal');
-    modal.style.position = 'relative';
-    modal.style.backgroundColor = THEME.colors.backgroundSecondary;
-    modal.style.borderRadius = THEME.radius.card;
-    modal.style.padding = THEME.spacing.cardPadding;
-    modal.style.maxWidth = '600px';
-    modal.style.width = '100%';
-    modal.style.height = '90vh';
-    modal.style.maxHeight = '90vh';
-    modal.style.display = 'flex';
-    modal.style.flexDirection = 'column';
-    modal.style.overflow = 'hidden';
-    modal.style.boxShadow = '0 8px 32px rgba(0, 0, 0, 0.4)';
+    modal.style.cssText = `position: relative; display: flex; flex-direction: column; width: 100%; max-width: 880px; height: 90vh; max-height: 90vh; overflow: hidden; box-sizing: border-box; padding: ${THEME.spacing.cardPadding}; border-radius: ${THEME.radius.card}; background: ${colors.backgroundSecondary}; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);`;
 
     const header = document.createElement('div');
-    header.style.display = 'flex';
-    header.style.justifyContent = 'space-between';
-    header.style.alignItems = 'center';
-    header.style.marginBottom = '24px';
-
+    header.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;';
     const title = document.createElement('h2');
     title.textContent = 'Settings';
-    title.style.margin = '0';
-    title.style.color = THEME.colors.textPrimary;
-    title.style.fontSize = THEME.typography.sizeTitle;
-    title.style.fontWeight = THEME.typography.weightTitle;
-    header.appendChild(title);
-
+    title.style.cssText = `margin: 0; color: ${colors.textPrimary}; font-size: ${type.sizeTitle}; font-weight: ${type.weightTitle};`;
     const closeButton = document.createElement('button');
-    closeButton.innerHTML = '✕';
-    closeButton.style.background = 'transparent';
-    closeButton.style.border = 'none';
-    closeButton.style.color = THEME.colors.textSecondary;
-    closeButton.style.fontSize = THEME.icon.sizeLarge;
-    closeButton.style.cursor = 'pointer';
-    closeButton.style.padding = '0';
-    closeButton.style.width = '32px';
-    closeButton.style.height = '32px';
-    closeButton.style.display = 'flex';
-    closeButton.style.alignItems = 'center';
-    closeButton.style.justifyContent = 'center';
+    closeButton.type = 'button';
+    closeButton.textContent = '✕';
+    closeButton.setAttribute('aria-label', 'Close settings');
+    closeButton.style.cssText = `display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: none; background: transparent; color: ${colors.textSecondary}; font-size: ${THEME.icon.sizeLarge}; cursor: pointer;`;
     closeButton.addEventListener('click', () => this.close());
-    header.appendChild(closeButton);
+    header.append(title, closeButton);
 
-    modal.appendChild(header);
+    const body = document.createElement('div');
+    body.className = 'sg-settings-body';
+    const nav = document.createElement('nav');
+    nav.className = 'sg-settings-nav';
+    nav.setAttribute('aria-label', 'Settings sections');
+    const searchInput = document.createElement('input');
+    searchInput.type = 'search';
+    searchInput.placeholder = 'Search settings';
+    searchInput.setAttribute('aria-label', 'Search settings');
+    this.applyFieldStyle(searchInput, '100%');
+    const navList = document.createElement('div');
+    navList.className = 'sg-settings-nav-list';
+    nav.append(searchInput, navList);
+    const content = document.createElement('div');
+    content.className = 'sg-settings-content';
+    const emptyResult = document.createElement('div');
+    emptyResult.className = 'sg-settings-empty';
+    emptyResult.hidden = true;
+    body.append(nav, content);
+    modal.append(header, body);
 
-    const tabBar = document.createElement('div');
-    tabBar.style.display = 'flex';
-    tabBar.style.gap = '6px';
-    tabBar.style.marginBottom = '16px';
-    tabBar.style.alignItems = 'center';
-    tabBar.style.flexWrap = 'nowrap';
-    tabBar.style.width = '100%';
+    type Group = { el: HTMLElement; rows: Array<{ el: HTMLElement; text: string }> };
+    type Section = { pane: HTMLElement; nav: HTMLButtonElement; groups: Group[] };
+    const sections: Section[] = [];
+    let activeSection: Section | undefined;
 
-    const createTabButton = (label: string): HTMLButtonElement => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = label;
-      button.style.flex = '1 1 0';
-      button.style.minWidth = '0';
-      button.style.padding = '0 4px';
-      button.style.height = '38px';
-      button.style.borderRadius = THEME.radius.button;
-      button.style.border = `1px solid ${THEME.colors.border}`;
-      button.style.background = THEME.colors.backgroundSecondary;
-      button.style.color = THEME.colors.textSecondary;
-      button.style.cursor = 'pointer';
-      button.style.fontSize = THEME.typography.sizeBody;
-      button.style.fontWeight = THEME.typography.weightBodyStrong;
-      button.style.display = 'inline-flex';
-      button.style.alignItems = 'center';
-      button.style.justifyContent = 'center';
-      button.style.lineHeight = '1';
-      button.style.overflow = 'hidden';
-      button.style.textOverflow = 'ellipsis';
-      button.style.whiteSpace = 'nowrap';
-      button.style.transition = 'background 0.2s ease, color 0.2s ease, border-color 0.2s ease';
-      return button;
+    const aiBadge = (): HTMLElement => {
+      const badge = document.createElement('span');
+      badge.className = 'sg-ai-badge';
+      badge.setAttribute('aria-hidden', 'true');
+      badge.innerHTML = SIMILAR_SVG;
+      return badge;
     };
 
-    const layoutTabButton = createTabButton('Feed');
-    const filtersTabButton = createTabButton('Filters');
-    const contentTabButton = createTabButton('Appearance');
-    const postTabButton = createTabButton('Post');
-    tabBar.appendChild(layoutTabButton);
-    tabBar.appendChild(filtersTabButton);
-    tabBar.appendChild(contentTabButton);
-    tabBar.appendChild(postTabButton);
-    modal.appendChild(tabBar);
-
-    const contentWrapper = document.createElement('div');
-    contentWrapper.style.flex = '1 1 auto';
-    contentWrapper.style.overflowY = 'auto';
-    contentWrapper.style.paddingRight = '4px';
-    contentWrapper.style.marginRight = '-4px';
-
-    const layoutContent = document.createElement('div');
-    const filtersContent = document.createElement('div');
-    filtersContent.style.display = 'none';
-    const contentTabContent = document.createElement('div');
-    contentTabContent.style.display = 'none';
-    const postContent = document.createElement('div');
-    postContent.style.display = 'none';
-
-    const setActiveTab = (active: 'layout' | 'filters' | 'content' | 'post') => {
-      layoutContent.style.display     = active === 'layout'   ? 'block' : 'none';
-      filtersContent.style.display    = active === 'filters'  ? 'block' : 'none';
-      contentTabContent.style.display = active === 'content'  ? 'block' : 'none';
-      postContent.style.display       = active === 'post'     ? 'block' : 'none';
-
-      const tabs = [
-        { btn: layoutTabButton,   key: 'layout'   },
-        { btn: filtersTabButton,  key: 'filters'  },
-        { btn: contentTabButton,  key: 'content'  },
-        { btn: postTabButton,     key: 'post'     },
-      ];
-      for (const { btn, key } of tabs) {
-        const on = active === key;
-        btn.style.background  = on ? THEME.colors.accentPrimary        : THEME.colors.backgroundSecondary;
-        btn.style.color       = on ? THEME.colors.textPrimary          : THEME.colors.textSecondary;
-        btn.style.borderColor = on ? THEME.colors.accentPrimary        : THEME.colors.border;
+    const showSection = (section: Section) => {
+      activeSection = section;
+      SettingsPage.lastSectionIndex = sections.indexOf(section);
+      for (const other of sections) {
+        other.pane.style.display = other === section ? '' : 'none';
+        if (other === section) other.nav.setAttribute('aria-current', 'page');
+        else other.nav.removeAttribute('aria-current');
       }
+      content.scrollTop = 0;
     };
 
-    layoutTabButton.addEventListener('click',   () => setActiveTab('layout'));
-    filtersTabButton.addEventListener('click',  () => setActiveTab('filters'));
-    contentTabButton.addEventListener('click',  () => setActiveTab('content'));
-    postTabButton.addEventListener('click',     () => setActiveTab('post'));
-    setActiveTab('layout');
-
-    contentWrapper.appendChild(layoutContent);
-    contentWrapper.appendChild(filtersContent);
-    contentWrapper.appendChild(contentTabContent);
-    contentWrapper.appendChild(postContent);
-    modal.appendChild(contentWrapper);
-
-    const themeSection = document.createElement('div');
-    themeSection.classList.add('sg-settings-section');
-    themeSection.style.marginBottom = '24px';
-    themeSection.style.border = `1px solid ${THEME.colors.border}`;
-    themeSection.style.borderRadius = THEME.radius.card;
-    themeSection.style.padding = '16px';
-
-    const themeSectionTitle = document.createElement('h3');
-    themeSectionTitle.textContent = 'Theme';
-    themeSectionTitle.style.margin = '0 0 16px 0';
-    themeSectionTitle.style.color = THEME.colors.textPrimary;
-    themeSectionTitle.style.fontSize = THEME.typography.sizeTitle;
-    themeSectionTitle.style.fontWeight = THEME.typography.weightTitle;
-    themeSection.appendChild(themeSectionTitle);
-
-    const buildInfoLabel = (labelText: string, tooltipText: string, important = false): HTMLElement => {
-      const labelContainer = document.createElement('div');
-      labelContainer.style.cssText = 'display: flex; align-items: center; gap: 6px;';
-      const label = document.createElement('span');
-      label.textContent = labelText;
-      label.style.cssText = `color: ${THEME.colors.textSecondary}; font-size: ${THEME.typography.sizeBody}; cursor: help;`;
-      labelContainer.appendChild(label);
-      this.attachTooltip(label, tooltipText);
-      if (important) {
-        const badge = document.createElement('span');
-        badge.textContent = 'ⓘ Read';
-        badge.setAttribute('aria-label', 'Important: read before enabling');
-        badge.style.cssText = `display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; color: ${THEME.colors.accentPrimary}; border: 1px solid ${THEME.colors.accentPrimary}; cursor: help; white-space: nowrap;`;
-        labelContainer.appendChild(badge);
-        this.attachTooltip(badge, tooltipText);
+    const applySearch = () => {
+      const query = searchInput.value.trim().toLowerCase();
+      if (!query) {
+        emptyResult.hidden = true;
+        for (const section of sections) {
+          for (const group of section.groups) {
+            group.el.classList.remove('sg-search-miss');
+            for (const row of group.rows) row.el.classList.remove('sg-search-miss');
+          }
+        }
+        if (activeSection) showSection(activeSection);
+        return;
       }
-      return labelContainer;
+      let anyMatch = false;
+      for (const section of sections) {
+        let sectionMatch = false;
+        for (const group of section.groups) {
+          let groupMatch = false;
+          for (const row of group.rows) {
+            const match = row.text.includes(query);
+            row.el.classList.toggle('sg-search-miss', !match);
+            groupMatch ||= match;
+          }
+          group.el.classList.toggle('sg-search-miss', !groupMatch);
+          sectionMatch ||= groupMatch;
+        }
+        section.pane.style.display = sectionMatch ? '' : 'none';
+        section.nav.removeAttribute('aria-current');
+        anyMatch ||= sectionMatch;
+      }
+      emptyResult.textContent = `No settings match “${searchInput.value.trim()}”`;
+      emptyResult.hidden = anyMatch;
+      content.scrollTop = 0;
+    };
+    searchInput.addEventListener('input', applySearch);
+
+    const addSection = (label: string, withAiBadge = false): Section => {
+      const navItem = document.createElement('button');
+      navItem.type = 'button';
+      navItem.className = 'sg-settings-nav-item';
+      if (withAiBadge) navItem.appendChild(aiBadge());
+      navItem.append(label);
+      navList.appendChild(navItem);
+      const pane = document.createElement('section');
+      pane.className = 'sg-settings-pane';
+      const heading = document.createElement('h3');
+      heading.className = 'sg-settings-pane-title';
+      if (withAiBadge) heading.appendChild(aiBadge());
+      heading.append(label);
+      pane.appendChild(heading);
+      content.appendChild(pane);
+      const section: Section = { pane, nav: navItem, groups: [] };
+      sections.push(section);
+      navItem.addEventListener('click', () => {
+        if (searchInput.value) {
+          searchInput.value = '';
+          applySearch();
+        }
+        showSection(section);
+      });
+      return section;
     };
 
-    const createLabelledRow = (labelText: string, tooltipText: string): HTMLDivElement => {
+    const addGroup = (section: Section, groupTitle?: string): Group => {
+      const el = document.createElement('div');
+      el.className = 'sg-settings-group';
+      if (groupTitle) {
+        const heading = document.createElement('div');
+        heading.className = 'sg-settings-group-title';
+        heading.textContent = groupTitle;
+        el.appendChild(heading);
+      }
+      section.pane.appendChild(el);
+      const group: Group = { el, rows: [] };
+      section.groups.push(group);
+      return group;
+    };
+
+    const addRow = (group: Group, label: string, hint: string, control: HTMLElement, more?: string): HTMLElement => {
+      const block = document.createElement('div');
       const row = document.createElement('div');
-      row.style.display = 'flex';
-      row.style.justifyContent = 'space-between';
-      row.style.alignItems = 'center';
-      row.style.marginBottom = '16px';
-      row.appendChild(buildInfoLabel(labelText, tooltipText));
-      return row;
+      row.className = 'sg-settings-row';
+      const text = document.createElement('div');
+      text.className = 'sg-settings-label';
+      const name = document.createElement('span');
+      name.className = 'sg-settings-label-name';
+      name.textContent = label;
+      if (more) {
+        const info = document.createElement('span');
+        info.className = 'sg-settings-more';
+        info.textContent = 'ⓘ';
+        info.setAttribute('aria-label', more);
+        this.attachTooltip(info, more);
+        name.appendChild(info);
+      }
+      text.appendChild(name);
+      if (hint) {
+        const hintEl = document.createElement('span');
+        hintEl.className = 'sg-settings-label-hint';
+        hintEl.textContent = hint;
+        text.appendChild(hintEl);
+      }
+      const field = control.matches('input, select') ? control : control.querySelector('input, select');
+      if (field && !field.hasAttribute('aria-label')) field.setAttribute('aria-label', label);
+      row.append(text, control);
+      block.appendChild(row);
+      group.el.appendChild(block);
+      group.rows.push({ el: block, text: `${label} ${hint} ${more ?? ''}`.toLowerCase() });
+      return block;
     };
 
-    const buildThemePresetRow = (labelText: string, tooltipText: string): { row: HTMLElement; select: HTMLSelectElement } => {
-      const row = createLabelledRow(labelText, tooltipText);
+    const addToggle = (group: Group, label: string, hint: string, checked: boolean, refKey: string, more?: string) => {
+      const { container, input } = this.createToggleSwitch(checked, () => this.saveSettings());
+      (this as any)[refKey] = input;
+      return { block: addRow(group, label, hint, container, more), input };
+    };
 
+    const saveSoon = (field: HTMLInputElement) => {
+      let timer: ReturnType<typeof setTimeout>;
+      field.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => this.saveSettings(), 500);
+      });
+    };
+
+    const numberInput = (value: number, min: number, max: number, refKey: string): HTMLInputElement => {
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.value = String(value);
+      input.min = String(min);
+      input.max = String(max);
+      this.applyFieldStyle(input, NUMBER_WIDTH);
+      saveSoon(input);
+      (this as any)[refKey] = input;
+      return input;
+    };
+
+    const addNumber = (group: Group, label: string, hint: string, value: number, range: [number, number], refKey: string, more?: string): HTMLElement =>
+      addRow(group, label, hint, numberInput(value, range[0], range[1], refKey), more);
+
+    const selectInput = (options: ReadonlyArray<readonly [string, string]>, current: string, refKey: string): HTMLSelectElement => {
       const select = document.createElement('select');
       this.applyFieldStyle(select, FIELD_WIDTH);
-
-      THEME_PRESETS.forEach((preset) => {
+      for (const [value, label] of options) {
         const option = document.createElement('option');
-        option.value = preset.id;
-        option.textContent = preset.label;
+        option.value = value;
+        option.textContent = label;
+        option.selected = value === current;
         select.appendChild(option);
-      });
-
-      const customOption = document.createElement('option');
-      customOption.value = 'custom';
-      customOption.textContent = 'Custom';
-      select.appendChild(customOption);
-
-      row.appendChild(select);
-
-      return { row, select };
-    };
-
-    const buildThemeRow = (
-      labelText: string,
-      value: string,
-      tooltipText: string
-    ): { row: HTMLElement; input: HTMLInputElement; valueLabel: HTMLElement } => {
-      const row = createLabelledRow(labelText, tooltipText);
-
-      const control = document.createElement('div');
-      control.style.display = 'flex';
-      control.style.alignItems = 'center';
-      control.style.gap = '10px';
-
-      const valueLabel = document.createElement('span');
-      valueLabel.style.color = THEME.colors.textMuted;
-      valueLabel.style.fontSize = THEME.typography.sizeMeta;
-      valueLabel.textContent = value.toUpperCase();
-
-      const input = document.createElement('input');
-      input.type = 'color';
-      input.value = value;
-      input.style.width = '44px';
-      input.style.height = '44px';
-      input.style.padding = '0';
-      input.style.borderRadius = THEME.radius.button;
-      input.style.border = `1px solid ${THEME.colors.border}`;
-      input.style.background = THEME.colors.surface;
-      input.style.cursor = 'pointer';
-
-      control.appendChild(valueLabel);
-      control.appendChild(input);
-      row.appendChild(control);
-
-      return { row, input, valueLabel };
-    };
-
-    const backgroundValue = normalizeHexColor(this.settings.themeBackground, THEME_DEFAULTS.backgroundPrimary);
-    const primaryValue = normalizeHexColor(this.settings.themePrimary, THEME_DEFAULTS.surface);
-    const secondaryValue = normalizeHexColor(this.settings.themeSecondary, THEME_DEFAULTS.backgroundSecondary);
-    const accentValue = normalizeHexColor(this.settings.themeAccent, THEME_DEFAULTS.accentPrimary);
-    this.themeBasePreset = resolveThemePresetId(this.settings);
-
-    const presetRow = buildThemePresetRow(
-      'Theme preset',
-      'Applies a predefined palette to background, surfaces, and accents.'
-    );
-
-    const backgroundRow = buildThemeRow(
-      'Background',
-      backgroundValue,
-      'Sets the main app background behind cards and panels.'
-    );
-    const primaryRow = buildThemeRow(
-      'Primary',
-      primaryValue,
-      'Sets the main card surface color.'
-    );
-    const secondaryRow = buildThemeRow(
-      'Secondary',
-      secondaryValue,
-      'Sets secondary surfaces like inputs and panels.'
-    );
-    const accentRow = buildThemeRow(
-      'Accent',
-      accentValue,
-      'Sets highlight color for icons and emphasis.'
-    );
-
-    themeSection.appendChild(presetRow.row);
-    themeSection.appendChild(backgroundRow.row);
-    themeSection.appendChild(primaryRow.row);
-    themeSection.appendChild(secondaryRow.row);
-    themeSection.appendChild(accentRow.row);
-
-    const updateThemeLabel = (input: HTMLInputElement, label: HTMLElement) => {
-      label.textContent = input.value.toUpperCase();
-    };
-
-    const getPresetIdForValues = (background: string, surface: string, surfaceSecondary: string, accent: string) =>
-      findPresetByColors({ background, surface, surfaceSecondary, accent })?.id ?? 'custom';
-
-    const setPresetSelectValue = () => {
-      presetRow.select.value = getPresetIdForValues(
-        backgroundRow.input.value,
-        primaryRow.input.value,
-        secondaryRow.input.value,
-        accentRow.input.value
-      );
-    };
-
-    const setThemeInputs = (preset: ThemePreset) => {
-      this.themeBasePreset = preset.id;
-      backgroundRow.input.value = preset.tokens.background;
-      primaryRow.input.value = preset.tokens.surface;
-      secondaryRow.input.value = preset.tokens.surfaceSecondary;
-      accentRow.input.value = preset.tokens.accent;
-      updateThemeLabel(backgroundRow.input, backgroundRow.valueLabel);
-      updateThemeLabel(primaryRow.input, primaryRow.valueLabel);
-      updateThemeLabel(secondaryRow.input, secondaryRow.valueLabel);
-      updateThemeLabel(accentRow.input, accentRow.valueLabel);
-      setPresetSelectValue();
-      this.saveSettings();
-    };
-
-    presetRow.select.addEventListener('change', () => {
-      const selectedPreset = findThemePreset(presetRow.select.value);
-      if (!selectedPreset) return;
-      setThemeInputs(selectedPreset);
-    });
-
-    setPresetSelectValue();
-
-    const resetButton = document.createElement('button');
-    resetButton.type = 'button';
-    resetButton.textContent = 'Reset to default';
-    this.applyButtonStyle(resetButton);
-
-    resetButton.addEventListener('mouseenter', () => {
-      resetButton.style.background = THEME.colors.surfaceHover;
-      resetButton.style.color = THEME.colors.textPrimary;
-      resetButton.style.borderColor = THEME.colors.accentPrimary;
-    });
-
-    resetButton.addEventListener('mouseleave', () => {
-      resetButton.style.background = THEME.colors.backgroundSecondary;
-      resetButton.style.color = THEME.colors.textSecondary;
-      resetButton.style.borderColor = THEME.colors.border;
-    });
-
-    resetButton.addEventListener('click', () => {
-      const defaultPreset = findThemePreset('default');
-      if (defaultPreset) setThemeInputs(defaultPreset);
-    });
-
-    themeSection.appendChild(resetButton);
-
-    backgroundRow.input.addEventListener('input', () => {
-      updateThemeLabel(backgroundRow.input, backgroundRow.valueLabel);
-      setPresetSelectValue();
-      this.saveSettings();
-    });
-    primaryRow.input.addEventListener('input', () => {
-      updateThemeLabel(primaryRow.input, primaryRow.valueLabel);
-      setPresetSelectValue();
-      this.saveSettings();
-    });
-    secondaryRow.input.addEventListener('input', () => {
-      updateThemeLabel(secondaryRow.input, secondaryRow.valueLabel);
-      setPresetSelectValue();
-      this.saveSettings();
-    });
-    accentRow.input.addEventListener('input', () => {
-      updateThemeLabel(accentRow.input, accentRow.valueLabel);
-      setPresetSelectValue();
-      this.saveSettings();
-    });
-
-    (this as any).themeBackgroundInput = backgroundRow.input;
-    (this as any).themePrimaryInput = primaryRow.input;
-    (this as any).themeSecondaryInput = secondaryRow.input;
-    (this as any).themeAccentInput = accentRow.input;
-
-    contentTabContent.appendChild(themeSection);
-
-    const createPostBox = (title: string, icon?: string): HTMLElement => {
-      const box = document.createElement('div');
-      box.classList.add('sg-settings-section');
-      box.style.marginBottom = '24px';
-      box.style.border = `1px solid ${icon ? THEME.colors.accentPrimary : THEME.colors.border}`;
-      box.style.borderRadius = THEME.radius.card;
-      box.style.padding = '16px';
-      const heading = document.createElement('h3');
-      heading.textContent = title;
-      if (icon) {
-        heading.style.display = 'flex';
-        heading.style.alignItems = 'center';
-        heading.style.gap = '8px';
-        const iconEl = document.createElement('span');
-        iconEl.className = 'sg-ai-badge';
-        iconEl.innerHTML = icon;
-        heading.prepend(iconEl);
       }
-      heading.style.margin = '0 0 16px 0';
-      heading.style.color = THEME.colors.textPrimary;
-      heading.style.fontSize = THEME.typography.sizeTitle;
-      heading.style.fontWeight = THEME.typography.weightTitle;
-      box.appendChild(heading);
-      const body = document.createElement('div');
-      body.style.marginBottom = '-16px';
-      box.appendChild(body);
-      postContent.appendChild(box);
-      return body;
-    };
-    const aiGroup = createPostBox('AI', SIMILAR_SVG);
-    const headerGroup = createPostBox('Header');
-    const buttonsGroup = createPostBox('Actions');
-    const performersGroup = createPostBox('Performers');
-
-    const createSubGroup = (title: string, parent: HTMLElement): HTMLElement => {
-      const group = document.createElement('div');
-      group.style.marginBottom = '16px';
-      const heading = document.createElement('div');
-      heading.textContent = title;
-      heading.style.color = THEME.colors.textSecondary;
-      heading.style.fontSize = THEME.typography.sizeBody;
-      heading.style.fontWeight = THEME.typography.weightTitle;
-      heading.style.marginBottom = '8px';
-      group.appendChild(heading);
-      const body = document.createElement('div');
-      body.style.paddingLeft = '12px';
-      group.appendChild(body);
-      parent.appendChild(group);
-      return body;
+      (this as any)[refKey] = select;
+      return select;
     };
 
-    const reelAutoScrollContainer = document.createElement('div');
-    reelAutoScrollContainer.style.marginBottom = '16px';
-    const reelAutoScrollRow = document.createElement('div');
-    reelAutoScrollRow.style.cssText = 'display: flex; justify-content: space-between; align-items: center;';
-    reelAutoScrollRow.appendChild(
-      buildInfoLabel(
-        'Auto-Scroll',
-        'Automatically advance to the next post. "After each loop" moves on when a clip loops. "Minimum time" lets short clips loop whole until the time is up, and longer clips play once to the end.'
-      )
-    );
-    const reelSubRowStyle = 'padding: 4px 0 4px 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px;';
-    const reelSubLabelStyle = `color: ${THEME.colors.textSecondary}; font-size: ${THEME.typography.sizeBody};`;
-
-    const reelAutoScrollModeRow = document.createElement('div');
-    reelAutoScrollModeRow.style.cssText = reelSubRowStyle;
-    const reelAutoScrollModeLabel = document.createElement('span');
-    reelAutoScrollModeLabel.textContent = 'Scroll';
-    reelAutoScrollModeLabel.style.cssText = reelSubLabelStyle;
-    reelAutoScrollModeRow.appendChild(reelAutoScrollModeLabel);
-    const reelAutoScrollModeSelect = document.createElement('select');
-    this.applyFieldStyle(reelAutoScrollModeSelect, FIELD_WIDTH);
-    for (const [val, label] of [['loop', 'After each loop'], ['interval', 'Minimum time']] as const) {
-      const opt = document.createElement('option');
-      opt.value = val;
-      opt.textContent = label;
-      if ((this.settings.reelAutoScrollMode ?? 'loop') === val) opt.selected = true;
-      reelAutoScrollModeSelect.appendChild(opt);
-    }
-    reelAutoScrollModeRow.appendChild(reelAutoScrollModeSelect);
-    (this as any).reelAutoScrollModeSelect = reelAutoScrollModeSelect;
-
-    const reelAutoScrollIntervalRow = document.createElement('div');
-    reelAutoScrollIntervalRow.style.cssText = reelSubRowStyle;
-    const reelAutoScrollIntervalLabel = document.createElement('span');
-    reelAutoScrollIntervalLabel.textContent = 'Minimum seconds';
-    reelAutoScrollIntervalLabel.style.cssText = reelSubLabelStyle;
-    reelAutoScrollIntervalRow.appendChild(reelAutoScrollIntervalLabel);
-    const reelAutoScrollIntervalInput = document.createElement('input');
-    reelAutoScrollIntervalInput.type = 'number';
-    reelAutoScrollIntervalInput.value = String(normalizeReelInterval(this.settings.reelAutoScrollInterval));
-    reelAutoScrollIntervalInput.min = '1';
-    reelAutoScrollIntervalInput.max = '600';
-    this.applyFieldStyle(reelAutoScrollIntervalInput, NUMBER_WIDTH);
-    reelAutoScrollIntervalInput.addEventListener('input', () => {
-      clearTimeout((reelAutoScrollIntervalInput as any).saveTimeout);
-      (reelAutoScrollIntervalInput as any).saveTimeout = setTimeout(() => { this.saveSettings(); }, 500);
-    });
-    reelAutoScrollIntervalRow.appendChild(reelAutoScrollIntervalInput);
-    (this as any).reelAutoScrollIntervalInput = reelAutoScrollIntervalInput;
-
-    const { container: reelAutoScrollToggleContainer, input: reelAutoScrollToggle } = this.createToggleSwitch(
-      this.settings.reelAutoScroll === true,
-      () => { syncReelAutoScrollRows(); this.saveSettings(); }
-    );
-    reelAutoScrollRow.appendChild(reelAutoScrollToggleContainer);
-    (this as any).reelAutoScrollToggle = reelAutoScrollToggle;
-
-    const syncReelAutoScrollRows = () => {
-      const enabled = reelAutoScrollToggle.checked;
-      reelAutoScrollModeRow.style.display = enabled ? 'flex' : 'none';
-      reelAutoScrollIntervalRow.style.display = enabled && reelAutoScrollModeSelect.value === 'interval' ? 'flex' : 'none';
+    const showWhen = (blocks: HTMLElement[], ...inputs: HTMLInputElement[]) => {
+      const sync = () => {
+        const on = inputs.every((input) => input.checked);
+        for (const block of blocks) block.style.display = on ? '' : 'none';
+      };
+      for (const input of inputs) input.addEventListener('change', sync);
+      sync();
     };
-    reelAutoScrollModeSelect.addEventListener('change', () => { syncReelAutoScrollRows(); this.saveSettings(); });
-    syncReelAutoScrollRows();
 
-    reelAutoScrollContainer.appendChild(reelAutoScrollRow);
-    reelAutoScrollContainer.appendChild(reelAutoScrollModeRow);
-    reelAutoScrollContainer.appendChild(reelAutoScrollIntervalRow);
-
-    const autoHideSearchBarContainer = document.createElement('div');
-    autoHideSearchBarContainer.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;';
-    autoHideSearchBarContainer.appendChild(buildInfoLabel(
-      'Auto-Hide Search Bar',
-      'Hides the search bar when scrolling down, and reveals it when scrolling up.'
-    ));
-    const { container: autoHideSearchBarToggleContainer, input: autoHideSearchBarToggle } = this.createToggleSwitch(
-      this.settings.autoHideSearchBar !== false,
-      () => this.saveSettings()
-    );
-    autoHideSearchBarContainer.appendChild(autoHideSearchBarToggleContainer);
-    (this as any).autoHideSearchBarToggle = autoHideSearchBarToggle;
-
-    const hideBrowserBarsContainer = document.createElement('div');
-    hideBrowserBarsContainer.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;';
-    hideBrowserBarsContainer.appendChild(buildInfoLabel(
-      'Hide Browser Bars (Mobile)',
-      "Experimental. On phones, your first swipe slides the browser's address bar and toolbar away for more room. Not needed in the home-screen app."
-    ));
-    const { container: hideBrowserBarsToggleContainer, input: hideBrowserBarsToggle } = this.createToggleSwitch(
-      this.settings.hideBrowserBars !== false,
-      () => this.saveSettings()
-    );
-    hideBrowserBarsContainer.appendChild(hideBrowserBarsToggleContainer);
-    (this as any).hideBrowserBarsToggle = hideBrowserBarsToggle;
-
-    const { container: searchMarkersByNameToggleContainer, input: searchMarkersByNameToggle } = this.createToggleSwitch(
-      this.settings.searchMarkersByName === true,
-      () => this.saveSettings()
-    );
-    const searchMarkersByNameRow = document.createElement('div');
-    searchMarkersByNameRow.style.display = 'flex';
-    searchMarkersByNameRow.style.justifyContent = 'space-between';
-    searchMarkersByNameRow.style.alignItems = 'center';
-    searchMarkersByNameRow.style.marginBottom = '16px';
-    searchMarkersByNameRow.appendChild(buildInfoLabel('Marker Title Search', 'Show a Title section in the search bar so you can find markers by title. When enabled, marker posts also display the marker\'s title instead of its tags.'));
-    searchMarkersByNameRow.appendChild(searchMarkersByNameToggleContainer);
-
-    const hdVideoContainer = document.createElement('div');
-    hdVideoContainer.style.display = 'flex';
-    hdVideoContainer.style.justifyContent = 'space-between';
-    hdVideoContainer.style.alignItems = 'center';
-    hdVideoContainer.style.marginBottom = '16px';
-
-    hdVideoContainer.appendChild(
-      buildInfoLabel(
-        'HD Video',
-        'Loads full scene videos directly from Stash instead of pre-rendered preview clips.\n\nEnables seek-to-marker, random start positions, and full resolution — but uses more bandwidth and may load slower on slow connections.'
-      )
-    );
-
-    const { container: hdVideoToggleContainer, input: hdVideoToggle } = this.createToggleSwitch(
-      this.settings.hdMode !== false,
-      () => this.saveSettings()
-    );
-    hdVideoContainer.appendChild(hdVideoToggleContainer);
-    (this as any).hdVideoToggle = hdVideoToggle;
-
-    const verifiedCheckmarksContainer = document.createElement('div');
-    verifiedCheckmarksContainer.style.display = 'flex';
-    verifiedCheckmarksContainer.style.justifyContent = 'space-between';
-    verifiedCheckmarksContainer.style.alignItems = 'center';
-    verifiedCheckmarksContainer.style.marginBottom = '16px';
-
-    verifiedCheckmarksContainer.appendChild(
-      buildInfoLabel(
-        'Verified Badge',
-        'Shows a verified badge on performer chips when they have a Stash ID.'
-      )
-    );
-
-    const { container: verifiedCheckmarksToggleContainer, input: verifiedCheckmarksToggle } = this.createToggleSwitch(
-      this.settings.showVerifiedCheckmarks !== false,
-      () => this.saveSettings()
-    );
-    verifiedCheckmarksContainer.appendChild(verifiedCheckmarksToggleContainer);
-    performersGroup.appendChild(verifiedCheckmarksContainer);
-    (this as any).showVerifiedCheckmarksToggle = verifiedCheckmarksToggle;
-
-    const productionAgeContainer = document.createElement('div');
-    productionAgeContainer.style.display = 'flex';
-    productionAgeContainer.style.justifyContent = 'space-between';
-    productionAgeContainer.style.alignItems = 'center';
-    productionAgeContainer.style.marginBottom = '16px';
-
-    productionAgeContainer.appendChild(
-      buildInfoLabel(
-        'Age',
-        'Shows the performer\'s age next to their name. Shows age at time of production (marked with *) when a date is available, otherwise current age.'
-      )
-    );
-
-    const { container: productionAgeToggleContainer, input: productionAgeToggle } = this.createToggleSwitch(
-      this.settings.showProductionAge === true,
-      () => this.saveSettings()
-    );
-    productionAgeContainer.appendChild(productionAgeToggleContainer);
-
-    performersGroup.appendChild(productionAgeContainer);
-    (this as any).showProductionAgeToggle = productionAgeToggle;
-
-    const studioChipsContainer = document.createElement('div');
-    studioChipsContainer.style.display = 'flex';
-    studioChipsContainer.style.justifyContent = 'space-between';
-    studioChipsContainer.style.alignItems = 'center';
-    studioChipsContainer.style.marginBottom = '16px';
-
-    studioChipsContainer.appendChild(
-      buildInfoLabel(
-        'Studio',
-        'Shows the studio logo and name alongside performer chips.'
-      )
-    );
-
-    const { container: studioChipsToggleContainer, input: studioChipsToggle } = this.createToggleSwitch(
-      this.settings.showStudioChips !== false,
-      () => this.saveSettings()
-    );
-    studioChipsContainer.appendChild(studioChipsToggleContainer);
-    performersGroup.appendChild(studioChipsContainer);
-    (this as any).showStudioChipsToggle = studioChipsToggle;
-
-    const performerEmbellishmentContainer = document.createElement('div');
-    performerEmbellishmentContainer.style.display = 'flex';
-    performerEmbellishmentContainer.style.justifyContent = 'space-between';
-    performerEmbellishmentContainer.style.alignItems = 'center';
-    performerEmbellishmentContainer.style.marginBottom = '16px';
-
-    performerEmbellishmentContainer.appendChild(
-      buildInfoLabel(
-        'Tier Badges',
-        'Shows a laurel-wreath tier badge on performer avatars, based on their rating.'
-      )
-    );
-
-    const { container: performerEmbellishmentToggleContainer, input: performerEmbellishmentToggle } = this.createToggleSwitch(
-      this.settings.showPerformerEmbellishment === true,
-      () => this.saveSettings()
-    );
-    performerEmbellishmentContainer.appendChild(performerEmbellishmentToggleContainer);
-    performersGroup.appendChild(performerEmbellishmentContainer);
-    (this as any).showPerformerEmbellishmentToggle = performerEmbellishmentToggle;
-
-    const displayGroup = createSubGroup('Display', performersGroup);
-    const genderToggles: Array<{ key: string; label: string; description: string; checked: boolean }> = [
-      { key: 'showMalePerformersToggle', label: 'Male', description: 'Show name chips and badges for male performers.', checked: this.settings.showMalePerformers !== false },
-      { key: 'showFemalePerformersToggle', label: 'Female', description: 'Show name chips and badges for female performers.', checked: this.settings.showFemalePerformers !== false },
-      { key: 'showOtherGenderPerformersToggle', label: 'Other', description: 'Show name chips and badges for performers of other genders (trans, intersex, non-binary). Performers without a gender set are always shown.', checked: this.settings.showOtherGenderPerformers !== false },
-    ];
-    for (const { key, label, description, checked } of genderToggles) {
-      const row = document.createElement('div');
-      row.style.display = 'flex';
-      row.style.justifyContent = 'space-between';
-      row.style.alignItems = 'center';
-      row.style.marginBottom = '16px';
-      row.appendChild(buildInfoLabel(label, description));
-      const { container: toggleContainer, input } = this.createToggleSwitch(checked, () => this.saveSettings());
-      row.appendChild(toggleContainer);
-      displayGroup.appendChild(row);
-      (this as any)[key] = input;
-    }
-
-    const sceneTitleContainer = document.createElement('div');
-    sceneTitleContainer.style.display = 'flex';
-    sceneTitleContainer.style.justifyContent = 'space-between';
-    sceneTitleContainer.style.alignItems = 'center';
-    sceneTitleContainer.style.marginBottom = '16px';
-
-    sceneTitleContainer.appendChild(
-      buildInfoLabel(
-        'Title',
-        'Shows the scene or image title above performers in each post.'
-      )
-    );
-
-    const { container: sceneTitleToggleContainer, input: sceneTitleToggle } = this.createToggleSwitch(
-      this.settings.showSceneTitle === true,
-      () => this.saveSettings()
-    );
-    sceneTitleContainer.appendChild(sceneTitleToggleContainer);
-    headerGroup.appendChild(sceneTitleContainer);
-    (this as any).sceneTitleToggle = sceneTitleToggle;
-
-    const tagLimitRow = document.createElement('div');
-    tagLimitRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;';
-    tagLimitRow.appendChild(buildInfoLabel('Tag Limit', 'Max number of tags shown per post before collapsing into a • • • button.'));
-    const tagDisplayLimitInput = document.createElement('input');
-    tagDisplayLimitInput.type = 'number';
-    tagDisplayLimitInput.value = String(this.settings.tagDisplayLimit ?? 10);
-    tagDisplayLimitInput.min = '1';
-    tagDisplayLimitInput.max = '100';
-    this.applyFieldStyle(tagDisplayLimitInput, NUMBER_WIDTH);
-    tagDisplayLimitInput.addEventListener('input', () => {
-      clearTimeout((tagDisplayLimitInput as any).saveTimeout);
-      (tagDisplayLimitInput as any).saveTimeout = setTimeout(() => { this.saveSettings(); }, 500);
-    });
-    tagLimitRow.appendChild(tagDisplayLimitInput);
-    headerGroup.appendChild(tagLimitRow);
-    (this as any).tagDisplayLimitInput = tagDisplayLimitInput;
-
-    const performerLimitRow = document.createElement('div');
-    performerLimitRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;';
-    performerLimitRow.appendChild(buildInfoLabel('Limit', 'Max number of performers shown with full name before collapsing into a • • • button; expanding shows the rest as portrait-only chips.'));
-    const performerDisplayLimitInput = document.createElement('input');
-    performerDisplayLimitInput.type = 'number';
-    performerDisplayLimitInput.value = String(this.settings.performerDisplayLimit ?? 3);
-    performerDisplayLimitInput.min = '1';
-    performerDisplayLimitInput.max = '100';
-    this.applyFieldStyle(performerDisplayLimitInput, NUMBER_WIDTH);
-    performerDisplayLimitInput.addEventListener('input', () => {
-      clearTimeout((performerDisplayLimitInput as any).saveTimeout);
-      (performerDisplayLimitInput as any).saveTimeout = setTimeout(() => { this.saveSettings(); }, 500);
-    });
-    performerLimitRow.appendChild(performerDisplayLimitInput);
-    performersGroup.appendChild(performerLimitRow);
-    (this as any).performerDisplayLimitInput = performerDisplayLimitInput;
-
-    const appendButtonToggle = (labelText: string, tooltip: string, checked: boolean, refKey: string, parent: HTMLElement = buttonsGroup): void => {
-      const container = document.createElement('div');
-      container.style.display = 'flex';
-      container.style.justifyContent = 'space-between';
-      container.style.alignItems = 'center';
-      container.style.marginBottom = '16px';
-      container.appendChild(buildInfoLabel(labelText, tooltip));
-      const { container: toggleContainer, input } = this.createToggleSwitch(checked, () => this.saveSettings());
-      container.appendChild(toggleContainer);
-      parent.appendChild(container);
-      (this as any)[refKey] = input;
+    const buildInfoLabel = (labelText: string, tooltipText: string): HTMLElement => {
+      const label = document.createElement('span');
+      label.textContent = labelText;
+      label.style.cssText = `color: ${colors.textSecondary}; font-size: ${type.sizeBody}; cursor: help;`;
+      this.attachTooltip(label, tooltipText);
+      return label;
     };
-    appendButtonToggle(
-      'Bookmark',
-      'Show a bookmark button to add the scene to your "Stashgifs bookmark" tag in Stash.',
-      this.settings.showBookmarkButton === true,
-      'showBookmarkToggle',
-    );
-    appendButtonToggle(
-      'O-Count',
-      'Show the O-count button in the post button group.',
-      this.settings.showOCountButton !== false,
-      'showOCountToggle',
-    );
-    appendButtonToggle(
-      'View Count',
-      'Show the view-count badge in the post button group.',
-      this.settings.showViewCountBadge !== false,
-      'showViewCountToggle',
-    );
-    appendButtonToggle(
-      'Rating',
-      'Show the star rating control in the post button group.',
-      this.settings.showRatingButton !== false,
-      'showRatingToggle',
-    );
-    appendButtonToggle(
-      'Rating Hotkeys',
-      'Press 1-5 (or 1-9 and 0 for 10 on a 10-point scale) to rate the current post; Backspace clears the rating.',
-      this.settings.enableRatingHotkeys !== false,
-      'ratingHotkeysToggle',
-    );
-    appendButtonToggle(
-      'Suggest Performers',
-      'When adding a performer, suggest who is in the frame. Needs the StashNet plugin and its Immich machine-learning container.',
-      this.settings.aiPerformerSuggestions === true,
-      'aiPerformerSuggestionsToggle',
-      aiGroup,
-    );
-    const aiToggle = (this as any).aiPerformerSuggestionsToggle as HTMLInputElement;
-    const aiStatus = createAiStatusLine(() => aiToggle.checked);
-    aiGroup.appendChild(aiStatus.element);
-    appendButtonToggle(
-      'Find Faces Automatically',
-      "While a post plays, check who's in it every few seconds; when someone new is recognised, pause and show the suggestions.",
-      this.settings.aiAutoSuggestions === true,
-      'aiAutoSuggestionsToggle',
-      aiGroup,
-    );
-    const aiThresholdRow = document.createElement('div');
-    aiThresholdRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;';
-    aiThresholdRow.appendChild(buildInfoLabel('Automatic Pop-Up From (%)', 'How sure a face match must be before Find Faces Automatically pauses the post. Lower finds more people but is wrong more often.'));
-    const aiThresholdInput = document.createElement('input');
-    aiThresholdInput.type = 'number';
-    aiThresholdInput.value = String(this.settings.aiAutoThreshold ?? 40);
-    aiThresholdInput.min = '25';
-    aiThresholdInput.max = '95';
-    this.applyFieldStyle(aiThresholdInput, NUMBER_WIDTH);
-    aiThresholdInput.addEventListener('input', () => {
-      clearTimeout((aiThresholdInput as any).saveTimeout);
-      (aiThresholdInput as any).saveTimeout = setTimeout(() => { this.saveSettings(); }, 500);
-    });
-    aiThresholdRow.appendChild(aiThresholdInput);
-    aiGroup.appendChild(aiThresholdRow);
-    (this as any).aiThresholdInput = aiThresholdInput;
-    aiToggle.addEventListener('change', aiStatus.refresh);
-    aiStatus.refresh();
-    appendButtonToggle(
-      'Visual search',
-      'Search by what is in the picture ("red dress on a beach") from the search bar, and show a More Like This button on posts. Needs StashNet and its search index.',
-      this.settings.aiSearch === true,
-      'aiSearchToggle',
-      aiGroup,
-    );
-    const aiSearchToggle = (this as any).aiSearchToggle as HTMLInputElement;
-    const aiSearchStatus = createAiSearchStatusLine(() => aiSearchToggle.checked);
-    aiGroup.appendChild(aiSearchStatus.element);
-    aiSearchToggle.addEventListener('change', aiSearchStatus.refresh);
-    aiSearchStatus.refresh();
-
-    const arrowSeekRow = document.createElement('div');
-    arrowSeekRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;';
-    arrowSeekRow.appendChild(buildInfoLabel('Arrow-Key Seek (seconds)', 'How far the left/right arrow keys jump back or forward in the current video.'));
-    const arrowSeekInput = document.createElement('input');
-    arrowSeekInput.type = 'number';
-    arrowSeekInput.value = String(this.settings.arrowSeekSeconds ?? 5);
-    arrowSeekInput.min = '1';
-    arrowSeekInput.max = '600';
-    this.applyFieldStyle(arrowSeekInput, NUMBER_WIDTH);
-    arrowSeekInput.addEventListener('input', () => {
-      clearTimeout((arrowSeekInput as any).saveTimeout);
-      (arrowSeekInput as any).saveTimeout = setTimeout(() => { this.saveSettings(); }, 500);
-    });
-    arrowSeekRow.appendChild(arrowSeekInput);
-    buttonsGroup.appendChild(arrowSeekRow);
-    (this as any).arrowSeekInput = arrowSeekInput;
-
-    const contentTypesSection = document.createElement('div');
-    contentTypesSection.classList.add('sg-settings-section');
-    contentTypesSection.style.marginBottom = '24px';
-    contentTypesSection.style.border = `1px solid ${THEME.colors.border}`;
-    contentTypesSection.style.borderRadius = THEME.radius.card;
-    contentTypesSection.style.padding = '16px';
-
-    const contentTypesTitleRow = document.createElement('div');
-    contentTypesTitleRow.style.display = 'flex';
-    contentTypesTitleRow.style.alignItems = 'center';
-    contentTypesTitleRow.style.marginBottom = '16px';
-
-    const contentTypesTitle = document.createElement('h3');
-    contentTypesTitle.textContent = 'Content Types';
-    contentTypesTitle.style.margin = '0';
-    contentTypesTitle.style.color = THEME.colors.textPrimary;
-    contentTypesTitle.style.fontSize = THEME.typography.sizeTitle;
-    contentTypesTitle.style.fontWeight = THEME.typography.weightTitle;
-    contentTypesTitle.style.cursor = 'help';
-    this.attachTooltip(contentTypesTitle,
-      'Select which content types appear in your feed.\n\n' +
-      'Markers — Scene marker clips from your Stash library.\n' +
-      'Random — Long scenes played from a random position. Tag filters and search do not apply.\n' +
-      'Shorts — Short videos played in full.\n' +
-      'Images — Images and image-video files (GIFs, MP4s, etc.).\n' +
-      'Scene Previews — Hover-preview clips from long scenes.'
-    );
-    contentTypesTitleRow.appendChild(contentTypesTitle);
-    contentTypesSection.appendChild(contentTypesTitleRow);
 
     const subRowStyle = 'padding: 4px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px;';
-
-    const { container: markersToggleContainer, input: includeMarkersToggle } = this.createToggleSwitch(
-      this.settings.includeMarkersInFeed !== false,
-      () => this.saveSettings()
-    );
-    const markersRow = document.createElement('div');
-    markersRow.style.display = 'flex';
-    markersRow.style.justifyContent = 'space-between';
-    markersRow.style.alignItems = 'center';
-    markersRow.appendChild(buildInfoLabel('Markers', 'Scene marker clips from your Stash library.'));
-    markersRow.appendChild(markersToggleContainer);
-    const markersWrapper = document.createElement('div');
-    markersWrapper.style.marginBottom = '16px';
-    markersWrapper.appendChild(markersRow);
-    contentTypesSection.appendChild(markersWrapper);
-
     const isMobile = window.matchMedia('(max-width: 600px)').matches;
-    const buildOptionsGroup = (title: string, open: boolean, summarize: () => string, ...children: HTMLElement[]) => {
+    const buildOptionsGroup = (groupTitle: string, open: boolean, summarize: () => string, ...children: HTMLElement[]) => {
       const label = document.createElement('span');
       const refresh = () => {
         const summary = summarize();
@@ -1061,17 +468,17 @@ export class SettingsPage {
       this.summaryRefreshers.push(refresh);
       refresh();
       if (isMobile) {
-        const page = this.createPage(title);
+        const page = this.createPage(groupTitle);
         page.body.append(...children);
         const button = this.buildDrillButton(label, page.open);
-        button.style.marginTop = '6px';
+        button.style.marginBottom = '8px';
         return button;
       }
       const details = document.createElement('details');
       details.open = open;
-      details.style.cssText = `margin-top: 6px; padding: 0 0 4px 12px; background: ${THEME.colors.backgroundSecondary}; border-radius: ${THEME.radius.card};`;
+      details.style.cssText = `margin: -6px 0 8px; padding: 0 0 4px 12px; border-left: 2px solid ${colors.border};`;
       const summary = document.createElement('summary');
-      summary.style.cssText = `min-height: 44px; box-sizing: border-box; padding: 13px 0; cursor: pointer; color: ${THEME.colors.textSecondary}; font-size: ${THEME.typography.sizeBody};`;
+      summary.style.cssText = `min-height: 32px; box-sizing: border-box; padding: 7px 0; cursor: pointer; color: ${colors.textSecondary}; font-size: ${type.sizeMeta};`;
       summary.appendChild(label);
       details.append(summary, ...children);
       return details;
@@ -1089,39 +496,56 @@ export class SettingsPage {
       row.append(buildInfoLabel(label, help), toggle.container);
       return { row, input: toggle.input };
     };
+
+    const ai = addSection('AI', true);
+    const aiFaces = addGroup(ai, 'Performers');
+    const aiSuggest = addToggle(aiFaces, 'Suggest performers', 'Suggests who is in the frame when you add a performer.',
+      this.settings.aiPerformerSuggestions === true, 'aiPerformerSuggestionsToggle',
+      'Needs the StashNet plugin and its Immich machine-learning container.');
+    const aiStatus = createAiStatusLine(() => aiSuggest.input.checked);
+    aiStatus.element.style.margin = '0 0 10px';
+    aiSuggest.block.appendChild(aiStatus.element);
+    aiSuggest.input.addEventListener('change', aiStatus.refresh);
+    aiStatus.refresh();
+    const aiAuto = addToggle(aiFaces, 'Find faces automatically', 'Pauses and suggests when someone new is recognised.',
+      this.settings.aiAutoSuggestions === true, 'aiAutoSuggestionsToggle',
+      "While a post plays, check who's in it every few seconds; when someone new is recognised, pause and show the suggestions.");
+    const aiThreshold = addNumber(aiFaces, 'Pop up from (%)', 'How sure a match must be. Lower finds more, but is wrong more often.',
+      this.settings.aiAutoThreshold ?? 40, [25, 95], 'aiThresholdInput');
+    showWhen([aiAuto.block], aiSuggest.input);
+    showWhen([aiThreshold], aiSuggest.input, aiAuto.input);
+    const aiSearchGroup = addGroup(ai, 'Search');
+    const aiSearch = addToggle(aiSearchGroup, 'Visual search', 'Search by what is in the picture, and show More like this on posts.',
+      this.settings.aiSearch === true, 'aiSearchToggle',
+      'Search by what is in the picture ("red dress on a beach") from the search bar. Needs StashNet and its search index.');
+    const aiSearchStatus = createAiSearchStatusLine(() => aiSearch.input.checked);
+    aiSearchStatus.element.style.margin = '0 0 10px';
+    aiSearch.block.appendChild(aiSearchStatus.element);
+    aiSearch.input.addEventListener('change', aiSearchStatus.refresh);
+    aiSearchStatus.refresh();
+
+    const feed = addSection('Feed');
+    const contentGroup = addGroup(feed, 'Content');
+    const markers = addToggle(contentGroup, 'Markers', 'Scene marker clips.', this.settings.includeMarkersInFeed !== false, 'includeMarkersToggle');
     const markerPlayback = buildContentOptionToggle(
       'Play from marker to end',
       'Play the scene from the marker timestamp until the scene ends, even when HD Video is off.',
       this.settings.playMarkersToEnd === true,
     );
-    markersWrapper.appendChild(buildOptionsGroup('Marker options', this.settings.playMarkersToEnd === true,
+    (this as any).playMarkersToEndToggle = markerPlayback.input;
+    markers.block.appendChild(buildOptionsGroup('Marker options', this.settings.playMarkersToEnd === true,
       () => summaryOf(markerPlayback.input.checked && 'play to end'),
       markerPlayback.row));
 
-    const { container: shortFormIncludeToggleContainer, input: shortFormIncludeToggle } = this.createToggleSwitch(
-      this.settings.includeShortForm !== false,
-      () => this.saveSettings()
-    );
-    shortFormIncludeToggle.setAttribute('aria-label', 'Shorts');
-    const shortFormRow = document.createElement('div');
-    shortFormRow.style.display = 'flex';
-    shortFormRow.style.justifyContent = 'space-between';
-    shortFormRow.style.alignItems = 'center';
-    shortFormRow.appendChild(buildInfoLabel('Shorts', 'Play short videos in full.'));
-    shortFormRow.appendChild(shortFormIncludeToggleContainer);
-
-    const shortFormWrapper = document.createElement('div');
-    shortFormWrapper.style.marginBottom = '16px';
-    shortFormWrapper.appendChild(shortFormRow);
-
+    const shorts = addToggle(contentGroup, 'Shorts', 'Short videos, played in full.', this.settings.includeShortForm !== false, 'shortFormIncludeToggle');
     const durationCutoff = document.createElement('div');
-    durationCutoff.style.cssText = `margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid ${THEME.colors.border};`;
+    durationCutoff.style.cssText = `margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid ${colors.border};`;
     const durationCutoffRow = document.createElement('div');
     durationCutoffRow.style.cssText = subRowStyle;
     const maxDurationLabel = document.createElement('label');
     maxDurationLabel.htmlFor = 'stashgifs-video-length-cutoff';
     maxDurationLabel.textContent = 'Video length cutoff (seconds)';
-    maxDurationLabel.style.cssText = `color: ${THEME.colors.textPrimary}; font-size: ${THEME.typography.sizeBody};`;
+    maxDurationLabel.style.cssText = `color: ${colors.textPrimary}; font-size: ${type.sizeBody};`;
     const maxDurationInput = document.createElement('input');
     maxDurationInput.id = maxDurationLabel.htmlFor;
     maxDurationInput.type = 'number';
@@ -1133,30 +557,23 @@ export class SettingsPage {
     const durationCutoffHelp = document.createElement('div');
     durationCutoffHelp.id = 'stashgifs-video-length-cutoff-help';
     durationCutoffHelp.textContent = 'Shorts are below this length. Random and Scene Previews use scenes at or above it.';
-    durationCutoffHelp.style.cssText = `margin-top: 4px; color: ${THEME.colors.textSecondary}; font-size: ${THEME.typography.sizeMeta};`;
+    durationCutoffHelp.style.cssText = `margin-top: 4px; color: ${colors.textMuted}; font-size: ${type.sizeMeta};`;
     maxDurationInput.setAttribute('aria-describedby', durationCutoffHelp.id);
-    let cutoffSaveTimeout: ReturnType<typeof setTimeout>;
-    maxDurationInput.addEventListener('input', () => {
-      clearTimeout(cutoffSaveTimeout);
-      cutoffSaveTimeout = setTimeout(() => this.saveSettings(), 500);
-    });
-    maxDurationInput.addEventListener('change', () => {
-      clearTimeout(cutoffSaveTimeout);
-      this.saveSettings();
-    });
+    saveSoon(maxDurationInput);
+    maxDurationInput.addEventListener('change', () => this.saveSettings());
     durationCutoffRow.append(maxDurationLabel, maxDurationInput);
     durationCutoff.append(durationCutoffRow, durationCutoffHelp);
+    (this as any).maxDurationInput = maxDurationInput;
 
     const shortFormScope = document.createElement('div');
     shortFormScope.style.cssText = 'display: grid; gap: 8px; padding: 4px 0;';
     const scopeHelp = document.createElement('span');
     scopeHelp.textContent = 'If you set a folder or pick tags, shorts must match the folder or at least one selected tag.';
-    scopeHelp.style.color = THEME.colors.textMuted;
-    scopeHelp.style.fontSize = THEME.typography.sizeMeta;
+    scopeHelp.style.cssText = `color: ${colors.textMuted}; font-size: ${type.sizeMeta};`;
     const shortFormFolderLabel = document.createElement('label');
     shortFormFolderLabel.htmlFor = 'stashgifs-short-form-folder';
     shortFormFolderLabel.textContent = 'Short video folder';
-    shortFormFolderLabel.style.cssText = `color: ${THEME.colors.textSecondary}; font-size: ${THEME.typography.sizeBody};`;
+    shortFormFolderLabel.style.cssText = `color: ${colors.textSecondary}; font-size: ${type.sizeBody};`;
     const shortFormFolderInput = document.createElement('input');
     shortFormFolderInput.id = shortFormFolderLabel.htmlFor;
     shortFormFolderInput.type = 'text';
@@ -1168,6 +585,7 @@ export class SettingsPage {
     shortFormFolderInput.addEventListener('keydown', event => {
       if (event.key === 'Enter') shortFormFolderInput.blur();
     });
+    (this as any).shortFormFolderInput = shortFormFolderInput;
     const shortFormTagPicker = this.buildPicker({
       label: 'Short video tags',
       title: 'Short video tags',
@@ -1180,140 +598,31 @@ export class SettingsPage {
       search: async (query, signal) => await this.findShortFormTags?.(query, signal) ?? [],
     });
     shortFormScope.append(scopeHelp, shortFormTagPicker, shortFormFolderLabel, shortFormFolderInput);
-    shortFormWrapper.appendChild(buildOptionsGroup('Shorts options', false,
+    shorts.block.appendChild(buildOptionsGroup('Shorts options', false,
       () => summaryOf(
         `under ${getShortFormMaxDuration(Math.trunc(maxDurationInput.valueAsNumber))}s`,
         plural(this.shortFormTags.length, 'tag'),
         shortFormFolderInput.value.trim() !== '' && 'folder',
       ),
       durationCutoff, shortFormScope));
-    contentTypesSection.appendChild(shortFormWrapper);
 
-    const { container: includeImagesToggleContainer, input: includeImagesToggle } = this.createToggleSwitch(
-      this.settings.includeImagesInFeed !== false,
-      () => this.saveSettings()
-    );
-    const imagesRow = document.createElement('div');
-    imagesRow.style.cssText = 'display: flex; justify-content: space-between; align-items: center;';
-    imagesRow.appendChild(buildInfoLabel('Images', 'Images and image-video files from your Stash library. Supports: jpg, png, gif, mp4, m4v, webm, etc.'));
-    imagesRow.appendChild(includeImagesToggleContainer);
-
-    const { container: includeRandomToggleContainer, input: includeRandomToggle } = this.createToggleSwitch(
-      this.settings.includeRandomInFeed === true,
-      () => this.saveSettings()
-    );
-    const randomWrapper = document.createElement('div');
-    randomWrapper.style.marginBottom = '16px';
-
-    const randomRow = document.createElement('div');
-    randomRow.style.display = 'flex';
-    randomRow.style.justifyContent = 'space-between';
-    randomRow.style.alignItems = 'center';
-    randomRow.appendChild(buildInfoLabel('Random', 'Play long scenes from a random position. Tag filters and search do not apply.'));
-    randomRow.appendChild(includeRandomToggleContainer);
-
-    const randomMarkersRow = document.createElement('div');
-    randomMarkersRow.style.cssText = subRowStyle;
-    const { container: randomIncludeScenesWithMarkersContainer, input: randomIncludeScenesWithMarkersToggle } = this.createToggleSwitch(
-      this.settings.randomIncludeScenesWithMarkers === true,
-      () => this.saveSettings()
-    );
-    randomMarkersRow.appendChild(buildInfoLabel('Marked scenes', 'Also include scenes that have markers, played from a random position.'));
-    randomMarkersRow.appendChild(randomIncludeScenesWithMarkersContainer);
-    (this as any).randomIncludeScenesWithMarkersToggle = randomIncludeScenesWithMarkersToggle;
-
-    const randomSnippetDurationRow = document.createElement('div');
-    randomSnippetDurationRow.style.cssText = subRowStyle;
-    const randomSnippetDurationLabel = document.createElement('span');
-    randomSnippetDurationLabel.textContent = 'Snippet duration (seconds)';
-    randomSnippetDurationLabel.style.cssText = `color: ${THEME.colors.textSecondary}; font-size: ${THEME.typography.sizeBody};`;
-    randomSnippetDurationRow.appendChild(randomSnippetDurationLabel);
-    const randomSnippetDurationInput = document.createElement('input');
-    randomSnippetDurationInput.type = 'number';
-    randomSnippetDurationInput.value = String(this.settings.randomSnippetDuration || 20);
-    randomSnippetDurationInput.min = '1';
-    randomSnippetDurationInput.max = '600';
-    this.applyFieldStyle(randomSnippetDurationInput, NUMBER_WIDTH);
-    randomSnippetDurationInput.addEventListener('input', () => {
-      clearTimeout((randomSnippetDurationInput as any).saveTimeout);
-      (randomSnippetDurationInput as any).saveTimeout = setTimeout(() => { this.saveSettings(); }, 500);
-    });
-    randomSnippetDurationRow.appendChild(randomSnippetDurationInput);
-    (this as any).randomSnippetDurationInput = randomSnippetDurationInput;
-
-    randomWrapper.appendChild(randomRow);
-    randomWrapper.appendChild(buildOptionsGroup('Random options', this.settings.randomIncludeScenesWithMarkers === true,
-      () => summaryOf(
-        `${randomSnippetDurationInput.value || 20}s clips`,
-        randomIncludeScenesWithMarkersToggle.checked && 'marked scenes',
-      ),
-      randomMarkersRow, randomSnippetDurationRow));
-    contentTypesSection.appendChild(randomWrapper);
-
-    const { container: includeScenePreviewsToggleContainer, input: includeScenePreviewsToggle } = this.createToggleSwitch(
-      this.settings.includeScenePreviews === true,
-      () => this.saveSettings()
-    );
-    const scenePreviewsRow = document.createElement('div');
-    scenePreviewsRow.style.display = 'flex';
-    scenePreviewsRow.style.justifyContent = 'space-between';
-    scenePreviewsRow.style.alignItems = 'center';
-    scenePreviewsRow.appendChild(buildInfoLabel('Scene Previews', 'Play hover-preview clips from long scenes.'));
-    scenePreviewsRow.appendChild(includeScenePreviewsToggleContainer);
-    contentTypesSection.appendChild(scenePreviewsRow);
-
-    const behaviorSection = document.createElement('div');
-    behaviorSection.classList.add('sg-settings-section');
-    behaviorSection.style.cssText = `margin-bottom: 24px; border: 1px solid ${THEME.colors.border}; border-radius: ${THEME.radius.card}; padding: 16px;`;
-    const behaviorTitle = document.createElement('h3');
-    behaviorTitle.textContent = 'Behavior';
-    behaviorTitle.style.cssText = `margin: 0 0 16px 0; color: ${THEME.colors.textPrimary}; font-size: ${THEME.typography.sizeTitle}; font-weight: ${THEME.typography.weightTitle};`;
-    behaviorSection.appendChild(behaviorTitle);
-    hdVideoContainer.style.marginBottom = '16px';
-    behaviorSection.appendChild(hdVideoContainer);
-
-    const maxResolutionContainer = document.createElement('div');
-    maxResolutionContainer.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;';
-    maxResolutionContainer.appendChild(buildInfoLabel(
-      'Maximum Resolution',
-      'Caps HD playback: scenes taller than this are streamed from Stash at the capped resolution (transcoded) instead of full 2K/4K/6K. Reduces buffering on high-res scenes. Does not affect preview clips.'
-    ));
-    const maxResolutionSelect = document.createElement('select');
-    this.applyFieldStyle(maxResolutionSelect, FIELD_WIDTH);
-    for (const [val, label] of [['0', 'Off'], ['2160', '2160p (4K)'], ['1080', '1080p'], ['720', '720p'], ['480', '480p'], ['240', '240p']] as const) {
-      const opt = document.createElement('option');
-      opt.value = val;
-      opt.textContent = label;
-      if (String(this.settings.maxResolution ?? 0) === val) opt.selected = true;
-      maxResolutionSelect.appendChild(opt);
-    }
-    maxResolutionSelect.addEventListener('change', () => this.saveSettings());
-    maxResolutionContainer.appendChild(maxResolutionSelect);
-    behaviorSection.appendChild(maxResolutionContainer);
-    (this as any).maxResolutionSelect = maxResolutionSelect;
-
-    layoutContent.appendChild(behaviorSection);
-    layoutContent.appendChild(contentTypesSection);
-
+    const images = addToggle(contentGroup, 'Images', 'Images, GIFs and image videos.', this.settings.includeImagesInFeed !== false, 'includeImagesToggle');
     const fileTypesSubRow = document.createElement('div');
     fileTypesSubRow.style.cssText = subRowStyle;
-    const fileTypesLabel = document.createElement('span');
-    fileTypesLabel.textContent = 'File types';
-    fileTypesLabel.style.cssText = `color: ${THEME.colors.textSecondary}; font-size: ${THEME.typography.sizeBody}; cursor: help;`;
-    this.attachTooltip(fileTypesLabel, 'Image and video formats to include.\nComma-separated, e.g. jpg, png, gif, mp4, m4v, webm.\nLeaving blank uses the default set.');
-    fileTypesSubRow.appendChild(fileTypesLabel);
+    fileTypesSubRow.appendChild(buildInfoLabel('File types', 'Image and video formats to include.\nComma-separated, e.g. jpg, png, gif, mp4, m4v, webm.\nLeaving blank uses the default set.'));
     const fileTypesInput = document.createElement('input');
     fileTypesInput.type = 'text';
     fileTypesInput.value = (this.settings.enabledFileTypes || ['.jpg', '.png', '.gif', '.mp4', '.m4v', '.webm'])
       .map(ext => ext.replace(/^\./, '')).join(', ');
     fileTypesInput.placeholder = 'jpg, png, gif, mp4';
     this.applyFieldStyle(fileTypesInput, FIELD_WIDTH);
-    fileTypesInput.addEventListener('input', () => {
-      clearTimeout((fileTypesInput as any).saveTimeout);
-      (fileTypesInput as any).saveTimeout = setTimeout(() => { this.saveSettings(); }, 500);
-    });
+    saveSoon(fileTypesInput);
     fileTypesSubRow.appendChild(fileTypesInput);
+    (this as any).fileTypesInput = fileTypesInput;
 
+    const gallerySelectorWrapper = document.createElement('div');
+    gallerySelectorWrapper.style.cssText = 'padding: 4px 0;';
+    gallerySelectorWrapper.style.display = this.settings.imagesInGalleryOnly ? 'block' : 'none';
     const galleryOnlySubRow = document.createElement('div');
     galleryOnlySubRow.style.cssText = subRowStyle;
     galleryOnlySubRow.appendChild(buildInfoLabel('Gallery only', 'Only show images that belong to a Stash gallery.'));
@@ -1324,11 +633,8 @@ export class SettingsPage {
         this.saveSettings();
       }
     );
+    galleryOnlyToggle.setAttribute('aria-label', 'Gallery only');
     galleryOnlySubRow.appendChild(galleryOnlyToggleContainer);
-
-    const gallerySelectorWrapper = document.createElement('div');
-    gallerySelectorWrapper.style.cssText = 'padding: 4px 0;';
-    gallerySelectorWrapper.style.display = this.settings.imagesInGalleryOnly ? 'block' : 'none';
 
     const selectedGalleryIds = new Set<string>(this.settings.galleryIds ?? []);
     let allGalleries: Array<{ id: string; title?: string; folder?: { path?: string } }> = [];
@@ -1341,7 +647,6 @@ export class SettingsPage {
       return galleriesLoad;
     };
     void loadGalleries().catch(() => { /* retried when the picker searches */ });
-
     gallerySelectorWrapper.appendChild(this.buildPicker({
       label: 'Galleries',
       title: 'Galleries',
@@ -1363,257 +668,221 @@ export class SettingsPage {
           .filter((item) => !needle || item.name.toLowerCase().includes(needle));
       },
     }));
-
-    const imagesWrapper = document.createElement('div');
-    imagesWrapper.style.marginBottom = '16px';
-    imagesWrapper.appendChild(imagesRow);
-    imagesWrapper.appendChild(buildOptionsGroup('Image options', this.settings.imagesInGalleryOnly === true,
+    images.block.appendChild(buildOptionsGroup('Image options', this.settings.imagesInGalleryOnly === true,
       () => summaryOf(
         plural(fileTypesInput.value.split(',').filter((ext) => ext.trim()).length, 'type'),
         galleryOnlyToggle.checked && (plural(selectedGalleryIds.size, 'gallery', 'galleries') || 'gallery only'),
       ),
       fileTypesSubRow, galleryOnlySubRow, gallerySelectorWrapper));
-    randomWrapper.before(imagesWrapper);
-
-    (this as any).fileTypesInput = fileTypesInput;
     (this as any).galleryOnlyToggle = galleryOnlyToggle;
     (this as any).gallerySelectedIds = selectedGalleryIds;
 
-    const filtersSection = document.createElement('div');
-    filtersSection.classList.add('sg-settings-section');
-    filtersSection.style.marginBottom = '24px';
-    filtersSection.style.border = `1px solid ${THEME.colors.border}`;
-    filtersSection.style.borderRadius = THEME.radius.card;
-    filtersSection.style.padding = '16px';
+    const random = addToggle(contentGroup, 'Random', 'Long scenes from a random spot. Tag filters and search do not apply.', this.settings.includeRandomInFeed === true, 'includeRandomToggle');
+    const randomMarkers = buildContentOptionToggle('Marked scenes', 'Also include scenes that have markers, played from a random position.', this.settings.randomIncludeScenesWithMarkers === true);
+    (this as any).randomIncludeScenesWithMarkersToggle = randomMarkers.input;
+    const randomSnippetDurationRow = document.createElement('div');
+    randomSnippetDurationRow.style.cssText = subRowStyle;
+    randomSnippetDurationRow.appendChild(buildInfoLabel('Snippet duration (seconds)', 'How long each random clip plays.'));
+    const randomSnippetDurationInput = numberInput(this.settings.randomSnippetDuration || 20, 1, 600, 'randomSnippetDurationInput');
+    randomSnippetDurationInput.setAttribute('aria-label', 'Snippet duration (seconds)');
+    randomSnippetDurationRow.appendChild(randomSnippetDurationInput);
+    random.block.appendChild(buildOptionsGroup('Random options', this.settings.randomIncludeScenesWithMarkers === true,
+      () => summaryOf(
+        `${randomSnippetDurationInput.value || 20}s clips`,
+        randomMarkers.input.checked && 'marked scenes',
+      ),
+      randomMarkers.row, randomSnippetDurationRow));
 
+    addToggle(contentGroup, 'Scene previews', 'Hover-preview clips from long scenes.', this.settings.includeScenePreviews === true, 'includeScenePreviewsToggle');
+
+    const playbackGroup = addGroup(feed, 'Playback');
+    const hdVideo = addToggle(playbackGroup, 'HD video', 'Full scenes from Stash instead of preview clips.', this.settings.hdMode !== false, 'hdVideoToggle',
+      'Enables seek-to-marker, random start positions, and full resolution, but uses more bandwidth and may load slower on slow connections.');
+    const maxResolutionSelect = selectInput(
+      [['0', 'Off'], ['2160', '2160p (4K)'], ['1080', '1080p'], ['720', '720p'], ['480', '480p'], ['240', '240p']],
+      String(this.settings.maxResolution ?? 0), 'maxResolutionSelect');
+    maxResolutionSelect.addEventListener('change', () => this.saveSettings());
+    const maxResolution = addRow(playbackGroup, 'Maximum resolution', 'Taller scenes are transcoded down to this.', maxResolutionSelect,
+      'Scenes taller than this are streamed from Stash at the capped resolution instead of full 2K/4K/6K. Reduces buffering on high-res scenes. Does not affect preview clips.');
+    showWhen([maxResolution], hdVideo.input);
+
+    const autoScroll = addToggle(playbackGroup, 'Auto-scroll', 'Move on to the next post by itself.', this.settings.reelAutoScroll === true, 'reelAutoScrollToggle');
+    const autoScrollMode = selectInput([['loop', 'After each loop'], ['interval', 'Minimum time']], this.settings.reelAutoScrollMode ?? 'loop', 'reelAutoScrollModeSelect');
+    const autoScrollModeBlock = addRow(playbackGroup, 'Move on', 'Minimum time lets short clips loop until the time is up.', autoScrollMode);
+    const autoScrollIntervalBlock = addNumber(playbackGroup, 'Minimum seconds', '', normalizeReelInterval(this.settings.reelAutoScrollInterval), [1, 600], 'reelAutoScrollIntervalInput');
+    const syncAutoScrollRows = () => {
+      autoScrollModeBlock.style.display = autoScroll.input.checked ? '' : 'none';
+      autoScrollIntervalBlock.style.display = autoScroll.input.checked && autoScrollMode.value === 'interval' ? '' : 'none';
+    };
+    autoScroll.input.addEventListener('change', syncAutoScrollRows);
+    autoScrollMode.addEventListener('change', () => { syncAutoScrollRows(); this.saveSettings(); });
+    syncAutoScrollRows();
+
+    const filters = addSection('Filters');
     const orientationFilter = this.settings.orientationFilter ?? [];
     const hasOrientationFilter = orientationFilter.length > 0;
-    const portraitEnabled = !hasOrientationFilter || orientationFilter.includes('portrait');
-    const landscapeEnabled = !hasOrientationFilter || orientationFilter.includes('landscape');
-
-    const portraitContainer = document.createElement('div');
-    portraitContainer.style.display = 'flex';
-    portraitContainer.style.justifyContent = 'space-between';
-    portraitContainer.style.alignItems = 'center';
-    portraitContainer.style.marginBottom = '16px';
-    portraitContainer.appendChild(buildInfoLabel('Portrait', 'Include portrait-oriented content in the feed.'));
-    const { container: portraitToggleContainer, input: portraitToggle } = this.createToggleSwitch(
-      portraitEnabled, () => this.saveSettings()
-    );
-    portraitContainer.appendChild(portraitToggleContainer);
-    filtersSection.appendChild(portraitContainer);
-
-    const landscapeContainer = document.createElement('div');
-    landscapeContainer.style.display = 'flex';
-    landscapeContainer.style.justifyContent = 'space-between';
-    landscapeContainer.style.alignItems = 'center';
-    landscapeContainer.style.marginBottom = '16px';
-    landscapeContainer.appendChild(buildInfoLabel('Landscape', 'Include landscape-oriented content in the feed.'));
-    const { container: landscapeToggleContainer, input: landscapeToggle } = this.createToggleSwitch(
-      landscapeEnabled, () => this.saveSettings()
-    );
-    landscapeContainer.appendChild(landscapeToggleContainer);
-    filtersSection.appendChild(landscapeContainer);
-
-    const excludedTagsContainer = document.createElement('div');
-    excludedTagsContainer.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;';
-    excludedTagsContainer.appendChild(buildInfoLabel('Excluded Tags', 'Hide any content that contains one of these tags.'));
+    const showGroup = addGroup(filters, 'Show');
+    addToggle(showGroup, 'Portrait', 'Include portrait posts.', !hasOrientationFilter || orientationFilter.includes('portrait'), 'portraitToggle');
+    addToggle(showGroup, 'Landscape', 'Include landscape posts.', !hasOrientationFilter || orientationFilter.includes('landscape'), 'landscapeToggle');
+    const unratedToggle = this.createToggleSwitch(this.settings.unratedOnly === true, () => this.saveSettings());
+    unratedToggle.container.classList.add('sg-unrated-toggle');
+    (this as any).unratedOnlyToggle = unratedToggle.input;
+    addRow(showGroup, 'Unrated only', 'Only content without a rating. Markers use their scene’s rating.', unratedToggle.container);
     const excludedTagsInput = document.createElement('input');
     excludedTagsInput.type = 'text';
     excludedTagsInput.value = (this.settings.excludedTagNames || []).join(', ');
-    this.applyFieldStyle(excludedTagsInput, FIELD_WIDTH);
     excludedTagsInput.placeholder = 'VR, POV';
-    excludedTagsContainer.appendChild(excludedTagsInput);
-    excludedTagsInput.addEventListener('input', () => {
-      clearTimeout((excludedTagsInput as any).saveTimeout);
-      (excludedTagsInput as any).saveTimeout = setTimeout(() => { this.saveSettings(); }, 500);
-    });
-    filtersSection.appendChild(excludedTagsContainer);
-
-    const unratedRow = createLabelledRow('Unrated only', 'Show only unrated content. Markers use their scene’s rating.');
-    const unratedToggle = this.createToggleSwitch(this.settings.unratedOnly === true, () => this.saveSettings());
-    unratedToggle.container.classList.add('sg-unrated-toggle');
-    unratedToggle.input.setAttribute('aria-label', 'Unrated only');
-    unratedRow.appendChild(unratedToggle.container);
-    filtersSection.appendChild(unratedRow);
-    (this as any).unratedOnlyToggle = unratedToggle.input;
-
-    const includeSubtagsContainer = document.createElement('div');
-    includeSubtagsContainer.style.display = 'flex';
-    includeSubtagsContainer.style.justifyContent = 'space-between';
-    includeSubtagsContainer.style.alignItems = 'center';
-    includeSubtagsContainer.style.marginBottom = '16px';
-    includeSubtagsContainer.appendChild(buildInfoLabel('Include Sub-hierarchy', 'When searching by tag or studio, also include content from descendant subtags and child studios.'));
-    const { container: includeSubtagsToggleContainer, input: includeSubtagsToggle } = this.createToggleSwitch(
-      this.settings.includeSubtags ?? false, () => this.saveSettings()
-    );
-    includeSubtagsContainer.appendChild(includeSubtagsToggleContainer);
-    filtersSection.appendChild(includeSubtagsContainer);
-
-    const showSceneTagsContainer = document.createElement('div');
-    showSceneTagsContainer.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;';
-    showSceneTagsContainer.appendChild(buildInfoLabel('Scene / Image Tags', 'Also match a scene\'s tags when filtering, and show them on marker posts.\n\nEach tag matches one source only. Priority: marker → scene → performer (images: image → performer).', true));
-    const { container: showSceneTagsToggleContainer, input: showSceneTagsToggle } = this.createToggleSwitch(
-      this.settings.showSceneTags === true, () => this.saveSettings()
-    );
-    showSceneTagsContainer.appendChild(showSceneTagsToggleContainer);
-    filtersSection.appendChild(showSceneTagsContainer);
-    (this as any).showSceneTagsToggle = showSceneTagsToggle;
-
-    const showPerformerTagsContainer = document.createElement('div');
-    showPerformerTagsContainer.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;';
-    showPerformerTagsContainer.appendChild(buildInfoLabel('Performer Tags', 'Also match performers\' tags when filtering, and show them on posts.\n\nEach tag matches one source only. Priority: marker → scene → performer. Performer is lowest, so shared tags match elsewhere first.', true));
-    const { container: showPerformerTagsToggleContainer, input: showPerformerTagsToggle } = this.createToggleSwitch(
-      this.settings.showPerformerTags === true, () => this.saveSettings()
-    );
-    showPerformerTagsContainer.appendChild(showPerformerTagsToggleContainer);
-    filtersSection.appendChild(showPerformerTagsContainer);
-    (this as any).showPerformerTagsToggle = showPerformerTagsToggle;
-
-    const { container: trackWatchHistoryContainer, input: trackWatchHistoryToggle } = this.createToggleSwitch(
-      this.settings.trackWatchHistory !== false,
-      () => this.saveSettings()
-    );
-    const trackWatchHistoryRow = document.createElement('div');
-    trackWatchHistoryRow.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;';
-    trackWatchHistoryRow.appendChild(buildInfoLabel(
-      'Watch History',
-      'Report watch progress to Stash (updates play count and resume time).\nDisable to browse without affecting history.'
-    ));
-    trackWatchHistoryRow.appendChild(trackWatchHistoryContainer);
-    filtersSection.appendChild(trackWatchHistoryRow);
-    (this as any).trackWatchHistoryToggle = trackWatchHistoryToggle;
-
-    const seenHistoryContainer = document.createElement('div');
-    seenHistoryContainer.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;';
-    seenHistoryContainer.appendChild(buildInfoLabel(
-      'Recency Bias',
-      'Tracks up to this many recently seen items and hides them from the feed.\nNot applied when a saved filter is selected.\nSet to 0 to disable. Default: 500.'
-    ));
-    const seenHistorySizeInput = document.createElement('input');
-    seenHistorySizeInput.type = 'number';
-    seenHistorySizeInput.value = String(this.settings.seenHistorySize ?? 500);
-    seenHistorySizeInput.min = '0';
-    seenHistorySizeInput.max = '2000';
-    this.applyFieldStyle(seenHistorySizeInput, NUMBER_WIDTH);
-    seenHistorySizeInput.addEventListener('input', () => {
-      clearTimeout((seenHistorySizeInput as any).saveTimeout);
-      (seenHistorySizeInput as any).saveTimeout = setTimeout(() => { this.saveSettings(); }, 500);
-    });
-    seenHistoryContainer.appendChild(seenHistorySizeInput);
-    filtersSection.appendChild(seenHistoryContainer);
-    (this as any).seenHistorySizeInput = seenHistorySizeInput;
-
-    const contentLimitContainer = document.createElement('div');
-    contentLimitContainer.style.cssText = 'display: flex; justify-content: space-between; align-items: center;';
-    contentLimitContainer.appendChild(buildInfoLabel(
-      'Content Limit',
-      'Maximum items per content type to paginate through.\nLower values improve performance for large libraries. Default: 5000.'
-    ));
-    const contentLimitInput = document.createElement('input');
-    contentLimitInput.type = 'number';
-    contentLimitInput.value = String(this.settings.contentLimit ?? 5000);
-    contentLimitInput.min = '100';
-    contentLimitInput.max = '50000';
-    this.applyFieldStyle(contentLimitInput, NUMBER_WIDTH);
-    contentLimitInput.addEventListener('input', () => {
-      clearTimeout((contentLimitInput as any).saveTimeout);
-      (contentLimitInput as any).saveTimeout = setTimeout(() => { this.saveSettings(); }, 500);
-    });
-    contentLimitContainer.appendChild(contentLimitInput);
-    filtersSection.appendChild(contentLimitContainer);
-    (this as any).contentLimitInput = contentLimitInput;
-
-    (this as any).portraitToggle = portraitToggle;
-    (this as any).landscapeToggle = landscapeToggle;
+    this.applyFieldStyle(excludedTagsInput, FIELD_WIDTH);
+    saveSoon(excludedTagsInput);
     (this as any).excludedTagsInput = excludedTagsInput;
-    (this as any).includeSubtagsToggle = includeSubtagsToggle;
+    addRow(showGroup, 'Excluded tags', 'Hide posts with any of these tags.', excludedTagsInput);
 
-    filtersContent.appendChild(filtersSection);
-    behaviorSection.appendChild(reelAutoScrollContainer);
-    behaviorSection.appendChild(autoHideSearchBarContainer);
-    behaviorSection.appendChild(hideBrowserBarsContainer);
-    searchMarkersByNameRow.style.marginBottom = '0';
-    behaviorSection.appendChild(searchMarkersByNameRow);
+    const matchingGroup = addGroup(filters, 'Tag matching');
+    addToggle(matchingGroup, 'Include sub-hierarchy', 'Tag and studio searches include child tags and studios.', this.settings.includeSubtags ?? false, 'includeSubtagsToggle');
+    addToggle(matchingGroup, 'Scene / image tags', 'Also match the scene’s tags, and show them on marker posts.', this.settings.showSceneTags === true, 'showSceneTagsToggle',
+      'Each tag matches one source only. Priority: marker → scene → performer (images: image → performer).');
+    addToggle(matchingGroup, 'Performer tags', 'Also match performers’ tags, and show them on posts.', this.settings.showPerformerTags === true, 'showPerformerTagsToggle',
+      'Each tag matches one source only. Priority: marker → scene → performer. Performer is lowest, so shared tags match elsewhere first.');
 
-    const versionFooter = document.createElement('div');
-    versionFooter.style.marginTop = '32px';
-    versionFooter.style.paddingTop = '24px';
-    versionFooter.style.borderTop = `1px solid ${THEME.colors.border}`;
-    versionFooter.style.textAlign = 'center';
+    const historyGroup = addGroup(filters, 'History');
+    addToggle(historyGroup, 'Watch history', 'Update play count and resume time in Stash.', this.settings.trackWatchHistory !== false, 'trackWatchHistoryToggle');
+    addNumber(historyGroup, 'Recency bias', 'Hide this many recently seen posts. 0 turns it off.', this.settings.seenHistorySize ?? 500, [0, 2000], 'seenHistorySizeInput',
+      'Not applied when a saved filter is selected. Default: 500.');
+    addNumber(historyGroup, 'Content limit', 'Most items per content type to page through.', this.settings.contentLimit ?? 5000, [100, 50000], 'contentLimitInput',
+      'Lower values improve performance for large libraries. Default: 5000.');
 
+    const post = addSection('Post');
+    const headerGroup = addGroup(post, 'Header');
+    addToggle(headerGroup, 'Title', 'Scene or image title above the performers.', this.settings.showSceneTitle === true, 'sceneTitleToggle');
+    addNumber(headerGroup, 'Tag limit', 'Tags shown before they fold into • • •.', this.settings.tagDisplayLimit ?? 10, [1, 100], 'tagDisplayLimitInput');
+
+    const buttonsGroup = addGroup(post, 'Buttons');
+    addToggle(buttonsGroup, 'Bookmark', 'Adds the scene to your “Stashgifs bookmark” tag.', this.settings.showBookmarkButton === true, 'showBookmarkToggle');
+    addToggle(buttonsGroup, 'O-count', '', this.settings.showOCountButton !== false, 'showOCountToggle');
+    addToggle(buttonsGroup, 'View count', '', this.settings.showViewCountBadge !== false, 'showViewCountToggle');
+    addToggle(buttonsGroup, 'Rating', '', this.settings.showRatingButton !== false, 'showRatingToggle');
+    addToggle(buttonsGroup, 'Rating hotkeys', 'Number keys rate the current post, Backspace clears.', this.settings.enableRatingHotkeys !== false, 'ratingHotkeysToggle',
+      'Press 1-5 (or 1-9 and 0 for 10 on a 10-point scale).');
+
+    const performersGroup = addGroup(post, 'Performers');
+    addNumber(performersGroup, 'Name limit', 'Names shown before the rest fold into • • •.', this.settings.performerDisplayLimit ?? 3, [1, 100], 'performerDisplayLimitInput');
+    addToggle(performersGroup, 'Verified badge', 'On performers with a Stash ID.', this.settings.showVerifiedCheckmarks !== false, 'showVerifiedCheckmarksToggle');
+    addToggle(performersGroup, 'Age', 'Age at production (*) when the date is known.', this.settings.showProductionAge === true, 'showProductionAgeToggle');
+    addToggle(performersGroup, 'Studio', 'Studio logo and name next to the performers.', this.settings.showStudioChips !== false, 'showStudioChipsToggle');
+    addToggle(performersGroup, 'Tier badges', 'Laurel badge on avatars, based on rating.', this.settings.showPerformerEmbellishment === true, 'showPerformerEmbellishmentToggle');
+    addToggle(performersGroup, 'Male performers', '', this.settings.showMalePerformers !== false, 'showMalePerformersToggle');
+    addToggle(performersGroup, 'Female performers', '', this.settings.showFemalePerformers !== false, 'showFemalePerformersToggle');
+    addToggle(performersGroup, 'Other performers', 'Trans, intersex, non-binary.', this.settings.showOtherGenderPerformers !== false, 'showOtherGenderPerformersToggle',
+      'Performers without a gender set are always shown.');
+
+    const controls = addSection('Controls');
+    const searchBarGroup = addGroup(controls, 'Search bar');
+    addToggle(searchBarGroup, 'Auto-hide search bar', 'Hides when you scroll down, comes back when you scroll up.', this.settings.autoHideSearchBar !== false, 'autoHideSearchBarToggle');
+    addToggle(searchBarGroup, 'Marker title search', 'Find markers by title; marker posts show their title.', this.settings.searchMarkersByName === true, 'searchMarkersByNameToggle',
+      'Adds a Title section to the search bar. Marker posts then show the marker title instead of its tags.');
+    const inputGroup = addGroup(controls, 'Keys and screen');
+    addNumber(inputGroup, 'Arrow-key seek (seconds)', 'How far ← and → jump in the current video.', this.settings.arrowSeekSeconds ?? 5, [1, 600], 'arrowSeekInput');
+    addToggle(inputGroup, 'Hide browser bars', 'Phones: your first swipe slides the address bar away.', this.settings.hideBrowserBars !== false, 'hideBrowserBarsToggle',
+      'Experimental. Not needed in the home-screen app.');
+
+    const appearance = addSection('Appearance');
+    const themeGroup = addGroup(appearance, 'Theme');
+    this.themeBasePreset = resolveThemePresetId(this.settings);
+    const presetSelect = selectInput(
+      [...THEME_PRESETS.map((preset) => [preset.id, preset.label] as const), ['custom', 'Custom'] as const],
+      '', 'themePresetSelect');
+    addRow(themeGroup, 'Preset', 'A ready-made palette.', presetSelect);
+    const addColorRow = (label: string, hint: string, value: string, refKey: string) => {
+      const control = document.createElement('div');
+      control.style.cssText = 'display: flex; align-items: center; gap: 10px;';
+      const valueLabel = document.createElement('span');
+      valueLabel.style.cssText = `color: ${colors.textMuted}; font-size: ${type.sizeMeta};`;
+      const input = document.createElement('input');
+      input.type = 'color';
+      input.value = value;
+      input.style.cssText = `width: 44px; height: 44px; padding: 0; cursor: pointer; border-radius: ${THEME.radius.button}; border: 1px solid ${colors.border}; background: ${colors.surface};`;
+      control.append(valueLabel, input);
+      addRow(themeGroup, label, hint, control);
+      (this as any)[refKey] = input;
+      const update = () => { valueLabel.textContent = input.value.toUpperCase(); };
+      update();
+      return { input, update };
+    };
+    const colorRows = [
+      addColorRow('Background', 'Behind everything.', normalizeHexColor(this.settings.themeBackground, THEME_DEFAULTS.backgroundPrimary), 'themeBackgroundInput'),
+      addColorRow('Primary', 'Card surfaces.', normalizeHexColor(this.settings.themePrimary, THEME_DEFAULTS.surface), 'themePrimaryInput'),
+      addColorRow('Secondary', 'Inputs and panels.', normalizeHexColor(this.settings.themeSecondary, THEME_DEFAULTS.backgroundSecondary), 'themeSecondaryInput'),
+      addColorRow('Accent', 'Highlights and icons.', normalizeHexColor(this.settings.themeAccent, THEME_DEFAULTS.accentPrimary), 'themeAccentInput'),
+    ];
+    const [backgroundRow, primaryRow, secondaryRow, accentRow] = colorRows;
+    const setPresetSelectValue = () => {
+      presetSelect.value = findPresetByColors({
+        background: backgroundRow.input.value,
+        surface: primaryRow.input.value,
+        surfaceSecondary: secondaryRow.input.value,
+        accent: accentRow.input.value,
+      })?.id ?? 'custom';
+    };
+    const setThemeInputs = (preset: ThemePreset) => {
+      this.themeBasePreset = preset.id;
+      backgroundRow.input.value = preset.tokens.background;
+      primaryRow.input.value = preset.tokens.surface;
+      secondaryRow.input.value = preset.tokens.surfaceSecondary;
+      accentRow.input.value = preset.tokens.accent;
+      for (const row of colorRows) row.update();
+      setPresetSelectValue();
+      this.saveSettings();
+    };
+    presetSelect.addEventListener('change', () => {
+      const selectedPreset = findThemePreset(presetSelect.value);
+      if (selectedPreset) setThemeInputs(selectedPreset);
+    });
+    for (const row of colorRows) {
+      row.input.addEventListener('input', () => {
+        row.update();
+        setPresetSelectValue();
+        this.saveSettings();
+      });
+    }
+    setPresetSelectValue();
+    const resetButton = document.createElement('button');
+    resetButton.type = 'button';
+    resetButton.textContent = 'Reset';
+    this.applyButtonStyle(resetButton);
+    resetButton.addEventListener('click', () => {
+      const defaultPreset = findThemePreset('default');
+      if (defaultPreset) setThemeInputs(defaultPreset);
+    });
+    addRow(themeGroup, 'Reset theme', 'Back to the default colours.', resetButton);
+
+    const about = addSection('About');
+    const aboutBody = document.createElement('div');
+    aboutBody.style.cssText = `display: grid; gap: 10px; padding-top: 8px; color: ${colors.textSecondary}; font-size: ${type.sizeBody};`;
     const versionText = document.createElement('div');
     versionText.textContent = `Version ${version.VERSION} (${version.BUILD_HASH ?? 'dev'})`;
-    versionText.style.color = THEME.colors.textMuted;
-    versionText.style.fontSize = THEME.typography.sizeMeta;
-    versionFooter.appendChild(versionText);
-
     const feedbackText = document.createElement('div');
-    feedbackText.textContent = 'Suggestions or requests:';
-    feedbackText.style.color = THEME.colors.textMuted;
-    feedbackText.style.fontSize = THEME.typography.sizeMeta;
-    feedbackText.style.marginTop = '8px';
-    versionFooter.appendChild(feedbackText);
-
-    const feedbackLinks = document.createElement('div');
-    feedbackLinks.style.marginTop = '6px';
-    feedbackLinks.style.display = 'flex';
-    feedbackLinks.style.justifyContent = 'center';
-    feedbackLinks.style.gap = '12px';
-
-    const createFooterLink = (label: string, href: string): HTMLAnchorElement => {
+    feedbackText.textContent = 'Suggestions or requests are welcome:';
+    feedbackText.style.color = colors.textMuted;
+    const links = document.createElement('div');
+    links.style.cssText = 'display: flex; flex-wrap: wrap; gap: 8px;';
+    for (const [label, href] of [
+      ['💬 Discourse', 'https://discourse.stashapp.cc/t/stashgifs-social-media-style-browsing-experience'],
+      ['💻 GitHub', 'https://github.com/evolite/stashgifs'],
+      ['☕ Buy Me a Coffee', 'https://buymeacoffee.com/evolite'],
+    ] as const) {
       const link = document.createElement('a');
       link.textContent = label;
       link.href = href;
       link.target = '_blank';
       link.rel = 'noreferrer';
-      link.style.color = THEME.colors.accentPrimary;
-      link.style.fontSize = THEME.typography.sizeMeta;
-      link.style.textDecoration = 'none';
-      link.style.transition = 'color 0.2s ease';
+      link.style.cssText = `display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: ${THEME.radius.button}; background: ${colors.surface}; color: ${colors.textPrimary}; text-decoration: none;`;
+      links.appendChild(link);
+    }
+    aboutBody.append(versionText, feedbackText, links);
+    about.pane.appendChild(aboutBody);
 
-      link.addEventListener('mouseenter', () => {
-        link.style.color = THEME.colors.textPrimary;
-      });
-      link.addEventListener('mouseleave', () => {
-        link.style.color = THEME.colors.accentPrimary;
-      });
-
-      return link;
-    };
-
-    feedbackLinks.appendChild(
-      createFooterLink(
-        '💬 Discourse',
-        'https://discourse.stashapp.cc/t/stashgifs-social-media-style-browsing-experience'
-      )
-    );
-    feedbackLinks.appendChild(
-      createFooterLink('💻 GitHub', 'https://github.com/evolite/stashgifs')
-    );
-    versionFooter.appendChild(feedbackLinks);
-
-    const supportLinks = document.createElement('div');
-    supportLinks.style.marginTop = '6px';
-    supportLinks.style.display = 'flex';
-    supportLinks.style.justifyContent = 'center';
-    supportLinks.style.gap = '12px';
-    supportLinks.appendChild(
-      createFooterLink('☕ Buy Me a Coffee', 'https://buymeacoffee.com/evolite')
-    );
-    versionFooter.appendChild(supportLinks);
-
-    layoutContent.appendChild(versionFooter);
-
-    (this as any).maxDurationInput = maxDurationInput;
-    (this as any).includeMarkersToggle = includeMarkersToggle;
-    (this as any).playMarkersToEndToggle = markerPlayback.input;
-    (this as any).includeRandomToggle = includeRandomToggle;
-    (this as any).includeImagesToggle = includeImagesToggle;
-    (this as any).searchMarkersByNameToggle = searchMarkersByNameToggle;
-    (this as any).shortFormIncludeToggle = shortFormIncludeToggle;
-    (this as any).shortFormFolderInput = shortFormFolderInput;
-    (this as any).includeScenePreviewsToggle = includeScenePreviewsToggle;
+    content.appendChild(emptyResult);
+    showSection(sections[SettingsPage.lastSectionIndex] ?? ai);
 
     this.container.appendChild(modal);
 
@@ -1622,21 +891,25 @@ export class SettingsPage {
         this.close();
       }
     });
-    
+
     modal.addEventListener('click', (e) => {
       e.stopPropagation();
     });
 
     const escapeHandler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        const closeTopPage = this.pageStack.at(-1);
-        if (closeTopPage) {
-          closeTopPage();
-          return;
-        }
-        this.close();
-        document.removeEventListener('keydown', escapeHandler);
+      if (e.key !== 'Escape') return;
+      const closeTopPage = this.pageStack.at(-1);
+      if (closeTopPage) {
+        closeTopPage();
+        return;
       }
+      if (searchInput.value) {
+        searchInput.value = '';
+        applySearch();
+        return;
+      }
+      this.close();
+      document.removeEventListener('keydown', escapeHandler);
     };
     document.addEventListener('keydown', escapeHandler);
   }
