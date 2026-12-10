@@ -3212,7 +3212,7 @@ export abstract class BasePost {
     return icons;
   }
 
-  private withScoreBadge(picture: HTMLElement, score: number, fontSize: string, plain = false): HTMLElement {
+  private withScoreBadge(picture: HTMLElement, score: number, fontSize: string): HTMLElement {
     const holder = document.createElement('div');
     holder.style.position = 'relative';
     holder.style.flexShrink = '0';
@@ -3232,14 +3232,6 @@ export abstract class BasePost {
     badge.style.fontWeight = '700';
     badge.style.lineHeight = '1.4';
     badge.style.boxShadow = '0 1px 4px rgba(0, 0, 0, 0.5)';
-    if (plain) {
-      const light = scoreColor(score).replace('42%)', '62%)');
-      badge.style.bottom = '12px';
-      badge.style.padding = '1px 8px';
-      badge.style.background = 'rgba(0, 0, 0, 0.55)';
-      badge.style.border = `1px solid ${light}`;
-      badge.style.color = light;
-    }
     holder.append(picture, badge);
     return holder;
   }
@@ -3460,8 +3452,8 @@ export abstract class BasePost {
         there.sources.replaceChildren(...this.createSourceIcons(m));
         current = m;
         const showPictures = (pictures: Array<Promise<string | undefined>>) => there.set(pictures.length, (i) => {
-          const big = this.withScoreBadge(fill(this.createSuggestionPicture(pictures[i], m.name, '100%', 'auto')), m.score, '15px', true);
-          big.style.paddingBottom = '0';
+          const big = this.withScoreBadge(fill(this.createSuggestionPicture(pictures[i], m.name, '100%', 'auto')), m.score, '15px');
+          big.style.paddingBottom = '10px';
           return big;
         });
         showPictures([picture]);
