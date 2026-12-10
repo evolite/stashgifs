@@ -1808,7 +1808,7 @@ export class FeedContainer {
       document.body.appendChild(this.settingsContainer);
     }
 
-    this.playback?.pauseAll();
+    this.playback?.hold();
     SettingsPageCtor.mount(
       this.settingsContainer,
       this.settings,
@@ -1817,7 +1817,7 @@ export class FeedContainer {
       () => {
         this.settingsContainer?.remove();
         this.settingsContainer = undefined;
-        this.playback?.retryActive();
+        this.playback?.release();
       },
       (query, signal) => this.api.findTagsForSelect(query, 30, signal),
     );
@@ -2924,7 +2924,11 @@ export class FeedContainer {
       reelAutoScroll: this.settings.reelAutoScroll === true,
       reelAutoScrollMode: this.settings.reelAutoScrollMode ?? 'loop',
       reelAutoScrollInterval: this.settings.reelAutoScrollInterval,
-      onReelAdvance: () => this.reelScroller?.next(),
+      onReelAdvance: () => {
+        if (this.playback?.isHeld()) return false;
+        this.reelScroller?.next();
+        return true;
+      },
     };
   }
 

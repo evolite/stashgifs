@@ -22,6 +22,7 @@ export class ReelPlaybackController {
   private activePostId?: string;
   private preloadedPostId?: string;
   private globalMute = false;
+  private held = false;
 
   constructor(options: ReelPlaybackControllerOptions) {
     this.getOrderedPostIds = options.getOrderedPostIds;
@@ -76,8 +77,22 @@ export class ReelPlaybackController {
     }
   }
 
+  hold(): void {
+    this.held = true;
+    this.pauseAll();
+  }
+
+  release(): void {
+    this.held = false;
+    this.retryActive();
+  }
+
+  isHeld(): boolean {
+    return this.held;
+  }
+
   retryActive(): void {
-    if (!this.activePostId) return;
+    if (this.held || !this.activePostId) return;
     const player = this.getPost(this.activePostId)?.getPlayer();
     if (isVideoPlayer(player) && player.isPlaying() && !player.getIsUnloaded()) return;
     this.setActive(this.activePostId);
@@ -86,10 +101,7 @@ export class ReelPlaybackController {
   pauseAll(): void {
     for (const postId of this.getOrderedPostIds()) {
       const player = this.getPost(postId)?.getPlayer();
-      if (!isVideoPlayer(player)) continue;
-      if (player.isPlaying()) {
-        player.pause();
-      }
+      if (isVideoPlayer(player)) player.pause();
     }
   }
 
@@ -103,6 +115,10 @@ export class ReelPlaybackController {
   private enforceActive(player: IVideoPlayer): void {
     if (player.getIsUnloaded()) {
       player.reload();
+    }
+    if (this.held) {
+      player.pause();
+      return;
     }
     if (player.isManuallyPaused()) return;
     player.setMuted(this.globalMute);

@@ -44,7 +44,7 @@ export interface BasePostOptions {
   reelAutoScroll?: boolean;
   reelAutoScrollMode?: ReelAutoScrollMode;
   reelAutoScrollInterval?: number;
-  onReelAdvance?: () => void;
+  onReelAdvance?: () => boolean;
 }
 
 export type ReelAutoScrollMode = 'loop' | 'interval';
@@ -142,7 +142,7 @@ export abstract class BasePost {
   private reelAutoScrollIntervalMs: number = normalizeReelInterval(undefined) * 1000;
   private autoAdvancePlayedMs: number = 0;
   private autoAdvanceTimeCleanup?: () => void;
-  private readonly onReelAdvance?: () => void;
+  private readonly onReelAdvance?: () => boolean;
   private autoAdvanceFired: boolean = false;
   private autoAdvanceAttached: boolean = false;
   private autoAdvanceDwellObserver?: IntersectionObserver;
@@ -3668,8 +3668,7 @@ export abstract class BasePost {
     player.onLoop(() => {
       if (this.autoAdvanceFired || this.hasOpenDialog()) return;
       if (this.reelAutoScrollMode === 'interval' && this.autoAdvancePlayedMs < this.reelAutoScrollIntervalMs) return;
-      this.autoAdvanceFired = true;
-      this.scrollToNextPost();
+      this.autoAdvanceFired = this.scrollToNextPost();
     });
   }
 
@@ -3745,12 +3744,10 @@ export abstract class BasePost {
         if (this.autoAdvanceDwellTimerId === undefined && !this.autoAdvanceFired) {
           const fire = () => {
             if (this.autoAdvanceFired) return;
-            if (this.hasOpenDialog()) {
+            if (this.hasOpenDialog() || !this.scrollToNextPost()) {
               this.autoAdvanceDwellTimerId = setTimeout(fire, 1000);
               return;
             }
-            this.autoAdvanceFired = true;
-            this.scrollToNextPost();
             this.detachReelAutoAdvance();
           };
           this.autoAdvanceDwellTimerId = setTimeout(fire, dwellMs);
@@ -3801,8 +3798,8 @@ export abstract class BasePost {
     return this.isAddPerformerDialogOpen || this.container.querySelector('[role="dialog"][aria-hidden="false"]') !== null;
   }
 
-  private scrollToNextPost(): void {
-    this.onReelAdvance?.();
+  private scrollToNextPost(): boolean {
+    return this.onReelAdvance?.() ?? false;
   }
 
   protected createHeartButton(): HTMLElement {
