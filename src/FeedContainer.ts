@@ -1,7 +1,7 @@
-import { SceneMarker, FilterOptions, FeedSettings, VideoPostData, ImagePostData, ImageVideoPostData, Image, SavedSearch, DateRangeFilter, type VisualQuery } from './types.js';
+import { SceneMarker, FilterOptions, FeedSettings, VideoPostData, ImagePostData, ImageVideoPostData, Image, DateRangeFilter, type VisualQuery } from './types.js';
 import type { FaceProblem, SearchHit, SearchType } from './api/FaceApi.js';
 import type { SimilarItem } from './BasePost.js';
-import { FilterState, type SavedFilter } from './FilterState.js';
+import { FilterState, type FilterSnapshot, type SavedFilter } from './FilterState.js';
 import { SeenHistory } from './SeenHistory.js';
 import { AutoplayUnlock } from './AutoplayUnlock.js';
 import { mixContent, shuffle, type ContentItem } from './content/mix.js';
@@ -77,6 +77,8 @@ function isVideoPlayer(player: IVideoPlayer | ImagePlayer | undefined): player i
 
 type PostType = VideoPost | ImagePost | ImageVideoPost;
 
+type FilterKind = 'tags' | 'performers' | 'studios';
+
 export class FeedContainer {
   private static readonly CONTENT_LOAD_LIMIT: number = 8;
   private static readonly PREFETCH_CARDS_AHEAD = 5;
@@ -117,11 +119,7 @@ export class FeedContainer {
   private saveSearchInputVisible = false;
   private postsContainer!: HTMLElement;
   private headerBar?: HTMLElement;
-  private readonly filterHistory = new FilterHistory(this.filterState, () => {
-    this.updateActivePills();
-    this.updateQueryInputDisplay();
-    this.applyFilters();
-  });
+  private readonly filterHistory = new FilterHistory(this.filterState, () => this.applyFilters());
   private readonly savedSearches: SavedSearches;
   private preloadedTags: Array<{ id: string; name: string }> = [];
   private preloadedPerformers: Array<{ id: string; name: string; image_path?: string }> = [];
@@ -796,11 +794,22 @@ export class FeedContainer {
     delete this.headerBar.dataset.overlayZIndex;
   }
 
-  private createSectionLabel(label: string, uppercase: boolean = false): HTMLElement {
-    const el = document.createElement('div');
-    el.className = uppercase ? 'feed-section-label feed-section-label--uppercase' : 'feed-section-label';
-    el.textContent = uppercase ? label.toUpperCase() : label;
-    return el;
+  private createSuggestionSection(container: HTMLElement, label: string): HTMLElement {
+    const section = document.createElement('div');
+    section.className = 'feed-suggestion-section';
+    const heading = document.createElement('div');
+    heading.className = 'feed-section-label';
+    heading.textContent = label;
+    section.appendChild(heading);
+    container.appendChild(section);
+    return section;
+  }
+
+  private createPillRow(section: HTMLElement): HTMLElement {
+    const row = document.createElement('div');
+    row.className = 'feed-pill-row';
+    section.appendChild(row);
+    return row;
   }
 
   private attachSuggestionClickHandler(button: HTMLElement, onSelect: () => void | Promise<void>): void {
@@ -891,115 +900,57 @@ export class FeedContainer {
     target.appendChild(emptyState);
   }
 
-  private createLoadingSkeletons(): HTMLElement {
-    const loadingSection = document.createElement('div');
-    loadingSection.style.display = 'flex';
-    loadingSection.style.flexDirection = 'column';
-    loadingSection.style.gap = '8px';
-    loadingSection.appendChild(this.createSectionLabel('Suggested Tags'));
-    
-    for (let i = 0; i < 6; i++) {
-      const skeletonButton = document.createElement('div');
-      skeletonButton.style.width = '100%';
-      skeletonButton.style.display = 'flex';
-      skeletonButton.style.alignItems = 'center';
-      skeletonButton.style.gap = '12px';
-      skeletonButton.style.padding = '12px';
-      skeletonButton.style.borderRadius = '12px';
-      skeletonButton.style.background = 'transparent';
-      
-      const leadingSkeleton = document.createElement('div');
-      leadingSkeleton.className = 'chip-skeleton';
-      leadingSkeleton.dataset.suggestionSkeleton = 'true';
-      leadingSkeleton.style.width = '36px';
-      leadingSkeleton.style.height = '36px';
-      leadingSkeleton.style.borderRadius = '50%';
-      leadingSkeleton.style.flexShrink = '0';
-      
-      const textSkeleton = document.createElement('div');
-      textSkeleton.className = 'chip-skeleton';
-      textSkeleton.dataset.suggestionSkeleton = 'true';
-      textSkeleton.style.height = '16px';
-      textSkeleton.style.borderRadius = '4px';
-      textSkeleton.style.flex = '1';
-      const widths = [120, 140, 100, 130, 110, 150];
-      textSkeleton.style.width = `${widths[i % widths.length]}px`;
-      
-      skeletonButton.appendChild(leadingSkeleton);
-      skeletonButton.appendChild(textSkeleton);
-      loadingSection.appendChild(skeletonButton);
+  private createLoadingSkeletons(container: HTMLElement): HTMLElement {
+    const loadingSection = this.createSuggestionSection(container, 'Suggested');
+    const widths = [120, 140, 100, 130, 110, 150];
+    for (const width of widths) {
+      const row = document.createElement('div');
+      row.className = 'feed-skeleton-row';
+      const leading = document.createElement('div');
+      leading.className = 'chip-skeleton feed-skeleton-row__leading';
+      leading.dataset.suggestionSkeleton = 'true';
+      const text = document.createElement('div');
+      text.className = 'chip-skeleton feed-skeleton-row__text';
+      text.dataset.suggestionSkeleton = 'true';
+      text.style.width = `${width}px`;
+      row.append(leading, text);
+      loadingSection.appendChild(row);
     }
-    
     return loadingSection;
   }
 
-  private applySavedFilter(
-    filter: SavedFilter,
-    updateSearchBarDisplay: () => void,
-    withScroll: boolean
-  ): void {
-    this.filterState.replace({ savedFilter: filter });
+  private applyPreset(next: Partial<FilterSnapshot>): void {
+    this.filterState.replace(next);
     this.closeSuggestions();
-    updateSearchBarDisplay();
-    this.currentFilters = this.buildCurrentFilterOptions();
-    this.filterHistory.push();
-    if (withScroll) this.scrollToTop();
-    this.loadVideos(this.currentFilters, false).catch((e) => console.error('Apply saved filter failed', e));
+    this.applyFilters();
   }
 
-  private createSavedFiltersSection(
-    container: HTMLElement,
-    updateSearchBarDisplay: () => void,
-    apply: () => Promise<void>
-  ): void {
-    const filtersSection = document.createElement('div');
-    filtersSection.style.display = 'flex';
-    filtersSection.style.flexDirection = 'column';
-    filtersSection.style.gap = '12px';
-    filtersSection.appendChild(this.createSectionLabel('Saved Filters', true));
-
-    const pillRow = document.createElement('div');
-    pillRow.style.display = 'flex';
-    pillRow.style.flexWrap = 'wrap';
-    pillRow.style.gap = '8px';
+  private createSavedFiltersSection(container: HTMLElement): void {
+    const pillRow = this.createPillRow(this.createSuggestionSection(container, 'Saved filters'));
 
     pillRow.appendChild(this.createPillButton('Favorites', async () => {
-      this.filterState.savedFilter = undefined;
-      try {
-        const favoriteTagId = await this.favoritesManager.getFavoriteTagId();
-        if (favoriteTagId) {
-          const tagId = Number.parseInt(favoriteTagId, 10);
-          if (this.filterState.tags.has(tagId)) {
-            this.filterState.tags.delete(tagId);
-          } else {
-            this.filterState.tags.set(tagId, 'Favorites');
-          }
-        }
-      } catch (error) {
+      const favoriteTagId = await this.favoritesManager.getFavoriteTagId().catch((error: unknown) => {
         console.error('Failed to load favorite tag', error);
-      }
+        return null;
+      });
+      if (favoriteTagId) this.toggleFilter('tags', Number.parseInt(favoriteTagId, 10), 'Favorites');
       this.closeSuggestions();
-      updateSearchBarDisplay();
-      this.debouncedApplyFilters();
     }, HEART_SVG_OUTLINE));
 
     for (const filter of this.getApplicableSavedFilters()) {
       pillRow.appendChild(this.createPillButton(
         filter.name,
-        () => this.applySavedFilter(filter, updateSearchBarDisplay, true),
+        () => this.applyPreset({ savedFilter: filter }),
         filter.mode === 'IMAGES' ? IMAGE_SVG : MARKER_SVG
       ));
     }
-
-    filtersSection.appendChild(pillRow);
-    container.appendChild(filtersSection);
   }
 
   private static readonly DATE_RANGE_KEYWORDS = ['created', 'new', 'recent', 'recently'];
   private static readonly DATE_RANGE_OPTIONS: Array<{ label: string; value: DateRangeFilter; word: string }> = [
-    { label: 'This Week', value: 'week', word: 'week' },
-    { label: 'This Month', value: 'month', word: 'month' },
-    { label: 'This Year', value: 'year', word: 'year' },
+    { label: 'This week', value: 'week', word: 'week' },
+    { label: 'This month', value: 'month', word: 'month' },
+    { label: 'This year', value: 'year', word: 'year' },
   ];
 
   private matchingDateRangeOptions(trimmedText: string): Array<{ label: string; value: DateRangeFilter }> {
@@ -1009,261 +960,76 @@ export class FeedContainer {
     return FeedContainer.DATE_RANGE_OPTIONS.filter((opt) => genericMatch || opt.word.startsWith(q));
   }
 
-  private createMatchingDateRangeSection(
-    container: HTMLElement,
-    trimmedText: string,
-    updateSearchBarDisplay: () => void
-  ): void {
+  private createMatchingDateRangeSection(container: HTMLElement, trimmedText: string): void {
     const matches = this.matchingDateRangeOptions(trimmedText);
     if (matches.length === 0) return;
-
-    const dateSection = document.createElement('div');
-    dateSection.style.display = 'flex';
-    dateSection.style.flexDirection = 'column';
-    dateSection.style.gap = '8px';
-    dateSection.appendChild(this.createSectionLabel('Created'));
-
+    const section = this.createSuggestionSection(container, 'Created');
     for (const option of matches) {
-      dateSection.appendChild(this.createListButton(`Created ${option.label}`, () => {
+      section.appendChild(this.createListButton(`Created ${option.label.toLowerCase()}`, () => {
         this.filterState.dateRange = option.value;
         this.closeSuggestions();
-        updateSearchBarDisplay();
-        this.debouncedApplyFilters();
+        this.onFiltersChanged();
       }));
     }
-
-    container.appendChild(dateSection);
   }
 
-  private createSavedSearchesSection(
-    container: HTMLElement,
-    updateSearchBarDisplay: () => void
-  ): void {
+  private createSavedSearchesSection(container: HTMLElement): void {
     const searches = this.savedSearches.list();
     if (searches.length === 0) return;
-
-    const section = document.createElement('div');
-    section.style.display = 'flex';
-    section.style.flexDirection = 'column';
-    section.style.gap = '12px';
-    section.appendChild(this.createSectionLabel('My Searches', true));
-
-    const pillRow = document.createElement('div');
-    pillRow.style.display = 'flex';
-    pillRow.style.flexWrap = 'wrap';
-    pillRow.style.gap = '8px';
+    const pillRow = this.createPillRow(this.createSuggestionSection(container, 'My searches'));
 
     for (const search of searches) {
       const wrapper = document.createElement('div');
-      wrapper.style.display = 'flex';
-      wrapper.style.alignItems = 'center';
-      wrapper.style.gap = '2px';
-
-      const pill = this.createPillButton(search.name, () => {
-        this.applyCustomSavedSearch(search);
-        updateSearchBarDisplay();
-      });
-
+      wrapper.className = 'feed-pill-with-delete';
+      const pill = this.createPillButton(search.name, () => this.applyPreset(search));
       const del = document.createElement('button');
       del.type = 'button';
+      del.className = 'feed-pill-delete';
       del.textContent = '×';
       del.setAttribute('aria-label', `Delete saved search "${search.name}"`);
-      Object.assign(del.style, {
-        background: 'transparent',
-        border: 'none',
-        color: 'inherit',
-        opacity: '0.5',
-        cursor: 'pointer',
-        fontSize: '16px',
-        lineHeight: '1',
-        padding: '4px 2px',
-        minWidth: '20px',
-        minHeight: '44px',
-      });
-      del.addEventListener('mouseenter', () => { del.style.opacity = '1'; });
-      del.addEventListener('mouseleave', () => { del.style.opacity = '0.5'; });
       del.addEventListener('click', (e) => {
         e.stopPropagation();
         this.savedSearches.delete(search.id);
         wrapper.remove();
       });
-
       wrapper.append(pill, del);
       pillRow.appendChild(wrapper);
     }
-
-    section.appendChild(pillRow);
-    container.appendChild(section);
   }
 
-  private createTagsSection(
+  private createEntitySection(
     container: HTMLElement,
-    tags: Array<{ id: string; name: string }>,
-    updateSearchBarDisplay: () => void,
-    apply: () => Promise<void>,
-    label: string = 'Tags'
+    kind: FilterKind,
+    items: Array<{ id: string; name: string; image_path?: string }>,
+    label: string
   ): void {
-    if (tags.length === 0) return;
-
-    const tagsSection = document.createElement('div');
-    tagsSection.style.display = 'flex';
-    tagsSection.style.flexDirection = 'column';
-    tagsSection.style.gap = '8px';
-    tagsSection.appendChild(this.createSectionLabel(label));
-
-    for (const tag of tags) {
-      const tagId = Number.parseInt(tag.id, 10);
-      const btn = this.createListButton(tag.name, () => {
-        this.filterState.savedFilter = undefined;
-        if (this.filterState.tags.has(tagId)) {
-          this.filterState.tags.delete(tagId);
-          btn.classList.remove('feed-list-button--selected');
-        } else {
-          this.filterState.tags.set(tagId, tag.name);
-          btn.classList.add('feed-list-button--selected');
-        }
-        updateSearchBarDisplay();
-        this.debouncedApplyFilters();
-        this.releaseSearchInput();
-      }, { leadingText: '#' });
-      if (this.filterState.tags.has(tagId)) {
-        btn.classList.add('feed-list-button--selected');
-      }
-      tagsSection.appendChild(btn);
+    if (items.length === 0) return;
+    const section = this.createSuggestionSection(container, label);
+    for (const item of items) {
+      const id = Number.parseInt(item.id, 10);
+      const image = kind === 'tags' ? undefined : normalizeMediaUrl(item.image_path ?? '') ?? undefined;
+      const leading = kind === 'tags'
+        ? { leadingText: '#' }
+        : { leadingImage: image, leadingText: image ? undefined : item.name.charAt(0).toUpperCase(), imageObjectFit: kind === 'studios' ? 'contain' : undefined };
+      const btn = this.createListButton(item.name, () => {
+        this.toggleFilter(kind, id, item.name);
+        btn.classList.toggle('feed-list-button--selected', this.filterState[kind].has(id));
+      }, leading);
+      btn.classList.toggle('feed-list-button--selected', this.filterState[kind].has(id));
+      section.appendChild(btn);
     }
-    container.appendChild(tagsSection);
   }
 
-  private createPerformersSection(
-    container: HTMLElement,
-    performers: Array<{ id: string; name: string; image_path?: string }>,
-    updateSearchBarDisplay: () => void,
-    apply: () => Promise<void>,
-    label: string = 'Performers'
-  ): void {
-    if (performers.length === 0) return;
-
-    const performersSection = document.createElement('div');
-    performersSection.style.display = 'flex';
-    performersSection.style.flexDirection = 'column';
-    performersSection.style.gap = '8px';
-    performersSection.appendChild(this.createSectionLabel(label));
-
-    for (const performer of performers) {
-      const performerId = Number.parseInt(performer.id, 10);
-      let imageSrc: string | undefined;
-      if (performer.image_path) {
-        imageSrc = normalizeMediaUrl(performer.image_path) ?? undefined;
-      }
-      const btn = this.createListButton(
-        performer.name,
-        () => {
-          this.filterState.savedFilter = undefined;
-          if (this.filterState.performers.has(performerId)) {
-            this.filterState.performers.delete(performerId);
-            btn.classList.remove('feed-list-button--selected');
-          } else {
-            this.filterState.performers.set(performerId, performer.name);
-            btn.classList.add('feed-list-button--selected');
-          }
-          updateSearchBarDisplay();
-          this.debouncedApplyFilters();
-          this.releaseSearchInput();
-        },
-        { leadingImage: imageSrc, leadingText: imageSrc ? undefined : performer.name.charAt(0).toUpperCase() }
-      );
-      if (this.filterState.performers.has(performerId)) {
-        btn.classList.add('feed-list-button--selected');
-      }
-      performersSection.appendChild(btn);
-    }
-    container.appendChild(performersSection);
-  }
-
-  private createStudiosSection(
-    container: HTMLElement,
-    studios: Array<{ id: string; name: string; image_path?: string }>,
-    updateSearchBarDisplay: () => void,
-    apply: () => Promise<void>,
-    label: string = 'Studios'
-  ): void {
-    if (studios.length === 0) return;
-    const studiosSection = document.createElement('div');
-    studiosSection.style.display = 'flex';
-    studiosSection.style.flexDirection = 'column';
-    studiosSection.style.gap = '8px';
-    studiosSection.appendChild(this.createSectionLabel(label));
-    for (const studio of studios) {
-      const studioId = Number.parseInt(studio.id, 10);
-      let imageSrc: string | undefined;
-      if (studio.image_path) {
-        imageSrc = normalizeMediaUrl(studio.image_path) ?? undefined;
-      }
-      const btn = this.createListButton(
-        studio.name,
-        () => {
-          this.filterState.savedFilter = undefined;
-          if (this.filterState.studios.has(studioId)) {
-            this.filterState.studios.delete(studioId);
-            btn.classList.remove('feed-list-button--selected');
-          } else {
-            this.filterState.studios.set(studioId, studio.name);
-            btn.classList.add('feed-list-button--selected');
-          }
-          updateSearchBarDisplay();
-          this.debouncedApplyFilters();
-          this.releaseSearchInput();
-        },
-        { leadingImage: imageSrc, leadingText: imageSrc ? undefined : studio.name.charAt(0).toUpperCase(), imageObjectFit: 'contain' }
-      );
-      if (this.filterState.studios.has(studioId)) {
-        btn.classList.add('feed-list-button--selected');
-      }
-      studiosSection.appendChild(btn);
-    }
-    container.appendChild(studiosSection);
-  }
-
-  private createMarkersSection(
-    container: HTMLElement,
-    markers: Array<{ id: string; title: string }>,
-    label: string = 'Title'
-  ): void {
+  private createMarkersSection(container: HTMLElement, markers: Array<{ id: string; title: string }>): void {
     if (markers.length === 0) return;
-    const markersSection = document.createElement('div');
-    markersSection.style.display = 'flex';
-    markersSection.style.flexDirection = 'column';
-    markersSection.style.gap = '8px';
-    markersSection.appendChild(this.createSectionLabel(label));
+    const section = this.createSuggestionSection(container, 'Marker titles');
     for (const marker of markers) {
-      const btn = this.createListButton(
+      section.appendChild(this.createListButton(
         marker.title,
-        () => this.applyMarkerTitleSearch(marker.title),
+        () => this.applyPreset({ markerName: marker.title }),
         { leadingText: '▶' }
-      );
-      markersSection.appendChild(btn);
+      ));
     }
-    container.appendChild(markersSection);
-  }
-
-  private applyMarkerTitleSearch(title: string): void {
-    this.filterState.replace({ markerName: title });
-    this.closeSuggestions();
-
-    const queryInput = this.container.querySelector<HTMLInputElement>('.feed-filters__input');
-    if (queryInput) queryInput.value = '';
-    this.updateActivePills();
-
-    this.currentFilters = {
-      query: title,
-      limit: FeedContainer.CONTENT_LOAD_LIMIT,
-      offset: 0,
-      tagDepth: this.settings.includeSubtags ? -1 : 0,
-      studioDepth: this.settings.includeSubtags ? -1 : 0,
-    };
-    this.filterHistory.push();
-    this.scrollToTop();
-    this.loadVideos(this.currentFilters, false).catch((e) => console.error('Apply marker search failed', e));
   }
 
   private filterMarkersByName(markers: SceneMarker[]): SceneMarker[] {
@@ -1282,79 +1048,47 @@ export class FeedContainer {
   private async renderDefaultSuggestionsView(
     container: HTMLElement,
     suggestions: HTMLElement,
-    ensureLatest: () => boolean,
-    updateSearchBarDisplay: () => void,
-    apply: () => Promise<void>
+    ensureLatest: () => boolean
   ): Promise<void> {
-    while (container.firstChild) {
-      container.firstChild.remove();
-    }
+    container.replaceChildren();
 
     await this.loadSavedFiltersIfNeeded();
     if (!ensureLatest()) return;
 
-    this.createSavedSearchesSection(container, updateSearchBarDisplay);
-    this.createSavedFiltersSection(container, updateSearchBarDisplay, apply);
-
-    let loadingSection: HTMLElement | null = null;
-    let loadingTimeout: ReturnType<typeof setTimeout> | null = null;
-    let loadingSectionCreated = false;
-
-    const showLoadingSkeletons = () => {
-      if (loadingSectionCreated) return;
-      loadingSectionCreated = true;
-      loadingSection = this.createLoadingSkeletons();
-      container.appendChild(loadingSection);
-    };
-
+    this.createSavedSearchesSection(container);
+    this.createSavedFiltersSection(container);
     suggestions.style.display = 'flex';
 
-    loadingTimeout = setTimeout(() => {
-      if (!ensureLatest()) return;
-      showLoadingSkeletons();
+    let loadingSection: HTMLElement | null = null;
+    const loadingTimeout = setTimeout(() => {
+      if (ensureLatest()) loadingSection = this.createLoadingSkeletons(container);
     }, 200);
 
     let freshTags: Array<{ id: string; name: string }> = [];
     let freshPerformers: Array<{ id: string; name: string; image_path?: string }> = [];
-
     try {
       if (this.preloadedTags.length > 0 && this.preloadedPerformers.length > 0) {
-        freshTags = shuffle([...this.preloadedTags]).slice(0, 3);
-        freshPerformers = shuffle([...this.preloadedPerformers]).slice(0, 3);
+        freshTags = shuffle([...this.preloadedTags]);
+        freshPerformers = shuffle([...this.preloadedPerformers]);
       } else {
         [freshTags, freshPerformers] = await Promise.all([
-          this.api.searchMarkerTags('', 3),
-          this.api.searchPerformers('', 3)
+          this.api.searchMarkerTags('', 6),
+          this.api.searchPerformers('', 6),
         ]);
-        if (!ensureLatest()) return;
       }
     } catch (error) {
       console.warn('Failed to fetch suggestions', error);
-      if (!ensureLatest()) return;
     }
+    clearTimeout(loadingTimeout);
+    (loadingSection as HTMLElement | null)?.remove();
+    if (!ensureLatest()) return;
 
-    if (loadingTimeout) {
-      clearTimeout(loadingTimeout);
-      loadingTimeout = null;
-    }
-
-    if (loadingSectionCreated && loadingSection) {
-      const section: HTMLElement = loadingSection;
-      section.remove();
-    }
-
-    const availableTags = this.filterUnselected(freshTags, this.filterState.tags).slice(0, 3);
-
-    this.createTagsSection(container, availableTags, updateSearchBarDisplay, apply, 'Suggested Tags');
-
-    const availablePerformers = this.filterUnselected(freshPerformers, this.filterState.performers).slice(0, 3);
-
-    this.createPerformersSection(container, availablePerformers, updateSearchBarDisplay, apply, 'Suggested Performers');
+    this.createEntitySection(container, 'tags', this.filterUnselected(freshTags, this.filterState.tags).slice(0, 3), 'Suggested tags');
+    this.createEntitySection(container, 'performers', this.filterUnselected(freshPerformers, this.filterState.performers).slice(0, 3), 'Suggested performers');
 
     if (container.children.length === 0) {
       this.appendEmptyState(container, 'No suggestions available yet.');
     }
-
     suggestions.scrollTop = 0;
   }
 
@@ -1362,100 +1096,73 @@ export class FeedContainer {
     container: HTMLElement,
     suggestions: HTMLElement,
     trimmedText: string,
-    ensureLatest: () => boolean,
-    updateSearchBarDisplay: () => void,
-    apply: () => Promise<void>
+    ensureLatest: () => boolean
   ): Promise<void> {
-    container.innerHTML = '';
+    container.replaceChildren();
 
     await this.loadSavedFiltersIfNeeded();
+    if (!ensureLatest()) return;
 
+    const needle = trimmedText.toLowerCase();
     const matchingSavedFilters = this.getApplicableSavedFilters()
-      .filter((filter) => filter.name.toLowerCase().includes(trimmedText.toLowerCase()))
+      .filter((filter) => filter.name.toLowerCase().includes(needle))
       .slice(0, 6);
-
     if (matchingSavedFilters.length > 0) {
-      const savedSection = document.createElement('div');
-      savedSection.style.display = 'flex';
-      savedSection.style.flexDirection = 'column';
-      savedSection.style.gap = '8px';
-      savedSection.appendChild(this.createSectionLabel('Matching Saved Filters'));
+      const section = this.createSuggestionSection(container, 'Saved filters');
       for (const filter of matchingSavedFilters) {
         const btn = this.createListButton(
           filter.name,
-          () => this.applySavedFilter(filter, updateSearchBarDisplay, false),
+          () => this.applyPreset({ savedFilter: filter }),
           { leadingIcon: filter.mode === 'IMAGES' ? IMAGE_SVG : MARKER_SVG }
         );
         btn.dataset.savedFilter = 'true';
-        savedSection.appendChild(btn);
+        section.appendChild(btn);
       }
-      container.appendChild(savedSection);
     }
 
-    this.createMatchingDateRangeSection(container, trimmedText, updateSearchBarDisplay);
+    this.createMatchingDateRangeSection(container, trimmedText);
 
     if (this.settings.aiSearch === true) {
-      const lookSection = document.createElement('div');
-      lookSection.style.display = 'flex';
-      lookSection.style.flexDirection = 'column';
-      lookSection.style.gap = '8px';
-      lookSection.appendChild(this.createSectionLabel('Visual search'));
-      lookSection.appendChild(this.createListButton(
+      this.createSuggestionSection(container, 'Visual search').appendChild(this.createListButton(
         `Find “${trimmedText}”`,
         () => { void this.applyVisualQuery({ mode: 'search', text: trimmedText }); },
         { leadingText: '✨', subtitle: 'By what is in the picture' }
       ));
-      container.appendChild(lookSection);
     }
+
+    const searchMarkers = this.settings.searchMarkersByName === true;
+    this.suggestionAbortController?.abort();
+    this.suggestionAbortController = new AbortController();
+    const signal = this.suggestionAbortController.signal;
 
     let tagItems: Array<{ id: string; name: string }> = [];
     let performerItems: Array<{ id: string; name: string; image_path?: string }> = [];
     let studioItems: Array<{ id: string; name: string; image_path?: string }> = [];
     let markerItems: Array<{ id: string; title: string }> = [];
-
-    const searchMarkers = this.settings.searchMarkersByName === true;
-
-    this.suggestionAbortController?.abort();
-    this.suggestionAbortController = new AbortController();
-    const suggestionSignal = this.suggestionAbortController.signal;
-
     try {
       [tagItems, performerItems, studioItems, markerItems] = await Promise.all([
-        this.api.searchMarkerTags(trimmedText, 20, suggestionSignal),
-        this.api.searchPerformers(trimmedText, 20, suggestionSignal),
-        this.api.searchStudios(trimmedText, 20, suggestionSignal),
-        searchMarkers ? this.api.searchMarkersByTitle(trimmedText, 20, suggestionSignal) : Promise.resolve([]),
+        this.api.searchMarkerTags(trimmedText, 20, signal),
+        this.api.searchPerformers(trimmedText, 20, signal),
+        this.api.searchStudios(trimmedText, 20, signal),
+        searchMarkers ? this.api.searchMarkersByTitle(trimmedText, 20, signal) : Promise.resolve([]),
       ]);
     } catch (error) {
       console.warn('Failed to fetch search suggestions', error);
     }
-
     if (!ensureLatest()) return;
 
-    const filteredTags = this.filterUnselected(tagItems, this.filterState.tags).slice(0, 20);
-
-    this.createTagsSection(container, this.sortByMatchAccuracy(filteredTags, trimmedText), updateSearchBarDisplay, apply);
-
-    const filteredPerformers = this.filterUnselected(performerItems, this.filterState.performers).slice(0, 20);
-
-    this.createPerformersSection(container, this.sortByMatchAccuracy(filteredPerformers, trimmedText), updateSearchBarDisplay, apply);
-
-    const filteredStudios = this.filterUnselected(studioItems, this.filterState.studios).slice(0, 20);
-
-    this.createStudiosSection(container, this.sortByMatchAccuracy(filteredStudios, trimmedText), updateSearchBarDisplay, apply);
-
+    const ranked = <T extends { id: string; name: string }>(items: T[], selected: Map<number, string>): T[] =>
+      this.sortByMatchAccuracy(this.filterUnselected(items, selected), trimmedText);
+    this.createEntitySection(container, 'tags', ranked(tagItems, this.filterState.tags), 'Tags');
+    this.createEntitySection(container, 'performers', ranked(performerItems, this.filterState.performers), 'Performers');
+    this.createEntitySection(container, 'studios', ranked(studioItems, this.filterState.studios), 'Studios');
     if (searchMarkers) {
-      const sortedMarkers = this.sortByMatchAccuracy(
-        markerItems.map((m) => ({ ...m, name: m.title })),
-        trimmedText
-      ).slice(0, 20);
-      this.createMarkersSection(container, sortedMarkers);
+      this.createMarkersSection(container, this.sortByMatchAccuracy(markerItems.map((m) => ({ ...m, name: m.title })), trimmedText));
     }
 
     if (container.children.length === 0) {
       this.appendEmptyState(container, `No matches found for "${trimmedText}".`);
     }
-
     suggestions.scrollTop = 0;
   }
 
@@ -1573,7 +1280,6 @@ export class FeedContainer {
     inputWrapper: HTMLElement;
     queryInput: HTMLInputElement;
     placeholderWrapper: HTMLElement;
-    loadingSpinner: HTMLElement;
     updatePlaceholderVisibility: () => void;
   } {
     const inputWrapper = document.createElement('div');
@@ -1582,10 +1288,8 @@ export class FeedContainer {
     const queryInput = this.createQueryInput();
     const placeholderSetup = this.setupPlaceholderAnimation(queryInput);
     const placeholderWrapper = placeholderSetup.placeholderWrapper;
-    const loadingSpinner = this.createLoadingSpinner();
 
     inputWrapper.appendChild(placeholderWrapper);
-    inputWrapper.appendChild(loadingSpinner);
 
     this.setupInputEventHandlers(queryInput, placeholderWrapper, placeholderSetup);
 
@@ -1593,7 +1297,6 @@ export class FeedContainer {
       inputWrapper,
       queryInput,
       placeholderWrapper,
-      loadingSpinner,
       updatePlaceholderVisibility: placeholderSetup.updatePlaceholderVisibility,
     };
   }
@@ -1751,13 +1454,6 @@ export class FeedContainer {
     });
   }
 
-  private createLoadingSpinner(): HTMLElement {
-    const loadingSpinner = document.createElement('div');
-    loadingSpinner.className = 'feed-search-loading feed-loading-spinner';
-    loadingSpinner.style.display = 'none';
-    return loadingSpinner;
-  }
-
   private createHeaderIconButton(icon: string, title: string, ariaLabel: string, onClick: () => void): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
@@ -1866,7 +1562,6 @@ export class FeedContainer {
     const inputSetup = this.setupSearchInput();
     const inputWrapper = inputSetup.inputWrapper;
     const queryInput = inputSetup.queryInput;
-    const loadingSpinner = inputSetup.loadingSpinner;
     const updatePlaceholderVisibility = inputSetup.updatePlaceholderVisibility;
     this.updatePlaceholderVisibilityRef = updatePlaceholderVisibility;
 
@@ -1902,35 +1597,11 @@ export class FeedContainer {
     }
 
     const updateSearchBarDisplay = () => {
-      queryInput.value = this.getSelectedFilterDisplayName();
       tagHeader.style.display = 'none';
-      updatePlaceholderVisibility();
-      if (queryInput instanceof HTMLInputElement) {
-        queryInput.readOnly = false;
-      }
+      queryInput.readOnly = false;
       queryInput.style.opacity = '1';
       queryInput.style.paddingLeft = '14px';
-      this.updateActivePills();
-    };
-
-    const apply = async () => {
-      queryInput.disabled = true;
-      queryInput.style.opacity = '0.6';
-      loadingSpinner.style.display = 'block';
-      try {
-        updateSearchBarDisplay();
-        await this.applyCurrentSearch();
-        this.scrollToTop();
-      } catch (e: unknown) {
-        if (!(e instanceof Error && e.name === 'AbortError')) {
-          console.error('Apply filters failed', e);
-        }
-      } finally {
-        queryInput.disabled = false;
-        queryInput.style.opacity = '1';
-        loadingSpinner.style.display = 'none';
-        queryInput.blur();
-      }
+      this.updateQueryInputDisplay();
     };
 
     let suggestionsRequestId = 0;
@@ -1995,40 +1666,6 @@ export class FeedContainer {
       return container;
     };
 
-    const renderDefaultSuggestions = async (
-      container: HTMLElement,
-      panel: HTMLElement,
-      ensureLatest: () => boolean,
-      updateSearchBarDisplay: () => void,
-      apply: () => Promise<void>
-    ) => {
-      await this.renderDefaultSuggestionsView(
-        container,
-        panel,
-        ensureLatest,
-        updateSearchBarDisplay,
-        apply
-      );
-    };
-
-    const renderSearchSuggestions = async (
-      container: HTMLElement,
-      panel: HTMLElement,
-      trimmedText: string,
-      ensureLatest: () => boolean,
-      updateSearchBarDisplay: () => void,
-      apply: () => Promise<void>
-    ) => {
-      await this.renderSearchResultsView(
-        container,
-        panel,
-        trimmedText,
-        ensureLatest,
-        updateSearchBarDisplay,
-        apply
-      );
-    };
-
     const fetchAndShowSuggestions = async (text: string, forceShow: boolean = false) => {
       const trimmedText = text.trim();
       const requestId = ++suggestionsRequestId;
@@ -2043,24 +1680,10 @@ export class FeedContainer {
       suggestions.appendChild(container);
       suggestions.scrollTop = 0;
 
-      const showDefault = forceShow || trimmedText.length === 0 || trimmedText.length < 2;
-      if (showDefault) {
-        await renderDefaultSuggestions(
-          container,
-          suggestions,
-          ensureLatest,
-          updateSearchBarDisplay,
-          apply
-        );
+      if (forceShow || trimmedText.length < 2) {
+        await this.renderDefaultSuggestionsView(container, suggestions, ensureLatest);
       } else {
-        await renderSearchSuggestions(
-          container,
-          suggestions,
-          trimmedText,
-          ensureLatest,
-          updateSearchBarDisplay,
-          apply
-        );
+        await this.renderSearchResultsView(container, suggestions, trimmedText, ensureLatest);
       }
     };
     
@@ -2070,7 +1693,7 @@ export class FeedContainer {
       const text = queryInput.value.trim();
 
       if (!text) {
-        void apply();
+        this.closeSuggestions();
         return;
       }
 
@@ -2097,15 +1720,10 @@ export class FeedContainer {
       }
     };
 
-    const clearSearchSelection = () => {
-      this.filterState.savedFilter = undefined;
-    };
-
     const prepareSearchForInput = () => {
       this.preloadSuggestions().catch((e) => console.warn('Suggestion preload refresh failed', e));
       queryInput.style.background = THEME.colors.surface;
       queryInput.style.borderColor = THEME.colors.border;
-      clearSearchSelection();
       queryInput.value = '';
       void triggerFetchSuggestions('', true);
     };
@@ -2164,11 +1782,7 @@ export class FeedContainer {
     });
     
     queryInput.addEventListener('input', () => {
-      const text = queryInput.value;
-      if (text !== this.filterState.savedFilter?.name) {
-        this.filterState.savedFilter = undefined;
-      }
-      debouncedFetchSuggestions(text, false);
+      debouncedFetchSuggestions(queryInput.value, false);
     });
 
     suggestions.addEventListener('click', (e) => {
@@ -2222,130 +1836,27 @@ export class FeedContainer {
     }
   }
 
-  private handlePerformerChipClick(performerId: number, performerName: string): void {
+  private toggleFilter(kind: FilterKind, id: number, name: string): void {
     this.filterState.savedFilter = undefined;
-    if (this.filterState.performers.has(performerId)) {
-      this.filterState.performers.delete(performerId);
+    const selected = this.filterState[kind];
+    if (selected.has(id)) {
+      selected.delete(id);
     } else {
-      this.filterState.performers.set(performerId, performerName);
+      selected.set(id, name);
     }
+    this.releaseSearchInput();
+    this.onFiltersChanged();
+  }
+
+  private onFiltersChanged(): void {
     this.updateActivePills();
-    this.updateQueryInputDisplay();
     this.debouncedApplyFilters();
-    this.scrollToTop();
-  }
-
-  private handleTagChipClick(tagId: number, tagName: string): void {
-    this.filterState.savedFilter = undefined;
-    if (this.filterState.tags.has(tagId)) {
-      this.filterState.tags.delete(tagId);
-    } else {
-      this.filterState.tags.set(tagId, tagName);
-    }
-    this.updateActivePills();
-    this.updateQueryInputDisplay();
-    this.debouncedApplyFilters();
-    this.scrollToTop();
-  }
-
-  private handleStudioChipClick(studioId: number, studioName: string): void {
-    this.filterState.savedFilter = undefined;
-    if (this.filterState.studios.has(studioId)) {
-      this.filterState.studios.delete(studioId);
-    } else {
-      this.filterState.studios.set(studioId, studioName);
-    }
-    this.updateActivePills();
-    this.updateQueryInputDisplay();
-    this.debouncedApplyFilters();
-    this.scrollToTop();
-  }
-
-  private getCurrentQueryFromInput(): string | undefined {
-    const activeEl = document.activeElement as HTMLElement | null;
-    if (activeEl?.classList?.contains('feed-filters__input')) {
-      const input = activeEl as HTMLInputElement;
-      return input.value?.trim() || undefined;
-    }
-    const queryInput = this.container.querySelector('.feed-filters__input') as HTMLInputElement;
-    if (queryInput) {
-      return queryInput.value?.trim() || undefined;
-    }
-    return undefined;
-  }
-
-  private async resolveQueryToFilters(
-    q: string,
-    loadSignal?: AbortSignal
-  ): Promise<{ tags?: string[]; performers?: string[]; queryValue?: string }> {
-    try {
-      const exactTag = await this.api.findTagByName(q);
-      if (loadSignal?.aborted) {
-        return {};
-      }
-      
-      if (exactTag) {
-        this.filterState.tags.set(Number.parseInt(exactTag.id, 10), exactTag.name);
-        return {};
-      }
-
-      const matchingPerformers = await this.api.searchPerformers(q, 10, loadSignal);
-      if (loadSignal?.aborted) {
-        return {};
-      }
-
-      if (matchingPerformers && matchingPerformers.length > 0 && matchingPerformers[0]) {
-        this.filterState.performers.set(Number.parseInt(String(matchingPerformers[0].id), 10), matchingPerformers[0].name);
-        return {};
-      }
-
-      return {
-        queryValue: q,
-      };
-    } catch {
-      return {
-        queryValue: q,
-      };
-    }
-  }
-
-  private async applyCurrentSearch(loadSignal?: AbortSignal): Promise<void> {
-    const q = this.getCurrentQueryFromInput();
-    let queryValue: string | undefined;
-
-    if (q && !this.filterState.savedFilter && this.filterState.tags.size === 0
-      && this.filterState.performers.size === 0 && this.filterState.studios.size === 0) {
-      const resolved = await this.resolveQueryToFilters(q, loadSignal);
-      if (loadSignal?.aborted) return;
-      queryValue = resolved.queryValue;
-      this.updateActivePills();
-    }
-
-    const newFilters = this.buildCurrentFilterOptions(queryValue);
-    this.currentFilters = newFilters;
-    this.filterHistory.push();
-    await this.loadVideos(newFilters, false, loadSignal);
-  }
-
-  private getSelectedFilterDisplayName(): string {
-    if (this.filterState.tags.size > 0 || this.filterState.performers.size > 0) {
-      return '';
-    }
-    return this.filterState.savedFilter ? this.filterState.savedFilter.name : '';
   }
 
   private updateQueryInputDisplay(): void {
-    const queryInput = this.container.querySelector('.feed-filters__input') as HTMLInputElement;
-    if (!queryInput) {
-      return;
-    }
-
-    queryInput.value = this.getSelectedFilterDisplayName();
-
-    const ph = document.getElementById('feed-search-placeholder');
-    if (ph) {
-      ph.style.display = 'none';
-    }
+    const queryInput = this.container.querySelector<HTMLInputElement>('.feed-filters__input');
+    if (queryInput && document.activeElement !== queryInput) queryInput.value = '';
+    this.updatePlaceholderVisibilityRef?.();
     this.updateActivePills();
   }
 
@@ -2359,11 +1870,10 @@ export class FeedContainer {
 
   private applyFilters(): void {
     this.updateQueryInputDisplay();
-
-    const newFilters = this.buildCurrentFilterOptions();
-    this.currentFilters = newFilters;
+    this.currentFilters = this.buildCurrentFilterOptions();
     this.filterHistory.push();
-    this.loadVideos(newFilters, false).catch((e) => console.error('Apply filters failed', e));
+    this.scrollToTop();
+    this.loadVideos(this.currentFilters, false).catch((e) => console.error('Apply filters failed', e));
   }
 
   private createPillWord(text: string): HTMLElement {
@@ -2374,79 +1884,54 @@ export class FeedContainer {
     return sep;
   }
 
+  private appendSavedFilterPill(): void {
+    const saved = this.filterState.savedFilter;
+    if (!saved) return;
+    this.activePillsBar!.appendChild(this.createActivePill(saved.name, () => {
+      this.filterState.savedFilter = undefined;
+      this.onFiltersChanged();
+    }, { icon: saved.mode === 'IMAGES' ? IMAGE_SVG : MARKER_SVG }));
+  }
+
   private appendMarkerNamePill(): void {
     if (!this.filterState.markerName) return;
     this.activePillsBar!.appendChild(this.createActivePill(`▶ ${this.filterState.markerName}`, () => {
       this.filterState.markerName = undefined;
-      this.updateActivePills();
-      this.updateQueryInputDisplay();
-      this.debouncedApplyFilters();
+      this.onFiltersChanged();
     }));
   }
 
-  private static readonly DATE_RANGE_LABELS: Record<DateRangeFilter, string> = {
-    week: 'This Week',
-    month: 'This Month',
-    year: 'This Year',
+  private appendDateRangePill(): void {
+    const range = this.filterState.dateRange;
+    const option = FeedContainer.DATE_RANGE_OPTIONS.find((o) => o.value === range);
+    if (!option) return;
+    this.activePillsBar!.appendChild(this.createActivePill(`📅 ${option.label}`, () => {
+      this.filterState.dateRange = undefined;
+      this.onFiltersChanged();
+    }));
+  }
+
+  private static readonly PILL_JOINS: Record<FilterKind, { prefix: string; first: string; between: string }> = {
+    tags: { prefix: '#', first: '', between: '' },
+    performers: { prefix: '@', first: 'with', between: 'and' },
+    studios: { prefix: '', first: 'by', between: 'or' },
   };
 
-  private appendDateRangePill(): void {
-    if (!this.filterState.dateRange) return;
-    this.activePillsBar!.appendChild(this.createActivePill(
-      `📅 ${FeedContainer.DATE_RANGE_LABELS[this.filterState.dateRange]}`,
-      () => {
-        this.filterState.dateRange = undefined;
-        this.updateActivePills();
-        this.debouncedApplyFilters();
+  private appendEntityPills(): void {
+    let hasPrior = false;
+    for (const kind of ['tags', 'performers', 'studios'] as const) {
+      const { prefix, first, between } = FeedContainer.PILL_JOINS[kind];
+      let index = 0;
+      for (const [id, name] of this.filterState[kind]) {
+        const word = index === 0 ? (hasPrior ? first : '') : between;
+        if (word) this.activePillsBar!.appendChild(this.createPillWord(word));
+        this.activePillsBar!.appendChild(this.createActivePill(`${prefix}${name}`, () => {
+          this.filterState[kind].delete(id);
+          this.onFiltersChanged();
+        }));
+        index++;
       }
-    ));
-  }
-
-  private appendTagPills(): void {
-    for (const [id, name] of this.filterState.tags) {
-      this.activePillsBar!.appendChild(this.createActivePill(`#${name}`, () => {
-        this.filterState.tags.delete(id);
-        this.updateActivePills();
-        this.updateQueryInputDisplay();
-        this.debouncedApplyFilters();
-      }));
-    }
-  }
-
-  private appendPerformerPills(): void {
-    let first = true;
-    for (const [id, name] of this.filterState.performers) {
-      if (first) {
-        if (this.filterState.tags.size > 0) this.activePillsBar!.appendChild(this.createPillWord('with'));
-        first = false;
-      } else {
-        this.activePillsBar!.appendChild(this.createPillWord('and'));
-      }
-      this.activePillsBar!.appendChild(this.createActivePill(`@${name}`, () => {
-        this.filterState.performers.delete(id);
-        this.updateActivePills();
-        this.updateQueryInputDisplay();
-        this.debouncedApplyFilters();
-      }));
-    }
-  }
-
-  private appendStudioPills(): void {
-    const hasPrior = this.filterState.tags.size > 0 || this.filterState.performers.size > 0;
-    let first = true;
-    for (const [id, name] of this.filterState.studios) {
-      if (first) {
-        if (hasPrior) this.activePillsBar!.appendChild(this.createPillWord('by'));
-        first = false;
-      } else {
-        this.activePillsBar!.appendChild(this.createPillWord('or'));
-      }
-      this.activePillsBar!.appendChild(this.createActivePill(name, () => {
-        this.filterState.studios.delete(id);
-        this.updateActivePills();
-        this.updateQueryInputDisplay();
-        this.debouncedApplyFilters();
-      }));
+      if (index > 0) hasPrior = true;
     }
   }
 
@@ -2464,28 +1949,23 @@ export class FeedContainer {
     }
 
     this.activePillsBar.style.display = 'flex';
+    this.appendSavedFilterPill();
     this.appendVisualPill();
     this.appendMarkerNamePill();
     this.appendDateRangePill();
-    this.appendTagPills();
-    this.appendPerformerPills();
-    this.appendStudioPills();
+    this.appendEntityPills();
 
     if (this.saveSearchInputVisible) {
       this.activePillsBar.appendChild(this.buildSaveSearchInput());
-    } else {
-      const saveBtn = this.createActivePill('Save', () => this.showSaveSearchInput(), true);
-      this.activePillsBar.appendChild(saveBtn);
+    } else if (this.filterState.savableCount > 0) {
+      this.activePillsBar.appendChild(this.createActivePill('Save', () => this.showSaveSearchInput(), { secondary: true }));
     }
 
     if (total >= 2) {
-      const clearAll = this.createActivePill('Clear all', () => {
+      this.activePillsBar.appendChild(this.createActivePill('Clear all', () => {
         this.filterState.reset();
-        this.updateActivePills();
-        this.updateQueryInputDisplay();
-        this.debouncedApplyFilters();
-      }, true);
-      this.activePillsBar.appendChild(clearAll);
+        this.onFiltersChanged();
+      }, { secondary: true }));
     }
 
     const panel = document.querySelector<HTMLElement>('.feed-filters__suggestions');
@@ -2583,9 +2063,10 @@ export class FeedContainer {
     this.container.querySelector<HTMLInputElement>('.feed-filters__input')?.blur();
   }
 
-  private createActivePill(label: string, onRemove: () => void, isDestructive: boolean = false): HTMLElement {
+  private createActivePill(label: string, onClick: () => void, options: { secondary?: boolean; icon?: string } = {}): HTMLElement {
     const pill = document.createElement('button');
     pill.type = 'button';
+    pill.className = 'feed-active-pill';
     pill.style.display = 'inline-flex';
     pill.style.alignItems = 'center';
     pill.style.gap = '4px';
@@ -2601,7 +2082,7 @@ export class FeedContainer {
     pill.style.textOverflow = 'ellipsis';
     pill.style.transition = 'opacity 0.15s ease';
 
-    if (isDestructive) {
+    if (options.secondary) {
       pill.style.background = THEME.colors.backgroundSecondary;
       pill.style.color = THEME.colors.textSecondary;
       pill.style.border = `1px solid ${THEME.colors.border}`;
@@ -2614,6 +2095,7 @@ export class FeedContainer {
       labelSpan.style.overflow = 'hidden';
       labelSpan.style.textOverflow = 'ellipsis';
       labelSpan.textContent = label;
+      if (options.icon) pill.insertAdjacentHTML('afterbegin', options.icon);
 
       const xBtn = document.createElement('span');
       xBtn.textContent = '×';
@@ -2627,7 +2109,7 @@ export class FeedContainer {
     }
 
     pill.addEventListener('mousedown', (e) => e.preventDefault());
-    pill.addEventListener('click', onRemove);
+    pill.addEventListener('click', onClick);
     return pill;
   }
 
@@ -2892,9 +2374,9 @@ export class FeedContainer {
       api: this.api,
       onPlayerReady: (postId: string) => this.playback?.onPlayerReady(postId),
       onPauseAll: () => this.playback?.pauseAll(),
-      onPerformerChipClick: (performerId: number, performerName: string) => { this.handlePerformerChipClick(performerId, performerName); },
-      onTagChipClick: (tagId: number, tagName: string) => { this.handleTagChipClick(tagId, tagName); },
-      onStudioChipClick: (studioId: number, studioName: string) => { this.handleStudioChipClick(studioId, studioName); },
+      onPerformerChipClick: (performerId: number, performerName: string) => this.toggleFilter('performers', performerId, performerName),
+      onTagChipClick: (tagId: number, tagName: string) => this.toggleFilter('tags', tagId, tagName),
+      onStudioChipClick: (studioId: number, studioName: string) => this.toggleFilter('studios', studioId, studioName),
       onFindSimilar: this.settings.aiSearch === true
         ? (item: SimilarItem) => { void this.applyVisualQuery({ mode: 'similar', ...item }); }
         : undefined,
@@ -3868,9 +3350,7 @@ export class FeedContainer {
     this.activePillsBar!.appendChild(this.createActivePill(label, () => {
       this.filterState.visual = undefined;
       this.hideError();
-      this.updateActivePills();
-      this.updateQueryInputDisplay();
-      this.debouncedApplyFilters();
+      this.onFiltersChanged();
     }));
   }
 
@@ -4211,7 +3691,7 @@ export class FeedContainer {
         onMuteToggle: (isMuted: boolean) => this.setGlobalMuteState(isMuted),
         getGlobalMuteState: () => this.getGlobalMuteState(),
         bookmarkManager: this.bookmarkManager,
-        onMarkerTitleChipClick: (title: string) => this.applyMarkerTitleSearch(title),
+        onMarkerTitleChipClick: (title: string) => this.applyPreset({ markerName: title }),
         trackWatchHistory: this.settings.trackWatchHistory !== false,
       }
     );
@@ -4237,14 +3717,6 @@ export class FeedContainer {
     }
     
     this.cleanupLoadObservers();
-  }
-
-  private applyCustomSavedSearch(search: SavedSearch): void {
-    this.filterState.replace(search);
-    this.closeSuggestions();
-    this.updateActivePills();
-    this.updateQueryInputDisplay();
-    this.debouncedApplyFilters();
   }
 
   private updateEndCard(): void {

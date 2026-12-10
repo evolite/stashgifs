@@ -72,10 +72,11 @@ describe('FilterState', () => {
     assert.equal(state.toFilterOptions({ limit: 8, includeSubtags: false, query: 'typed' }).query, 'typed');
   });
 
-  it('counts pills (a saved filter is not one) and reset clears every field', () => {
+  it('counts pills (a saved filter is one, but not savable) and reset clears every field', () => {
     const state = new FilterState();
     state.replace(full);
-    assert.equal(state.pillCount, 4);
+    assert.equal(state.pillCount, 5);
+    assert.equal(state.savableCount, 4);
     state.reset();
     assert.equal(state.pillCount, 0);
     assert.deepEqual(state.toSnapshot(), {
@@ -87,7 +88,8 @@ describe('FilterState', () => {
     const state = new FilterState();
     const visual = { mode: 'similar', type: 'scene', id: '7', at: 31.5, label: 'Beach day' };
     state.replace({ ...full, visual });
-    assert.equal(state.pillCount, 5);
+    assert.equal(state.pillCount, 6);
+    assert.equal(state.savableCount, 4);
     assert.deepEqual(state.toFilterOptions({ limit: 8, includeSubtags: false }).visual, visual);
     const copy = new FilterState();
     copy.replace(state.toSnapshot());

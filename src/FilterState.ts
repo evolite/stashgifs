@@ -38,9 +38,13 @@ export class FilterState {
     this.replace();
   }
 
-  get pillCount(): number {
+  get savableCount(): number {
     return this.tags.size + this.performers.size + this.studios.size
-      + (this.markerName ? 1 : 0) + (this.dateRange ? 1 : 0) + (this.visual ? 1 : 0);
+      + (this.markerName ? 1 : 0) + (this.dateRange ? 1 : 0);
+  }
+
+  get pillCount(): number {
+    return this.savableCount + (this.savedFilter ? 1 : 0) + (this.visual ? 1 : 0);
   }
 
   toSnapshot(): FilterSnapshot {
