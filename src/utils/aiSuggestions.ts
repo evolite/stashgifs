@@ -78,6 +78,8 @@ function problemMessage(problem: FaceProblem, mlUrl?: string, version?: string):
       return 'No faces learned yet.';
     case 'needs_numpy':
       return 'StashNet couldn\'t install numpy in Stash (it needs internet once).';
+    default:
+      return `StashNet reports: ${String(problem)}.`;
   }
 }
 
@@ -242,6 +244,7 @@ export function createAiStatusLine(isEnabled: () => boolean): { element: HTMLEle
   action.style.border = `1px solid ${THEME.colors.accentPrimary}`;
   action.style.background = 'transparent';
   action.style.color = THEME.colors.textPrimary;
+  action.hidden = true;
   element.append(text, action);
   let pollTimer: ReturnType<typeof setTimeout> | undefined;
   let lastBuiltAt: number | null | undefined;
@@ -254,7 +257,11 @@ export function createAiStatusLine(isEnabled: () => boolean): { element: HTMLEle
     action.onclick = onAction ?? null;
   };
 
-  const render = (health: FaceHealth) => {
+  const render = (health: FaceHealth | null | undefined) => {
+    if (!health || typeof health !== 'object') {
+      show('StashNet sent no answer.', THEME.colors.danger, 'Check again', refresh);
+      return;
+    }
     lastBuiltAt = health.built_at;
     if (!health.problem) {
       const everyone = health.people && health.people > (health.performers ?? 0) ? ` · ${health.people.toLocaleString()} people in all` : '';
@@ -318,13 +325,20 @@ export function createAiStatusLine(isEnabled: () => boolean): { element: HTMLEle
   async function refresh(): Promise<void> {
     clearTimeout(pollTimer);
     if (!isEnabled()) {
-      element.hidden = true;
+      element.style.display = 'none';
       return;
     }
-    element.hidden = false;
-    if (!api) return;
+    element.style.display = 'flex';
+    if (!api) {
+      show('Not connected to Stash yet.', THEME.colors.textMuted, 'Check again', refresh);
+      return;
+    }
     show('Checking…', THEME.colors.textMuted);
-    render(await api.faceHealth());
+    try {
+      render(await api.faceHealth());
+    } catch (error) {
+      render({ problem: 'plugin_unavailable', detail: (error as Error).message });
+    }
   }
 
   return { element, refresh: () => { void refresh(); } };

@@ -581,6 +581,7 @@ export class SettingsPage {
     const headerGroup = createPostBox('Header');
     const buttonsGroup = createPostBox('Actions');
     const performersGroup = createPostBox('Performers');
+    const aiGroup = createPostBox('AI Performer Suggestions');
 
     const createSubGroup = (title: string, parent: HTMLElement): HTMLElement => {
       const group = document.createElement('div');
@@ -885,7 +886,7 @@ export class SettingsPage {
     performersGroup.appendChild(performerLimitRow);
     (this as any).performerDisplayLimitInput = performerDisplayLimitInput;
 
-    const appendButtonToggle = (labelText: string, tooltip: string, checked: boolean, refKey: string): void => {
+    const appendButtonToggle = (labelText: string, tooltip: string, checked: boolean, refKey: string, parent: HTMLElement = buttonsGroup): void => {
       const container = document.createElement('div');
       container.style.display = 'flex';
       container.style.justifyContent = 'space-between';
@@ -894,7 +895,7 @@ export class SettingsPage {
       container.appendChild(buildInfoLabel(labelText, tooltip));
       const { container: toggleContainer, input } = this.createToggleSwitch(checked, () => this.saveSettings());
       container.appendChild(toggleContainer);
-      buttonsGroup.appendChild(container);
+      parent.appendChild(container);
       (this as any)[refKey] = input;
     };
     appendButtonToggle(
@@ -928,19 +929,21 @@ export class SettingsPage {
       'ratingHotkeysToggle',
     );
     appendButtonToggle(
-      'AI Performer Suggestions',
+      'Suggest Performers',
       'When adding a performer, suggest who is in the frame. Needs the StashNet plugin and its Immich machine-learning container.',
       this.settings.aiPerformerSuggestions === true,
       'aiPerformerSuggestionsToggle',
+      aiGroup,
     );
     const aiToggle = (this as any).aiPerformerSuggestionsToggle as HTMLInputElement;
     const aiStatus = createAiStatusLine(() => aiToggle.checked);
-    buttonsGroup.appendChild(aiStatus.element);
+    aiGroup.appendChild(aiStatus.element);
     appendButtonToggle(
       'Find Faces Automatically',
       "While a post plays, check who's in it every few seconds; when someone new is recognised, pause and show the suggestions.",
       this.settings.aiAutoSuggestions === true,
       'aiAutoSuggestionsToggle',
+      aiGroup,
     );
     const aiThresholdRow = document.createElement('div');
     aiThresholdRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;';
@@ -956,7 +959,7 @@ export class SettingsPage {
       (aiThresholdInput as any).saveTimeout = setTimeout(() => { this.saveSettings(); }, 500);
     });
     aiThresholdRow.appendChild(aiThresholdInput);
-    buttonsGroup.appendChild(aiThresholdRow);
+    aiGroup.appendChild(aiThresholdRow);
     (this as any).aiThresholdInput = aiThresholdInput;
     aiToggle.addEventListener('change', aiStatus.refresh);
     aiStatus.refresh();
