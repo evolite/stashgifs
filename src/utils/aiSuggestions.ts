@@ -139,7 +139,6 @@ export interface FacePicture {
   wholeFrame: boolean;
 }
 
-/** The pictures to browse for one match: its own face first, then the other faces, then the whole frame. */
 export type FaceView = FacePicture[];
 
 export interface Suggestions {
