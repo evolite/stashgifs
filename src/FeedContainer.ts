@@ -773,6 +773,7 @@ export class FeedContainer {
     }
 
     this.setHeaderOverlayState(false);
+    this.releaseSearchInput();
 
     if (!this.isPreloading) {
       this.preloadSuggestions().catch((e) => console.warn('Failed to refresh suggestions cache', e));

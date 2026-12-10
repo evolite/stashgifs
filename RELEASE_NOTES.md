@@ -23,7 +23,7 @@ A version without a section gets a one-line "maintenance release" note.
 
 ### Bug Fixes
 
-- Picking a tag, performer or studio in the search bar lets go of the search box, so number keys rate the post and the phone keyboard closes
+- Picking a filter, saved filter or saved search in the search bar lets go of the search box, so number keys rate the post and the phone keyboard closes
 
 ## [7.35.0] - 2026-12-10
 
