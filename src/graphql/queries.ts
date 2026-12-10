@@ -266,6 +266,42 @@ export const FIND_PERFORMER_BY_STASH_ID = `
   }
 `;
 
+export const SIMILAR_ITEM_TAGS = `
+  query SimilarItemTags($markers: [ID!], $scenes: [ID!], $images: [ID!], $filter: FindFilterType, $withMarkers: Boolean!, $withScenes: Boolean!, $withImages: Boolean!) {
+    findSceneMarkers(ids: $markers, filter: $filter) @include(if: $withMarkers) {
+      scene_markers {
+        id
+        primary_tag {
+          id
+          name
+        }
+        tags {
+          id
+          name
+        }
+      }
+    }
+    findScenes(ids: $scenes, filter: $filter) @include(if: $withScenes) {
+      scenes {
+        id
+        tags {
+          id
+          name
+        }
+      }
+    }
+    findImages(ids: $images, filter: $filter) @include(if: $withImages) {
+      images {
+        id
+        tags {
+          id
+          name
+        }
+      }
+    }
+  }
+`;
+
 export const PERFORMER_PICTURES = `
   query PerformerPictures($performer: [ID!]) {
     findImages(image_filter: { performers: { value: $performer, modifier: INCLUDES } }, filter: { per_page: 6, sort: "random" }) {

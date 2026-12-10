@@ -7,7 +7,7 @@ import { VideoPostBase, BaseVideoPostOptions } from './VideoPostBase.js';
 import { BookmarkManager } from './BookmarkManager.js';
 import { FAVORITE_TAG_NAME } from './FavoritesManager.js';
 import type { PostButton } from './Hotkeys.js';
-import type { FaceItem } from './api/FaceApi.js';
+import type { FaceItem, SuggestedTag } from './api/FaceApi.js';
 import type { SimilarItem } from './BasePost.js';
 
 const MARKER_TAG_NAME = 'StashGifs Marker';
@@ -29,6 +29,10 @@ export class VideoPost extends VideoPostBase {
   private markerDialogInput?: HTMLInputElement;
   private markerDialogSuggestions?: HTMLElement;
   private markerDialogRecentTags?: HTMLElement;
+  private markerDialogSuggestedSection?: HTMLElement;
+  private markerDialogSuggestedTags?: HTMLElement;
+  private suggestedTagsCache = new Map<string, Promise<SuggestedTag[]>>();
+  private suggestedTagsRequest = 0;
   private markerDialogCreateButton?: HTMLButtonElement;
   private isMarkerDialogOpen: boolean = false;
   private isAddTagMode: boolean = false;
@@ -917,6 +921,28 @@ export class VideoPost extends VideoPostBase {
 
     dialog.appendChild(inputWrapper);
 
+    const suggestedSection = document.createElement('div');
+    suggestedSection.className = 'marker-dialog__suggested';
+    this.applyDialogSurface(suggestedSection);
+    suggestedSection.style.padding = '10px 12px';
+    suggestedSection.style.marginTop = '8px';
+    suggestedSection.style.display = 'none';
+    const suggestedTitle = document.createElement('div');
+    suggestedTitle.textContent = 'Suggested tags';
+    suggestedTitle.style.fontSize = '12px';
+    suggestedTitle.style.fontWeight = '500';
+    suggestedTitle.style.color = THEME.colors.textMuted;
+    suggestedTitle.style.marginBottom = '8px';
+    suggestedSection.appendChild(suggestedTitle);
+    const suggestedTags = document.createElement('div');
+    suggestedTags.style.display = 'flex';
+    suggestedTags.style.flexWrap = 'wrap';
+    suggestedTags.style.gap = '6px';
+    suggestedSection.appendChild(suggestedTags);
+    this.markerDialogSuggestedSection = suggestedSection;
+    this.markerDialogSuggestedTags = suggestedTags;
+    dialog.appendChild(suggestedSection);
+
     const recentSection = document.createElement('div');
     recentSection.className = 'marker-dialog__recent';
     this.applyDialogSurface(recentSection);
@@ -1000,6 +1026,7 @@ export class VideoPost extends VideoPostBase {
     
     this.updateMarkerDialogState();
     this.loadRecentTags();
+    void this.loadSuggestedTags();
 
     if (this.markerDialog) {
       this.markerDialog.hidden = false;
@@ -1271,38 +1298,97 @@ export class VideoPost extends VideoPostBase {
       }
       this.markerDialogRecentTags.style.display = 'flex';
       for (const tag of recentTags) {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.textContent = tag.name;
-        chip.style.padding = '6px 12px';
-        chip.style.background = THEME.colors.backgroundSecondary;
-        chip.style.border = `1px solid ${THEME.colors.border}`;
-        chip.style.borderRadius = THEME.radius.tag;
-        chip.style.color = THEME.colors.textPrimary;
-        chip.style.fontSize = THEME.typography.sizeMeta;
-        chip.style.cursor = 'pointer';
-        chip.style.transition = 'all 0.15s ease';
-
-        chip.addEventListener('mouseenter', () => {
-          chip.style.background = THEME.colors.surfaceHover;
-          chip.style.borderColor = THEME.colors.border;
-        });
-        chip.addEventListener('mouseleave', () => {
-          chip.style.background = THEME.colors.backgroundSecondary;
-          chip.style.borderColor = THEME.colors.border;
-        });
-
-        chip.addEventListener('click', () => {
-          this.selectTagForMarker(tag.id, tag.name);
-        });
-
-        if (this.markerDialogRecentTags) {
-          this.markerDialogRecentTags.appendChild(chip);
-        }
+        this.markerDialogRecentTags.appendChild(
+          this.createDialogTagChip(tag.name, () => this.selectTagForMarker(tag.id, tag.name))
+        );
       }
     } catch (error) {
       console.error('Failed to load recent tags', error);
     }
+  }
+
+  private createDialogTagChip(name: string, onClick: () => void, note?: string): HTMLButtonElement {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.textContent = name;
+    chip.style.padding = '6px 12px';
+    chip.style.background = THEME.colors.backgroundSecondary;
+    chip.style.border = `1px solid ${THEME.colors.border}`;
+    chip.style.borderRadius = THEME.radius.tag;
+    chip.style.color = THEME.colors.textPrimary;
+    chip.style.fontSize = THEME.typography.sizeMeta;
+    chip.style.cursor = 'pointer';
+    chip.style.transition = 'all 0.15s ease';
+    if (note) {
+      const muted = document.createElement('span');
+      muted.textContent = ` ${note}`;
+      muted.style.color = THEME.colors.textMuted;
+      chip.appendChild(muted);
+    }
+    chip.addEventListener('mouseenter', () => {
+      chip.style.background = THEME.colors.surfaceHover;
+    });
+    chip.addEventListener('mouseleave', () => {
+      chip.style.background = THEME.colors.backgroundSecondary;
+    });
+    chip.addEventListener('click', onClick);
+    return chip;
+  }
+
+  private currentTagIds(): string[] {
+    const { marker } = this.data;
+    if (this.isWholeSceneSyntheticContent()) return (marker.scene?.tags ?? []).map((t) => t.id);
+    return [...(marker.primary_tag ? [marker.primary_tag.id] : []), ...(marker.tags ?? []).map((t) => t.id)];
+  }
+
+  private async loadSuggestedTags(): Promise<void> {
+    const section = this.markerDialogSuggestedSection;
+    const row = this.markerDialogSuggestedTags;
+    if (!section || !row) return;
+    const request = ++this.suggestedTagsRequest;
+    const api = this.api;
+    const item = this.getSimilarItem();
+    if (!this.isAddTagMode || !this.onFindSimilar || !api) {
+      section.style.display = 'none';
+      return;
+    }
+    const key = `${item.type}:${item.id}:${item.at ?? ''}`;
+    let pending = this.suggestedTagsCache.get(key);
+    if (!pending) {
+      pending = api.suggestTags({ type: item.type, id: item.id, at: item.at }, [], 16).then((result) => {
+        if (result.problem) console.debug('Tag suggestions unavailable', result.problem);
+        return result.tags;
+      });
+      pending.catch(() => this.suggestedTagsCache.delete(key));
+      this.suggestedTagsCache.set(key, pending);
+    }
+    row.innerHTML = '';
+    const loading = document.createElement('span');
+    loading.textContent = 'Finding tags…';
+    loading.style.color = THEME.colors.textMuted;
+    loading.style.fontSize = THEME.typography.sizeMeta;
+    row.appendChild(loading);
+    section.style.display = 'block';
+    if (this.markerDialog) this.adjustDialogPosition(this.markerDialog);
+
+    let tags: SuggestedTag[] = [];
+    try {
+      tags = await pending;
+    } catch (error) {
+      console.debug('Tag suggestions failed', error);
+    }
+    if (request !== this.suggestedTagsRequest || !this.isMarkerDialogOpen) return;
+    const have = new Set(this.currentTagIds());
+    const shown = tags.filter((t) => !have.has(t.id)).slice(0, 8);
+    row.innerHTML = '';
+    if (shown.length === 0) {
+      section.style.display = 'none';
+    } else {
+      for (const tag of shown) {
+        row.appendChild(this.createDialogTagChip(tag.name, () => this.selectTagForMarker(tag.id, tag.name), `${Math.round(tag.share * 100)}%`));
+      }
+    }
+    if (this.markerDialog) this.adjustDialogPosition(this.markerDialog);
   }
 
   private addToRecentTags(tagId: string, tagName: string): void {

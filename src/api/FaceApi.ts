@@ -59,6 +59,19 @@ export interface SearchResult {
   results: SearchHit[];
 }
 
+export interface SuggestedTag {
+  id: string;
+  name: string;
+  share: number;
+}
+
+export interface TagSuggestions {
+  problem: FaceProblem | null;
+  tags: SuggestedTag[];
+}
+
+type NamedTag = { id: string; name: string };
+
 export interface FaceItem {
   type: 'scene' | 'image';
   id: string;
@@ -251,6 +264,50 @@ export class FaceApi {
 
   findSimilar(item: { type: SearchType; id: string; at?: number }, types: SearchType[], limit: number): Promise<SearchResult> {
     return this.runOperation<SearchResult>({ mode: 'similar', item, types, limit });
+  }
+
+  async suggestTags(item: { type: SearchType; id: string; at?: number }, exclude: string[], limit: number): Promise<TagSuggestions> {
+    const similar = await this.findSimilar(item, ['marker', 'scene', 'image'], 40);
+    const hits = similar.results ?? [];
+    if (hits.length === 0) return { problem: similar.problem ?? null, tags: [] };
+    const idsOf = (type: SearchType) => hits.filter((h) => h.type === type).map((h) => h.id);
+    const markers = idsOf('marker');
+    const scenes = idsOf('scene');
+    const images = idsOf('image');
+    const data = await this.query<{
+      findSceneMarkers?: { scene_markers: Array<{ id: string; primary_tag?: NamedTag | null; tags?: NamedTag[] }> };
+      findScenes?: { scenes: Array<{ id: string; tags?: NamedTag[] }> };
+      findImages?: { images: Array<{ id: string; tags?: NamedTag[] }> };
+    }>(queries.SIMILAR_ITEM_TAGS, {
+      markers, scenes, images, filter: { per_page: -1 },
+      withMarkers: markers.length > 0, withScenes: scenes.length > 0, withImages: images.length > 0,
+    });
+    const tagsByItem = new Map<string, NamedTag[]>();
+    for (const m of data.findSceneMarkers?.scene_markers ?? []) {
+      tagsByItem.set(`marker:${m.id}`, [...(m.primary_tag ? [m.primary_tag] : []), ...(m.tags ?? [])]);
+    }
+    for (const s of data.findScenes?.scenes ?? []) tagsByItem.set(`scene:${s.id}`, s.tags ?? []);
+    for (const i of data.findImages?.images ?? []) tagsByItem.set(`image:${i.id}`, i.tags ?? []);
+    const skip = new Set(exclude);
+    const totals = new Map<string, SuggestedTag>();
+    let weight = 0;
+    for (const hit of hits) {
+      const score = Math.max(0, hit.score);
+      weight += score;
+      const seen = new Set<string>();
+      for (const tag of tagsByItem.get(`${hit.type}:${hit.id}`) ?? []) {
+        if (skip.has(tag.id) || seen.has(tag.id)) continue;
+        seen.add(tag.id);
+        const entry = totals.get(tag.id) ?? { id: tag.id, name: tag.name, share: 0 };
+        entry.share += score;
+        totals.set(tag.id, entry);
+      }
+    }
+    const tags = [...totals.values()]
+      .map((t) => ({ ...t, share: weight > 0 ? t.share / weight : 0 }))
+      .sort((a, b) => b.share - a.share)
+      .slice(0, limit);
+    return { problem: similar.problem ?? null, tags };
   }
 
   async buildSearchIndex(): Promise<void> {

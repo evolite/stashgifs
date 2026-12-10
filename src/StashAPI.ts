@@ -21,7 +21,7 @@ import { MediaUrls } from './api/MediaUrls.js';
 import { ApiIO } from './api/ApiIO.js';
 import { SearchApi } from './api/SearchApi.js';
 import { ConfigApi } from './api/ConfigApi.js';
-import { FaceApi, type FaceHealth, type FaceItem, type FaceMatch, type IdentifyResult, type SearchResult, type SearchType } from './api/FaceApi.js';
+import { FaceApi, type FaceHealth, type FaceItem, type FaceMatch, type IdentifyResult, type SearchResult, type SearchType, type TagSuggestions } from './api/FaceApi.js';
 import { EntityApi } from './api/EntityApi.js';
 import { TagsApi, type MarkerTagUpdateData } from './api/TagsApi.js';
 import { FeedFilters, type ImageFilterOptions, type ShortFormScope } from './api/FeedFilters.js';
@@ -482,6 +482,10 @@ export class StashAPI {
 
   findSimilar(item: { type: SearchType; id: string; at?: number }, types: SearchType[], limit: number): Promise<SearchResult> {
     return this.faces.findSimilar(item, types, limit);
+  }
+
+  suggestTags(item: { type: SearchType; id: string; at?: number }, exclude: string[], limit: number): Promise<TagSuggestions> {
+    return this.faces.suggestTags(item, exclude, limit);
   }
 
   buildSearchIndex(): Promise<void> {
