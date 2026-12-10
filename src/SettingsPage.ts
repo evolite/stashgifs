@@ -938,7 +938,7 @@ export class SettingsPage {
     buttonsGroup.appendChild(aiStatus.element);
     appendButtonToggle(
       'Find Faces Automatically',
-      "While a post plays, check who's in it every few seconds; when someone new is recognised (50%+), pause and show the suggestions.",
+      "While a post plays, check who's in it every few seconds; when someone new is recognised (40%+), pause and show the suggestions.",
       this.settings.aiAutoSuggestions === true,
       'aiAutoSuggestionsToggle',
     );

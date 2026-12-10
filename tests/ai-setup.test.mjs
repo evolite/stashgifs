@@ -164,9 +164,9 @@ describe('AI suggestions: automatic check', () => {
     return { ...mod, calls };
   }
 
-  it('returns the best new face at 50% or more, from the frame on screen only', async () => {
+  it('returns the best new face at 40% or more, from the frame on screen only', async () => {
     const { quickMatch, calls } = await setup(async () => ({
-      faces: [face([{ id: '1', name: 'A', score: 0.62 }, { id: '2', name: 'B', score: 0.48 }]), face([{ id: '3', name: 'C', score: 0.71 }])],
+      faces: [face([{ id: '1', name: 'A', score: 0.62 }, { id: '2', name: 'B', score: 0.38 }]), face([{ id: '3', name: 'C', score: 0.71 }])],
     }));
     assert.equal((await quickMatch(root, []))?.id, '3');
     assert.equal(calls[0].item, undefined);
@@ -174,9 +174,9 @@ describe('AI suggestions: automatic check', () => {
     assert.deepEqual(calls[1].exclude, ['3']);
   });
 
-  it('ignores faces under 50%, and skips a check while one is running', async () => {
+  it('ignores faces under 40%, and skips a check while one is running', async () => {
     let release;
-    const { quickMatch, calls } = await setup(() => new Promise((resolve) => { release = () => resolve({ faces: [face([{ id: '9', name: 'Z', score: 0.4 }])] }); }));
+    const { quickMatch, calls } = await setup(() => new Promise((resolve) => { release = () => resolve({ faces: [face([{ id: '9', name: 'Z', score: 0.35 }])] }); }));
     const first = quickMatch(root, []);
     assert.equal(await quickMatch(root, []), undefined);
     assert.equal(calls.length, 1);

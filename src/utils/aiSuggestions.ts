@@ -12,7 +12,7 @@ export function configureAiSuggestions(stashApi: StashAPI): void {
 
 let autoEnabled = false;
 let autoBusy = false;
-export const AUTO_MIN_SCORE = 0.5;
+export const AUTO_MIN_SCORE = 0.4;
 
 function showAutoMode(): void {
   globalThis.document?.documentElement?.classList.toggle('ai-auto', enabled && autoEnabled);
