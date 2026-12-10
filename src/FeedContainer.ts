@@ -27,7 +27,8 @@ import type { SettingsPage } from './SettingsPage.js';
 import { debounce, showToast, normalizeMediaUrl, isStandaloneNavigator, isMobileDevice, detectVideoFromVisualFiles, isMp4File, getImageUrlForDisplay, THEME, THEME_DEFAULTS, buildFullUrl, applyTheme, resolveTheme, setIcon } from './utils.js';
 import { GQLImage } from './graphql/types.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
-import { SETTINGS_SVG, STASHGIFS_LOGO_SVG, IMAGE_SVG, MARKER_SVG, HEART_SVG_OUTLINE, BOOKMARK_SVG_OUTLINE } from './icons.js';
+import { SETTINGS_SVG, STASHGIFS_LOGO_SVG, IMAGE_SVG, MARKER_SVG, HEART_SVG_OUTLINE, BOOKMARK_SVG_OUTLINE, SIMILAR_SVG } from './icons.js';
+import type { Taste } from './utils/taste.js';
 import { buildEndOfFeedCard, END_CARD_POST_ID } from './EndOfFeedCard.js';
 import { handleHotkey, type HotkeyActions } from './Hotkeys.js';
 import { configureAiSuggestions, setAiAutoSuggestions, setAiSuggestionsEnabled } from './utils/aiSuggestions.js';
@@ -981,12 +982,41 @@ export class FeedContainer {
   private createSuggestedSection(
     container: HTMLElement,
     tags: Array<{ id: string; name: string }>,
-    performers: Array<{ id: string; name: string; image_path?: string }>
+    performers: Array<{ id: string; name: string; image_path?: string }>,
+    scenes: Array<{ id: string; label: string }> = []
   ): void {
-    if (tags.length === 0 && performers.length === 0) return;
-    const row = this.createPillRow(this.createSuggestionSection(container, 'Suggested'));
-    for (const tag of tags) row.appendChild(this.createEntityChip('tags', tag));
-    for (const performer of performers) row.appendChild(this.createEntityChip('performers', performer));
+    if (tags.length === 0 && performers.length === 0 && scenes.length === 0) return;
+    const section = this.createSuggestionSection(container, 'Suggested');
+    if (tags.length > 0) {
+      const row = this.createPillRow(section);
+      for (const tag of tags) row.appendChild(this.createEntityChip('tags', tag));
+    }
+    if (performers.length > 0) {
+      const row = this.createPillRow(section);
+      for (const performer of performers) row.appendChild(this.createEntityChip('performers', performer));
+    }
+    if (scenes.length > 0) {
+      const row = this.createPillRow(section);
+      for (const scene of scenes) {
+        row.appendChild(this.createPillButton(`Like ${scene.label}`, () => {
+          void this.applyVisualQuery({ mode: 'similar', type: 'scene', id: scene.id, label: scene.label });
+        }, { icon: SIMILAR_SVG }));
+      }
+    }
+  }
+
+  private tasteCache?: { at: number; taste: Promise<Taste | null> };
+
+  private getTaste(): Promise<Taste | null> {
+    const now = Date.now();
+    if (!this.tasteCache || now - this.tasteCache.at > 10 * 60 * 1000) {
+      this.tasteCache = { at: now, taste: this.api.findTaste().catch(() => null) };
+    }
+    return this.tasteCache.taste;
+  }
+
+  private pickFrom<T extends { id: string }>(items: T[], selected: Map<number, string>, count: number): T[] {
+    return shuffle(this.filterUnselected(items, selected)).slice(0, count);
   }
 
   private createEntityChip(kind: FilterKind, item: { id: string; name: string; image_path?: string }): HTMLElement {
@@ -1095,10 +1125,15 @@ export class FeedContainer {
 
     let freshTags: Array<{ id: string; name: string }> = [];
     let freshPerformers: Array<{ id: string; name: string; image_path?: string }> = [];
+    let taste: Taste | null = null;
     try {
-      if (this.preloadedTags.length > 0 && this.preloadedPerformers.length > 0) {
-        freshTags = shuffle([...this.preloadedTags]);
-        freshPerformers = shuffle([...this.preloadedPerformers]);
+      taste = this.settings.aiSearch === true ? await this.getTaste() : null;
+      if (taste && (taste.tags.length > 0 || taste.performers.length > 0)) {
+        freshTags = taste.tags;
+        freshPerformers = taste.performers;
+      } else if (this.preloadedTags.length > 0 && this.preloadedPerformers.length > 0) {
+        freshTags = this.preloadedTags;
+        freshPerformers = this.preloadedPerformers;
       } else {
         [freshTags, freshPerformers] = await Promise.all([
           this.api.searchMarkerTags('', 8),
@@ -1114,8 +1149,9 @@ export class FeedContainer {
 
     this.createSuggestedSection(
       container,
-      this.filterUnselected(freshTags, this.filterState.tags).slice(0, 5),
-      this.filterUnselected(freshPerformers, this.filterState.performers).slice(0, 5)
+      this.pickFrom(freshTags, this.filterState.tags, 3),
+      this.pickFrom(freshPerformers, this.filterState.performers, 3),
+      taste ? shuffle([...taste.scenes]).slice(0, 2) : []
     );
 
     if (container.children.length === 0) {

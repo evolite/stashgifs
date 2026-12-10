@@ -1,4 +1,5 @@
 import { Scene, SceneMarker, FilterOptions, VideoSource, SavedFilterMode, SearchedPerformer } from './types.js';
+import type { Taste } from './utils/taste.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
 import * as queries from './graphql/queries.js';
 import {
@@ -542,6 +543,10 @@ export class StashAPI {
 
   searchPerformers(term: string, limit: number = 10, signal?: AbortSignal): Promise<SearchedPerformer[]> {
     return this.search.searchPerformers(term, limit, signal);
+  }
+
+  findTaste(signal?: AbortSignal): Promise<Taste | null> {
+    return this.search.findTaste(signal);
   }
 
   searchStudios(term: string, limit: number = 10, signal?: AbortSignal): Promise<Array<{ id: string; name: string; image_path?: string }>> {

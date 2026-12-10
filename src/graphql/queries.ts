@@ -177,6 +177,23 @@ export const FIND_PERFORMER = `
 /**
  * Find scene (minimal - for tag checking)
  */
+export const TASTE = `
+  fragment TasteScene on Scene {
+    id
+    title
+    rating100
+    o_counter
+    tags { id name }
+    performers { id name image_path }
+  }
+  query StashGifsTaste($rated: FindFilterType, $ratedFilter: SceneFilterType, $loved: FindFilterType, $lovedFilter: SceneFilterType, $favorites: FindFilterType) {
+    rated: findScenes(filter: $rated, scene_filter: $ratedFilter) { scenes { ...TasteScene } }
+    loved: findScenes(filter: $loved, scene_filter: $lovedFilter) { scenes { ...TasteScene } }
+    favoriteTags: findTags(filter: $favorites, tag_filter: { favorite: true }) { tags { id name } }
+    favoritePerformers: findPerformers(filter: $favorites, performer_filter: { filter_favorites: true }) { performers { id name image_path } }
+  }
+`;
+
 export const FIND_SCENES_TAG_IDS = `
   query FindScenesTagIds($ids: [ID!], $filter: FindFilterType) {
     findScenes(ids: $ids, filter: $filter) {

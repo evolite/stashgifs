@@ -13,6 +13,7 @@ import { isAbortError } from '../graphql/errors.js';
 import type { ApiIO } from './ApiIO.js';
 import { TtlCache } from './TtlCache.js';
 import { generateRandomSortSeed } from './sortSeed.js';
+import { buildTaste, type Taste, type TasteEntity, type TasteScene } from '../utils/taste.js';
 
 export class SearchApi {
   private static readonly SEARCH_FETCH_MULTIPLIER = 3;
@@ -155,6 +156,36 @@ export class SearchApi {
       },
       signal
     );
+  }
+
+  async findTaste(signal?: AbortSignal): Promise<Taste | null> {
+    try {
+      const result = await this.io.gql.query<{
+        rated?: { scenes: TasteScene[] };
+        loved?: { scenes: TasteScene[] };
+        favoriteTags?: { tags: TasteEntity[] };
+        favoritePerformers?: { performers: TasteEntity[] };
+      }>({
+        query: queries.TASTE,
+        variables: {
+          rated: { per_page: 100, page: 1, sort: 'rating', direction: 'DESC' },
+          ratedFilter: { rating100: { value: 60, modifier: 'GREATER_THAN' } },
+          loved: { per_page: 100, page: 1, sort: 'o_counter', direction: 'DESC' },
+          lovedFilter: { o_counter: { value: 0, modifier: 'GREATER_THAN' } },
+          favorites: { per_page: 50, page: 1 },
+        },
+        signal,
+      });
+      const data = result.data;
+      if (!data) return null;
+      return buildTaste(
+        [...(data.rated?.scenes ?? []), ...(data.loved?.scenes ?? [])],
+        data.favoriteTags?.tags ?? [],
+        data.favoritePerformers?.performers ?? []
+      );
+    } catch (error: unknown) {
+      return this.io.handleError('findTaste', error, signal, null);
+    }
   }
 
   async searchStudios(term: string, limit: number = 10, signal?: AbortSignal): Promise<Array<{ id: string; name: string; image_path?: string }>> {
