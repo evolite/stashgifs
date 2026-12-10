@@ -20,7 +20,7 @@ A version without a section gets a one-line "maintenance release" note.
 - A StashNet problem shows once at the top of AI settings, with the button to fix it
 - Version and links moved to a footer in settings
 - Search is tidier: one Saved row (Favorites, your saved searches with a bookmark and a ×, and Stash saved filters) and one Suggested row of tag and performer chips, with compact result lists. Every filter you pick shows as a pill you can remove, changing filters always jumps to the top, and Save only shows when there is something it can save
-- Suggested in search shows three tags, then three performers. With Visual search on, they are replaced by ✨ keywords from what you like (your highly rated and O-counted scenes, and your Stash favourites); tap one to search by picture
+- Suggested in search shows three tags, then three performers. With Visual search on, they are replaced by ✨ keywords and performers picked from what you like (your highly rated and O-counted scenes, and your Stash favourites); tap one to search by picture
 - Keyboard shortcuts are listed in settings, under Shortcuts. Press ? to open them; the keyboard button in the header is gone
 
 ### Bug Fixes

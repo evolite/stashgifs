@@ -983,7 +983,8 @@ export class FeedContainer {
     container: HTMLElement,
     tags: Array<{ id: string; name: string }>,
     performers: Array<{ id: string; name: string; image_path?: string }>,
-    keywords: string[] = []
+    keywords: string[] = [],
+    fromTaste = false
   ): void {
     if (tags.length === 0 && performers.length === 0 && keywords.length === 0) return;
     const section = this.createSuggestionSection(container, 'Suggested');
@@ -1004,7 +1005,11 @@ export class FeedContainer {
     }
     if (performers.length > 0) {
       const row = this.createPillRow(section);
-      for (const performer of performers) row.appendChild(this.createEntityChip('performers', performer));
+      for (const performer of performers) {
+        const chip = this.createEntityChip('performers', performer);
+        if (fromTaste) chip.classList.add('feed-pill-button--ai');
+        row.appendChild(chip);
+      }
     }
   }
 
@@ -1148,8 +1153,8 @@ export class FeedContainer {
     if (!ensureLatest()) return;
 
     const keywords = taste ? shuffle([...taste.keywords]).slice(0, 3) : [];
-    if (keywords.length > 0) {
-      this.createSuggestedSection(container, [], [], keywords);
+    if (taste && keywords.length > 0) {
+      this.createSuggestedSection(container, [], this.pickFrom(taste.performers, this.filterState.performers, 3), keywords, true);
     } else {
       this.createSuggestedSection(
         container,
