@@ -3234,10 +3234,10 @@ export abstract class BasePost {
     if (plain) {
       const light = scoreColor(score).replace('42%)', '62%)');
       badge.style.bottom = '12px';
-      badge.style.padding = '2px 12px';
-      badge.style.fontWeight = '800';
-      badge.style.border = '2px solid rgba(255, 255, 255, 0.9)';
-      badge.style.boxShadow = `0 4px 14px rgba(0, 0, 0, 0.55), 0 0 16px ${light}`;
+      badge.style.padding = '1px 8px';
+      badge.style.background = 'rgba(0, 0, 0, 0.55)';
+      badge.style.border = `1px solid ${light}`;
+      badge.style.color = light;
     }
     holder.append(picture, badge);
     return holder;
@@ -3322,11 +3322,9 @@ export abstract class BasePost {
       shade.style.top = '0';
       shade.style.left = '0';
       shade.style.right = '0';
-      shade.style.height = '36px';
+      shade.style.height = '56px';
       shade.style.borderRadius = '8px 8px 0 0';
-      shade.style.background = 'rgba(0, 0, 0, 0.5)';
-      shade.style.backdropFilter = 'blur(6px)';
-      shade.style.borderBottom = '1px solid rgba(255, 255, 255, 0.12)';
+      shade.style.background = 'linear-gradient(rgba(0, 0, 0, 0.55), transparent)';
       shade.style.pointerEvents = 'none';
       shade.style.zIndex = '1';
       const sources = overlay('right');
@@ -3449,7 +3447,7 @@ export abstract class BasePost {
         there.sources.replaceChildren(...this.createSourceIcons(m));
         current = m;
         const showPictures = (pictures: Array<Promise<string | undefined>>) => there.set(pictures.length, (i) => {
-          const big = this.withScoreBadge(fill(this.createSuggestionPicture(pictures[i], m.name, '100%', 'auto')), m.score, '18px', true);
+          const big = this.withScoreBadge(fill(this.createSuggestionPicture(pictures[i], m.name, '100%', 'auto')), m.score, '15px', true);
           big.style.paddingBottom = '0';
           return big;
         });
