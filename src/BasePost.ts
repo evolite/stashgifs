@@ -56,10 +56,12 @@ interface PerformerRatingInfo {
   background: string;
 }
 
+const SUGGESTED_ROW_HEIGHT = 62;
+
 export interface SuggestedTagsSection {
   section: HTMLElement;
   row: HTMLElement;
-  hint?: HTMLElement;
+  hint: HTMLElement;
 }
 
 interface AddTagDialogState {
@@ -2787,18 +2789,46 @@ export abstract class BasePost {
     section.style.marginTop = '8px';
     section.style.display = 'none';
     const title = document.createElement('div');
-    title.textContent = 'Suggested tags';
+    title.style.display = 'flex';
+    title.style.alignItems = 'baseline';
+    title.style.gap = '8px';
     title.style.fontSize = '12px';
-    title.style.fontWeight = '500';
     title.style.color = THEME.colors.textMuted;
     title.style.marginBottom = '8px';
+    const label = document.createElement('span');
+    label.textContent = 'Suggested tags';
+    label.style.fontWeight = '500';
+    const hint = document.createElement('span');
+    hint.style.marginLeft = 'auto';
+    hint.style.fontSize = '11px';
+    hint.style.overflow = 'hidden';
+    hint.style.textOverflow = 'ellipsis';
+    hint.style.whiteSpace = 'nowrap';
+    title.append(label, hint);
     section.appendChild(title);
     const row = document.createElement('div');
     row.style.display = 'flex';
     row.style.flexWrap = 'wrap';
+    row.style.alignContent = 'flex-start';
     row.style.gap = '6px';
+    row.style.height = `${SUGGESTED_ROW_HEIGHT}px`;
+    row.style.overflow = 'hidden';
     section.appendChild(row);
-    return { section, row };
+    return { section, row, hint };
+  }
+
+  private suggestedTagsPlaceholder(row: HTMLElement): void {
+    row.replaceChildren(...[72, 96, 58, 84, 66].map((width) => {
+      const chip = document.createElement('span');
+      chip.setAttribute('aria-hidden', 'true');
+      chip.style.width = `${width}px`;
+      chip.style.height = '28px';
+      chip.style.borderRadius = THEME.radius.tag;
+      chip.style.background = THEME.colors.backgroundSecondary;
+      chip.style.opacity = '0.6';
+      return chip;
+    }));
+    row.setAttribute('aria-busy', 'true');
   }
 
   protected hideTagSuggestions(target: SuggestedTagsSection): void {
@@ -2833,18 +2863,13 @@ export abstract class BasePost {
       pending.catch(() => this.suggestedTagsCache.delete(key));
       this.suggestedTagsCache.set(key, pending);
     }
-    const reposition = () => {
+    this.suggestedTagsPlaceholder(row);
+    target.hint.textContent = '';
+    if (section.style.display === 'none') {
+      section.style.display = 'block';
       const dialog = options.dialog();
       if (dialog) this.positionAtPerformers(dialog);
-    };
-    row.innerHTML = '';
-    const loading = document.createElement('span');
-    loading.textContent = 'Finding tags…';
-    loading.style.color = THEME.colors.textMuted;
-    loading.style.fontSize = THEME.typography.sizeMeta;
-    row.appendChild(loading);
-    section.style.display = 'block';
-    reposition();
+    }
 
     let result: TagSuggestions = { problem: null, tags: [] };
     try {
@@ -2855,33 +2880,32 @@ export abstract class BasePost {
     if (request !== this.suggestedTagsRequest || !options.isOpen()) return;
     const have = new Set(options.have());
     const shown = result.tags.filter((t) => !have.has(t.id)).slice(0, 8);
-    row.innerHTML = '';
-    target.hint?.remove();
-    target.hint = undefined;
+    row.removeAttribute('aria-busy');
+    row.replaceChildren(...shown.map((tag) =>
+      this.createDialogTagChip(tag.name, () => options.pick(tag.id, tag.name), `${Math.round(tag.share * 100)}%`)));
     if (shown.length === 0) {
-      section.style.display = 'none';
-    } else {
-      for (const tag of shown) {
-        row.appendChild(this.createDialogTagChip(tag.name, () => options.pick(tag.id, tag.name), `${Math.round(tag.share * 100)}%`));
-      }
-      if (result.needsUpdate) {
-        const hint = document.createElement('div');
-        hint.textContent = 'From the post\'s look. Update StashNet to suggest from what\'s on screen.';
-        hint.style.marginTop = '8px';
-        hint.style.fontSize = '12px';
-        hint.style.color = THEME.colors.textMuted;
-        section.appendChild(hint);
-        target.hint = hint;
-      }
+      const none = document.createElement('span');
+      none.textContent = 'No suggestions for this one.';
+      none.style.color = THEME.colors.textMuted;
+      none.style.fontSize = THEME.typography.sizeMeta;
+      row.appendChild(none);
     }
-    reposition();
+    if (result.needsUpdate) {
+      target.hint.textContent = 'Update StashNet to use the frame on screen';
+      target.hint.title = 'These come from the post\'s look. Update StashNet to suggest from what\'s on screen.';
+    }
   }
 
   protected createDialogTagChip(name: string, onClick: () => void, note?: string): HTMLButtonElement {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.textContent = name;
-    chip.style.padding = '6px 12px';
+    chip.style.display = 'inline-flex';
+    chip.style.alignItems = 'center';
+    chip.style.height = '28px';
+    chip.style.boxSizing = 'border-box';
+    chip.style.whiteSpace = 'nowrap';
+    chip.style.padding = '0 12px';
     chip.style.background = THEME.colors.backgroundSecondary;
     chip.style.border = `1px solid ${THEME.colors.border}`;
     chip.style.borderRadius = THEME.radius.tag;
