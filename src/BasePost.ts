@@ -3444,7 +3444,7 @@ export abstract class BasePost {
       this.trackPlayedTime(player);
     }
     player.onLoop(() => {
-      if (this.autoAdvanceFired) return;
+      if (this.autoAdvanceFired || this.hasOpenDialog()) return;
       if (this.reelAutoScrollMode === 'interval' && this.autoAdvancePlayedMs < this.reelAutoScrollIntervalMs) return;
       this.autoAdvanceFired = true;
       this.scrollToNextPost();
@@ -3521,12 +3521,17 @@ export abstract class BasePost {
       if (!entry) return;
       if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
         if (this.autoAdvanceDwellTimerId === undefined && !this.autoAdvanceFired) {
-          this.autoAdvanceDwellTimerId = setTimeout(() => {
+          const fire = () => {
             if (this.autoAdvanceFired) return;
+            if (this.hasOpenDialog()) {
+              this.autoAdvanceDwellTimerId = setTimeout(fire, 1000);
+              return;
+            }
             this.autoAdvanceFired = true;
             this.scrollToNextPost();
             this.detachReelAutoAdvance();
-          }, dwellMs);
+          };
+          this.autoAdvanceDwellTimerId = setTimeout(fire, dwellMs);
         }
       } else if (this.autoAdvanceDwellTimerId !== undefined) {
         clearTimeout(this.autoAdvanceDwellTimerId);
@@ -3534,6 +3539,10 @@ export abstract class BasePost {
       }
     }, { threshold: [0, 0.6, 1] });
     this.autoAdvanceDwellObserver.observe(this.container);
+  }
+
+  private hasOpenDialog(): boolean {
+    return this.isAddPerformerDialogOpen || this.container.querySelector('[role="dialog"][aria-hidden="false"]') !== null;
   }
 
   private scrollToNextPost(): void {
