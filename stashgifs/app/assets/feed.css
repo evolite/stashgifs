@@ -191,52 +191,42 @@
 
 .ai-auto .add-performer-chip {
   opacity: 1 !important;
-  border-color: transparent !important;
-  animation: ai-think 2.8s ease-in-out infinite;
 }
 
 .ai-auto .add-performer-chip::before,
 .ai-auto .add-performer-chip::after {
   content: '';
   position: absolute;
-  inset: -4px;
-  border-radius: 50%;
   pointer-events: none;
+  clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+  animation: ai-twinkle 2.6s ease-in-out infinite;
 }
 
 .ai-auto .add-performer-chip::before {
-  padding: 2px;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    color-mix(in srgb, var(--color-accent) 15%, transparent) 90deg,
-    var(--color-accent) 220deg,
-    #fff 250deg,
-    transparent 262deg,
-    transparent 360deg
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: spin 2.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  width: 12px;
+  height: 12px;
+  top: -5px;
+  right: -5px;
+  background: var(--color-accent);
 }
 
 .ai-auto .add-performer-chip::after {
-  animation: ai-breathe 2.8s ease-in-out infinite;
+  width: 8px;
+  height: 8px;
+  bottom: -3px;
+  left: -3px;
+  background: color-mix(in srgb, var(--color-accent) 55%, #fff);
+  animation-delay: 1.3s;
 }
 
-@keyframes ai-think {
-  0%, 100% { color: var(--color-text-muted); }
-  50% { color: var(--color-accent); }
-}
-
-@keyframes ai-breathe {
-  0%, 100% { box-shadow: 0 0 4px 0 color-mix(in srgb, var(--color-accent) 20%, transparent); }
-  50% { box-shadow: 0 0 16px 3px color-mix(in srgb, var(--color-accent) 45%, transparent); }
+@keyframes ai-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  20% { opacity: 1; transform: scale(1.1) rotate(45deg); }
+  45% { opacity: 0.6; transform: scale(0.8) rotate(80deg); }
+  70% { opacity: 0; transform: scale(0.3) rotate(110deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ai-auto .add-performer-chip,
   .ai-auto .add-performer-chip::before,
   .ai-auto .add-performer-chip::after {
     animation-duration: 8s;
