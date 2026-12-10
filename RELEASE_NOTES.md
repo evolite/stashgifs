@@ -9,6 +9,26 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [7.35.0] - 2026-12-10
+
+### Features
+
+- Suggested tags: "Add tag" on a video post suggests tags from posts that look like what's on screen, the likeliest first with their share. Click one to add it (needs Visual search; StashNet 0.9.0 to use the frame on screen, older versions suggest from the post's saved picture and say to update)
+- Add performer, Add tag and Create marker all open in the same spot, just above the performers, instead of floating next to their buttons
+- Click or tap the black bars around a portrait video to pause or play it, like clicking the video
+- Settings have a sidebar with sections and a search box, one tidy row per setting, and fewer, merged options with an Advanced section. Seven rarely-changed settings are gone and use their usual values
+- The AI settings come first, marked with the sparkles icon
+- The automatic pop-up % setting shows its range, default and a suggested value
+- Theme colour pickers only show when Custom colours is picked
+
+### Bug Fixes
+
+- After a search, or after picking a suggestion, number keys rate the post again instead of typing into the search bar
+- Nothing plays or auto-scrolls while settings is open, and the feed resumes when you close it
+- The page loads without flashing: placeholders are black like the posts, and videos fade in on their first frame
+- "AI Search" is called "Visual search", like in StashNet
+- The StashNet buttons in settings line up with the other settings fields
+
 ## [7.34.0] - 2026-12-10
 
 ### Features
