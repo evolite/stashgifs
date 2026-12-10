@@ -2494,20 +2494,14 @@ export abstract class BasePost {
   protected setDialogUpward(dialog: HTMLElement, upward: boolean): void {
     if ((dialog.dataset.upward === 'true') === upward) return;
     dialog.dataset.upward = String(upward);
-    const children = [...dialog.children] as HTMLElement[];
-    for (const child of children) {
-      const { marginTop, marginBottom } = child.style;
-      child.style.marginTop = marginBottom;
-      child.style.marginBottom = marginTop;
-    }
-    dialog.append(...children.reverse());
     const radius = THEME.radius.card;
     for (const list of dialog.querySelectorAll<HTMLElement>('[data-dropdown]')) {
-      list.style.top = upward ? 'auto' : '100%';
-      list.style.bottom = upward ? '100%' : 'auto';
+      if (upward) list.parentElement?.prepend(list);
+      else list.parentElement?.append(list);
+      list.style.position = upward ? 'static' : 'absolute';
+      list.style.marginBottom = upward ? '8px' : '';
       list.style.borderTop = upward ? `1px solid ${THEME.colors.border}` : 'none';
-      list.style.borderBottom = upward ? 'none' : `1px solid ${THEME.colors.border}`;
-      list.style.borderRadius = upward ? `${radius} ${radius} 0 0` : `0 0 ${radius} ${radius}`;
+      list.style.borderRadius = upward ? radius : `0 0 ${radius} ${radius}`;
     }
   }
 
