@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.33.0] - 2026-12-10
+
+### Bug Fixes
+
+- Drop a code comment (no-comments test)
+- Yes answers straight away; pressed buttons no longer shrink
+- Adding a tag closes the search straight away
+- AI status line always says something; AI settings get their own box
+
+### Features
+
+- "Is this …?" panel with Yes / No / Maybe
+- Comparison panel with captions, links and more pictures
+- Browse a performer's pictures with arrows and swipe
+- Each suggestion shows its own face
+- "Is this" and the name side by side
+- Browse the faces on the "Is this" side too
+- Buttons show when they're pressed, the same way everywhere
+- Ripple and haptic tick when pressing buttons
+
 ## [7.32.0] - 2026-12-10
 
 ### Bug Fixes

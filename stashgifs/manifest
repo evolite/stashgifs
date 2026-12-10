@@ -2,8 +2,8 @@ id: stashgifs
 name: StashGifs
 metadata:
   description: Social Media style browsing experience
-version: 7.32.0
-date: "2026-12-10 09:10:01"
+version: 7.33.0
+date: "2026-12-10 11:03:47"
 requires: []
 source_repository: https://surging9143.codeberg.page/index.yml
 files:
