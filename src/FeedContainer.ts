@@ -27,9 +27,9 @@ import type { SettingsPage } from './SettingsPage.js';
 import { debounce, showToast, normalizeMediaUrl, isStandaloneNavigator, isMobileDevice, detectVideoFromVisualFiles, isMp4File, getImageUrlForDisplay, THEME, THEME_DEFAULTS, buildFullUrl, applyTheme, resolveTheme, setIcon } from './utils.js';
 import { GQLImage } from './graphql/types.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
-import { SETTINGS_SVG, KEYBOARD_SVG, STASHGIFS_LOGO_SVG, IMAGE_SVG, MARKER_SVG, HEART_SVG_OUTLINE } from './icons.js';
+import { SETTINGS_SVG, STASHGIFS_LOGO_SVG, IMAGE_SVG, MARKER_SVG, HEART_SVG_OUTLINE } from './icons.js';
 import { buildEndOfFeedCard, END_CARD_POST_ID } from './EndOfFeedCard.js';
-import { handleHotkey, toggleHotkeyHelp, type HotkeyActions } from './Hotkeys.js';
+import { handleHotkey, type HotkeyActions } from './Hotkeys.js';
 import { configureAiSuggestions, setAiAutoSuggestions, setAiSuggestionsEnabled } from './utils/aiSuggestions.js';
 import { configureAiSearch } from './utils/aiSearch.js';
 
@@ -1790,8 +1790,8 @@ export class FeedContainer {
     return button;
   }
 
-  private async openSettings(): Promise<void> {
-    if (this.isOpeningSettings) return;
+  private async openSettings(section?: string): Promise<void> {
+    if (this.isOpeningSettings || this.settingsContainer) return;
     this.isOpeningSettings = true;
     let SettingsPageCtor: typeof SettingsPage;
     try {
@@ -1820,6 +1820,7 @@ export class FeedContainer {
         this.playback?.release();
       },
       (query, signal) => this.api.findTagsForSelect(query, 30, signal),
+      section,
     );
   }
 
@@ -1841,11 +1842,6 @@ export class FeedContainer {
     
     searchAndSettingsContainer.appendChild(searchArea);
     
-    if (!isMobileDevice()) {
-      searchAndSettingsContainer.appendChild(
-        this.createHeaderIconButton(KEYBOARD_SVG, 'Keyboard shortcuts (?)', 'Show keyboard shortcuts', () => toggleHotkeyHelp())
-      );
-    }
     searchAndSettingsContainer.appendChild(
       this.createHeaderIconButton(SETTINGS_SVG, 'Settings', 'Open settings', () => void this.openSettings())
     );
@@ -4521,12 +4517,14 @@ export class FeedContainer {
       return !!message;
     },
     toggleHelp: () => {
-      toggleHotkeyHelp();
+      void this.openSettings('Shortcuts');
       return true;
     },
   };
 
-  private readonly onHotkey = (event: KeyboardEvent): void => handleHotkey(event, this.hotkeyActions);
+  private readonly onHotkey = (event: KeyboardEvent): void => {
+    if (!this.settingsContainer) handleHotkey(event, this.hotkeyActions);
+  };
 
   private readonly releaseSearchFocus = (event: Event): void => {
     const active = document.activeElement;

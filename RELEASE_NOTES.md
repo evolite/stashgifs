@@ -19,6 +19,7 @@ A version without a section gets a one-line "maintenance release" note.
 - The short video cutoff is its own setting, since it also decides what counts for Random and Scene previews
 - A StashNet problem shows once at the top of AI settings, with the button to fix it
 - Version and links moved to a footer in settings
+- Keyboard shortcuts are listed in settings, under Shortcuts. Press ? to open them; the keyboard button in the header is gone
 
 ### Bug Fixes
 

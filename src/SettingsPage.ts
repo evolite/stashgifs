@@ -2,11 +2,12 @@ import { FeedSettings, Tag } from './types.js';
 import { createAiStatusLine, createStashNetStatusLine } from './utils/aiSuggestions.js';
 import { createAiSearchStatusLine } from './utils/aiSearch.js';
 import * as version from './version.js';
-import { THEME, THEME_DEFAULTS, normalizeHexColor, normalizeReelInterval } from './utils.js';
+import { THEME, THEME_DEFAULTS, isMobileDevice, normalizeHexColor, normalizeReelInterval } from './utils.js';
 import { THEME_PRESETS, findPresetByColors, findThemePreset, resolveThemePresetId } from './theme.js';
 import type { ThemePreset } from './theme.js';
 import { getShortFormMaxDuration } from './content/sceneDuration.js';
 import { SIMILAR_SVG } from './icons.js';
+import { HOTKEYS } from './Hotkeys.js';
 
 const FIELD_WIDTH = '160px';
 const NUMBER_WIDTH = '80px';
@@ -30,7 +31,8 @@ export class SettingsPage {
     findGalleries?: (signal?: AbortSignal) => Promise<Array<{ id: string; title?: string; folder?: { path?: string } }>>,
     onSave?: (settings: Partial<FeedSettings>) => void,
     onClose?: () => void,
-    private readonly findShortFormTags?: (query: string, signal: AbortSignal) => Promise<Tag[]>
+    private readonly findShortFormTags?: (query: string, signal: AbortSignal) => Promise<Tag[]>,
+    private readonly initialSection?: string,
   ) {
     this.container = container;
     this.settings = settings;
@@ -210,6 +212,8 @@ export class SettingsPage {
       .sg-settings-sub { margin-left: 2px; padding-left: 14px; border-left: 2px solid ${colors.border}; }
       .sg-settings-row--stack { flex-direction: column; align-items: stretch; gap: 10px; padding: 10px 0; }
       .sg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .sg-settings-row--compact { min-height: 40px; padding: 2px 0; }
+      .sg-kbd { flex-shrink: 0; min-width: 24px; padding: 3px 9px; border-radius: 6px; border: 1px solid ${colors.border}; background: ${colors.surface}; color: ${colors.textPrimary}; font-family: inherit; font-size: ${type.sizeMeta}; font-weight: ${type.weightBodyStrong}; text-align: center; }
       .sg-settings-fold { margin: 0 0 8px; }
       .sg-settings-fold > summary { min-height: 40px; padding: 11px 0; box-sizing: border-box; cursor: pointer; color: ${colors.textSecondary}; font-size: ${type.sizeBody}; }
       .sg-settings-fold > div { margin-left: 2px; padding-left: 14px; border-left: 2px solid ${colors.border}; }
@@ -278,7 +282,7 @@ export class SettingsPage {
     modal.append(header, body);
 
     type Group = { el: HTMLElement; rows: Array<{ el: HTMLElement; text: string }> };
-    type Section = { pane: HTMLElement; nav: HTMLButtonElement; groups: Group[] };
+    type Section = { label: string; pane: HTMLElement; nav: HTMLButtonElement; groups: Group[] };
     const sections: Section[] = [];
     let activeSection: Section | undefined;
 
@@ -354,7 +358,7 @@ export class SettingsPage {
       heading.append(label);
       pane.appendChild(heading);
       content.appendChild(pane);
-      const section: Section = { pane, nav: navItem, groups: [] };
+      const section: Section = { label, pane, nav: navItem, groups: [] };
       sections.push(section);
       navItem.addEventListener('click', () => {
         if (searchInput.value) {
@@ -886,8 +890,24 @@ export class SettingsPage {
     }
     modal.appendChild(footer);
 
+    if (!isMobileDevice()) {
+      const shortcuts = addSection('Shortcuts');
+      const shortcutGroups = new Map<string, Group>();
+      for (const hotkey of HOTKEYS) {
+        let group = shortcutGroups.get(hotkey.group);
+        if (!group) {
+          group = addGroup(shortcuts, hotkey.group);
+          shortcutGroups.set(hotkey.group, group);
+        }
+        const kbd = document.createElement('kbd');
+        kbd.className = 'sg-kbd';
+        kbd.textContent = hotkey.display;
+        addRow(group, hotkey.label, '', kbd).firstElementChild?.classList.add('sg-settings-row--compact');
+      }
+    }
+
     content.appendChild(emptyResult);
-    showSection(sections[SettingsPage.lastSectionIndex] ?? ai);
+    showSection(sections.find((section) => section.label === this.initialSection) ?? sections[SettingsPage.lastSectionIndex] ?? ai);
 
     this.container.appendChild(modal);
 
