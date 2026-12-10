@@ -9,6 +9,20 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [7.34.0] - 2026-12-10
+
+### Features
+
+- AI Search (needs StashNet 0.8.0 and its search index): type what you're looking for, like "red dress" or "beach", and pick "Find …" in the search bar to see the posts that look most like it. Scenes start at the matching moment
+- "More like this": the sparkles button on each post shows posts that look similar
+- Turn AI Search on in Settings, where you can also build and update the search index
+
+### Bug Fixes
+
+- Fonts load from Stash instead of Google, so text no longer changes font while the page loads, and nothing is fetched from outside your server
+- The loading placeholders are the same size as the posts that replace them
+- Starting a search keeps your current feed on screen until the results are ready
+
 ## [7.33.0] - 2026-12-10
 
 ### Features
