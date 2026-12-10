@@ -345,6 +345,52 @@
   }
 }
 
+.sg-suggesting {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.sg-suggesting .sg-ai-badge {
+  width: 24px;
+  height: 24px;
+}
+
+.sg-suggesting .sg-ai-badge::before,
+.sg-suggesting .sg-ai-badge::after {
+  inset: 3px;
+}
+
+.sg-suggesting .sg-ai-badge svg {
+  width: 14px;
+  height: 14px;
+}
+
+.sg-suggesting__text {
+  background: linear-gradient(90deg, var(--color-text-muted, #9aa0a6) 0%, var(--color-text-muted, #9aa0a6) 35%, #ff6ec7 45%, #ffb86b 50%, #7ad7ff 55%, var(--color-text-muted, #9aa0a6) 65%, var(--color-text-muted, #9aa0a6) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: sg-suggesting-shimmer 2.2s linear infinite;
+}
+
+@keyframes sg-suggesting-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -150% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-suggesting__text {
+    animation: none;
+    color: var(--color-text-muted, #9aa0a6);
+    background: none;
+  }
+}
+
 @keyframes suggestions-pulse {
   0% {
     opacity: 0.4;

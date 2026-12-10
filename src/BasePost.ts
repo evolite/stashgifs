@@ -2816,7 +2816,18 @@ export abstract class BasePost {
       list.replaceChildren(...(upward ? [...rows, heading] : [heading, ...rows]));
       this.showDropdown(list);
     };
-    fill([], header('Finding suggested tags…'));
+    const loading = document.createElement('div');
+    loading.className = 'sg-suggesting';
+    loading.setAttribute('role', 'status');
+    const badge = document.createElement('span');
+    badge.className = 'sg-ai-badge';
+    badge.setAttribute('aria-hidden', 'true');
+    badge.innerHTML = SIMILAR_SVG;
+    const text = document.createElement('span');
+    text.className = 'sg-suggesting__text';
+    text.textContent = 'Suggesting tags';
+    loading.append(badge, text);
+    fill([], loading);
 
     let result: TagSuggestions = { problem: null, tags: [] };
     try {
