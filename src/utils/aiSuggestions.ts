@@ -48,8 +48,12 @@ export function siteLabel(site: string): string {
 
 const MAX_EDGE = 1280;
 
+function playingVideo(root: HTMLElement): HTMLVideoElement | undefined {
+  return [...root.querySelectorAll('video')].find(v => v.readyState >= 2 && v.videoWidth > 0);
+}
+
 function captureFrame(root: HTMLElement): HTMLCanvasElement | null {
-  const video = [...root.querySelectorAll('video')].find(v => v.readyState >= 2 && v.videoWidth > 0);
+  const video = playingVideo(root);
   const img = [...root.querySelectorAll('img')]
     .filter(i => i.complete && i.naturalWidth > 0)
     .sort((a, b) => b.naturalWidth * b.naturalHeight - a.naturalWidth * a.naturalHeight)[0];
@@ -98,6 +102,8 @@ export interface Suggestions {
 export async function suggestPerformers(root: HTMLElement, excludeIds: string[], item?: FaceItem): Promise<Suggestions> {
   if (!api) throw new Error('Not ready yet');
   const frame = captureFrame(root);
+  const at = playingVideo(root)?.currentTime;
+  if (item && at !== undefined && Number.isFinite(at)) item = { ...item, at };
   const jpeg = frame?.toDataURL('image/jpeg', 0.9).split(',')[1];
   if (!frame || !jpeg) throw new Error('Wait for the media to load, then try again.');
   let result;

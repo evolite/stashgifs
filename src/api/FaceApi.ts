@@ -39,6 +39,7 @@ export interface FaceItem {
   id: string;
   start?: number;
   end?: number;
+  at?: number;
 }
 
 export interface IdentifyResult {
