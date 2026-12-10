@@ -193,6 +193,7 @@ export class FeedContainer {
     document.addEventListener('keydown', this.onHotkey);
     this.scrollContainer.addEventListener('wheel', this.releaseSearchFocus, { passive: true });
     this.scrollContainer.addEventListener('touchstart', this.releaseSearchFocus, { passive: true });
+    document.addEventListener('pointerdown', this.releaseSearchFocus, { capture: true });
 
   }
 
@@ -4581,7 +4582,7 @@ export class FeedContainer {
   private readonly releaseSearchFocus = (event: Event): void => {
     const active = document.activeElement;
     if (!(active instanceof HTMLInputElement) || !active.classList.contains('feed-filters__input')) return;
-    if ((event.target as HTMLElement | null)?.closest?.('.feed-filters__suggestions, .feed-filters__input')) return;
+    if ((event.target as HTMLElement | null)?.closest?.('.feed-filters__suggestions, .feed-search-area, .feed-filters__active-pills, [role="dialog"]')) return;
     active.blur();
   };
 
@@ -4589,6 +4590,7 @@ export class FeedContainer {
     document.removeEventListener('keydown', this.onHotkey);
     this.scrollContainer?.removeEventListener('wheel', this.releaseSearchFocus);
     this.scrollContainer?.removeEventListener('touchstart', this.releaseSearchFocus);
+    document.removeEventListener('pointerdown', this.releaseSearchFocus, { capture: true });
     globalThis.visualViewport?.removeEventListener('resize', this.syncReelHeight);
     globalThis.removeEventListener('resize', this.syncReelHeight);
     this.filterHistory.stop();
