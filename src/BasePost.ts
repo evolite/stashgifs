@@ -1,6 +1,6 @@
 import { FavoritesManager, FAVORITE_TAG_NAME } from './FavoritesManager.js';
 import { StashAPI } from './StashAPI.js';
-import { normalizeMediaUrl, pressWithFeedback, showToast, isMobileDevice, THEME, applyMenuItemHover, extractValidPerformerIds, initPopoverDialog, formatViewCount, setIcon, normalizeReelInterval } from './utils.js';
+import { normalizeMediaUrl, showToast, isMobileDevice, THEME, applyMenuItemHover, extractValidPerformerIds, initPopoverDialog, formatViewCount, setIcon, normalizeReelInterval } from './utils.js';
 import { RatingControl } from './RatingControl.js';
 import { ADD_TAG_SVG, HEART_SVG_OUTLINE, HEART_SVG_FILLED, OCOUNT_SVG, EXTERNAL_LINK_SVG, STAR_SVG, STAR_SVG_OUTLINE, VERIFIED_SVG, EYE_SVG, CLAPPERBOARD_SVG } from './icons.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
@@ -10,6 +10,7 @@ import { buildPerformerTierBadge, formatRatingValue10, performerTierFromRating10
 import { OverlayManager } from './utils/OverlayManager.js';
 import type { PostButton } from './Hotkeys.js';
 import type { FaceItem, FaceMatch } from './api/FaceApi.js';
+import { pressWithFeedback } from './utils/pressFeedback.js';
 import { aiAutoSuggestionsActive, aiSuggestionsEnabled, quickMatch, resolveSuggestion, scoreColor, suggestPerformers, suggestionLabel, suggestionLinks, type FaceView, type Suggestions } from './utils/aiSuggestions.js';
 import { PerformerExtended, StudioExtended } from './graphql/types.js';
 import { Performer, Tag, VideoPostData, ImageBasedPostData, Image, SearchedPerformer } from './types.js';

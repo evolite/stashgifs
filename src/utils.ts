@@ -159,14 +159,6 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable;
 }
 
-export function pressWithFeedback(el: HTMLElement): void {
-  el.classList.remove('is-pressed');
-  void el.offsetWidth;
-  el.classList.add('is-pressed');
-  setTimeout(() => el.classList.remove('is-pressed'), 160);
-  el.click();
-}
-
 export function showToast(message: string, duration: number = 2000): void {
   const existing = document.querySelector('.toast-notification');
   if (existing) {

@@ -4,6 +4,7 @@ import { PluginSettingsManager } from './PluginSettingsManager.js';
 import { FeedSettings } from './types.js';
 import { maybeShowWhatsNew } from './WhatsNew.js';
 import { applyTheme, resolveTheme } from './theme.js';
+import { installPressFeedback } from './utils/pressFeedback.js';
 
 function loadFonts(): void {
   const existing = document.querySelector('link[data-stashgifs-fonts="true"]');
@@ -29,6 +30,7 @@ function getSavedSettings(): Partial<FeedSettings> {
 }
 
 function loadThemeEarly(settings: Partial<FeedSettings>): void {
+  installPressFeedback();
   try {
     applyTheme(resolveTheme(settings));
   } catch (error) {
