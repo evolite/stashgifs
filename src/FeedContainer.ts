@@ -983,10 +983,21 @@ export class FeedContainer {
     container: HTMLElement,
     tags: Array<{ id: string; name: string }>,
     performers: Array<{ id: string; name: string; image_path?: string }>,
-    scenes: Array<{ id: string; label: string }> = []
+    keywords: string[] = []
   ): void {
-    if (tags.length === 0 && performers.length === 0 && scenes.length === 0) return;
+    if (tags.length === 0 && performers.length === 0 && keywords.length === 0) return;
     const section = this.createSuggestionSection(container, 'Suggested');
+    if (keywords.length > 0) {
+      const row = this.createPillRow(section);
+      for (const keyword of keywords) {
+        const chip = this.createPillButton(keyword, () => {
+          void this.applyVisualQuery({ mode: 'search', text: keyword });
+        }, { icon: `<span class="sg-ai-badge">${SIMILAR_SVG}</span>` });
+        chip.classList.add('feed-pill-button--ai');
+        chip.title = `Find posts that look like “${keyword}”`;
+        row.appendChild(chip);
+      }
+    }
     if (tags.length > 0) {
       const row = this.createPillRow(section);
       for (const tag of tags) row.appendChild(this.createEntityChip('tags', tag));
@@ -994,14 +1005,6 @@ export class FeedContainer {
     if (performers.length > 0) {
       const row = this.createPillRow(section);
       for (const performer of performers) row.appendChild(this.createEntityChip('performers', performer));
-    }
-    if (scenes.length > 0) {
-      const row = this.createPillRow(section);
-      for (const scene of scenes) {
-        row.appendChild(this.createPillButton(`Like ${scene.label}`, () => {
-          void this.applyVisualQuery({ mode: 'similar', type: 'scene', id: scene.id, label: scene.label });
-        }, { icon: SIMILAR_SVG }));
-      }
     }
   }
 
@@ -1128,10 +1131,7 @@ export class FeedContainer {
     let taste: Taste | null = null;
     try {
       taste = this.settings.aiSearch === true ? await this.getTaste() : null;
-      if (taste && (taste.tags.length > 0 || taste.performers.length > 0)) {
-        freshTags = taste.tags;
-        freshPerformers = taste.performers;
-      } else if (this.preloadedTags.length > 0 && this.preloadedPerformers.length > 0) {
+      if (this.preloadedTags.length > 0 && this.preloadedPerformers.length > 0) {
         freshTags = this.preloadedTags;
         freshPerformers = this.preloadedPerformers;
       } else {
@@ -1151,7 +1151,7 @@ export class FeedContainer {
       container,
       this.pickFrom(freshTags, this.filterState.tags, 3),
       this.pickFrom(freshPerformers, this.filterState.performers, 3),
-      taste ? shuffle([...taste.scenes]).slice(0, 2) : []
+      taste ? shuffle([...taste.keywords]).slice(0, 3) : []
     );
 
     if (container.children.length === 0) {

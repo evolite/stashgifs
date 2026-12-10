@@ -16,7 +16,7 @@ export interface TasteScene {
 export interface Taste {
   tags: TasteEntity[];
   performers: TasteEntity[];
-  scenes: Array<{ id: string; label: string }>;
+  keywords: string[];
 }
 
 const FAVORITE_BONUS = 3;
@@ -52,22 +52,33 @@ export function buildTaste(
 
   const tagScores = new Map<string, { entity: TasteEntity; score: number }>();
   const performerScores = new Map<string, { entity: TasteEntity; score: number }>();
-  const weighted: Array<{ scene: TasteScene; weight: number }> = [];
-
   for (const scene of unique.values()) {
     const weight = sceneWeight(scene);
     if (weight <= 0) continue;
-    weighted.push({ scene, weight });
     for (const tag of scene.tags ?? []) addScore(tagScores, tag, weight);
     for (const performer of scene.performers ?? []) addScore(performerScores, performer, weight);
   }
   for (const tag of favoriteTags) addScore(tagScores, tag, FAVORITE_BONUS);
   for (const performer of favoritePerformers) addScore(performerScores, performer, FAVORITE_BONUS);
 
-  const topScenes = weighted
-    .sort((a, b) => b.weight - a.weight)
-    .slice(0, limit)
-    .map(({ scene }) => ({ id: scene.id, label: scene.title?.trim() || 'a favourite scene' }));
+  const tags = rank(tagScores, limit * 2);
+  return { tags: tags.slice(0, limit), performers: rank(performerScores, limit), keywords: toKeywords(tags, limit) };
+}
 
-  return { tags: rank(tagScores, limit), performers: rank(performerScores, limit), scenes: topScenes };
+const MAX_KEYWORD_LENGTH = 24;
+
+export function toKeywords(tags: TasteEntity[], limit: number): string[] {
+  const seen = new Set<string>();
+  for (const tag of tags) {
+    const keyword = tag.name
+      .replaceAll(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+      .split(/\s[-–|:/]\s|\s*\/\s*/)[0]!
+      .replaceAll(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+    if (keyword.length < 3 || keyword.length > MAX_KEYWORD_LENGTH) continue;
+    seen.add(keyword);
+    if (seen.size >= limit) break;
+  }
+  return [...seen];
 }

@@ -1822,3 +1822,7 @@ body::-webkit-scrollbar,
 .video-post__player--waiting .video-js {
   opacity: 0;
 }
+.feed-pill-button--ai { border-color: color-mix(in srgb, var(--color-accent) 45%, transparent); }
+.feed-pill-button .sg-ai-badge { width: 24px; height: 24px; margin: -4px 6px -4px -6px; flex-shrink: 0; }
+.feed-pill-button .sg-ai-badge::before, .feed-pill-button .sg-ai-badge::after { inset: 3px; }
+.feed-pill-button .sg-ai-badge .icon-svg { width: 16px; height: 16px; margin: 0; }
