@@ -2496,6 +2496,8 @@ export abstract class BasePost {
     const upward = list.dataset.upward === 'true';
     list.style.display = upward ? 'flex' : 'block';
     list.style.flexDirection = upward ? 'column-reverse' : '';
+    const room = (list.parentElement?.getBoundingClientRect().top ?? 0) - Math.max(0, this.container.getBoundingClientRect().top) - 12;
+    list.style.maxHeight = upward ? `${Math.round(Math.max(160, Math.min(420, room)))}px` : '200px';
   }
 
   protected setDialogUpward(dialog: HTMLElement, upward: boolean): void {
@@ -3114,7 +3116,8 @@ export abstract class BasePost {
       source.style.fontSize = '12px';
       source.style.color = THEME.colors.textMuted;
       text.append(name, source);
-      const thumb = this.createSuggestionPicture(picture, m.name, '40px', '50px');
+      const thumb = this.createSuggestionPicture(picture, m.name, '44px', '44px');
+      thumb.style.borderRadius = '50%';
       item.append(this.withScoreBadge(thumb, m.score, '11px'), text);
       const row = document.createElement('div');
       row.style.display = 'flex';
