@@ -6,6 +6,7 @@ import { THEME, THEME_DEFAULTS, normalizeHexColor, normalizeReelInterval } from 
 import { THEME_PRESETS, findPresetByColors, findThemePreset, resolveThemePresetId } from './theme.js';
 import type { ThemePreset } from './theme.js';
 import { getShortFormMaxDuration } from './content/sceneDuration.js';
+import { SIMILAR_SVG } from './icons.js';
 
 const FIELD_WIDTH = '160px';
 const NUMBER_WIDTH = '80px';
@@ -559,15 +560,24 @@ export class SettingsPage {
 
     contentTabContent.appendChild(themeSection);
 
-    const createPostBox = (title: string): HTMLElement => {
+    const createPostBox = (title: string, icon?: string): HTMLElement => {
       const box = document.createElement('div');
       box.classList.add('sg-settings-section');
       box.style.marginBottom = '24px';
-      box.style.border = `1px solid ${THEME.colors.border}`;
+      box.style.border = `1px solid ${icon ? THEME.colors.accentPrimary : THEME.colors.border}`;
       box.style.borderRadius = THEME.radius.card;
       box.style.padding = '16px';
       const heading = document.createElement('h3');
       heading.textContent = title;
+      if (icon) {
+        heading.style.display = 'flex';
+        heading.style.alignItems = 'center';
+        heading.style.gap = '8px';
+        const iconEl = document.createElement('span');
+        iconEl.style.cssText = `display:inline-flex;color:${THEME.colors.accentPrimary};`;
+        iconEl.innerHTML = icon;
+        heading.prepend(iconEl);
+      }
       heading.style.margin = '0 0 16px 0';
       heading.style.color = THEME.colors.textPrimary;
       heading.style.fontSize = THEME.typography.sizeTitle;
@@ -579,10 +589,10 @@ export class SettingsPage {
       postContent.appendChild(box);
       return body;
     };
+    const aiGroup = createPostBox('AI', SIMILAR_SVG);
     const headerGroup = createPostBox('Header');
     const buttonsGroup = createPostBox('Actions');
     const performersGroup = createPostBox('Performers');
-    const aiGroup = createPostBox('AI Performer Suggestions');
 
     const createSubGroup = (title: string, parent: HTMLElement): HTMLElement => {
       const group = document.createElement('div');
