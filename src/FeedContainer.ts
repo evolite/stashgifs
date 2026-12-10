@@ -1123,7 +1123,7 @@ export class FeedContainer {
         }
         updateSearchBarDisplay();
         this.debouncedApplyFilters();
-        this.focusSearchInput();
+        this.releaseSearchInput();
       }, { leadingText: '#' });
       if (this.filterState.tags.has(tagId)) {
         btn.classList.add('feed-list-button--selected');
@@ -1167,7 +1167,7 @@ export class FeedContainer {
           }
           updateSearchBarDisplay();
           this.debouncedApplyFilters();
-          this.focusSearchInput();
+          this.releaseSearchInput();
         },
         { leadingImage: imageSrc, leadingText: imageSrc ? undefined : performer.name.charAt(0).toUpperCase() }
       );
@@ -1211,7 +1211,7 @@ export class FeedContainer {
           }
           updateSearchBarDisplay();
           this.debouncedApplyFilters();
-          this.focusSearchInput();
+          this.releaseSearchInput();
         },
         { leadingImage: imageSrc, leadingText: imageSrc ? undefined : studio.name.charAt(0).toUpperCase(), imageObjectFit: 'contain' }
       );
@@ -2582,14 +2582,8 @@ export class FeedContainer {
     return `${Math.ceil(h)}px`;
   }
 
-  private focusSearchInput(): void {
-    const qi = this.container.querySelector<HTMLInputElement>('.feed-filters__input');
-    if (!qi) return;
-    try {
-      qi.focus({ preventScroll: true } as FocusOptions);
-    } catch {
-      qi.focus();
-    }
+  private releaseSearchInput(): void {
+    this.container.querySelector<HTMLInputElement>('.feed-filters__input')?.blur();
   }
 
   private createActivePill(label: string, onRemove: () => void, isDestructive: boolean = false): HTMLElement {
