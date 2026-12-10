@@ -201,6 +201,21 @@ export class FeedContainer {
     this.container.style.fontFamily = THEME.typography.fontFamily;
     this.container.style.lineHeight = THEME.typography.lineHeight;
     this.scrollContainer.style.backgroundColor = THEME.colors.backgroundPrimary;
+    this.lockScrollWhileDialogOpen();
+  }
+
+  private lockScrollWhileDialogOpen(): void {
+    const scrollKeys = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
+    const block = (event: Event) => {
+      const open = this.scrollContainer.querySelector('[role="dialog"][aria-hidden="false"]');
+      if (!open || (event.target instanceof Node && open.contains(event.target))) return;
+      if (event instanceof KeyboardEvent && !scrollKeys.has(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    window.addEventListener('wheel', block, { capture: true, passive: false });
+    window.addEventListener('touchmove', block, { capture: true, passive: false });
+    window.addEventListener('keydown', block, { capture: true });
   }
 
   private initializePostsContainer(): void {
