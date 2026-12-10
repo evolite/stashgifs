@@ -22,11 +22,15 @@ A version without a section gets a one-line "maintenance release" note.
 - Search is tidier: one Saved row (Favorites, your saved searches with a bookmark and a ×, and Stash saved filters) and one Suggested row of tag and performer chips, with compact result lists. Every filter you pick shows as a pill you can remove, changing filters always jumps to the top, and Save only shows when there is something it can save
 - Suggested in search shows three tags, then three performers. With Visual search on, they are replaced by ✨ keywords and performers picked from what you like (your highly rated and O-counted scenes, and your Stash favourites); tap one to search by picture
 - Keyboard shortcuts are listed in settings, under Shortcuts. Press ? to open them; the keyboard button in the header is gone
+- Suggested tags now show in the Add tag search list, opening upward like search results, with "Suggesting tags" and the AI glow while they load. Typing replaces them with search results in the same spot; clearing the field brings them back
+- Suggested tags work on clips and images too, not only scenes and markers
+- Suggested tags are more accurate: they come from the closest clips and markers, the closest counting most, and only tags shared by at least 25% of them are shown
 
 ### Bug Fixes
 
 - Picking a filter, saved filter or saved search in the search bar lets go of the search box, so number keys rate the post and the phone keyboard closes
 - A saved filter shows as a pill like every other filter, instead of as text in the search box, and clicking the search box no longer quietly drops it
+- The Add tag box keeps its size while suggestions load, so the search field no longer jumps up
 
 ## [7.35.0] - 2026-12-10
 
