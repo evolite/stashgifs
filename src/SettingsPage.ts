@@ -712,12 +712,20 @@ export class SettingsPage {
 
     const browsingGroup = addGroup(feed, 'Browsing');
     const autoScroll = addToggle(browsingGroup, 'Auto-scroll', 'Move on to the next post by itself.', this.settings.reelAutoScroll === true, 'reelAutoScrollToggle');
-    const autoScrollMode = selectInput([['loop', 'After each loop'], ['interval', 'Minimum time']], this.settings.reelAutoScrollMode ?? 'loop', 'reelAutoScrollModeSelect');
-    const autoScrollModeBlock = addRow(browsingGroup, 'Move on', 'Minimum time lets short clips loop until the time is up.', autoScrollMode);
-    const autoScrollIntervalBlock = addNumber(browsingGroup, 'Minimum seconds', '', normalizeReelInterval(this.settings.reelAutoScrollInterval), [1, 600], 'reelAutoScrollIntervalInput');
+    const autoScrollMode = selectInput([['loop', 'After each loop'], ['interval', 'After seconds']], this.settings.reelAutoScrollMode ?? 'loop', 'reelAutoScrollModeSelect');
+    const autoScrollSeconds = numberInput(normalizeReelInterval(this.settings.reelAutoScrollInterval), 1, 600, 'reelAutoScrollIntervalInput');
+    autoScrollSeconds.setAttribute('aria-label', 'Minimum seconds');
+    const autoScrollControl = document.createElement('div');
+    autoScrollControl.style.cssText = 'display: flex; flex-shrink: 0; gap: 8px;';
+    autoScrollControl.className = 'sg-field-wide';
+    autoScrollMode.classList.remove('sg-field-wide');
+    autoScrollMode.style.width = 'auto';
+    autoScrollMode.style.flex = '1 1 150px';
+    autoScrollControl.append(autoScrollMode, autoScrollSeconds);
+    const autoScrollModeBlock = addRow(browsingGroup, 'Move on', 'Short clips loop until the seconds are up; longer ones play to the end.', autoScrollControl);
     const syncAutoScrollRows = () => {
       autoScrollModeBlock.style.display = autoScroll.input.checked ? '' : 'none';
-      autoScrollIntervalBlock.style.display = autoScroll.input.checked && autoScrollMode.value === 'interval' ? '' : 'none';
+      autoScrollSeconds.style.display = autoScrollMode.value === 'interval' ? '' : 'none';
     };
     autoScroll.input.addEventListener('change', syncAutoScrollRows);
     autoScrollMode.addEventListener('change', () => { syncAutoScrollRows(); this.saveSettings(); });
