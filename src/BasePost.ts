@@ -3170,6 +3170,54 @@ export abstract class BasePost {
     return box;
   }
 
+  private createSourceIcons(m: FaceMatch): HTMLElement[] {
+    const chip = <T extends HTMLElement>(el: T): T => {
+      el.style.height = '26px';
+      el.style.minWidth = '26px';
+      el.style.padding = '0 6px';
+      el.style.boxSizing = 'border-box';
+      el.style.borderRadius = '999px';
+      el.style.background = 'rgba(0, 0, 0, 0.55)';
+      el.style.color = '#fff';
+      el.style.fontSize = '11px';
+      el.style.fontWeight = '700';
+      el.style.display = 'flex';
+      el.style.alignItems = 'center';
+      el.style.justifyContent = 'center';
+      el.style.textDecoration = 'none';
+      return el;
+    };
+    const icons: HTMLElement[] = [];
+    if (!m.local) {
+      const fresh = chip(document.createElement('span'));
+      fresh.textContent = 'New';
+      fresh.title = 'Not in your Stash yet';
+      icons.push(fresh);
+    }
+    for (const { label, href } of suggestionLinks(m)) {
+      const a = chip(document.createElement('a'));
+      a.href = href;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.title = `${label === 'Stash' ? 'In your Stash' : `From ${label}`}: open ${m.name}`;
+      a.style.padding = '0';
+      a.addEventListener('click', (e) => e.stopPropagation());
+      a.addEventListener('pointerdown', (e) => e.stopPropagation());
+      const img = document.createElement('img');
+      img.src = `${new URL(href, location.href).origin}/favicon.ico`;
+      img.alt = label;
+      img.style.width = '16px';
+      img.style.height = '16px';
+      img.addEventListener('error', () => {
+        a.style.padding = '0 6px';
+        a.replaceChildren(label);
+      }, { once: true });
+      a.appendChild(img);
+      icons.push(a);
+    }
+    return icons;
+  }
+
   private withScoreBadge(picture: HTMLElement, score: number, fontSize: string): HTMLElement {
     const holder = document.createElement('div');
     holder.style.position = 'relative';
@@ -3250,29 +3298,33 @@ export abstract class BasePost {
       return el;
     };
     const fill = (el: HTMLElement) => { el.style.width = '100%'; el.style.height = 'auto'; el.style.aspectRatio = '4 / 5'; return el; };
-    const left = document.createElement('div');
-    left.style.minWidth = '0';
     const here = document.createElement('div');
+    here.style.minWidth = '0';
     let hereImage: string | undefined;
     const ask = caption('Is this', '18px', THEME.colors.textPrimary, '600');
-    ask.style.marginTop = '18px';
-    left.append(here, ask);
-    const right = document.createElement('div');
-    right.style.minWidth = '0';
-    right.style.display = 'flex';
-    right.style.flexDirection = 'column';
-    right.style.gap = '4px';
     const slot = document.createElement('div');
     slot.style.position = 'relative';
+    slot.style.minWidth = '0';
     slot.style.touchAction = 'pan-y';
     const name = caption('', '18px', THEME.colors.textPrimary, '600');
-    name.style.marginTop = '6px';
-    const source = caption('', '13px', THEME.colors.textMuted);
-    const links = document.createElement('div');
-    links.style.display = 'flex';
-    links.style.justifyContent = 'center';
-    links.style.gap = '12px';
-    const counter = caption('', '12px', THEME.colors.textMuted);
+    const overlay = (corner: 'left' | 'right') => {
+      const el = document.createElement('div');
+      el.style.position = 'absolute';
+      el.style.top = '6px';
+      el.style[corner] = '6px';
+      el.style.zIndex = '1';
+      el.style.display = 'flex';
+      el.style.alignItems = 'center';
+      el.style.gap = '4px';
+      return el;
+    };
+    const sources = overlay('right');
+    const counter = overlay('left');
+    counter.style.padding = '2px 8px';
+    counter.style.borderRadius = '999px';
+    counter.style.background = 'rgba(0, 0, 0, 0.55)';
+    counter.style.color = '#fff';
+    counter.style.fontSize = '12px';
     const arrow = (label: string, side: 'left' | 'right', step: number) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -3299,7 +3351,7 @@ export abstract class BasePost {
     const prev = arrow('‹', 'left', -1);
     const next = arrow('›', 'right', 1);
     const frame = document.createElement('div');
-    slot.append(frame, prev, next);
+    slot.append(frame, prev, next, counter, sources);
     let pictures: Array<Promise<string | undefined>> = [];
     let index = 0;
     let current: FaceMatch | undefined;
@@ -3312,6 +3364,7 @@ export abstract class BasePost {
       prev.style.display = many ? 'block' : 'none';
       next.style.display = many ? 'block' : 'none';
       counter.textContent = many ? `${index + 1} / ${pictures.length}` : '';
+      counter.style.display = many ? 'flex' : 'none';
     };
     const go = (step: number) => {
       if (pictures.length < 2) return;
@@ -3332,7 +3385,6 @@ export abstract class BasePost {
       e.preventDefault();
       go(d > 0 ? 1 : -1);
     }, { passive: false });
-    right.append(slot, counter, name, source, links);
     const buttons = document.createElement('div');
     buttons.style.gridColumn = '1 / -1';
     buttons.style.display = 'grid';
@@ -3355,7 +3407,7 @@ export abstract class BasePost {
       return b;
     };
     buttons.append(button('Yes', 'Y', actions.yes, true), button('No', 'N', actions.no), button('Maybe', 'M', actions.maybe));
-    element.append(left, right, buttons);
+    element.append(here, slot, ask, name, buttons);
     let shown: FaceMatch | undefined;
     return {
       element,
@@ -3369,14 +3421,9 @@ export abstract class BasePost {
           here.replaceChildren(view);
         }
         const label = suggestionLabel(m);
-        name.textContent = label.name;
-        name.title = label.name;
-        source.textContent = label.source;
-        const found = suggestionLinks(m);
-        links.replaceChildren(...[...this.createSuggestionLinks(found, m.name).children].map((a) => {
-          (a as HTMLElement).style.fontSize = '13px';
-          return a;
-        }));
+        name.textContent = `${label.name}?`;
+        name.title = `${label.name} · ${label.source}`;
+        sources.replaceChildren(...this.createSourceIcons(m));
         current = m;
         pictures = [picture];
         index = 0;
