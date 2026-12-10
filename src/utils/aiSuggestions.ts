@@ -158,8 +158,10 @@ export async function suggestPerformers(root: HTMLElement, excludeIds: string[],
   if (result.problem === 'gallery_empty') throw new Error('No faces learned yet. Build the face gallery in StashGifs settings.');
   if (result.problem) throw new Error(problemMessage(result.problem));
   const best = new Map<string, FaceMatch>();
+  const skip = new Set(excludeIds);
   for (const face of result.faces) {
     for (const m of face.matches) {
+      if (skip.has(m.id)) continue;
       if ((best.get(m.id)?.score ?? -1) < m.score) best.set(m.id, m);
     }
   }

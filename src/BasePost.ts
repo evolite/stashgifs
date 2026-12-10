@@ -154,12 +154,15 @@ export abstract class BasePost {
   private autoObserver?: IntersectionObserver;
   private autoPaused = false;
   private autoCheckedImage = false;
-  private readonly autoPrompted = new Set<string>();
+  private readonly rejectedFaces = new Set<string>();
+  private autoOpened = false;
+  private autoQuietUntil = 0;
   private selectedPerformerId: string | undefined;
   private selectedPerformerName: string | undefined;
   protected selectedPerformerImagePath: string | undefined;
   private aiPerformerSuggestions?: Promise<Suggestions>;
   private faceComparison?: HTMLElement;
+  private faceComparisonKeys?: (key: string) => boolean;
   private addPerformerDebounceTimer: ReturnType<typeof setTimeout> | undefined;
   private onAddPerformerDialogOutsideClick: (e: Event) => void = () => {};
   private onAddPerformerDialogKeydown: (e: KeyboardEvent) => void = () => {};
@@ -2927,6 +2930,8 @@ export abstract class BasePost {
       } else if (e.key === 'Escape') {
         e.preventDefault();
         this.closeAddPerformerDialog();
+      } else if (!input.value && this.faceComparisonKeys?.(e.key.toLowerCase())) {
+        e.preventDefault();
       }
     });
     inputWrapper.style.marginBottom = '0';
@@ -2970,6 +2975,7 @@ export abstract class BasePost {
       if (!this.isAddPerformerDialogOpen || !this.addPerformerDialog) return;
       const target = event.target as Node | null;
       if (target && this.addPerformerDialog.contains(target)) return;
+      if (target && this.faceComparison?.contains(target)) return;
       if (target && anchor.contains(target)) return;
       this.closeAddPerformerDialog();
     };
@@ -2994,6 +3000,10 @@ export abstract class BasePost {
       const player = this.getAutoAdvancePlayer();
       player?.clearManualPause();
       player?.play()?.catch(() => {});
+    }
+    if (this.autoOpened) {
+      this.autoOpened = false;
+      this.autoQuietUntil = Date.now() + 30_000;
     }
     this.hideFaceComparison();
     this.setCardElevated(false);
@@ -3048,6 +3058,7 @@ export abstract class BasePost {
   private hideFaceComparison(): void {
     this.faceComparison?.remove();
     this.faceComparison = undefined;
+    this.faceComparisonKeys = undefined;
   }
 
   private showPerformerSuggestionMessage(text: string): void {
@@ -3067,7 +3078,7 @@ export abstract class BasePost {
     if (!this.api) return;
     const stillWanted = () => this.isAddPerformerDialogOpen && !this.addPerformerDialogInput?.value.trim();
     this.showPerformerSuggestionMessage('Identifying faces…');
-    const request = suggestPerformers(this.container, this.getCurrentPerformerIds(), this.getFaceItem());
+    const request = suggestPerformers(this.container, [...this.getCurrentPerformerIds(), ...this.rejectedFaces], this.getFaceItem());
     this.aiPerformerSuggestions = request;
     let suggestions: Suggestions;
     try {
@@ -3086,32 +3097,48 @@ export abstract class BasePost {
     }
     list.innerHTML = '';
     const api = this.api;
-    const compare = this.createFaceComparison(face, wholeFrame);
+    type Shown = { m: FaceMatch; row: HTMLElement; picture: Promise<string | undefined>; add: () => void };
+    const shown: Shown[] = [];
+    let current: Shown | undefined;
+    const preview = (entry: Shown) => {
+      current = entry;
+      compare.show(entry.m, entry.picture);
+    };
+    const compare = this.createFaceComparison(face, wholeFrame, {
+      yes: () => current?.add(),
+      no: () => {
+        if (!current) return;
+        this.rejectedFaces.add(current.m.id);
+        current.row.remove();
+        shown.splice(shown.indexOf(current), 1);
+        current = undefined;
+        if (shown.length === 0) this.closeAddPerformerDialog();
+        else preview(shown[0]);
+      },
+      maybe: () => this.closeAddPerformerDialog(),
+    });
     this.hideFaceComparison();
     this.faceComparison = compare.element;
+    this.faceComparisonKeys = compare.keys;
     (document.fullscreenElement ?? document.body).appendChild(compare.element);
     this.placeFaceComparison(compare.element);
-    matches.slice(0, 3).forEach((m, index) => {
+    for (const m of matches.slice(0, 3)) {
       const details = m.local ? api.getPerformerDetails(m.id) : undefined;
       const picture = details ? details.then((d) => d?.image_path) : Promise.resolve(m.image_url);
-      const { row, item } = this.createPerformerRow({
-        ...suggestionLabel(m),
-        picture,
-        links: suggestionLinks(m),
-        score: m.score,
-        onClick: () => { void this.addSuggestedPerformer(m, details); },
-      });
-      const preview = () => compare.show(m, picture);
-      row.addEventListener('mouseenter', preview);
-      item.addEventListener('focus', preview);
-      if (index === 0) preview();
+      const add = () => { void this.addSuggestedPerformer(m, details); };
+      const { row, item } = this.createPerformerRow({ ...suggestionLabel(m), picture, links: suggestionLinks(m), score: m.score, onClick: add });
+      const entry: Shown = { m, row, picture, add };
+      shown.push(entry);
+      row.addEventListener('mouseenter', () => preview(entry));
+      item.addEventListener('focus', () => preview(entry));
       list.appendChild(row);
-    });
+    }
+    preview(shown[0]);
   }
 
   private placeFaceComparison(panel: HTMLElement): void {
     const space = window.innerWidth;
-    const fitsHeight = 2 * (window.innerHeight * 0.9 - 70) * 0.8 + 48;
+    const fitsHeight = 2 * (window.innerHeight * 0.9 - 170) * 0.8 + 48;
     const width = Math.max(240, Math.min(640, space - 32, fitsHeight));
     panel.style.width = `${width}px`;
     panel.style.left = '50%';
@@ -3196,56 +3223,81 @@ export abstract class BasePost {
     return box;
   }
 
-  private createFaceComparison(face: string, wholeFrame: boolean): { element: HTMLElement; show: (m: FaceMatch, picture: Promise<string | undefined>) => void } {
+  private createFaceComparison(
+    face: string,
+    wholeFrame: boolean,
+    actions: { yes: () => void; no: () => void; maybe: () => void },
+  ): { element: HTMLElement; show: (m: FaceMatch, picture: Promise<string | undefined>) => void; keys: (key: string) => boolean } {
     const element = document.createElement('div');
     element.className = 'face-comparison';
     element.style.position = 'fixed';
     element.style.zIndex = '10000';
-    element.style.pointerEvents = 'none';
     element.style.display = 'grid';
     element.style.gridTemplateColumns = '1fr 1fr';
     element.style.gap = '16px';
     element.style.padding = '16px';
-    element.style.borderRadius = THEME.radius.card;
-    element.style.background = THEME.colors.backgroundSecondary;
-    element.style.backdropFilter = 'blur(18px) saturate(160%)';
-    element.style.border = `1px solid ${THEME.colors.border}`;
-    element.style.boxShadow = '0 8px 32px rgba(0, 0, 0, 0.4)';
-    const column = (picture: HTMLElement, caption: string) => {
-      const figure = document.createElement('div');
-      figure.style.minWidth = '0';
-      const text = document.createElement('div');
-      text.textContent = caption;
-      text.style.marginTop = '8px';
-      text.style.fontSize = '15px';
-      text.style.textAlign = 'center';
-      text.style.color = THEME.colors.textPrimary;
-      text.style.whiteSpace = 'nowrap';
-      text.style.overflow = 'hidden';
-      text.style.textOverflow = 'ellipsis';
-      figure.append(picture, text);
-      return { figure, text };
-    };
+    this.applyDialogSurface(element);
+    const heading = document.createElement('div');
+    heading.style.gridColumn = '1 / -1';
+    heading.style.textAlign = 'center';
+    const question = document.createElement('div');
+    question.style.fontSize = '18px';
+    question.style.color = THEME.colors.textPrimary;
+    const who = document.createElement('strong');
+    question.append('Is this ', who, '?');
+    const source = document.createElement('div');
+    source.style.fontSize = '13px';
+    source.style.color = THEME.colors.textMuted;
+    heading.append(question, source);
     const fill = (el: HTMLElement) => { el.style.width = '100%'; el.style.height = 'auto'; el.style.aspectRatio = '4 / 5'; return el; };
-    const herePicture = fill(this.createSuggestionPicture(Promise.resolve(face), '?', '100%', 'auto'));
-    if (wholeFrame) herePicture.dataset.fit = 'contain';
-    const here = column(herePicture, wholeFrame ? 'This post' : 'In this post');
+    const here = fill(this.createSuggestionPicture(Promise.resolve(face), '?', '100%', 'auto'));
+    if (wholeFrame) here.dataset.fit = 'contain';
     const slot = document.createElement('div');
-    const them = column(slot, '');
-    element.append(here.figure, them.figure);
+    slot.style.minWidth = '0';
+    const buttons = document.createElement('div');
+    buttons.style.gridColumn = '1 / -1';
+    buttons.style.display = 'grid';
+    buttons.style.gridTemplateColumns = 'repeat(3, 1fr)';
+    buttons.style.gap = '8px';
+    const button = (label: string, key: string, onClick: () => void, primary = false) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.title = `${label} (${key})`;
+      b.style.padding = '10px 0';
+      b.style.borderRadius = THEME.radius.button;
+      b.style.fontSize = '15px';
+      b.style.fontWeight = '600';
+      b.style.cursor = 'pointer';
+      b.style.border = `1px solid ${primary ? THEME.colors.accentPrimary : THEME.colors.border}`;
+      b.style.background = primary ? THEME.colors.accentPrimary : THEME.colors.surface;
+      b.style.color = primary ? THEME.colors.onAccent : THEME.colors.textPrimary;
+      b.addEventListener('click', onClick);
+      return b;
+    };
+    buttons.append(button('Yes', 'Y', actions.yes, true), button('No', 'N', actions.no), button('Maybe', 'M', actions.maybe));
+    element.append(heading, here, slot, buttons);
     let shown: FaceMatch | undefined;
     return {
       element,
       show: (m, picture) => {
         if (shown === m) return;
         shown = m;
+        const label = suggestionLabel(m);
+        who.textContent = label.name;
+        source.textContent = label.source;
         const big = this.withScoreBadge(fill(this.createSuggestionPicture(picture, m.name, '100%', 'auto')), m.score, '15px');
         big.style.paddingBottom = '10px';
         slot.replaceChildren(big);
-        them.text.textContent = suggestionLabel(m).name;
+      },
+      keys: (key) => {
+        const action = ({ y: actions.yes, n: actions.no, m: actions.maybe } as Record<string, () => void>)[key];
+        action?.();
+        return action !== undefined;
       },
     };
   }
+
 
   private async addSuggestedPerformer(m: FaceMatch, details?: Promise<{ image_path?: string } | null>): Promise<void> {
     try {
@@ -3577,9 +3629,10 @@ export abstract class BasePost {
     const player = this.getAutoAdvancePlayer();
     if (!aiAutoSuggestionsActive() || this.hasOpenDialog() || (player ? !player.isPlaying() : this.autoCheckedImage)) return;
     if (!player) this.autoCheckedImage = true;
-    const match = await quickMatch(this.container, [...this.getCurrentPerformerIds(), ...this.autoPrompted]);
+    if (Date.now() < this.autoQuietUntil) return;
+    const match = await quickMatch(this.container, [...this.getCurrentPerformerIds(), ...this.rejectedFaces]);
     if (!match || !this.autoTimer || this.hasOpenDialog() || !this.addPerformerChip?.isConnected) return;
-    this.autoPrompted.add(match.id);
+    this.autoOpened = true;
     if (player?.isPlaying()) {
       player.pauseManually();
       this.autoPaused = true;

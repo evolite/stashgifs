@@ -184,6 +184,15 @@ describe('AI suggestions: automatic check', () => {
     assert.equal(await first, undefined);
   });
 
+  it('leaves people ruled out with No out of the suggestions', async () => {
+    const { suggestPerformers } = await setup(async () => ({
+      problem: null,
+      faces: [face([{ id: 'person:7', name: 'New', score: 0.6 }, { id: '5', name: 'Mine', score: 0.5 }])],
+    }));
+    const { matches } = await suggestPerformers(root, ['person:7']);
+    assert.deepEqual(matches.map((m) => m.id), ['5']);
+  });
+
   it('uses the threshold from settings', async () => {
     const { quickMatch, setAiAutoSuggestions } = await setup(async () => ({ faces: [face([{ id: '4', name: 'D', score: 0.55 }])] }));
     setAiAutoSuggestions(true, 60);
