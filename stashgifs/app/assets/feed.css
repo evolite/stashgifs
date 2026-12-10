@@ -191,44 +191,51 @@
 
 .ai-auto .add-performer-chip {
   opacity: 1 !important;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
 .ai-auto .add-performer-chip::before,
 .ai-auto .add-performer-chip::after {
   content: '';
   position: absolute;
-  top: 50%;
-  left: 50%;
+  z-index: -1;
   pointer-events: none;
-  clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
-  background: linear-gradient(135deg, var(--color-accent), #ff7ad9 50%, #7ad7ff);
-  animation: ai-twinkle 2.6s ease-in-out infinite;
 }
 
 .ai-auto .add-performer-chip::before {
-  width: 16px;
-  height: 16px;
-  margin: -14px 0 0 -2px;
+  inset: 2px;
+  border-radius: 46% 54% 52% 48% / 52% 46% 54% 48%;
+  background: conic-gradient(from 0deg, var(--color-accent), #ff6ec7, #ffb86b, #7ad7ff, #a78bfa, var(--color-accent));
+  filter: blur(5px) saturate(130%);
+  opacity: 0.8;
+  animation: spin 4s linear infinite, ai-morph 5s ease-in-out infinite;
 }
 
 .ai-auto .add-performer-chip::after {
-  width: 11px;
-  height: 11px;
-  margin: 2px 0 0 -12px;
-  animation-delay: 1.3s;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.55), transparent 42%);
+  animation: spin 6s linear infinite reverse, ai-glint 3s ease-in-out infinite;
 }
 
-@keyframes ai-twinkle {
-  0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); filter: hue-rotate(0deg); }
-  20% { opacity: 1; transform: scale(1.1) rotate(45deg); filter: hue-rotate(60deg); }
-  45% { opacity: 0.7; transform: scale(0.8) rotate(80deg); filter: hue-rotate(140deg); }
-  70% { opacity: 0; transform: scale(0.3) rotate(110deg); filter: hue-rotate(200deg); }
+@keyframes ai-morph {
+  0%, 100% { border-radius: 46% 54% 52% 48% / 52% 46% 54% 48%; scale: 0.92; }
+  33% { border-radius: 58% 42% 45% 55% / 44% 58% 42% 56%; scale: 1; }
+  66% { border-radius: 42% 58% 56% 44% / 56% 42% 58% 44%; scale: 0.86; }
+}
+
+@keyframes ai-glint {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.8; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ai-auto .add-performer-chip::before,
   .ai-auto .add-performer-chip::after {
-    animation-duration: 8s;
+    animation-duration: 16s;
   }
 }
 
