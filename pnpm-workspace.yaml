@@ -1,2 +1,4 @@
+allowBuilds:
+  esbuild: false
 overrides:
   '@xmldom/xmldom': ^0.8.15
