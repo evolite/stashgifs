@@ -62,7 +62,7 @@ export function aiSuggestionsEnabled(): boolean {
 export function problemMessage(problem: FaceProblem, mlUrl?: string, version?: string): string {
   switch (problem) {
     case 'plugin_missing':
-      return 'AI suggestions need the StashNet plugin.';
+      return 'The AI features need the StashNet plugin.';
     case 'plugin_disabled':
       return 'StashNet is turned off in Stash.';
     case 'plugin_outdated':
@@ -259,25 +259,37 @@ export function createStatusLineParts(): {
   return { element, show };
 }
 
-export function createAiStatusLine(isEnabled: () => boolean): { element: HTMLElement; refresh: () => void } {
+export function isStashNetProblem(problem: FaceProblem | null | undefined): boolean {
+  return problem != null && problem !== 'gallery_empty' && problem !== 'index_empty';
+}
+
+export function createStashNetStatusLine(isNeeded: () => boolean, onFixed: () => void): { element: HTMLElement; refresh: () => void } {
   const { element, show } = createStatusLineParts();
-  let pollTimer: ReturnType<typeof setTimeout> | undefined;
-  let lastBuiltAt: number | null | undefined;
+  const muted = THEME.colors.textSecondary;
+
+  const fix = (working: string, step: () => Promise<void> | undefined) => async (): Promise<void> => {
+    show(working, THEME.colors.textMuted);
+    try {
+      await step();
+      await refresh();
+      onFixed();
+    } catch (error) {
+      show(`${working.split('…')[0]} failed: ${(error as Error).message}`, THEME.colors.danger, 'Try again', fix(working, step));
+    }
+  };
 
   const render = (health: FaceHealth | null | undefined) => {
-    if (!health || typeof health !== 'object') {
+    if (health && typeof health === 'object' && !isStashNetProblem(health.problem)) {
+      element.style.display = 'none';
+      return;
+    }
+    element.style.display = 'flex';
+    if (!health || typeof health !== 'object' || !health.problem) {
       show('StashNet sent no answer.', THEME.colors.danger, 'Check again', refresh);
       return;
     }
-    lastBuiltAt = health.built_at;
-    if (!health.problem) {
-      const everyone = health.people && health.people > (health.performers ?? 0) ? ` · ${health.people.toLocaleString()} people in all` : '';
-      show(`Ready · ${health.performers} yours · ${health.faces ?? health.performers} faces${everyone}`, THEME.colors.success, 'Update gallery', build);
-      return;
-    }
-    if (health.detail) console.warn('AI performer suggestions:', health.detail);
+    if (health.detail) console.warn('StashNet:', health.detail);
     const message = problemMessage(health.problem, health.ml_url, health.version);
-    const muted = THEME.colors.textSecondary;
     switch (health.problem) {
       case 'plugin_missing':
         if (health.installable) show(message, muted, 'Install StashNet', fix('Installing StashNet… (after any running Stash tasks)', () => api?.installStashNet()));
@@ -289,30 +301,56 @@ export function createAiStatusLine(isEnabled: () => boolean): { element: HTMLEle
       case 'plugin_outdated':
         show(message, muted, 'Update StashNet', fix('Updating StashNet… (after any running Stash tasks)', () => api?.updateStashNet()));
         return;
-      case 'gallery_empty':
-        show(message, muted, 'Build face gallery', build);
-        return;
       default:
         show(message, THEME.colors.danger, 'Check again', refresh);
     }
   };
 
-  const fix = (working: string, action: () => Promise<void> | undefined) => async (): Promise<void> => {
-    show(working, THEME.colors.textMuted);
-    try {
-      await action();
-      await refresh();
-    } catch (error) {
-      console.warn('AI performer suggestions:', error);
-      show(`${working.split('…')[0]} failed: ${(error as Error).message}`, THEME.colors.danger, 'Try again', fix(working, action));
+  async function refresh(): Promise<void> {
+    if (!isNeeded()) {
+      element.style.display = 'none';
+      return;
     }
+    if (!api) {
+      element.style.display = 'flex';
+      show('Not connected to Stash yet.', THEME.colors.textMuted, 'Check again', refresh);
+      return;
+    }
+    try {
+      render(await api.faceHealth());
+    } catch (error) {
+      render({ problem: 'plugin_unavailable', detail: (error as Error).message });
+    }
+  }
+
+  return { element, refresh: () => { void refresh(); } };
+}
+
+export function createAiStatusLine(isEnabled: () => boolean): { element: HTMLElement; refresh: () => void } {
+  const { element, show } = createStatusLineParts();
+  let pollTimer: ReturnType<typeof setTimeout> | undefined;
+  let lastBuiltAt: number | null | undefined;
+
+  const render = (health: FaceHealth | null | undefined) => {
+    if (!health || typeof health !== 'object' || isStashNetProblem(health.problem)) {
+      element.style.display = 'none';
+      return;
+    }
+    element.style.display = 'flex';
+    lastBuiltAt = health.built_at;
+    if (health.problem === 'gallery_empty') {
+      show(problemMessage('gallery_empty'), THEME.colors.textSecondary, 'Build face gallery', build);
+      return;
+    }
+    const everyone = health.people && health.people > (health.performers ?? 0) ? ` · ${health.people.toLocaleString()} people in all` : '';
+    show(`Ready · ${health.performers} yours · ${health.faces ?? health.performers} faces${everyone}`, THEME.colors.success, 'Update gallery', build);
   };
 
   const poll = (since: number | null | undefined, remaining: number) => {
     pollTimer = setTimeout(async () => {
       if (!element.isConnected || !api) return;
       const health = await api.faceHealth();
-      const finished = health.built_at !== since || (health.problem !== null && health.problem !== 'gallery_empty');
+      const finished = health.built_at !== since || isStashNetProblem(health.problem);
       if (!finished && remaining > 0) poll(since, remaining - 1);
       else render(health);
     }, BUILD_POLL_MS);
@@ -325,26 +363,18 @@ export function createAiStatusLine(isEnabled: () => boolean): { element: HTMLEle
       await api.buildFaceGallery();
       poll(lastBuiltAt, BUILD_POLL_LIMIT);
     } catch (error) {
-      render({ problem: 'plugin_unavailable', detail: (error as Error).message });
+      show(`Couldn't start: ${(error as Error).message}`, THEME.colors.danger, 'Try again', build);
     }
   }
 
   async function refresh(): Promise<void> {
     clearTimeout(pollTimer);
-    if (!isEnabled()) {
-      element.style.display = 'none';
-      return;
-    }
-    element.style.display = 'flex';
-    if (!api) {
-      show('Not connected to Stash yet.', THEME.colors.textMuted, 'Check again', refresh);
-      return;
-    }
-    show('Checking…', THEME.colors.textMuted);
+    element.style.display = 'none';
+    if (!isEnabled() || !api) return;
     try {
       render(await api.faceHealth());
-    } catch (error) {
-      render({ problem: 'plugin_unavailable', detail: (error as Error).message });
+    } catch {
+      render(undefined);
     }
   }
 

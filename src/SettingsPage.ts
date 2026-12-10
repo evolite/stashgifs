@@ -1,5 +1,5 @@
 import { FeedSettings, Tag } from './types.js';
-import { createAiStatusLine } from './utils/aiSuggestions.js';
+import { createAiStatusLine, createStashNetStatusLine } from './utils/aiSuggestions.js';
 import { createAiSearchStatusLine } from './utils/aiSearch.js';
 import * as version from './version.js';
 import { THEME, THEME_DEFAULTS, normalizeHexColor, normalizeReelInterval } from './utils.js';
@@ -198,7 +198,7 @@ export class SettingsPage {
       .sg-settings-pane { padding-bottom: 24px; }
       .sg-settings-pane-title { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; color: ${colors.textPrimary}; font-size: ${type.sizeTitle}; font-weight: ${type.weightTitle}; }
       .sg-settings-group { padding: 4px 0 8px; border-top: 1px solid ${colors.border}; }
-      .sg-settings-pane-title + .sg-settings-group { border-top: none; }
+      .sg-settings-pane-title + .sg-settings-group, .sg-settings-pane-title + .sg-stashnet-status + .sg-settings-group { border-top: none; }
       .sg-settings-group-title { margin: 16px 0 2px; color: ${colors.textMuted}; font-size: ${type.sizeMeta}; font-weight: ${type.weightBodyStrong}; letter-spacing: 0.06em; text-transform: uppercase; }
       .sg-settings-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 52px; padding: 4px 0; }
       .sg-settings-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -207,6 +207,15 @@ export class SettingsPage {
       .sg-settings-more { margin-left: 6px; color: ${colors.textMuted}; cursor: help; }
       .sg-settings-empty { padding: 32px 0; color: ${colors.textMuted}; font-size: ${type.sizeBody}; text-align: center; }
       .sg-search-miss { display: none !important; }
+      .sg-settings-sub { margin-left: 2px; padding-left: 14px; border-left: 2px solid ${colors.border}; }
+      .sg-settings-row--stack { flex-direction: column; align-items: stretch; gap: 10px; padding: 10px 0; }
+      .sg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .sg-settings-fold { margin: 0 0 8px; }
+      .sg-settings-fold > summary { min-height: 40px; padding: 11px 0; box-sizing: border-box; cursor: pointer; color: ${colors.textSecondary}; font-size: ${type.sizeBody}; }
+      .sg-settings-fold > div { margin-left: 2px; padding-left: 14px; border-left: 2px solid ${colors.border}; }
+      .sg-settings-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-top: 12px; padding-top: 12px; border-top: 1px solid ${colors.border}; color: ${colors.textMuted}; font-size: ${type.sizeMeta}; }
+      .sg-settings-footer a { color: ${colors.textSecondary}; text-decoration: none; }
+      .sg-settings-footer a:hover { color: ${colors.accentPrimary}; }
       .sg-searching .sg-reveal-on-search { display: block !important; }
       .sg-chip { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; box-sizing: border-box; border: 1px solid ${colors.border}; border-radius: 18px; color: ${colors.textSecondary}; font-size: ${type.sizeBody}; cursor: pointer; user-select: none; }
       .sg-chip input { position: absolute; width: 0; height: 0; opacity: 0; }
@@ -495,13 +504,41 @@ export class SettingsPage {
       return `${n} ${n === 1 ? one : many}`;
     };
     const summaryOf = (...parts: Array<string | false>) => parts.filter(Boolean).join(' · ');
-    const buildContentOptionToggle = (label: string, help: string, checked: boolean) => {
-      const row = document.createElement('div');
-      row.style.cssText = subRowStyle;
-      const toggle = this.createToggleSwitch(checked, () => this.saveSettings());
-      toggle.input.setAttribute('aria-label', label);
-      row.append(buildInfoLabel(label, help), toggle.container);
-      return { row, input: toggle.input };
+
+    const addSubToggle = (group: Group, label: string, hint: string, checked: boolean, refKey: string, more?: string) => {
+      const toggle = addToggle(group, label, hint, checked, refKey, more);
+      toggle.block.classList.add('sg-settings-sub');
+      return toggle;
+    };
+
+    const addChips = (group: Group, label: string, hint: string, items: ReadonlyArray<readonly [string, boolean, string]>, more?: string): HTMLElement => {
+      const chips = document.createElement('div');
+      chips.className = 'sg-chips';
+      for (const [chipLabel, checked, refKey] of items) {
+        const chip = document.createElement('label');
+        chip.className = 'sg-chip';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = checked;
+        input.setAttribute('aria-label', `${label}: ${chipLabel}`);
+        input.addEventListener('change', () => this.saveSettings());
+        chip.append(input, chipLabel);
+        chips.appendChild(chip);
+        (this as any)[refKey] = input;
+      }
+      const block = addRow(group, label, hint, chips, more);
+      block.querySelector('.sg-settings-row')?.classList.add('sg-settings-row--stack');
+      return block;
+    };
+
+    const addFold = (group: Group, label: string): HTMLDetailsElement => {
+      const fold = document.createElement('details');
+      fold.className = 'sg-settings-fold';
+      const summary = document.createElement('summary');
+      summary.textContent = label;
+      fold.appendChild(summary);
+      group.el.appendChild(fold);
+      return fold;
     };
 
     const ai = addSection('AI', true);
@@ -512,13 +549,12 @@ export class SettingsPage {
     const aiStatus = createAiStatusLine(() => aiSuggest.input.checked);
     aiStatus.element.style.margin = '0 0 10px';
     aiSuggest.block.appendChild(aiStatus.element);
-    aiSuggest.input.addEventListener('change', aiStatus.refresh);
-    aiStatus.refresh();
-    const aiAuto = addToggle(aiFaces, 'Find faces automatically', 'Pauses and suggests when someone new is recognised.',
+    const aiAuto = addSubToggle(aiFaces, 'Find faces automatically', 'Pauses and suggests when someone new is recognised.',
       this.settings.aiAutoSuggestions === true, 'aiAutoSuggestionsToggle',
       "While a post plays, check who's in it every few seconds; when someone new is recognised, pause and show the suggestions.");
-    const aiThreshold = addNumber(aiFaces, 'Pop up from (%)', 'How sure a match must be: 25–95, default 40. Try 40–60; lower finds more but is wrong more often.',
+    const aiThreshold = addNumber(aiFaces, 'Pop-up confidence (%)', 'How sure a match must be: 25–95, default 40. Try 40–60; lower finds more but is wrong more often.',
       this.settings.aiAutoThreshold ?? 40, [25, 95], 'aiThresholdInput');
+    aiThreshold.classList.add('sg-settings-sub');
     showWhen([aiAuto.block], aiSuggest.input);
     showWhen([aiThreshold], aiSuggest.input, aiAuto.input);
     const aiSearchGroup = addGroup(ai, 'Search');
@@ -528,50 +564,26 @@ export class SettingsPage {
     const aiSearchStatus = createAiSearchStatusLine(() => aiSearch.input.checked);
     aiSearchStatus.element.style.margin = '0 0 10px';
     aiSearch.block.appendChild(aiSearchStatus.element);
-    aiSearch.input.addEventListener('change', aiSearchStatus.refresh);
+    const stashNetStatus = createStashNetStatusLine(
+      () => aiSuggest.input.checked || aiSearch.input.checked,
+      () => { aiStatus.refresh(); aiSearchStatus.refresh(); },
+    );
+    stashNetStatus.element.style.margin = '8px 0';
+    stashNetStatus.element.classList.add('sg-stashnet-status');
+    ai.pane.insertBefore(stashNetStatus.element, aiFaces.el);
+    aiSuggest.input.addEventListener('change', () => { aiStatus.refresh(); stashNetStatus.refresh(); });
+    aiSearch.input.addEventListener('change', () => { aiSearchStatus.refresh(); stashNetStatus.refresh(); });
+    stashNetStatus.refresh();
+    aiStatus.refresh();
     aiSearchStatus.refresh();
 
     const feed = addSection('Feed');
     const contentGroup = addGroup(feed, 'Content');
     const markers = addToggle(contentGroup, 'Markers', 'Scene marker clips.', this.settings.includeMarkersInFeed !== false, 'includeMarkersToggle');
-    const markerPlayback = buildContentOptionToggle(
-      'Play from marker to end',
-      'Play the scene from the marker timestamp until the scene ends, even with preview clips.',
-      this.settings.playMarkersToEnd === true,
-    );
-    (this as any).playMarkersToEndToggle = markerPlayback.input;
-    markers.block.appendChild(buildOptionsGroup('Marker options', this.settings.playMarkersToEnd === true,
-      () => summaryOf(markerPlayback.input.checked && 'play to end'),
-      markerPlayback.row));
+    const markersToEnd = addSubToggle(contentGroup, 'Play to scene end', 'Keep playing after the marker until the scene ends.', this.settings.playMarkersToEnd === true, 'playMarkersToEndToggle');
+    showWhen([markersToEnd.block], markers.input);
 
     const shorts = addToggle(contentGroup, 'Shorts', 'Short videos, played in full.', this.settings.includeShortForm !== false, 'shortFormIncludeToggle');
-    const durationCutoff = document.createElement('div');
-    durationCutoff.style.cssText = `margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid ${colors.border};`;
-    const durationCutoffRow = document.createElement('div');
-    durationCutoffRow.style.cssText = subRowStyle;
-    const maxDurationLabel = document.createElement('label');
-    maxDurationLabel.htmlFor = 'stashgifs-video-length-cutoff';
-    maxDurationLabel.textContent = 'Video length cutoff (seconds)';
-    maxDurationLabel.style.cssText = `color: ${colors.textPrimary}; font-size: ${type.sizeBody};`;
-    const maxDurationInput = document.createElement('input');
-    maxDurationInput.id = maxDurationLabel.htmlFor;
-    maxDurationInput.type = 'number';
-    maxDurationInput.value = String(getShortFormMaxDuration(this.settings.shortFormMaxDuration));
-    maxDurationInput.min = '1';
-    maxDurationInput.max = '600';
-    this.applyFieldStyle(maxDurationInput, NUMBER_WIDTH);
-    maxDurationInput.style.flexShrink = '0';
-    const durationCutoffHelp = document.createElement('div');
-    durationCutoffHelp.id = 'stashgifs-video-length-cutoff-help';
-    durationCutoffHelp.textContent = 'Shorts are below this length. Random and Scene Previews use scenes at or above it.';
-    durationCutoffHelp.style.cssText = `margin-top: 4px; color: ${colors.textMuted}; font-size: ${type.sizeMeta};`;
-    maxDurationInput.setAttribute('aria-describedby', durationCutoffHelp.id);
-    saveSoon(maxDurationInput);
-    maxDurationInput.addEventListener('change', () => this.saveSettings());
-    durationCutoffRow.append(maxDurationLabel, maxDurationInput);
-    durationCutoff.append(durationCutoffRow, durationCutoffHelp);
-    (this as any).maxDurationInput = maxDurationInput;
-
     const shortFormScope = document.createElement('div');
     shortFormScope.style.cssText = 'display: grid; gap: 8px; padding: 4px 0;';
     const scopeHelp = document.createElement('span');
@@ -607,11 +619,10 @@ export class SettingsPage {
     shortFormScope.append(scopeHelp, shortFormTagPicker, shortFormFolderLabel, shortFormFolderInput);
     shorts.block.appendChild(buildOptionsGroup('Shorts options', false,
       () => summaryOf(
-        `under ${getShortFormMaxDuration(Math.trunc(maxDurationInput.valueAsNumber))}s`,
         plural(this.shortFormTags.length, 'tag'),
         shortFormFolderInput.value.trim() !== '' && 'folder',
       ),
-      durationCutoff, shortFormScope));
+      shortFormScope));
 
     const images = addToggle(contentGroup, 'Images', 'Images, GIFs and image videos.', this.settings.includeImagesInFeed !== false, 'includeImagesToggle');
     const fileTypesSubRow = document.createElement('div');
@@ -622,6 +633,7 @@ export class SettingsPage {
     fileTypesInput.value = (this.settings.enabledFileTypes || ['.jpg', '.png', '.gif', '.mp4', '.m4v', '.webm'])
       .map(ext => ext.replace(/^\./, '')).join(', ');
     fileTypesInput.placeholder = 'jpg, png, gif, mp4';
+    fileTypesInput.setAttribute('aria-label', 'File types');
     this.applyFieldStyle(fileTypesInput, FIELD_WIDTH);
     saveSoon(fileTypesInput);
     fileTypesSubRow.appendChild(fileTypesInput);
@@ -685,22 +697,16 @@ export class SettingsPage {
     (this as any).gallerySelectedIds = selectedGalleryIds;
 
     const random = addToggle(contentGroup, 'Random', 'Long scenes from a random spot. Tag filters and search do not apply.', this.settings.includeRandomInFeed === true, 'includeRandomToggle');
-    const randomMarkers = buildContentOptionToggle('Marked scenes', 'Also include scenes that have markers, played from a random position.', this.settings.randomIncludeScenesWithMarkers === true);
-    (this as any).randomIncludeScenesWithMarkersToggle = randomMarkers.input;
-    const randomSnippetDurationRow = document.createElement('div');
-    randomSnippetDurationRow.style.cssText = subRowStyle;
-    randomSnippetDurationRow.appendChild(buildInfoLabel('Snippet duration (seconds)', 'How long each random clip plays.'));
-    const randomSnippetDurationInput = numberInput(this.settings.randomSnippetDuration || 20, 1, 600, 'randomSnippetDurationInput');
-    randomSnippetDurationInput.setAttribute('aria-label', 'Snippet duration (seconds)');
-    randomSnippetDurationRow.appendChild(randomSnippetDurationInput);
-    random.block.appendChild(buildOptionsGroup('Random options', this.settings.randomIncludeScenesWithMarkers === true,
-      () => summaryOf(
-        `${randomSnippetDurationInput.value || 20}s clips`,
-        randomMarkers.input.checked && 'marked scenes',
-      ),
-      randomMarkers.row, randomSnippetDurationRow));
+    const randomMarkers = addSubToggle(contentGroup, 'Marked scenes too', 'Also pick scenes that have markers.', this.settings.randomIncludeScenesWithMarkers === true, 'randomIncludeScenesWithMarkersToggle');
+    const randomSnippet = addNumber(contentGroup, 'Clip length (seconds)', 'How long each random clip plays.', this.settings.randomSnippetDuration || 20, [1, 600], 'randomSnippetDurationInput');
+    randomSnippet.classList.add('sg-settings-sub');
+    showWhen([randomMarkers.block, randomSnippet], random.input);
 
     addToggle(contentGroup, 'Scene previews', 'Hover-preview clips from long scenes.', this.settings.includeScenePreviews === true, 'includeScenePreviewsToggle');
+
+    const maxDurationInput = numberInput(getShortFormMaxDuration(this.settings.shortFormMaxDuration), 1, 600, 'maxDurationInput');
+    maxDurationInput.addEventListener('change', () => this.saveSettings());
+    addRow(contentGroup, 'Short video cutoff (seconds)', 'Shorter videos count as Shorts; longer ones go to Random and Scene previews.', maxDurationInput);
 
     const playbackGroup = addGroup(feed, 'Playback');
     const videoQualitySelect = selectInput(
@@ -709,10 +715,11 @@ export class SettingsPage {
     videoQualitySelect.addEventListener('change', () => this.saveSettings());
     addRow(playbackGroup, 'Video quality', 'HD plays full scenes from Stash; preview clips load fastest.', videoQualitySelect,
       'HD enables seek-to-marker, random start positions and full resolution, but uses more bandwidth. A cap streams taller scenes transcoded down, which reduces buffering on 4K+ scenes.');
+    addToggle(playbackGroup, 'Watch history', 'Update play count and resume time in Stash.', this.settings.trackWatchHistory !== false, 'trackWatchHistoryToggle');
 
     const browsingGroup = addGroup(feed, 'Browsing');
     const autoScroll = addToggle(browsingGroup, 'Auto-scroll', 'Move on to the next post by itself.', this.settings.reelAutoScroll === true, 'reelAutoScrollToggle');
-    const autoScrollMode = selectInput([['loop', 'After each loop'], ['interval', 'After seconds']], this.settings.reelAutoScrollMode ?? 'loop', 'reelAutoScrollModeSelect');
+    const autoScrollMode = selectInput([['loop', 'Each loop'], ['interval', 'Some seconds']], this.settings.reelAutoScrollMode ?? 'loop', 'reelAutoScrollModeSelect');
     const autoScrollSeconds = numberInput(normalizeReelInterval(this.settings.reelAutoScrollInterval), 1, 600, 'reelAutoScrollIntervalInput');
     autoScrollSeconds.setAttribute('aria-label', 'Minimum seconds');
     const autoScrollControl = document.createElement('div');
@@ -722,7 +729,8 @@ export class SettingsPage {
     autoScrollMode.style.width = 'auto';
     autoScrollMode.style.flex = '1 1 150px';
     autoScrollControl.append(autoScrollMode, autoScrollSeconds);
-    const autoScrollModeBlock = addRow(browsingGroup, 'Move on', 'Short clips loop until the seconds are up; longer ones play to the end.', autoScrollControl);
+    const autoScrollModeBlock = addRow(browsingGroup, 'Move on after', 'Short clips loop until the seconds are up; longer ones play to the end.', autoScrollControl);
+    autoScrollModeBlock.classList.add('sg-settings-sub');
     const syncAutoScrollRows = () => {
       autoScrollModeBlock.style.display = autoScroll.input.checked ? '' : 'none';
       autoScrollSeconds.style.display = autoScrollMode.value === 'interval' ? '' : 'none';
@@ -732,7 +740,7 @@ export class SettingsPage {
     syncAutoScrollRows();
     addToggle(browsingGroup, 'Auto-hide search bar', 'Hides when you scroll down, comes back when you scroll up.', this.settings.autoHideSearchBar !== false, 'autoHideSearchBarToggle');
 
-    const filters = addSection('Filters');
+    const filters = addSection('Filters & search');
     const showGroup = addGroup(filters, 'Show');
     const unratedToggle = this.createToggleSwitch(this.settings.unratedOnly === true, () => this.saveSettings());
     unratedToggle.container.classList.add('sg-unrated-toggle');
@@ -747,46 +755,39 @@ export class SettingsPage {
     (this as any).excludedTagsInput = excludedTagsInput;
     addRow(showGroup, 'Excluded tags', 'Hide posts with any of these tags.', excludedTagsInput);
 
-    const historyGroup = addGroup(filters, 'History');
-    addToggle(historyGroup, 'Watch history', 'Update play count and resume time in Stash.', this.settings.trackWatchHistory !== false, 'trackWatchHistoryToggle');
+    const searchGroup = addGroup(filters, 'Search');
+    addToggle(searchGroup, 'Marker title search', 'Find markers by title; marker posts show their title.', this.settings.searchMarkersByName === true, 'searchMarkersByNameToggle',
+      'Adds a Title section to the search bar. Marker posts then show the marker title instead of its tags.');
+    const matchingFold = addFold(searchGroup, 'Tag matching');
+    matchingFold.append(
+      addToggle(searchGroup, 'Include sub-hierarchy', 'Tag and studio searches include child tags and studios.', this.settings.includeSubtags ?? false, 'includeSubtagsToggle').block,
+      addToggle(searchGroup, 'Scene / image tags', 'Also match the scene’s tags, and show them on marker posts.', this.settings.showSceneTags === true, 'showSceneTagsToggle',
+        'Each tag matches one source only. Priority: marker → scene → performer (images: image → performer).').block,
+      addToggle(searchGroup, 'Performer tags', 'Also match performers’ tags, and show them on posts.', this.settings.showPerformerTags === true, 'showPerformerTagsToggle',
+        'Each tag matches one source only. Priority: marker → scene → performer. Performer is lowest, so shared tags match elsewhere first.').block,
+    );
 
-    const post = addSection('Post');
-    const headerGroup = addGroup(post, 'Header');
-    addToggle(headerGroup, 'Title', 'Scene or image title above the performers.', this.settings.showSceneTitle === true, 'sceneTitleToggle');
-
-    const buttonsGroup = addGroup(post, 'Buttons');
-    addToggle(buttonsGroup, 'Bookmark', 'Adds the scene to your “Stashgifs bookmark” tag.', this.settings.showBookmarkButton === true, 'showBookmarkToggle');
-    addToggle(buttonsGroup, 'O-count', '', this.settings.showOCountButton !== false, 'showOCountToggle');
-    addToggle(buttonsGroup, 'View count', '', this.settings.showViewCountBadge !== false, 'showViewCountToggle');
-    addToggle(buttonsGroup, 'Rating', '', this.settings.showRatingButton !== false, 'showRatingToggle');
-
-    const performersGroup = addGroup(post, 'Performers');
-    addToggle(performersGroup, 'Age', 'Age at production (*) when the date is known.', this.settings.showProductionAge === true, 'showProductionAgeToggle');
-    addToggle(performersGroup, 'Studio', 'Studio logo and name next to the performers.', this.settings.showStudioChips !== false, 'showStudioChipsToggle');
-    addToggle(performersGroup, 'Tier badges', 'Laurel badge on avatars, based on rating.', this.settings.showPerformerEmbellishment === true, 'showPerformerEmbellishmentToggle');
-    const genderChips = document.createElement('div');
-    genderChips.style.cssText = 'display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px;';
-    for (const [label, checked, refKey] of [
+    const display = addSection('Display');
+    const postsGroup = addGroup(display, 'Posts');
+    addChips(postsGroup, 'Show on posts', '', [
+      ['Title', this.settings.showSceneTitle === true, 'sceneTitleToggle'],
+      ['Bookmark', this.settings.showBookmarkButton === true, 'showBookmarkToggle'],
+      ['O-count', this.settings.showOCountButton !== false, 'showOCountToggle'],
+      ['View count', this.settings.showViewCountBadge !== false, 'showViewCountToggle'],
+      ['Rating', this.settings.showRatingButton !== false, 'showRatingToggle'],
+    ], 'Title is the scene or image title above the performers. Bookmark adds the scene to your “Stashgifs bookmark” tag in Stash.');
+    addChips(postsGroup, 'Performer extras', '', [
+      ['Age', this.settings.showProductionAge === true, 'showProductionAgeToggle'],
+      ['Studio', this.settings.showStudioChips !== false, 'showStudioChipsToggle'],
+      ['Tier badges', this.settings.showPerformerEmbellishment === true, 'showPerformerEmbellishmentToggle'],
+    ], 'Age is the age at production (marked *) when the date is known. Tier badges are laurels on avatars, based on rating.');
+    addChips(postsGroup, 'Show performers', '', [
       ['Male', this.settings.showMalePerformers !== false, 'showMalePerformersToggle'],
       ['Female', this.settings.showFemalePerformers !== false, 'showFemalePerformersToggle'],
       ['Other', this.settings.showOtherGenderPerformers !== false, 'showOtherGenderPerformersToggle'],
-    ] as const) {
-      const chip = document.createElement('label');
-      chip.className = 'sg-chip';
-      const input = document.createElement('input');
-      input.type = 'checkbox';
-      input.checked = checked;
-      input.setAttribute('aria-label', `Show ${label.toLowerCase()} performers`);
-      input.addEventListener('change', () => this.saveSettings());
-      chip.append(input, label);
-      genderChips.appendChild(chip);
-      (this as any)[refKey] = input;
-    }
-    addRow(performersGroup, 'Show performers', 'Name chips and badges for these genders.', genderChips,
-      'Other covers trans, intersex and non-binary. Performers without a gender set are always shown.');
+    ], 'Other covers trans, intersex and non-binary. Performers without a gender set are always shown.');
 
-    const appearance = addSection('Appearance');
-    const themeGroup = addGroup(appearance, 'Theme');
+    const themeGroup = addGroup(display, 'Theme');
     this.themeBasePreset = resolveThemePresetId(this.settings);
     const presetSelect = selectInput(
       [...THEME_PRESETS.map((preset) => [preset.id, preset.label] as const), ['custom', 'Custom'] as const],
@@ -863,42 +864,24 @@ export class SettingsPage {
     });
     customColors.appendChild(addRow(themeGroup, 'Reset theme', 'Back to the default colours.', resetButton));
 
-    const advanced = addSection('Advanced');
-    const matchingGroup = addGroup(advanced, 'Tag matching');
-    addToggle(matchingGroup, 'Include sub-hierarchy', 'Tag and studio searches include child tags and studios.', this.settings.includeSubtags ?? false, 'includeSubtagsToggle');
-    addToggle(matchingGroup, 'Scene / image tags', 'Also match the scene’s tags, and show them on marker posts.', this.settings.showSceneTags === true, 'showSceneTagsToggle',
-      'Each tag matches one source only. Priority: marker → scene → performer (images: image → performer).');
-    addToggle(matchingGroup, 'Performer tags', 'Also match performers’ tags, and show them on posts.', this.settings.showPerformerTags === true, 'showPerformerTagsToggle',
-      'Each tag matches one source only. Priority: marker → scene → performer. Performer is lowest, so shared tags match elsewhere first.');
-    const advancedSearchGroup = addGroup(advanced, 'Search');
-    addToggle(advancedSearchGroup, 'Marker title search', 'Find markers by title; marker posts show their title.', this.settings.searchMarkersByName === true, 'searchMarkersByNameToggle',
-      'Adds a Title section to the search bar. Marker posts then show the marker title instead of its tags.');
-
-    const about = addSection('About');
-    const aboutBody = document.createElement('div');
-    aboutBody.style.cssText = `display: grid; gap: 10px; padding-top: 8px; color: ${colors.textSecondary}; font-size: ${type.sizeBody};`;
-    const versionText = document.createElement('div');
-    versionText.textContent = `Version ${version.VERSION} (${version.BUILD_HASH ?? 'dev'})`;
-    const feedbackText = document.createElement('div');
-    feedbackText.textContent = 'Suggestions or requests are welcome:';
-    feedbackText.style.color = colors.textMuted;
-    const links = document.createElement('div');
-    links.style.cssText = 'display: flex; flex-wrap: wrap; gap: 8px;';
+    const footer = document.createElement('footer');
+    footer.className = 'sg-settings-footer';
+    const versionText = document.createElement('span');
+    versionText.textContent = `StashGifs ${version.VERSION} (${version.BUILD_HASH ?? 'dev'})`;
+    footer.appendChild(versionText);
     for (const [label, href] of [
-      ['💬 Discourse', 'https://discourse.stashapp.cc/t/stashgifs-social-media-style-browsing-experience'],
-      ['💻 GitHub', 'https://github.com/evolite/stashgifs'],
-      ['☕ Buy Me a Coffee', 'https://buymeacoffee.com/evolite'],
+      ['Discourse', 'https://discourse.stashapp.cc/t/stashgifs-social-media-style-browsing-experience'],
+      ['GitHub', 'https://github.com/evolite/stashgifs'],
+      ['Buy me a coffee', 'https://buymeacoffee.com/evolite'],
     ] as const) {
       const link = document.createElement('a');
       link.textContent = label;
       link.href = href;
       link.target = '_blank';
       link.rel = 'noreferrer';
-      link.style.cssText = `display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: ${THEME.radius.button}; background: ${colors.surface}; color: ${colors.textPrimary}; text-decoration: none;`;
-      links.appendChild(link);
+      footer.appendChild(link);
     }
-    aboutBody.append(versionText, feedbackText, links);
-    about.pane.appendChild(aboutBody);
+    modal.appendChild(footer);
 
     content.appendChild(emptyResult);
     showSection(sections[SettingsPage.lastSectionIndex] ?? ai);
