@@ -10,7 +10,7 @@ import { buildPerformerTierBadge, formatRatingValue10, performerTierFromRating10
 import { OverlayManager } from './utils/OverlayManager.js';
 import type { PostButton } from './Hotkeys.js';
 import type { FaceItem, FaceMatch } from './api/FaceApi.js';
-import { aiAutoSuggestionsActive, aiSuggestionsEnabled, quickMatch, resolveSuggestion, scoreColor, suggestPerformers, suggestionLabel, suggestionLinks, type Suggestions } from './utils/aiSuggestions.js';
+import { aiAutoSuggestionsActive, aiSuggestionsEnabled, quickMatch, resolveSuggestion, scoreColor, suggestPerformers, suggestionLabel, suggestionLinks, type FaceView, type Suggestions } from './utils/aiSuggestions.js';
 import { PerformerExtended, StudioExtended } from './graphql/types.js';
 import { Performer, Tag, VideoPostData, ImageBasedPostData, Image, SearchedPerformer } from './types.js';
 
@@ -3088,7 +3088,7 @@ export abstract class BasePost {
       return;
     }
     if (this.aiPerformerSuggestions !== request) return;
-    const { matches, face, wholeFrame } = suggestions;
+    const { matches, faces } = suggestions;
     const list = this.addPerformerDialogSuggestions;
     if (!stillWanted() || !list) return;
     if (matches.length === 0) {
@@ -3102,9 +3102,9 @@ export abstract class BasePost {
     let current: Shown | undefined;
     const preview = (entry: Shown) => {
       current = entry;
-      compare.show(entry.m, entry.picture);
+      compare.show(entry.m, entry.picture, faces.get(entry.m.id));
     };
-    const compare = this.createFaceComparison(face, wholeFrame, {
+    const compare = this.createFaceComparison({
       yes: () => current?.add(),
       no: () => {
         if (!current) return;
@@ -3224,10 +3224,8 @@ export abstract class BasePost {
   }
 
   private createFaceComparison(
-    face: string,
-    wholeFrame: boolean,
     actions: { yes: () => void; no: () => void; maybe: () => void },
-  ): { element: HTMLElement; show: (m: FaceMatch, picture: Promise<string | undefined>) => void; keys: (key: string) => boolean } {
+  ): { element: HTMLElement; show: (m: FaceMatch, picture: Promise<string | undefined>, face?: FaceView) => void; keys: (key: string) => boolean } {
     const element = document.createElement('div');
     element.className = 'face-comparison';
     element.style.position = 'fixed';
@@ -3254,8 +3252,8 @@ export abstract class BasePost {
     const fill = (el: HTMLElement) => { el.style.width = '100%'; el.style.height = 'auto'; el.style.aspectRatio = '4 / 5'; return el; };
     const left = document.createElement('div');
     left.style.minWidth = '0';
-    const here = fill(this.createSuggestionPicture(Promise.resolve(face), '?', '100%', 'auto'));
-    if (wholeFrame) here.dataset.fit = 'contain';
+    const here = document.createElement('div');
+    let hereImage: string | undefined;
     const ask = caption('Is this', '18px', THEME.colors.textPrimary, '600');
     ask.style.marginTop = '18px';
     left.append(here, ask);
@@ -3361,9 +3359,15 @@ export abstract class BasePost {
     let shown: FaceMatch | undefined;
     return {
       element,
-      show: (m, picture) => {
+      show: (m, picture, face) => {
         if (shown === m) return;
         shown = m;
+        if (face && face.image !== hereImage) {
+          hereImage = face.image;
+          const view = fill(this.createSuggestionPicture(Promise.resolve(face.image), '?', '100%', 'auto'));
+          if (face.wholeFrame) view.dataset.fit = 'contain';
+          here.replaceChildren(view);
+        }
         const label = suggestionLabel(m);
         name.textContent = label.name;
         name.title = label.name;

@@ -134,10 +134,14 @@ function wholeFrame(frame: HTMLCanvasElement): string {
   return out.toDataURL('image/jpeg', 0.85);
 }
 
+export interface FaceView {
+  image: string;
+  wholeFrame: boolean;
+}
+
 export interface Suggestions {
   matches: FaceMatch[];
-  face: string;
-  wholeFrame: boolean;
+  faces: Map<string, FaceView>;
 }
 
 export async function suggestPerformers(root: HTMLElement, excludeIds: string[], item?: FaceItem): Promise<Suggestions> {
@@ -158,18 +162,22 @@ export async function suggestPerformers(root: HTMLElement, excludeIds: string[],
   if (result.problem === 'gallery_empty') throw new Error('No faces learned yet. Build the face gallery in StashGifs settings.');
   if (result.problem) throw new Error(problemMessage(result.problem));
   const best = new Map<string, FaceMatch>();
+  const faces = new Map<string, FaceView>();
   const skip = new Set(excludeIds);
-  for (const face of result.faces) {
-    for (const m of face.matches) {
+  const whole = { image: wholeFrame(frame), wholeFrame: true };
+  for (const found of result.faces) {
+    const crop = cropFace(frame, found.box ?? []);
+    const view = crop ? { image: crop, wholeFrame: false } : whole;
+    for (const m of found.matches) {
       if (skip.has(m.id)) continue;
-      if ((best.get(m.id)?.score ?? -1) < m.score) best.set(m.id, m);
+      if ((best.get(m.id)?.score ?? -1) >= m.score) continue;
+      best.set(m.id, m);
+      faces.set(m.id, view);
     }
   }
-  const face = cropFace(frame, result.faces[0]?.box ?? []);
   return {
     matches: [...best.values()].sort((a, b) => b.score - a.score),
-    face: face ?? wholeFrame(frame),
-    wholeFrame: !face,
+    faces,
   };
 }
 
