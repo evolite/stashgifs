@@ -2503,14 +2503,13 @@ export abstract class BasePost {
     dialog.dataset.upward = String(upward);
     const radius = THEME.radius.card;
     for (const list of dialog.querySelectorAll<HTMLElement>('[data-dropdown]')) {
-      if (upward) list.parentElement?.prepend(list);
-      else list.parentElement?.append(list);
       list.dataset.upward = String(upward);
       if (list.style.display !== 'none') this.showDropdown(list);
-      list.style.position = upward ? 'static' : 'absolute';
-      list.style.marginBottom = upward ? '8px' : '';
+      list.style.top = upward ? 'auto' : '100%';
+      list.style.bottom = upward ? 'calc(100% + 4px)' : 'auto';
       list.style.borderTop = upward ? `1px solid ${THEME.colors.border}` : 'none';
       list.style.borderRadius = upward ? radius : `0 0 ${radius} ${radius}`;
+      list.style.boxShadow = upward ? '0 -8px 24px rgba(0, 0, 0, 0.4)' : '';
     }
   }
 
