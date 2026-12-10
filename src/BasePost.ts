@@ -152,7 +152,6 @@ export abstract class BasePost {
   private addPerformerChip?: HTMLElement;
   private autoTimer?: ReturnType<typeof setInterval>;
   private autoObserver?: IntersectionObserver;
-  private autoWatching = false;
   private autoPaused = false;
   private autoCheckedImage = false;
   private readonly autoPrompted = new Set<string>();
@@ -2894,8 +2893,8 @@ export abstract class BasePost {
     chip.addEventListener('mouseleave', () => highlight(false));
     chip.addEventListener('focus', () => highlight(true));
     chip.addEventListener('blur', () => highlight(false));
+    chip.classList.add('add-performer-chip');
     this.addPerformerChip = chip;
-    chip.classList.toggle('ai-watching', this.autoWatching);
     this.watchForFaces();
     const open = () => this.openAddPerformerDialog(chip);
     chip.addEventListener('click', open);
@@ -3572,19 +3571,11 @@ export abstract class BasePost {
     if (this.autoTimer) clearInterval(this.autoTimer);
     this.autoTimer = undefined;
     this.autoCheckedImage = false;
-    this.setAutoWatching(false);
-  }
-
-  private setAutoWatching(on: boolean): void {
-    this.autoWatching = on;
-    this.addPerformerChip?.classList.toggle('ai-watching', on);
   }
 
   private async autoCheck(): Promise<void> {
     const player = this.getAutoAdvancePlayer();
-    const idle = !aiAutoSuggestionsActive() || this.hasOpenDialog() || (player ? !player.isPlaying() : this.autoCheckedImage);
-    this.setAutoWatching(!idle);
-    if (idle) return;
+    if (!aiAutoSuggestionsActive() || this.hasOpenDialog() || (player ? !player.isPlaying() : this.autoCheckedImage)) return;
     if (!player) this.autoCheckedImage = true;
     const match = await quickMatch(this.container, [...this.getCurrentPerformerIds(), ...this.autoPrompted]);
     if (!match || !this.autoTimer || this.hasOpenDialog() || !this.addPerformerChip?.isConnected) return;
@@ -3593,7 +3584,6 @@ export abstract class BasePost {
       player.pauseManually();
       this.autoPaused = true;
     }
-    this.setAutoWatching(false);
     this.openAddPerformerDialog(this.addPerformerChip);
   }
 

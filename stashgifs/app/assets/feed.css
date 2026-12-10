@@ -189,20 +189,58 @@
   }
 }
 
-.ai-watching {
+.ai-auto .add-performer-chip {
   opacity: 1 !important;
+  border-color: transparent !important;
+  animation: ai-think 2.8s ease-in-out infinite;
 }
 
-.ai-watching::after {
+.ai-auto .add-performer-chip::before,
+.ai-auto .add-performer-chip::after {
   content: '';
   position: absolute;
-  inset: -5px;
+  inset: -4px;
   border-radius: 50%;
-  border: 2px solid transparent;
-  border-top-color: var(--color-accent);
-  border-right-color: var(--color-accent);
-  animation: spin 1s linear infinite;
   pointer-events: none;
+}
+
+.ai-auto .add-performer-chip::before {
+  padding: 2px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    color-mix(in srgb, var(--color-accent) 15%, transparent) 90deg,
+    var(--color-accent) 220deg,
+    #fff 250deg,
+    transparent 262deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: spin 2.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.ai-auto .add-performer-chip::after {
+  animation: ai-breathe 2.8s ease-in-out infinite;
+}
+
+@keyframes ai-think {
+  0%, 100% { color: var(--color-text-muted); }
+  50% { color: var(--color-accent); }
+}
+
+@keyframes ai-breathe {
+  0%, 100% { box-shadow: 0 0 4px 0 color-mix(in srgb, var(--color-accent) 20%, transparent); }
+  50% { box-shadow: 0 0 16px 3px color-mix(in srgb, var(--color-accent) 45%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-auto .add-performer-chip,
+  .ai-auto .add-performer-chip::before,
+  .ai-auto .add-performer-chip::after {
+    animation-duration: 8s;
+  }
 }
 
 @keyframes suggestions-pulse {

@@ -14,8 +14,13 @@ let autoEnabled = false;
 let autoBusy = false;
 export const AUTO_MIN_SCORE = 0.5;
 
+function showAutoMode(): void {
+  globalThis.document?.documentElement?.classList.toggle('ai-auto', enabled && autoEnabled);
+}
+
 export function setAiAutoSuggestions(value: boolean): void {
   autoEnabled = value;
+  showAutoMode();
 }
 
 export function aiAutoSuggestionsActive(): boolean {
@@ -44,6 +49,7 @@ export async function quickMatch(root: HTMLElement, excludeIds: string[]): Promi
 
 export function setAiSuggestionsEnabled(value: boolean): void {
   enabled = value;
+  showAutoMode();
 }
 
 export function aiSuggestionsEnabled(): boolean {
