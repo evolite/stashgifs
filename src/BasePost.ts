@@ -56,6 +56,8 @@ interface PerformerRatingInfo {
   background: string;
 }
 
+const SUGGESTED_TAG_MIN_SHARE = 0.25;
+
 interface AddTagDialogState {
   dialog?: HTMLElement;
   showSuggested?: () => void;
@@ -2824,7 +2826,7 @@ export abstract class BasePost {
     }
     if (!stillWanted()) return;
     const have = new Set(options.have());
-    const shown = result.tags.filter((t) => !have.has(t.id)).slice(0, 8);
+    const shown = result.tags.filter((t) => !have.has(t.id) && t.share >= SUGGESTED_TAG_MIN_SHARE).slice(0, 8);
     if (shown.length === 0) {
       list.style.display = 'none';
       list.replaceChildren();
