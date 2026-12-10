@@ -221,9 +221,13 @@ export class FaceApi {
   }
 
   async buildFaceGallery(): Promise<void> {
+    // StashNet 0.7 and older call the task "Rebuild face gallery"
+    const { plugins } = await this.query<{ plugins: Array<{ id: string; tasks?: Array<{ name: string }> }> }>(queries.PLUGINS);
+    const tasks = plugins.find(p => p.id === PLUGIN_ID)?.tasks ?? [];
+    const task_name = tasks.some(t => t.name === 'Rebuild face gallery') ? 'Rebuild face gallery' : 'Build face gallery';
     const result = await this.io.gql.mutate({
       mutation: mutations.RUN_PLUGIN_TASK,
-      variables: { plugin_id: PLUGIN_ID, task_name: 'Rebuild face gallery' },
+      variables: { plugin_id: PLUGIN_ID, task_name },
     });
     if (result.errors?.length) throw new Error(result.errors[0].message);
   }

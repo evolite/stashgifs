@@ -300,6 +300,9 @@ export const PLUGINS = `
       id
       enabled
       version
+      tasks {
+        name
+      }
     }
   }
 `;
