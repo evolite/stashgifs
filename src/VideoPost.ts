@@ -1115,7 +1115,7 @@ export class VideoPost extends VideoPostBase {
 
     this.isTagSearchLoading = true;
     this.markerDialogSuggestions.innerHTML = '';
-    this.markerDialogSuggestions.style.display = 'block';
+    this.showDropdown(this.markerDialogSuggestions);
 
     const loadingItem = document.createElement('div');
     loadingItem.style.width = '100%';

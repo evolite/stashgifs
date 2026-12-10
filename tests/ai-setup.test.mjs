@@ -128,8 +128,9 @@ describe('AI suggestions: people without Stash IDs', () => {
 
   it('labels them just "new"', async () => {
     const { suggestionLabel } = await loadTs('src/utils/aiSuggestions.ts');
-    assert.equal(suggestionLabel({ id: 'person:folder:Zed', name: 'Zed', score: 0.5, local: false, stash_ids: [] }), 'Zed · 50% · new');
-    assert.equal(suggestionLabel({ id: 'p', name: 'Ann', score: 0.82, local: false, stash_ids: [{ endpoint: 'https://stashdb.org/graphql', stash_id: 'a' }] }), 'Ann · 82% · new from StashDB');
+    assert.deepEqual(suggestionLabel({ id: 'person:folder:Zed', name: 'Zed', score: 0.5, local: false, stash_ids: [] }), { name: 'Zed', source: 'New' });
+    assert.deepEqual(suggestionLabel({ id: 'p', name: 'Ann', score: 0.82, local: false, stash_ids: [{ endpoint: 'https://stashdb.org/graphql', stash_id: 'a' }] }), { name: 'Ann', source: 'New from StashDB' });
+    assert.deepEqual(suggestionLabel({ id: '7', name: 'Bea', disambiguation: 'x', score: 0.6, local: true }), { name: 'Bea (x)', source: 'In your Stash' });
   });
 });
 

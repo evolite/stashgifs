@@ -143,11 +143,18 @@ export function suggestionLinks(m: FaceMatch): Array<{ label: string; href: stri
   return links;
 }
 
-export function suggestionLabel(m: FaceMatch): string {
+export function suggestionLabel(m: FaceMatch): { name: string; source: string } {
   const sites = (m.stash_ids ?? []).map(s => siteLabel(new URL(s.endpoint).hostname)).join(' + ');
-  const external = m.local ? '' : ` · new${sites ? ` from ${sites}` : ''}`;
   const disambiguation = m.disambiguation ? ` (${m.disambiguation})` : '';
-  return `${m.name}${disambiguation} · ${Math.round(m.score * 100)}%${external}`;
+  return {
+    name: `${m.name}${disambiguation}`,
+    source: m.local ? 'In your Stash' : `New${sites ? ` from ${sites}` : ''}`,
+  };
+}
+
+export function scoreColor(score: number): string {
+  const t = Math.min(1, Math.max(0, (score - 0.25) / 0.4));
+  return `hsl(${Math.round(t * 120)}, 65%, 42%)`;
 }
 
 export async function resolveSuggestion(m: FaceMatch): Promise<{ id: string; name: string }> {

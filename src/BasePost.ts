@@ -10,7 +10,7 @@ import { buildPerformerTierBadge, formatRatingValue10, performerTierFromRating10
 import { OverlayManager } from './utils/OverlayManager.js';
 import type { PostButton } from './Hotkeys.js';
 import type { FaceItem, FaceMatch } from './api/FaceApi.js';
-import { aiSuggestionsEnabled, resolveSuggestion, suggestPerformers, suggestionLabel, suggestionLinks, type Suggestions } from './utils/aiSuggestions.js';
+import { aiSuggestionsEnabled, resolveSuggestion, scoreColor, suggestPerformers, suggestionLabel, suggestionLinks, type Suggestions } from './utils/aiSuggestions.js';
 import { PerformerExtended, StudioExtended } from './graphql/types.js';
 import { Performer, Tag, VideoPostData, ImageBasedPostData, Image } from './types.js';
 
@@ -2453,7 +2453,8 @@ export abstract class BasePost {
       const tags = await this.api.findTagsForSelect(searchTerm, 10);
       state.lastTagResults = tags;
       state.suggestions.innerHTML = '';
-      state.suggestions.style.display = tags.length > 0 ? 'block' : 'none';
+      if (tags.length > 0) this.showDropdown(state.suggestions);
+      else state.suggestions.style.display = 'none';
 
       for (const tag of tags) {
         const item = document.createElement('div');
@@ -2491,6 +2492,12 @@ export abstract class BasePost {
     dialog.style.bottom = `${cardRect.bottom - anchorRect.top + 6}px`;
   }
 
+  protected showDropdown(list: HTMLElement): void {
+    const upward = list.dataset.upward === 'true';
+    list.style.display = upward ? 'flex' : 'block';
+    list.style.flexDirection = upward ? 'column-reverse' : '';
+  }
+
   protected setDialogUpward(dialog: HTMLElement, upward: boolean): void {
     if ((dialog.dataset.upward === 'true') === upward) return;
     dialog.dataset.upward = String(upward);
@@ -2498,6 +2505,8 @@ export abstract class BasePost {
     for (const list of dialog.querySelectorAll<HTMLElement>('[data-dropdown]')) {
       if (upward) list.parentElement?.prepend(list);
       else list.parentElement?.append(list);
+      list.dataset.upward = String(upward);
+      if (list.style.display !== 'none') this.showDropdown(list);
       list.style.position = upward ? 'static' : 'absolute';
       list.style.marginBottom = upward ? '8px' : '';
       list.style.borderTop = upward ? `1px solid ${THEME.colors.border}` : 'none';
@@ -2626,7 +2635,7 @@ export abstract class BasePost {
     const dialog = this.createDialogContainer('add-tag-dialog');
     state.dialog = dialog;
 
-    dialog.appendChild(this.createDialogTitle('Add Tag'));
+    dialog.setAttribute('aria-label', 'Add tag');
 
     const { inputWrapper, input, suggestions } = this.createDialogInputSection({
       placeholder: 'Search for tag...',
@@ -2888,7 +2897,7 @@ export abstract class BasePost {
   private createAddPerformerDialog(): HTMLElement {
     const dialog = this.createDialogContainer('add-performer-dialog');
     this.addPerformerDialog = dialog;
-    dialog.appendChild(this.createDialogTitle('Add Performer', 'add-performer-dialog-title'));
+    dialog.setAttribute('aria-label', 'Add performer');
     const { inputWrapper, input, suggestions } = this.createDialogInputSection({
       placeholder: 'Search performers...',
       ariaLabel: 'Performer name',
@@ -3055,7 +3064,7 @@ export abstract class BasePost {
     message.style.color = THEME.colors.textMuted;
     message.style.fontSize = '14px';
     this.addPerformerDialogSuggestions.appendChild(message);
-    this.addPerformerDialogSuggestions.style.display = 'block';
+    this.showDropdown(this.addPerformerDialogSuggestions);
   }
 
   private async showAiPerformerSuggestions(): Promise<void> {
@@ -3089,13 +3098,25 @@ export abstract class BasePost {
     matches.forEach((m, index) => {
       const details = m.local ? api.getPerformerDetails(m.id) : undefined;
       const picture = details ? details.then((d) => d?.image_path) : Promise.resolve(m.image_url);
-      const item = this.createMenuSuggestionItem(suggestionLabel(m), () => { void this.addSuggestedPerformer(m, details); });
+      const item = this.createMenuSuggestionItem('', () => { void this.addSuggestedPerformer(m, details); });
       item.style.display = 'flex';
       item.style.alignItems = 'center';
       item.style.gap = '10px';
       item.style.flex = '1';
       item.style.minWidth = '0';
-      item.prepend(this.createSuggestionPicture(picture, m.name, '36px', '45px'));
+      const label = suggestionLabel(m);
+      const text = document.createElement('div');
+      text.style.minWidth = '0';
+      const name = document.createElement('div');
+      name.textContent = label.name;
+      name.style.fontWeight = '600';
+      const source = document.createElement('div');
+      source.textContent = label.source;
+      source.style.fontSize = '12px';
+      source.style.color = THEME.colors.textMuted;
+      text.append(name, source);
+      const thumb = this.createSuggestionPicture(picture, m.name, '40px', '50px');
+      item.append(this.withScoreBadge(thumb, m.score, '11px'), text);
       const row = document.createElement('div');
       row.style.display = 'flex';
       row.style.alignItems = 'center';
@@ -3140,6 +3161,30 @@ export abstract class BasePost {
       links.appendChild(a);
     }
     return links;
+  }
+
+  private withScoreBadge(picture: HTMLElement, score: number, fontSize: string): HTMLElement {
+    const holder = document.createElement('div');
+    holder.style.position = 'relative';
+    holder.style.flexShrink = '0';
+    holder.style.paddingBottom = '6px';
+    const badge = document.createElement('div');
+    badge.textContent = `${Math.round(score * 100)}%`;
+    badge.title = 'How closely the face matches';
+    badge.style.position = 'absolute';
+    badge.style.left = '50%';
+    badge.style.bottom = '0';
+    badge.style.transform = 'translateX(-50%)';
+    badge.style.padding = '1px 6px';
+    badge.style.borderRadius = '999px';
+    badge.style.background = scoreColor(score);
+    badge.style.color = '#fff';
+    badge.style.fontSize = fontSize;
+    badge.style.fontWeight = '700';
+    badge.style.lineHeight = '1.4';
+    badge.style.boxShadow = '0 1px 4px rgba(0, 0, 0, 0.5)';
+    holder.append(picture, badge);
+    return holder;
   }
 
   private createSuggestionPicture(src: Promise<string | undefined>, name: string, width: string, height: string): HTMLElement {
@@ -3214,8 +3259,10 @@ export abstract class BasePost {
       show: (m, picture) => {
         if (shown === m) return;
         shown = m;
-        slot.replaceChildren(fill(this.createSuggestionPicture(picture, m.name, '100%', 'auto')));
-        them.text.textContent = `${m.name} · ${Math.round(m.score * 100)}%`;
+        const big = this.withScoreBadge(fill(this.createSuggestionPicture(picture, m.name, '100%', 'auto')), m.score, '15px');
+        big.style.paddingBottom = '10px';
+        slot.replaceChildren(big);
+        them.text.textContent = suggestionLabel(m).name;
       },
     };
   }
@@ -3247,7 +3294,7 @@ export abstract class BasePost {
     }
     this.hideFaceComparison();
     this.addPerformerDialogSuggestions.innerHTML = '';
-    this.addPerformerDialogSuggestions.style.display = 'block';
+    this.showDropdown(this.addPerformerDialogSuggestions);
     for (const performer of performers) {
       const item = this.createMenuSuggestionItem(performer.name, () => this.selectPerformerForAdd(performer.id, performer.name, performer.image_path));
       this.addPerformerDialogSuggestions.appendChild(item);
