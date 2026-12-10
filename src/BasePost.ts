@@ -3062,15 +3062,16 @@ export abstract class BasePost {
     if (!this.api) return;
     const stillWanted = () => this.isAddPerformerDialogOpen && !this.addPerformerDialogInput?.value.trim();
     this.showPerformerSuggestionMessage('Identifying faces…');
-    this.aiPerformerSuggestions ??= suggestPerformers(this.container, this.getCurrentPerformerIds(), this.getFaceItem());
+    const request = suggestPerformers(this.container, this.getCurrentPerformerIds(), this.getFaceItem());
+    this.aiPerformerSuggestions = request;
     let suggestions: Suggestions;
     try {
-      suggestions = await this.aiPerformerSuggestions;
+      suggestions = await request;
     } catch (error) {
-      this.aiPerformerSuggestions = undefined;
-      if (stillWanted()) this.showPerformerSuggestionMessage((error as Error).message);
+      if (this.aiPerformerSuggestions === request && stillWanted()) this.showPerformerSuggestionMessage((error as Error).message);
       return;
     }
+    if (this.aiPerformerSuggestions !== request) return;
     const { matches, face, wholeFrame } = suggestions;
     const list = this.addPerformerDialogSuggestions;
     if (!stillWanted() || !list) return;
