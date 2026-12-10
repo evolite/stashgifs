@@ -434,6 +434,7 @@ export class SettingsPage {
       input.min = String(min);
       input.max = String(max);
       this.applyFieldStyle(input, NUMBER_WIDTH);
+      input.style.flexShrink = '0';
       saveSoon(input);
       (this as any)[refKey] = input;
       return input;
@@ -577,8 +578,8 @@ export class SettingsPage {
     aiStatus.refresh();
     aiSearchStatus.refresh();
 
-    const feed = addSection('Feed');
-    const contentGroup = addGroup(feed, 'Content');
+    const feed = addSection('Content');
+    const contentGroup = addGroup(feed);
     const markers = addToggle(contentGroup, 'Markers', 'Scene marker clips.', this.settings.includeMarkersInFeed !== false, 'includeMarkersToggle');
     const markersToEnd = addSubToggle(contentGroup, 'Play to scene end', 'Keep playing after the marker until the scene ends.', this.settings.playMarkersToEnd === true, 'playMarkersToEndToggle');
     showWhen([markersToEnd.block], markers.input);
@@ -708,7 +709,8 @@ export class SettingsPage {
     maxDurationInput.addEventListener('change', () => this.saveSettings());
     addRow(contentGroup, 'Short video cutoff (seconds)', 'Shorter videos count as Shorts; longer ones go to Random and Scene previews.', maxDurationInput);
 
-    const playbackGroup = addGroup(feed, 'Playback');
+    const playback = addSection('Playback');
+    const playbackGroup = addGroup(playback, 'Video');
     const videoQualitySelect = selectInput(
       [['preview', 'Preview clips'], ['0', 'HD'], ['2160', 'HD up to 4K'], ['1080', 'HD up to 1080p'], ['720', 'HD up to 720p'], ['480', 'HD up to 480p']],
       this.settings.hdMode === false ? 'preview' : String(this.settings.maxResolution ?? 0), 'videoQualitySelect');
@@ -717,7 +719,7 @@ export class SettingsPage {
       'HD enables seek-to-marker, random start positions and full resolution, but uses more bandwidth. A cap streams taller scenes transcoded down, which reduces buffering on 4K+ scenes.');
     addToggle(playbackGroup, 'Watch history', 'Update play count and resume time in Stash.', this.settings.trackWatchHistory !== false, 'trackWatchHistoryToggle');
 
-    const browsingGroup = addGroup(feed, 'Browsing');
+    const browsingGroup = addGroup(playback, 'Browsing');
     const autoScroll = addToggle(browsingGroup, 'Auto-scroll', 'Move on to the next post by itself.', this.settings.reelAutoScroll === true, 'reelAutoScrollToggle');
     const autoScrollMode = selectInput([['loop', 'Each loop'], ['interval', 'Some seconds']], this.settings.reelAutoScrollMode ?? 'loop', 'reelAutoScrollModeSelect');
     const autoScrollSeconds = numberInput(normalizeReelInterval(this.settings.reelAutoScrollInterval), 1, 600, 'reelAutoScrollIntervalInput');
