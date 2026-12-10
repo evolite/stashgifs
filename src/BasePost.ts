@@ -3098,7 +3098,7 @@ export abstract class BasePost {
     }
     list.innerHTML = '';
     const api = this.api;
-    type Shown = { m: FaceMatch; row: HTMLElement; picture: Promise<string | undefined>; add: () => Promise<void> };
+    type Shown = { m: FaceMatch; row: HTMLElement; picture: Promise<string | undefined>; add: () => void };
     const shown: Shown[] = [];
     let current: Shown | undefined;
     const preview = (entry: Shown) => {
@@ -3126,8 +3126,12 @@ export abstract class BasePost {
     for (const m of matches.slice(0, 3)) {
       const details = m.local ? api.getPerformerDetails(m.id) : undefined;
       const picture = details ? details.then((d) => d?.image_path) : Promise.resolve(m.image_url);
-      const add = () => this.addSuggestedPerformer(m, details);
-      const { row, item } = this.createPerformerRow({ ...suggestionLabel(m), picture, links: [], score: m.score, onClick: () => { void add(); } });
+      const add = () => {
+        this.closeAddPerformerDialog();
+        showToast(`Adding "${m.name}"…`, 60_000);
+        void this.addSuggestedPerformer(m, details);
+      };
+      const { row, item } = this.createPerformerRow({ ...suggestionLabel(m), picture, links: [], score: m.score, onClick: add });
       const entry: Shown = { m, row, picture, add };
       shown.push(entry);
       row.addEventListener('mouseenter', () => preview(entry));
@@ -3266,7 +3270,7 @@ export abstract class BasePost {
   }
 
   private createFaceComparison(
-    actions: { yes: () => Promise<void> | undefined; no: () => void; maybe: () => void },
+    actions: { yes: () => void; no: () => void; maybe: () => void },
   ): { element: HTMLElement; show: (m: FaceMatch, picture: Promise<string | undefined>, face?: FaceView) => void; keys: (key: string) => boolean } {
     const element = document.createElement('div');
     element.className = 'face-comparison';
@@ -3400,7 +3404,7 @@ export abstract class BasePost {
     buttons.style.display = 'grid';
     buttons.style.gridTemplateColumns = 'repeat(3, 1fr)';
     buttons.style.gap = '8px';
-    const button = (label: string, key: string, onClick: () => Promise<void> | void, primary = false) => {
+    const button = (label: string, key: string, onClick: () => void, primary = false) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = label;
@@ -3413,16 +3417,7 @@ export abstract class BasePost {
       b.style.border = `1px solid ${primary ? THEME.colors.accentPrimary : THEME.colors.border}`;
       b.style.background = primary ? THEME.colors.accentPrimary : THEME.colors.surface;
       b.style.color = primary ? THEME.colors.onAccent : THEME.colors.textPrimary;
-      b.addEventListener('click', () => {
-        const busy = onClick();
-        if (!busy) return;
-        b.disabled = true;
-        b.classList.add('is-busy');
-        void busy.finally(() => {
-          b.disabled = false;
-          b.classList.remove('is-busy');
-        });
-      });
+      b.addEventListener('click', onClick);
       return b;
     };
     const yes = button('Yes', 'Y', actions.yes, true);

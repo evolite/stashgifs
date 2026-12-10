@@ -1657,27 +1657,6 @@ body::-webkit-scrollbar,
 
 :is(button, [role="button"], .chip, .icon-btn):not(:disabled):active,
 .is-pressed {
-  scale: 0.92;
-}
-
-.is-busy {
-  cursor: progress;
-  animation: busy-pulse 0.9s ease-in-out infinite;
-}
-
-@keyframes busy-pulse {
-  50% { opacity: 0.55; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :is(button, [role="button"], .chip, .icon-btn):not(:disabled):active,
-  .is-pressed {
-    scale: none;
-    filter: brightness(1.25);
-  }
-
-  .is-busy {
-    animation: none;
-    opacity: 0.6;
-  }
+  translate: 0 1px;
+  filter: brightness(0.82);
 }
