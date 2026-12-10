@@ -224,7 +224,6 @@ export class FaceApi {
     await this.runTask('Update face gallery', 'Rebuild face gallery');
   }
 
-  /** Starts the first of `names` the installed StashNet has as a task (older versions use older names). */
   private async runTask(...names: string[]): Promise<void> {
     const { plugins } = await this.query<{ plugins: Array<{ id: string; tasks?: Array<{ name: string }> }> }>(queries.PLUGINS);
     const tasks = plugins.find(p => p.id === PLUGIN_ID)?.tasks ?? [];
