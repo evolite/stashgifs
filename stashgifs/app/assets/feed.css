@@ -286,21 +286,25 @@
   50% { opacity: 0.8; }
 }
 
-.icon-btn--similar {
+.icon-btn--similar,
+.sg-ai-badge {
   position: relative;
   isolation: isolate;
   color: #fff;
 }
 
 .icon-btn--similar::before,
-.icon-btn--similar::after {
+.icon-btn--similar::after,
+.sg-ai-badge::before,
+.sg-ai-badge::after {
   content: '';
   position: absolute;
   z-index: -1;
   pointer-events: none;
 }
 
-.icon-btn--similar::before {
+.icon-btn--similar::before,
+.sg-ai-badge::before {
   inset: 9px;
   border-radius: 46% 54% 52% 48% / 52% 46% 54% 48%;
   background: conic-gradient(from 0deg, var(--color-accent), #ff6ec7, #ffb86b, #7ad7ff, #a78bfa, var(--color-accent));
@@ -309,18 +313,34 @@
   animation: spin 4s linear infinite, ai-morph 5s ease-in-out infinite;
 }
 
-.icon-btn--similar::after {
+.icon-btn--similar::after,
+.sg-ai-badge::after {
   inset: 9px;
   border-radius: 50%;
   background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.55), transparent 42%);
   animation: spin 6s linear infinite reverse, ai-glint 3s ease-in-out infinite;
 }
 
+.sg-ai-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+}
+
+.sg-ai-badge::before,
+.sg-ai-badge::after {
+  inset: 5px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ai-auto .add-performer-chip::before,
   .ai-auto .add-performer-chip::after,
   .icon-btn--similar::before,
-  .icon-btn--similar::after {
+  .icon-btn--similar::after,
+  .sg-ai-badge::before,
+  .sg-ai-badge::after {
     animation-duration: 16s;
   }
 }

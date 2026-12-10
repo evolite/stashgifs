@@ -574,7 +574,7 @@ export class SettingsPage {
         heading.style.alignItems = 'center';
         heading.style.gap = '8px';
         const iconEl = document.createElement('span');
-        iconEl.style.cssText = `display:inline-flex;color:${THEME.colors.accentPrimary};`;
+        iconEl.className = 'sg-ai-badge';
         iconEl.innerHTML = icon;
         heading.prepend(iconEl);
       }
