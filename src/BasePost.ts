@@ -148,6 +148,7 @@ export abstract class BasePost {
   private addPerformerDialogInput: HTMLInputElement | null = null;
   private addPerformerDialogSuggestions: HTMLElement | null = null;
   private isAddPerformerDialogOpen = false;
+  private isAddingPerformer = false;
   private selectedPerformerId: string | undefined;
   private selectedPerformerName: string | undefined;
   protected selectedPerformerImagePath: string | undefined;
@@ -3231,7 +3232,6 @@ export abstract class BasePost {
       const performer = await resolveSuggestion(m);
       const info = await (details ?? this.api?.getPerformerDetails(performer.id));
       this.selectPerformerForAdd(performer.id, performer.name, info?.image_path);
-      await this.commitAddPerformer();
     } catch (error) {
       showToast(`Couldn't add ${m.name}: ${(error as Error).message}`);
     }
@@ -3245,9 +3245,11 @@ export abstract class BasePost {
     return { type: 'image', id: this.getImageData().image.id };
   }
 
-  private displayPerformerSuggestions(performers: SearchedPerformer[]): void {
+  private displayPerformerSuggestions(results: SearchedPerformer[]): void {
     const list = this.addPerformerDialogSuggestions;
     if (!list) return;
+    const onPost = new Set(this.getCurrentPerformerIds());
+    const performers = results.filter((p) => !onPost.has(p.id)).slice(0, 3);
     if (performers.length === 0) {
       this.showPerformerSuggestionMessage('No performers found');
       return;
@@ -3255,7 +3257,7 @@ export abstract class BasePost {
     this.hideFaceComparison();
     list.innerHTML = '';
     this.showDropdown(list);
-    for (const p of performers.slice(0, 3)) {
+    for (const p of performers) {
       const name = p.disambiguation ? `${p.name} (${p.disambiguation})` : p.name;
       list.appendChild(this.createPerformerRow({
         name,
@@ -3314,7 +3316,13 @@ export abstract class BasePost {
   private async commitAddPerformer(): Promise<void> {
     const performerId = this.selectedPerformerId;
     const performerName = this.selectedPerformerName;
-    if (!performerId || !performerName || !this.api) return;
+    if (!performerId || !performerName || !this.api || this.isAddingPerformer) return;
+    if (this.getCurrentPerformerIds().includes(performerId)) {
+      showToast(`"${performerName}" is already on this post`);
+      this.closeAddPerformerDialog();
+      return;
+    }
+    this.isAddingPerformer = true;
     try {
       await this.doAddPerformerApiCall(performerId, performerName);
       showToast(`Added "${performerName}"`);
@@ -3322,6 +3330,8 @@ export abstract class BasePost {
       this.refreshHeader();
     } catch {
       showToast('Failed to add performer. Please try again.');
+    } finally {
+      this.isAddingPerformer = false;
     }
   }
 
