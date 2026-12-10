@@ -1,7 +1,7 @@
 import type { FaceHealth } from '../api/FaceApi.js';
 import type { StashAPI } from '../StashAPI.js';
 import { THEME } from '../utils.js';
-import { problemMessage } from './aiSuggestions.js';
+import { createStatusLineParts, problemMessage } from './aiSuggestions.js';
 
 let api: StashAPI | undefined;
 
@@ -13,24 +13,9 @@ const POLL_MS = 5000;
 const POLL_LIMIT = 720;
 
 export function createAiSearchStatusLine(isEnabled: () => boolean): { element: HTMLElement; refresh: () => void } {
-  const element = document.createElement('div');
-  element.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-8px 0 16px;font-size:13px;';
-  const text = document.createElement('span');
-  const action = document.createElement('button');
-  action.type = 'button';
-  action.style.cssText = `padding:4px 10px;font-size:13px;cursor:pointer;background:transparent;border-radius:${THEME.radius.button};border:1px solid ${THEME.colors.accentPrimary};color:${THEME.colors.textPrimary};`;
-  action.hidden = true;
-  element.append(text, action);
+  const { element, show } = createStatusLineParts();
   let pollTimer: ReturnType<typeof setTimeout> | undefined;
   let lastBuiltAt: number | null | undefined;
-
-  const show = (message: string, color: string, actionLabel?: string, onAction?: () => void) => {
-    text.textContent = message;
-    text.style.color = color;
-    action.hidden = !actionLabel;
-    action.textContent = actionLabel ?? '';
-    action.onclick = onAction ?? null;
-  };
 
   const render = (health: FaceHealth) => {
     const muted = THEME.colors.textSecondary;

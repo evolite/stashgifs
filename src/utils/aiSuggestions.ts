@@ -236,29 +236,19 @@ export async function resolveSuggestion(m: FaceMatch): Promise<{ id: string; nam
 const BUILD_POLL_MS = 5000;
 const BUILD_POLL_LIMIT = 720;
 
-export function createAiStatusLine(isEnabled: () => boolean): { element: HTMLElement; refresh: () => void } {
+export function createStatusLineParts(): {
+  element: HTMLElement;
+  show: (message: string, color: string, actionLabel?: string, onAction?: () => void) => void;
+} {
   const element = document.createElement('div');
-  element.style.display = 'flex';
-  element.style.alignItems = 'center';
-  element.style.gap = '8px';
-  element.style.flexWrap = 'wrap';
-  element.style.margin = '-8px 0 16px';
-  element.style.fontSize = '13px';
+  element.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-8px 0 16px;font-size:13px;';
   const text = document.createElement('span');
   const action = document.createElement('button');
   action.type = 'button';
-  action.style.padding = '4px 10px';
-  action.style.fontSize = '13px';
-  action.style.cursor = 'pointer';
-  action.style.borderRadius = THEME.radius.button;
-  action.style.border = `1px solid ${THEME.colors.accentPrimary}`;
-  action.style.background = 'transparent';
-  action.style.color = THEME.colors.textPrimary;
+  action.style.cssText = `flex-shrink:0;width:160px;min-height:44px;box-sizing:border-box;padding:6px 10px;cursor:pointer;border-radius:${THEME.radius.button};border:1px solid ${THEME.colors.border};background:${THEME.colors.surface};color:${THEME.colors.textPrimary};font-size:16px;`;
+  action.classList.add('sg-field-wide');
   action.hidden = true;
   element.append(text, action);
-  let pollTimer: ReturnType<typeof setTimeout> | undefined;
-  let lastBuiltAt: number | null | undefined;
-
   const show = (message: string, color: string, actionLabel?: string, onAction?: () => void) => {
     text.textContent = message;
     text.style.color = color;
@@ -266,6 +256,13 @@ export function createAiStatusLine(isEnabled: () => boolean): { element: HTMLEle
     action.textContent = actionLabel ?? '';
     action.onclick = onAction ?? null;
   };
+  return { element, show };
+}
+
+export function createAiStatusLine(isEnabled: () => boolean): { element: HTMLElement; refresh: () => void } {
+  const { element, show } = createStatusLineParts();
+  let pollTimer: ReturnType<typeof setTimeout> | undefined;
+  let lastBuiltAt: number | null | undefined;
 
   const render = (health: FaceHealth | null | undefined) => {
     if (!health || typeof health !== 'object') {
