@@ -51,7 +51,6 @@ const DEFAULT_SETTINGS: FeedSettings = {
   themePrimary: THEME_DEFAULTS.surface,
   themeSecondary: THEME_DEFAULTS.backgroundSecondary,
   themeAccent: THEME_DEFAULTS.accentPrimary,
-  showVerifiedCheckmarks: true,
   showProductionAge: false,
   showStudioChips: true,
   aiPerformerSuggestions: false,
@@ -67,8 +66,6 @@ const DEFAULT_SETTINGS: FeedSettings = {
   imagesInGalleryOnly: false,
   unratedOnly: false,
   galleryIds: [],
-  seenHistorySize: 500,
-  contentLimit: 5000,
   hdMode: true,
   showPerformerTags: false,
   showSceneTags: false,
@@ -132,7 +129,7 @@ export class FeedContainer {
   private excludedTagIds: string[] = [];
   private excludedTagNamesNormalized: string[] = [];
   private scrollRafPending: boolean = false;
-  private readonly seenHistory = new SeenHistory(() => this.settings.seenHistorySize ?? 500);
+  private readonly seenHistory = new SeenHistory(() => 500);
   private cleanupScrollTimeout?: ReturnType<typeof setTimeout>;
   private scrollHandler?: () => void;
   private scrollEventTarget?: Window | HTMLElement;
@@ -162,7 +159,6 @@ export class FeedContainer {
     configureAiSearch(this.api);
     setAiSuggestionsEnabled(this.settings.aiPerformerSuggestions === true);
     setAiAutoSuggestions(this.settings.aiAutoSuggestions === true, this.settings.aiAutoThreshold);
-    this.api.maxContentLimit = this.settings.contentLimit ?? 5000;
     this.api.maxResolution = this.settings.maxResolution ?? 0;
     this.scrollContainer = null!;
     this.playback = null!;
@@ -309,7 +305,7 @@ export class FeedContainer {
   }
 
   private isBarHideMode(): boolean {
-    return this.settings.hideBrowserBars !== false && isMobileDevice() && !this.isStandaloneDisplay();
+    return isMobileDevice() && !this.isStandaloneDisplay();
   }
 
   private applyBarHideMode(): void {
@@ -438,7 +434,6 @@ export class FeedContainer {
 
   private applySettings(newSettings: Partial<FeedSettings>, persist: boolean): void {
     const previousSettings = { ...this.settings };
-    const previousShowVerified = this.settings.showVerifiedCheckmarks;
     const previousShowProductionAge = this.settings.showProductionAge;
     const previousShowStudioChips = this.settings.showStudioChips;
     const previousShowSceneTitle = this.settings.showSceneTitle;
@@ -447,7 +442,6 @@ export class FeedContainer {
 
     const updatedSettings = { ...this.settings, ...newSettings };
     this.settings = updatedSettings;
-    this.api.maxContentLimit = updatedSettings.contentLimit ?? 5000;
     this.api.maxResolution = updatedSettings.maxResolution ?? 0;
     setAiSuggestionsEnabled(updatedSettings.aiPerformerSuggestions === true);
     setAiAutoSuggestions(updatedSettings.aiAutoSuggestions === true, updatedSettings.aiAutoThreshold);
@@ -459,7 +453,7 @@ export class FeedContainer {
       if (persist) this.settingsManager.save({ hdMode: newSettings.hdMode });
     }
 
-    this.handlePostDisplaySettingsChange(newSettings, updatedSettings, previousShowVerified, previousShowProductionAge, previousShowStudioChips, previousShowSceneTitle);
+    this.handlePostDisplaySettingsChange(newSettings, updatedSettings, previousShowProductionAge, previousShowStudioChips, previousShowSceneTitle);
 
     const excludedTagsChanged = !this.areExcludedTagNamesEqual(
       previousExcludedTags,
@@ -470,11 +464,6 @@ export class FeedContainer {
         previousOrientation,
         this.normalizeOrientationFilter(updatedSettings.orientationFilter ?? [])
       );
-
-    if (newSettings.hideBrowserBars !== undefined && newSettings.hideBrowserBars !== previousSettings.hideBrowserBars) {
-      this.applyBarHideMode();
-      requestAnimationFrame(() => this.reelScroller?.realign());
-    }
 
     if (newSettings.autoHideSearchBar !== undefined && newSettings.autoHideSearchBar === false) {
       this.showHeader();
@@ -520,15 +509,10 @@ export class FeedContainer {
   private handlePostDisplaySettingsChange(
     newSettings: Partial<FeedSettings>,
     updatedSettings: FeedSettings,
-    previousShowVerified: boolean | undefined,
     previousShowProductionAge: boolean | undefined,
     previousShowStudioChips: boolean | undefined,
     previousShowSceneTitle: boolean | undefined
   ): void {
-    this.forEachPost(
-      newSettings.showVerifiedCheckmarks !== undefined && updatedSettings.showVerifiedCheckmarks !== previousShowVerified,
-      p => p.setShowVerifiedCheckmarks?.(updatedSettings.showVerifiedCheckmarks !== false)
-    );
     this.forEachPost(
       newSettings.showProductionAge !== undefined && updatedSettings.showProductionAge !== previousShowProductionAge,
       p => p.setShowProductionAge?.(updatedSettings.showProductionAge === true)
@@ -614,9 +598,7 @@ export class FeedContainer {
       changed('imagesInGalleryOnly') ||
       changed('unratedOnly') ||
       galleryIdsChanged ||
-      changed('contentLimit') ||
       changed('includeSubtags') ||
-      changed('seenHistorySize') ||
       changed('aiSearch') ||
       orientationFilterChanged ||
       excludedTagsChanged
@@ -2950,7 +2932,6 @@ export class FeedContainer {
       onFindSimilar: this.settings.aiSearch === true
         ? (item: SimilarItem) => { void this.applyVisualQuery({ mode: 'similar', ...item }); }
         : undefined,
-      showVerifiedCheckmarks: this.settings.showVerifiedCheckmarks !== false,
       showProductionAge: this.settings.showProductionAge === true,
       showStudioChips: this.settings.showStudioChips !== false,
       showPerformerEmbellishment: this.settings.showPerformerEmbellishment === true,
@@ -2960,8 +2941,6 @@ export class FeedContainer {
       showSceneTitle: this.settings.showSceneTitle === true,
       showPerformerTags: this.settings.showPerformerTags === true,
       showSceneTags: this.settings.showSceneTags === true,
-      tagDisplayLimit: this.settings.tagDisplayLimit ?? 10,
-      performerDisplayLimit: this.settings.performerDisplayLimit ?? 3,
       showMarkerTitle: this.settings.searchMarkersByName === true,
       showBookmarkButton: this.settings.showBookmarkButton === true,
       showViewCountBadge: this.settings.showViewCountBadge !== false,
@@ -4554,7 +4533,7 @@ export class FeedContainer {
     seek: (direction) => {
       const post = this.getCurrentPost();
       if (!(post instanceof VideoPostBase)) return false;
-      post.seekBy(direction * (this.settings.arrowSeekSeconds ?? 5));
+      post.seekBy(direction * 5);
       return true;
     },
     togglePlay: () => {
@@ -4568,7 +4547,6 @@ export class FeedContainer {
     },
     press: (button) => this.getCurrentPost()?.pressButton(button) ?? false,
     rate: (key) => {
-      if (this.settings.enableRatingHotkeys === false) return false;
       const message = this.getCurrentPost()?.rateByHotkey(key);
       if (message) showToast(message);
       return !!message;

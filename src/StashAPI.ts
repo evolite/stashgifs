@@ -62,12 +62,7 @@ export class StashAPI {
 
   private static readonly SCENES_PER_PAGE = 24;
   private static readonly MAX_SCENE_PAGES_PER_LOAD = 5;
-  private static readonly DEFAULT_CONTENT_LIMIT = 5000;
-  private _maxContentLimit = StashAPI.DEFAULT_CONTENT_LIMIT;
-
-  set maxContentLimit(value: number) {
-    this._maxContentLimit = value > 0 ? value : StashAPI.DEFAULT_CONTENT_LIMIT;
-  }
+  private readonly _maxContentLimit = 5000;
 
   private _maxResolution = 0;
 

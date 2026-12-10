@@ -31,7 +31,6 @@ export interface BasePostOptions {
   onTagChipClick?: (tagId: number, tagName: string) => void | Promise<void>;
   onStudioChipClick?: (studioId: number, studioName: string) => void | Promise<void>;
   onFindSimilar?: (item: SimilarItem) => void;
-  showVerifiedCheckmarks?: boolean;
   showProductionAge?: boolean;
   showStudioChips?: boolean;
   showPerformerEmbellishment?: boolean;
@@ -41,8 +40,6 @@ export interface BasePostOptions {
   showSceneTitle?: boolean;
   showPerformerTags?: boolean;
   showSceneTags?: boolean;
-  tagDisplayLimit?: number;
-  performerDisplayLimit?: number;
   showViewCountBadge?: boolean;
   reelAutoScroll?: boolean;
   reelAutoScrollMode?: ReelAutoScrollMode;
@@ -127,7 +124,6 @@ export abstract class BasePost {
   protected oCount: number = 0;
   protected playerContainer?: HTMLElement;
   protected footer?: HTMLElement;
-  protected showVerifiedCheckmarks: boolean = true;
   protected showProductionAge: boolean = false;
   protected showStudioChips: boolean = true;
   protected showPerformerEmbellishment: boolean = false;
@@ -138,8 +134,8 @@ export abstract class BasePost {
   protected showPerformerTags: boolean = false;
   protected showSceneTags: boolean = false;
   protected showViewCountBadge: boolean = true;
-  protected tagDisplayLimit: number = 10;
-  protected performerDisplayLimit: number = 3;
+  protected readonly tagDisplayLimit = 10;
+  protected readonly performerDisplayLimit = 3;
   protected readonly touchCleanups: Array<() => void> = [];
   protected reelAutoScroll: boolean = false;
   private reelAutoScrollMode: ReelAutoScrollMode = 'loop';
@@ -193,7 +189,6 @@ export abstract class BasePost {
     this.onTagChipClick = options?.onTagChipClick;
     this.onFindSimilar = options?.onFindSimilar;
     this.onStudioChipClick = options?.onStudioChipClick;
-    this.showVerifiedCheckmarks = options?.showVerifiedCheckmarks !== false;
     this.showProductionAge = options?.showProductionAge === true;
     this.showStudioChips = options?.showStudioChips !== false;
     this.showPerformerEmbellishment = options?.showPerformerEmbellishment === true;
@@ -204,8 +199,6 @@ export abstract class BasePost {
     this.showPerformerTags = options?.showPerformerTags === true;
     this.showSceneTags = options?.showSceneTags === true;
     this.showViewCountBadge = options?.showViewCountBadge !== false;
-    this.tagDisplayLimit = options?.tagDisplayLimit ?? 10;
-    this.performerDisplayLimit = options?.performerDisplayLimit ?? 3;
     this.reelAutoScroll = options?.reelAutoScroll === true;
     this.reelAutoScrollMode = options?.reelAutoScrollMode === 'interval' ? 'interval' : 'loop';
     this.reelAutoScrollIntervalMs = normalizeReelInterval(options?.reelAutoScrollInterval) * 1000;
@@ -569,14 +562,6 @@ export abstract class BasePost {
         }
       }
 
-    }
-  }
-
-  public setShowVerifiedCheckmarks(showVerified: boolean): void {
-    this.showVerifiedCheckmarks = showVerified;
-    const verifiedIcons = this.container.querySelectorAll<HTMLElement>('.performer-chip__verified');
-    for (const icon of verifiedIcons) {
-      icon.style.display = showVerified ? 'inline-flex' : 'none';
     }
   }
 
@@ -1050,7 +1035,6 @@ export abstract class BasePost {
     wrapper.style.flexShrink = '0';
     wrapper.appendChild(image);
     const verifiedBadge = this.buildVerifiedBadge();
-    verifiedBadge.style.display = this.showVerifiedCheckmarks ? 'inline-flex' : 'none';
     wrapper.appendChild(verifiedBadge);
     return wrapper;
   }
@@ -1073,7 +1057,7 @@ export abstract class BasePost {
       tier,
       imagePath: performer.image_path,
       initial: performer.name.charAt(0).toUpperCase(),
-      verified: verified && this.showVerifiedCheckmarks,
+      verified,
       knockoutColor: THEME.colors.backgroundPrimary,
     }));
     return wrapper;

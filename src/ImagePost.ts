@@ -21,7 +21,6 @@ export class ImagePost extends BasePost {
       api?: StashAPI;
       onPerformerChipClick?: (performerId: number, performerName: string) => void;
       onTagChipClick?: (tagId: number, tagName: string) => void;
-      showVerifiedCheckmarks?: boolean;
       showProductionAge?: boolean;
       showStudioChips?: boolean;
       onLoadFullVideo?: () => void;

@@ -746,27 +746,18 @@ export class SettingsPage {
 
     const historyGroup = addGroup(filters, 'History');
     addToggle(historyGroup, 'Watch history', 'Update play count and resume time in Stash.', this.settings.trackWatchHistory !== false, 'trackWatchHistoryToggle');
-    addNumber(historyGroup, 'Recency bias', 'Hide this many recently seen posts. 0 turns it off.', this.settings.seenHistorySize ?? 500, [0, 2000], 'seenHistorySizeInput',
-      'Not applied when a saved filter is selected. Default: 500.');
-    addNumber(historyGroup, 'Content limit', 'Most items per content type to page through.', this.settings.contentLimit ?? 5000, [100, 50000], 'contentLimitInput',
-      'Lower values improve performance for large libraries. Default: 5000.');
 
     const post = addSection('Post');
     const headerGroup = addGroup(post, 'Header');
     addToggle(headerGroup, 'Title', 'Scene or image title above the performers.', this.settings.showSceneTitle === true, 'sceneTitleToggle');
-    addNumber(headerGroup, 'Tag limit', 'Tags shown before they fold into • • •.', this.settings.tagDisplayLimit ?? 10, [1, 100], 'tagDisplayLimitInput');
 
     const buttonsGroup = addGroup(post, 'Buttons');
     addToggle(buttonsGroup, 'Bookmark', 'Adds the scene to your “Stashgifs bookmark” tag.', this.settings.showBookmarkButton === true, 'showBookmarkToggle');
     addToggle(buttonsGroup, 'O-count', '', this.settings.showOCountButton !== false, 'showOCountToggle');
     addToggle(buttonsGroup, 'View count', '', this.settings.showViewCountBadge !== false, 'showViewCountToggle');
     addToggle(buttonsGroup, 'Rating', '', this.settings.showRatingButton !== false, 'showRatingToggle');
-    addToggle(buttonsGroup, 'Rating hotkeys', 'Number keys rate the current post, Backspace clears.', this.settings.enableRatingHotkeys !== false, 'ratingHotkeysToggle',
-      'Press 1-5 (or 1-9 and 0 for 10 on a 10-point scale).');
 
     const performersGroup = addGroup(post, 'Performers');
-    addNumber(performersGroup, 'Name limit', 'Names shown before the rest fold into • • •.', this.settings.performerDisplayLimit ?? 3, [1, 100], 'performerDisplayLimitInput');
-    addToggle(performersGroup, 'Verified badge', 'On performers with a Stash ID.', this.settings.showVerifiedCheckmarks !== false, 'showVerifiedCheckmarksToggle');
     addToggle(performersGroup, 'Age', 'Age at production (*) when the date is known.', this.settings.showProductionAge === true, 'showProductionAgeToggle');
     addToggle(performersGroup, 'Studio', 'Studio logo and name next to the performers.', this.settings.showStudioChips !== false, 'showStudioChipsToggle');
     addToggle(performersGroup, 'Tier badges', 'Laurel badge on avatars, based on rating.', this.settings.showPerformerEmbellishment === true, 'showPerformerEmbellishmentToggle');
@@ -780,10 +771,6 @@ export class SettingsPage {
     addToggle(searchBarGroup, 'Auto-hide search bar', 'Hides when you scroll down, comes back when you scroll up.', this.settings.autoHideSearchBar !== false, 'autoHideSearchBarToggle');
     addToggle(searchBarGroup, 'Marker title search', 'Find markers by title; marker posts show their title.', this.settings.searchMarkersByName === true, 'searchMarkersByNameToggle',
       'Adds a Title section to the search bar. Marker posts then show the marker title instead of its tags.');
-    const inputGroup = addGroup(controls, 'Keys and screen');
-    addNumber(inputGroup, 'Arrow-key seek (seconds)', 'How far ← and → jump in the current video.', this.settings.arrowSeekSeconds ?? 5, [1, 600], 'arrowSeekInput');
-    addToggle(inputGroup, 'Hide browser bars', 'Phones: your first swipe slides the address bar away.', this.settings.hideBrowserBars !== false, 'hideBrowserBarsToggle',
-      'Experimental. Not needed in the home-screen app.');
 
     const appearance = addSection('Appearance');
     const themeGroup = addGroup(appearance, 'Theme');
@@ -1079,15 +1066,15 @@ export class SettingsPage {
     const inputNames = [
       'fileTypesInput', 'maxDurationInput', 'includeMarkersToggle', 'playMarkersToEndToggle', 'includeRandomToggle',
       'randomIncludeScenesWithMarkersToggle', 'randomSnippetDurationInput', 'includeImagesToggle', 'searchMarkersByNameToggle',
-      'shortFormIncludeToggle', 'shortFormFolderInput', 'includeScenePreviewsToggle', 'reelAutoScrollToggle', 'autoHideSearchBarToggle', 'hideBrowserBarsToggle', 'hdVideoToggle',
+      'shortFormIncludeToggle', 'shortFormFolderInput', 'includeScenePreviewsToggle', 'reelAutoScrollToggle', 'autoHideSearchBarToggle', 'hdVideoToggle',
       'portraitToggle', 'landscapeToggle',
       'themeBackgroundInput', 'themePrimaryInput', 'themeSecondaryInput', 'themeAccentInput',
-      'showVerifiedCheckmarksToggle', 'showProductionAgeToggle', 'showStudioChipsToggle', 'showPerformerEmbellishmentToggle', 'sceneTitleToggle', 'showSceneTagsToggle', 'showPerformerTagsToggle',
+      'showProductionAgeToggle', 'showStudioChipsToggle', 'showPerformerEmbellishmentToggle', 'sceneTitleToggle', 'showSceneTagsToggle', 'showPerformerTagsToggle',
       'showMalePerformersToggle', 'showFemalePerformersToggle', 'showOtherGenderPerformersToggle',
-      'showBookmarkToggle', 'showOCountToggle', 'showRatingToggle', 'ratingHotkeysToggle', 'arrowSeekInput', 'showViewCountToggle',
+      'showBookmarkToggle', 'showOCountToggle', 'showRatingToggle', 'showViewCountToggle',
       'excludedTagsInput', 'unratedOnlyToggle',
-      'includeSubtagsToggle', 'trackWatchHistoryToggle', 'seenHistorySizeInput', 'contentLimitInput', 'tagDisplayLimitInput',
-      'performerDisplayLimitInput', 'aiPerformerSuggestionsToggle', 'aiAutoSuggestionsToggle', 'aiThresholdInput', 'aiSearchToggle',
+      'includeSubtagsToggle', 'trackWatchHistoryToggle',
+      'aiPerformerSuggestionsToggle', 'aiAutoSuggestionsToggle', 'aiThresholdInput', 'aiSearchToggle',
     ];
     const inputs: Record<string, HTMLInputElement> = {};
     for (const name of inputNames) {
@@ -1123,8 +1110,6 @@ export class SettingsPage {
 
     const aiThreshold = Number.parseInt(inputs.aiThresholdInput.value, 10);
     const validAiThreshold = Number.isNaN(aiThreshold) ? 40 : Math.min(95, Math.max(25, aiThreshold));
-    const arrowSeekSeconds = Number.parseInt(inputs.arrowSeekInput.value, 10);
-    const validArrowSeekSeconds = !Number.isNaN(arrowSeekSeconds) && arrowSeekSeconds > 0 ? Math.min(arrowSeekSeconds, 600) : 5;
 
     const excludedTagNames = inputs.excludedTagsInput.value
       .split(',')
@@ -1154,14 +1139,12 @@ export class SettingsPage {
       reelAutoScrollMode: ((this as any).reelAutoScrollModeSelect as HTMLSelectElement | undefined)?.value === 'interval' ? 'interval' : 'loop',
       reelAutoScrollInterval: normalizeReelInterval(Number.parseInt(((this as any).reelAutoScrollIntervalInput as HTMLInputElement | undefined)?.value ?? '', 10)),
       autoHideSearchBar: inputs.autoHideSearchBarToggle.checked,
-      hideBrowserBars: inputs.hideBrowserBarsToggle.checked,
       orientationFilter: this.parseOrientationFilter(inputs.portraitToggle.checked, inputs.landscapeToggle.checked),
       themeBackground: inputs.themeBackgroundInput.value,
       themePrimary: inputs.themePrimaryInput.value,
       themeSecondary: inputs.themeSecondaryInput.value,
       themeAccent: inputs.themeAccentInput.value,
       themePreset: this.themeBasePreset,
-      showVerifiedCheckmarks: inputs.showVerifiedCheckmarksToggle.checked,
       showProductionAge: inputs.showProductionAgeToggle.checked,
       showStudioChips: inputs.showStudioChipsToggle.checked,
       aiPerformerSuggestions: inputs.aiPerformerSuggestionsToggle.checked,
@@ -1178,8 +1161,6 @@ export class SettingsPage {
       showBookmarkButton: inputs.showBookmarkToggle.checked,
       showOCountButton: inputs.showOCountToggle.checked,
       showRatingButton: inputs.showRatingToggle.checked,
-      enableRatingHotkeys: inputs.ratingHotkeysToggle.checked,
-      arrowSeekSeconds: validArrowSeekSeconds,
       showViewCountBadge: inputs.showViewCountToggle.checked,
       excludedTagNames,
       unratedOnly: inputs.unratedOnlyToggle.checked,
@@ -1187,10 +1168,6 @@ export class SettingsPage {
       imagesInGalleryOnly: galleryOnlyToggle?.checked ?? false,
       galleryIds: gallerySelectedIds ? [...gallerySelectedIds] : [],
       trackWatchHistory: inputs.trackWatchHistoryToggle.checked,
-      seenHistorySize: Math.max(0, Math.min(2000, Number.parseInt(inputs.seenHistorySizeInput.value, 10) || 0)),
-      contentLimit: Math.max(100, Math.min(50000, Number.parseInt(inputs.contentLimitInput.value, 10) || 5000)),
-      tagDisplayLimit: Math.max(1, Math.min(100, Number.parseInt(inputs.tagDisplayLimitInput.value, 10) || 10)),
-      performerDisplayLimit: Math.max(1, Math.min(100, Number.parseInt(inputs.performerDisplayLimitInput.value, 10) || 3)),
     };
 
     if (this.onSave) {
