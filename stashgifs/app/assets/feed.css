@@ -189,6 +189,22 @@
   }
 }
 
+.ai-watching {
+  opacity: 1 !important;
+}
+
+.ai-watching::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--color-accent);
+  border-right-color: var(--color-accent);
+  animation: spin 1s linear infinite;
+  pointer-events: none;
+}
+
 @keyframes suggestions-pulse {
   0% {
     opacity: 0.4;

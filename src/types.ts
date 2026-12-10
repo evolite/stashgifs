@@ -149,6 +149,7 @@ export interface FeedSettings {
   performerDisplayLimit?: number;
   showStudioChips?: boolean;
   aiPerformerSuggestions?: boolean;
+  aiAutoSuggestions?: boolean;
   showPerformerEmbellishment?: boolean;
   showMalePerformers?: boolean;
   showFemalePerformers?: boolean;

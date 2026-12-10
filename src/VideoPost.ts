@@ -883,7 +883,11 @@ export class VideoPost extends VideoPostBase {
     const dialog = this.createDialogContainer('marker-dialog');
     this.markerDialog = dialog;
 
-    dialog.appendChild(this.createDialogTitle('Create Marker', 'marker-dialog-title'));
+    const title = this.createDialogTitle('Create Marker', 'marker-dialog-title');
+    this.applyDialogSurface(title);
+    title.style.width = 'fit-content';
+    title.style.padding = '6px 12px';
+    dialog.appendChild(title);
 
     const { inputWrapper, input, suggestions } = this.createDialogInputSection({
       placeholder: 'Search for tag...',
@@ -912,6 +916,9 @@ export class VideoPost extends VideoPostBase {
 
     const recentSection = document.createElement('div');
     recentSection.className = 'marker-dialog__recent';
+    this.applyDialogSurface(recentSection);
+    recentSection.style.padding = '10px 12px';
+    recentSection.style.marginTop = '8px';
     recentSection.style.marginBottom = '12px';
     const recentTitle = document.createElement('div');
     recentTitle.textContent = 'Recent tags';

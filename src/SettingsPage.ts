@@ -936,6 +936,12 @@ export class SettingsPage {
     const aiToggle = (this as any).aiPerformerSuggestionsToggle as HTMLInputElement;
     const aiStatus = createAiStatusLine(() => aiToggle.checked);
     buttonsGroup.appendChild(aiStatus.element);
+    appendButtonToggle(
+      'Find Faces Automatically',
+      "While a post plays, check who's in it every few seconds; when someone new is recognised (50%+), pause and show the suggestions.",
+      this.settings.aiAutoSuggestions === true,
+      'aiAutoSuggestionsToggle',
+    );
     aiToggle.addEventListener('change', aiStatus.refresh);
     aiStatus.refresh();
 
@@ -1766,7 +1772,7 @@ export class SettingsPage {
       'showBookmarkToggle', 'showOCountToggle', 'showRatingToggle', 'ratingHotkeysToggle', 'arrowSeekInput', 'showViewCountToggle',
       'excludedTagsInput', 'unratedOnlyToggle',
       'includeSubtagsToggle', 'trackWatchHistoryToggle', 'seenHistorySizeInput', 'contentLimitInput', 'tagDisplayLimitInput',
-      'performerDisplayLimitInput', 'aiPerformerSuggestionsToggle',
+      'performerDisplayLimitInput', 'aiPerformerSuggestionsToggle', 'aiAutoSuggestionsToggle',
     ];
     const inputs: Record<string, HTMLInputElement> = {};
     for (const name of inputNames) {
@@ -1842,6 +1848,7 @@ export class SettingsPage {
       showProductionAge: inputs.showProductionAgeToggle.checked,
       showStudioChips: inputs.showStudioChipsToggle.checked,
       aiPerformerSuggestions: inputs.aiPerformerSuggestionsToggle.checked,
+      aiAutoSuggestions: inputs.aiAutoSuggestionsToggle.checked,
       showPerformerEmbellishment: inputs.showPerformerEmbellishmentToggle.checked,
       showMalePerformers: inputs.showMalePerformersToggle.checked,
       showFemalePerformers: inputs.showFemalePerformersToggle.checked,

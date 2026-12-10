@@ -148,3 +148,39 @@ describe('AI suggestions: links to check a suggestion', () => {
     assert.deepEqual(suggestionLinks({ id: 'person:folder:Zed', name: 'Zed', score: 0.5, local: false, stash_ids: [] }), []);
   });
 });
+
+describe('AI suggestions: automatic check', () => {
+  const face = (matches) => ({ box: [0, 0, 1, 1], matches });
+  const root = {
+    querySelectorAll: (sel) => (sel === 'img' ? [{ complete: true, naturalWidth: 640, naturalHeight: 480 }] : []),
+  };
+  async function setup(respond) {
+    globalThis.document = {
+      createElement: () => ({ getContext: () => ({ drawImage() {} }), toDataURL: () => 'data:image/jpeg;base64,AAAA' }),
+    };
+    const mod = await loadTs('src/utils/aiSuggestions.ts');
+    const calls = [];
+    mod.configureAiSuggestions({ identifyPerformers: (jpeg, exclude, item) => { calls.push({ exclude, item }); return respond(); } });
+    return { ...mod, calls };
+  }
+
+  it('returns the best new face at 50% or more, from the frame on screen only', async () => {
+    const { quickMatch, calls } = await setup(async () => ({
+      faces: [face([{ id: '1', name: 'A', score: 0.62 }, { id: '2', name: 'B', score: 0.48 }]), face([{ id: '3', name: 'C', score: 0.71 }])],
+    }));
+    assert.equal((await quickMatch(root, []))?.id, '3');
+    assert.equal(calls[0].item, undefined);
+    assert.equal((await quickMatch(root, ['3']))?.id, '1');
+    assert.deepEqual(calls[1].exclude, ['3']);
+  });
+
+  it('ignores faces under 50%, and skips a check while one is running', async () => {
+    let release;
+    const { quickMatch, calls } = await setup(() => new Promise((resolve) => { release = () => resolve({ faces: [face([{ id: '9', name: 'Z', score: 0.4 }])] }); }));
+    const first = quickMatch(root, []);
+    assert.equal(await quickMatch(root, []), undefined);
+    assert.equal(calls.length, 1);
+    release();
+    assert.equal(await first, undefined);
+  });
+});

@@ -28,7 +28,7 @@ import { getStashBaseUrl } from './utils/baseUrl.js';
 import { SETTINGS_SVG, KEYBOARD_SVG, STASHGIFS_LOGO_SVG, IMAGE_SVG, MARKER_SVG, HEART_SVG_OUTLINE } from './icons.js';
 import { buildEndOfFeedCard, END_CARD_POST_ID } from './EndOfFeedCard.js';
 import { handleHotkey, toggleHotkeyHelp, type HotkeyActions } from './Hotkeys.js';
-import { configureAiSuggestions, setAiSuggestionsEnabled } from './utils/aiSuggestions.js';
+import { configureAiSuggestions, setAiAutoSuggestions, setAiSuggestionsEnabled } from './utils/aiSuggestions.js';
 
 const DEFAULT_SETTINGS: FeedSettings = {
   cardMaxWidth: 800,
@@ -52,6 +52,7 @@ const DEFAULT_SETTINGS: FeedSettings = {
   showProductionAge: false,
   showStudioChips: true,
   aiPerformerSuggestions: false,
+  aiAutoSuggestions: false,
   showPerformerEmbellishment: false,
   showMalePerformers: true,
   showFemalePerformers: true,
@@ -154,6 +155,7 @@ export class FeedContainer {
     this.settings = { ...DEFAULT_SETTINGS, ...loadedSettings };
     configureAiSuggestions(this.api);
     setAiSuggestionsEnabled(this.settings.aiPerformerSuggestions === true);
+    setAiAutoSuggestions(this.settings.aiAutoSuggestions === true);
     this.api.maxContentLimit = this.settings.contentLimit ?? 5000;
     this.api.maxResolution = this.settings.maxResolution ?? 0;
     this.scrollContainer = null!;
@@ -439,6 +441,7 @@ export class FeedContainer {
     this.api.maxContentLimit = updatedSettings.contentLimit ?? 5000;
     this.api.maxResolution = updatedSettings.maxResolution ?? 0;
     setAiSuggestionsEnabled(updatedSettings.aiPerformerSuggestions === true);
+    setAiAutoSuggestions(updatedSettings.aiAutoSuggestions === true);
     if (persist) this.saveSettingsToStorage(updatedSettings);
     this.applyThemeSettings(updatedSettings);
 

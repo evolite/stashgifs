@@ -10,7 +10,7 @@ import { buildPerformerTierBadge, formatRatingValue10, performerTierFromRating10
 import { OverlayManager } from './utils/OverlayManager.js';
 import type { PostButton } from './Hotkeys.js';
 import type { FaceItem, FaceMatch } from './api/FaceApi.js';
-import { aiSuggestionsEnabled, resolveSuggestion, scoreColor, suggestPerformers, suggestionLabel, suggestionLinks, type Suggestions } from './utils/aiSuggestions.js';
+import { aiAutoSuggestionsActive, aiSuggestionsEnabled, quickMatch, resolveSuggestion, scoreColor, suggestPerformers, suggestionLabel, suggestionLinks, type Suggestions } from './utils/aiSuggestions.js';
 import { PerformerExtended, StudioExtended } from './graphql/types.js';
 import { Performer, Tag, VideoPostData, ImageBasedPostData, Image, SearchedPerformer } from './types.js';
 
@@ -149,6 +149,13 @@ export abstract class BasePost {
   private addPerformerDialogSuggestions: HTMLElement | null = null;
   private isAddPerformerDialogOpen = false;
   private isAddingPerformer = false;
+  private addPerformerChip?: HTMLElement;
+  private autoTimer?: ReturnType<typeof setInterval>;
+  private autoObserver?: IntersectionObserver;
+  private autoWatching = false;
+  private autoPaused = false;
+  private autoCheckedImage = false;
+  private readonly autoPrompted = new Set<string>();
   private selectedPerformerId: string | undefined;
   private selectedPerformerName: string | undefined;
   protected selectedPerformerImagePath: string | undefined;
@@ -262,6 +269,8 @@ export abstract class BasePost {
   }
 
   destroy(): void {
+    this.stopAutoWatch();
+    this.autoObserver?.disconnect();
     this.closeAddPerformerDialog();
     if (this.addPerformerDebounceTimer) {
       clearTimeout(this.addPerformerDebounceTimer);
@@ -2522,12 +2531,6 @@ export abstract class BasePost {
     dialog.style.transform = 'translateX(-50%)';
     dialog.style.width = '320px';
     dialog.style.maxWidth = 'calc(100vw - 32px)';
-    dialog.style.background = THEME.colors.backgroundSecondary;
-    dialog.style.backdropFilter = 'blur(18px) saturate(160%)';
-    dialog.style.border = `1px solid ${THEME.colors.border}`;
-    dialog.style.borderRadius = THEME.radius.card;
-    dialog.style.padding = THEME.spacing.cardPadding;
-    dialog.style.boxShadow = '0 8px 32px rgba(0, 0, 0, 0.4)';
     dialog.style.zIndex = '200';
     dialog.style.opacity = '0';
     dialog.style.transform = 'translateX(-50%) translateY(4px) scale(0.96)';
@@ -2535,6 +2538,14 @@ export abstract class BasePost {
     dialog.style.transition = 'opacity 0.2s cubic-bezier(0.2, 0, 0, 1), transform 0.2s cubic-bezier(0.2, 0, 0, 1)';
     dialog.style.boxSizing = 'border-box';
     return dialog;
+  }
+
+  protected applyDialogSurface(el: HTMLElement): void {
+    el.style.background = THEME.colors.backgroundSecondary;
+    el.style.backdropFilter = 'blur(18px) saturate(160%)';
+    el.style.border = `1px solid ${THEME.colors.border}`;
+    el.style.borderRadius = THEME.radius.card;
+    el.style.boxShadow = '0 8px 32px rgba(0, 0, 0, 0.4)';
   }
 
   protected createDialogTitle(text: string, id?: string): HTMLElement {
@@ -2582,6 +2593,7 @@ export abstract class BasePost {
     suggestions.style.borderTop = 'none';
     suggestions.style.borderRadius = `0 0 ${THEME.radius.card} ${THEME.radius.card}`;
     suggestions.style.maxHeight = '200px';
+    suggestions.style.backdropFilter = 'blur(18px) saturate(160%)';
     suggestions.style.overflowY = 'auto';
     suggestions.style.zIndex = '201';
     suggestions.dataset.dropdown = '';
@@ -2882,6 +2894,9 @@ export abstract class BasePost {
     chip.addEventListener('mouseleave', () => highlight(false));
     chip.addEventListener('focus', () => highlight(true));
     chip.addEventListener('blur', () => highlight(false));
+    this.addPerformerChip = chip;
+    chip.classList.toggle('ai-watching', this.autoWatching);
+    this.watchForFaces();
     const open = () => this.openAddPerformerDialog(chip);
     chip.addEventListener('click', open);
     chip.addEventListener('keydown', (e) => {
@@ -2975,6 +2990,12 @@ export abstract class BasePost {
   private closeAddPerformerDialog(): void {
     if (!this.isAddPerformerDialogOpen) return;
     this.isAddPerformerDialogOpen = false;
+    if (this.autoPaused) {
+      this.autoPaused = false;
+      const player = this.getAutoAdvancePlayer();
+      player?.clearManualPause();
+      player?.play()?.catch(() => {});
+    }
     this.hideFaceComparison();
     this.setCardElevated(false);
     if (this.addPerformerDebounceTimer) {
@@ -3532,6 +3553,48 @@ export abstract class BasePost {
       }
     }, { threshold: [0, 0.6, 1] });
     this.autoAdvanceDwellObserver.observe(this.container);
+  }
+
+  private watchForFaces(): void {
+    if (this.autoObserver) return;
+    this.autoObserver = new IntersectionObserver((entries) => {
+      const visible = (entries[0]?.intersectionRatio ?? 0) >= 0.6;
+      if (visible && !this.autoTimer) {
+        this.autoTimer = setInterval(() => { void this.autoCheck(); }, 2500);
+      } else if (!visible) {
+        this.stopAutoWatch();
+      }
+    }, { threshold: [0, 0.6] });
+    this.autoObserver.observe(this.container);
+  }
+
+  private stopAutoWatch(): void {
+    if (this.autoTimer) clearInterval(this.autoTimer);
+    this.autoTimer = undefined;
+    this.autoCheckedImage = false;
+    this.setAutoWatching(false);
+  }
+
+  private setAutoWatching(on: boolean): void {
+    this.autoWatching = on;
+    this.addPerformerChip?.classList.toggle('ai-watching', on);
+  }
+
+  private async autoCheck(): Promise<void> {
+    const player = this.getAutoAdvancePlayer();
+    const idle = !aiAutoSuggestionsActive() || this.hasOpenDialog() || (player ? !player.isPlaying() : this.autoCheckedImage);
+    this.setAutoWatching(!idle);
+    if (idle) return;
+    if (!player) this.autoCheckedImage = true;
+    const match = await quickMatch(this.container, [...this.getCurrentPerformerIds(), ...this.autoPrompted]);
+    if (!match || !this.autoTimer || this.hasOpenDialog() || !this.addPerformerChip?.isConnected) return;
+    this.autoPrompted.add(match.id);
+    if (player?.isPlaying()) {
+      player.pauseManually();
+      this.autoPaused = true;
+    }
+    this.setAutoWatching(false);
+    this.openAddPerformerDialog(this.addPerformerChip);
   }
 
   private hasOpenDialog(): boolean {

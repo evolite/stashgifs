@@ -10,6 +10,38 @@ export function configureAiSuggestions(stashApi: StashAPI): void {
   api = stashApi;
 }
 
+let autoEnabled = false;
+let autoBusy = false;
+export const AUTO_MIN_SCORE = 0.5;
+
+export function setAiAutoSuggestions(value: boolean): void {
+  autoEnabled = value;
+}
+
+export function aiAutoSuggestionsActive(): boolean {
+  return enabled && autoEnabled;
+}
+
+export async function quickMatch(root: HTMLElement, excludeIds: string[]): Promise<FaceMatch | undefined> {
+  if (!api || autoBusy) return undefined;
+  const jpeg = captureFrame(root)?.toDataURL('image/jpeg', 0.85).split(',')[1];
+  if (!jpeg) return undefined;
+  autoBusy = true;
+  try {
+    const result = await api.identifyPerformers(jpeg, excludeIds);
+    const skip = new Set(excludeIds);
+    return result.faces
+      .flatMap((face) => face.matches)
+      .filter((m) => m.score >= AUTO_MIN_SCORE && !skip.has(m.id))
+      .sort((a, b) => b.score - a.score)[0];
+  } catch (error) {
+    console.debug('AI auto check failed', error);
+    return undefined;
+  } finally {
+    autoBusy = false;
+  }
+}
+
 export function setAiSuggestionsEnabled(value: boolean): void {
   enabled = value;
 }
