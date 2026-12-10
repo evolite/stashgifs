@@ -2449,7 +2449,7 @@ export abstract class BasePost {
     if (!this.api || !state.suggestions) return;
 
     try {
-      const tags = await this.api.findTagsForSelect(searchTerm, 10);
+      const tags = (await this.api.findTagsForSelect(searchTerm, 10)).slice(0, 3);
       state.lastTagResults = tags;
       state.suggestions.innerHTML = '';
       if (tags.length > 0) this.showDropdown(state.suggestions);
@@ -2495,8 +2495,7 @@ export abstract class BasePost {
     const upward = list.dataset.upward === 'true';
     list.style.display = upward ? 'flex' : 'block';
     list.style.flexDirection = upward ? 'column-reverse' : '';
-    const room = (list.parentElement?.getBoundingClientRect().top ?? 0) - Math.max(0, this.container.getBoundingClientRect().top) - 12;
-    list.style.maxHeight = upward ? `${Math.round(Math.max(160, Math.min(420, room)))}px` : '200px';
+    list.style.maxHeight = 'none';
   }
 
   protected setDialogUpward(dialog: HTMLElement, upward: boolean): void {
@@ -3071,7 +3070,6 @@ export abstract class BasePost {
     this.faceComparison = compare.element;
     (document.fullscreenElement ?? document.body).appendChild(compare.element);
     this.placeFaceComparison(compare.element);
-    list.style.maxHeight = 'none';
     matches.slice(0, 3).forEach((m, index) => {
       const details = m.local ? api.getPerformerDetails(m.id) : undefined;
       const picture = details ? details.then((d) => d?.image_path) : Promise.resolve(m.image_url);
@@ -3257,7 +3255,7 @@ export abstract class BasePost {
     this.hideFaceComparison();
     list.innerHTML = '';
     this.showDropdown(list);
-    for (const p of performers) {
+    for (const p of performers.slice(0, 3)) {
       const name = p.disambiguation ? `${p.name} (${p.disambiguation})` : p.name;
       list.appendChild(this.createPerformerRow({
         name,

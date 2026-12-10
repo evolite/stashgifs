@@ -1169,7 +1169,8 @@ export class VideoPost extends VideoPostBase {
     this.clearTagSuggestionsLoading();
 
     this.markerDialogSuggestions.innerHTML = '';
-    this.markerDialogSuggestions.style.display = tags.length > 0 ? 'block' : 'none';
+    tags = tags.slice(0, 3);
+    this.showDropdown(this.markerDialogSuggestions);
 
     if (tags.length === 0) {
       const noResults = document.createElement('div');
