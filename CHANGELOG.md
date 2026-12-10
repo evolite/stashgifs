@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.35.0] - 2026-12-10
+
+### Bug Fixes
+
+- Smoother page load: black skeleton like the posts, video fades in on its first frame
+- Call it "Visual search" instead of "AI Search", like StashNet
+- Tap the black bars to pause, search bar releases keys after searching
+- Clicking anywhere outside the search releases the keyboard
+- AI settings icon gets the same colour glow as More like this
+- AI status buttons sit on the right and look like the other settings fields
+- Nothing plays or auto-scrolls while settings is open
+
+### Features
+
+- "Add tag" suggests tags from similar-looking posts, best first
+- Tag suggestions also look at the frame on screen
+- Add performer, add tag and create marker open in one spot
+- AI settings come first on the Post tab, marked with the sparkles icon
+- Feed pauses while settings is open and resumes on close
+- Settings get a left sidebar, search, and one clean row style
+- Drop seven rarely-changed settings
+- Fewer, merged settings and an Advanced section
+- Theme colour pickers only show when Custom is picked
+- Tag suggestions come from the frame on screen
+- Pop-up % hint gives the range, default and a suggested value
+- Warn when StashNet is too old to use the frame on screen
+
 ## [7.34.0] - 2026-12-10
 
 ### Bug Fixes
