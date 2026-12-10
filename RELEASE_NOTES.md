@@ -9,12 +9,28 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [7.33.0] - 2026-12-10
+
+### Features
+
+- The comparison panel asks "Is this …?" with Yes, No and Maybe buttons (also Y / N / M). Yes adds the performer, No rules them out for this post and shows the next suggestion, Maybe closes and keeps playing
+- Browse more pictures of each suggested performer: their Stash profile picture, images and scene screenshots they're tagged in, and their StashDB/FansDB photos. Use the ‹ › arrows, swipe, the scroll wheel or ← →
+- Each suggestion shows the face it was matched on. On the "Is this" side you can browse that face, the other faces found in the frame, and the whole frame (arrows, swipe, or , and .)
+- Links to the performer on Stash, StashDB or FansDB sit as site icons on the picture, with a "New" label for people not in your Stash yet
+- Buttons answer every press: a soft ripple from where you pressed, and a short haptic tick on phones. Keyboard shortcuts show the same press on the button they stand for
+- Yes, picking a suggestion and adding a tag close the dialog straight away and show "Adding …" until Stash confirms
+- AI Performer Suggestions has its own box in Settings
+
+### Bug Fixes
+
+- The StashNet status in Settings could show as an empty box; it now always says what's going on
+
 ## [7.32.0] - 2026-12-10
 
 ### Features
 
 - AI performer suggestions: tap the ? chip on any post and StashGifs reads the faces in the frame on screen and suggests who it is, from your own Stash and from StashDB and FansDB. It needs the StashNet plugin and Immich's machine-learning container. Turn it on in Settings, which checks your setup and can install, turn on or update StashNet for you
-- A large comparison panel shows the face from the post next to each suggestion, with a colour-coded match score and links to the performer in Stash, StashDB or FansDB. Answer Yes, No or Maybe (Y / N / M). Picking someone not yet in your Stash creates them with their StashDB/FansDB IDs
+- A large comparison panel shows the face from the post next to each suggestion, with a colour-coded match score and links to the performer in Stash, StashDB or FansDB. Picking someone not yet in your Stash creates them with their StashDB/FansDB IDs
 - Find Faces Automatically (Settings): while a post plays, StashGifs keeps checking it, and when it recognises someone new it pauses the post and opens the suggestions. "Automatic Pop-Up From (%)" sets how sure it must be (default 40%). The ? chip glows while auto mode is on
 - The ? chip now appears on every post, including posts that already have performers
 - Simpler add dialogs for performers, tags and markers: no Cancel / Add buttons (pick a result or press Enter; Escape or a click outside cancels), the top three results only, and performer search shows pictures, aliases and Stash / StashDB / FansDB links
