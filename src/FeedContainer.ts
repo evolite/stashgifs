@@ -1147,12 +1147,16 @@ export class FeedContainer {
     (loadingSection as HTMLElement | null)?.remove();
     if (!ensureLatest()) return;
 
-    this.createSuggestedSection(
-      container,
-      this.pickFrom(freshTags, this.filterState.tags, 3),
-      this.pickFrom(freshPerformers, this.filterState.performers, 3),
-      taste ? shuffle([...taste.keywords]).slice(0, 3) : []
-    );
+    const keywords = taste ? shuffle([...taste.keywords]).slice(0, 3) : [];
+    if (keywords.length > 0) {
+      this.createSuggestedSection(container, [], [], keywords);
+    } else {
+      this.createSuggestedSection(
+        container,
+        this.pickFrom(freshTags, this.filterState.tags, 3),
+        this.pickFrom(freshPerformers, this.filterState.performers, 3)
+      );
+    }
 
     if (container.children.length === 0) {
       this.appendEmptyState(container, 'No suggestions available yet.');
