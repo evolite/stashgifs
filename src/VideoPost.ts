@@ -999,13 +999,7 @@ export class VideoPost extends VideoPostBase {
   }
 
   private openMarkerDialog(mode: 'create' | 'add' = 'create'): void {
-    const buttonGroup = (this.markerButton || this.addTagButton)?.parentElement;
-    if (!buttonGroup) return;
     this.markerDialog ??= this.createMarkerDialog();
-    if (this.markerDialog.parentElement !== buttonGroup) {
-      buttonGroup.style.position = 'relative';
-      buttonGroup.appendChild(this.markerDialog);
-    }
     if (this.isMarkerDialogOpen) return;
 
     this.isAddTagMode = mode === 'add';
@@ -1029,18 +1023,16 @@ export class VideoPost extends VideoPostBase {
     this.loadRecentTags();
     void this.loadSuggestedTags();
 
-    if (this.markerDialog) {
-      this.markerDialog.hidden = false;
-      this.markerDialog.setAttribute('aria-hidden', 'false');
-      this.markerDialog.style.opacity = '1';
-      this.markerDialog.style.transform = 'translateX(-50%) translateY(0) scale(1)';
-      this.markerDialog.style.pointerEvents = 'auto';
-      
-      this.setDialogUpward(this.markerDialog, true);
-      requestAnimationFrame(() => {
-        this.adjustDialogPosition(this.markerDialog!);
-      });
-    }
+    const dialog = this.markerDialog;
+    this.setCardElevated(true);
+    dialog.hidden = false;
+    dialog.setAttribute('aria-hidden', 'false');
+    dialog.style.pointerEvents = 'auto';
+    this.placeAtPerformers(dialog);
+    requestAnimationFrame(() => {
+      dialog.style.opacity = '1';
+      dialog.style.transform = 'translateY(0) scale(1)';
+    });
 
     document.addEventListener('mousedown', this.onMarkerDialogOutsideClick);
     document.addEventListener('touchstart', this.onMarkerDialogOutsideClick);
@@ -1073,9 +1065,10 @@ export class VideoPost extends VideoPostBase {
     }
     this.clearTagSuggestionsLoading();
 
+    this.setCardElevated(false);
     if (this.markerDialog) {
       this.markerDialog.style.opacity = '0';
-      this.markerDialog.style.transform = 'translateX(-50%) translateY(4px) scale(0.96)';
+      this.markerDialog.style.transform = 'translateY(4px) scale(0.96)';
       this.markerDialog.style.pointerEvents = 'none';
       setTimeout(() => {
         if (this.markerDialog && !this.isMarkerDialogOpen) {
@@ -1373,7 +1366,7 @@ export class VideoPost extends VideoPostBase {
     loading.style.fontSize = THEME.typography.sizeMeta;
     row.appendChild(loading);
     section.style.display = 'block';
-    if (this.markerDialog) this.adjustDialogPosition(this.markerDialog);
+    if (this.markerDialog) this.positionAtPerformers(this.markerDialog);
 
     let tags: SuggestedTag[] = [];
     try {
@@ -1392,7 +1385,7 @@ export class VideoPost extends VideoPostBase {
         row.appendChild(this.createDialogTagChip(tag.name, () => this.selectTagForMarker(tag.id, tag.name), `${Math.round(tag.share * 100)}%`));
       }
     }
-    if (this.markerDialog) this.adjustDialogPosition(this.markerDialog);
+    if (this.markerDialog) this.positionAtPerformers(this.markerDialog);
   }
 
   private addToRecentTags(tagId: string, tagName: string): void {
@@ -1689,41 +1682,6 @@ export class VideoPost extends VideoPostBase {
       console.error(`Failed to add tag to ${target}`, error);
       showToast(`Failed to add tag "${tagName}". Please try again.`);
     }
-  }
-
-  private adjustDialogPosition(dialog: HTMLElement): void {
-    if (!dialog || !this.container) return;
-
-    const dialogRect = dialog.getBoundingClientRect();
-    const dialogWidth = dialogRect.width;
-    
-    const cardContainer = this.container.closest('.video-post, .image-post');
-    if (!cardContainer) return;
-    
-    const cardRect = cardContainer.getBoundingClientRect();
-    
-    const buttonGroup = (this.markerButton || this.addTagButton)?.parentElement;
-    if (!buttonGroup) return;
-    
-    const buttonGroupRect = buttonGroup.getBoundingClientRect();
-    
-    const buttonCenterX = buttonGroupRect.left + buttonGroupRect.width / 2 - cardRect.left;
-    const dialogHalfWidth = dialogWidth / 2;
-    
-    const minLeft = dialogHalfWidth + 16;
-    const maxLeft = cardRect.width - dialogHalfWidth - 16;
-    
-    let desiredLeft = buttonCenterX;
-    
-    let offsetX = 0;
-    if (desiredLeft < minLeft) {
-      offsetX = minLeft - buttonCenterX;
-    } else if (desiredLeft > maxLeft) {
-      offsetX = maxLeft - buttonCenterX;
-    }
-    
-    dialog.style.left = '50%';
-    dialog.style.transform = `translateX(calc(-50% + ${offsetX}px)) translateY(0) scale(1)`;
   }
 
   protected getCurrentPerformerIds(): string[] {

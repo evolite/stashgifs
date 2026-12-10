@@ -60,37 +60,3 @@ export async function toggleImageFavorite(
 
   return { newIsFavorite: shouldFavorite, newTags };
 }
-
-export function adjustImageDialogPosition(
-  dialog: HTMLElement,
-  container: HTMLElement,
-  buttonGroup: HTMLElement | undefined,
-): void {
-  if (!dialog || !container) return;
-
-  const dialogRect = dialog.getBoundingClientRect();
-  const dialogWidth = dialogRect.width;
-
-  const cardContainer = container.closest('.video-post, .image-post');
-  if (!cardContainer) return;
-
-  const cardRect = cardContainer.getBoundingClientRect();
-  const buttonGroupRect = buttonGroup?.getBoundingClientRect();
-  if (!buttonGroupRect) return;
-
-  const buttonCenterX = buttonGroupRect.left + buttonGroupRect.width / 2 - cardRect.left;
-  const dialogHalfWidth = dialogWidth / 2;
-
-  const minLeft = dialogHalfWidth + 16;
-  const maxLeft = cardRect.width - dialogHalfWidth - 16;
-
-  let offsetX = 0;
-  if (buttonCenterX < minLeft) {
-    offsetX = minLeft - buttonCenterX;
-  } else if (buttonCenterX > maxLeft) {
-    offsetX = maxLeft - buttonCenterX;
-  }
-
-  dialog.style.left = '50%';
-  dialog.style.transform = `translateX(calc(-50% + ${offsetX}px)) translateY(0) scale(1)`;
-}

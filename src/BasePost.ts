@@ -5,7 +5,7 @@ import { RatingControl } from './RatingControl.js';
 import { ADD_TAG_SVG, HEART_SVG_OUTLINE, HEART_SVG_FILLED, OCOUNT_SVG, EXTERNAL_LINK_SVG, STAR_SVG, STAR_SVG_OUTLINE, VERIFIED_SVG, EYE_SVG, CLAPPERBOARD_SVG, SIMILAR_SVG } from './icons.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
 import { setupTouchHandlers, preventClickAfterTouch } from './utils/touchHandlers.js';
-import { adjustImageDialogPosition, toggleImageFavorite } from './utils/imagePostUtils.js';
+import { toggleImageFavorite } from './utils/imagePostUtils.js';
 import { buildPerformerTierBadge, formatRatingValue10, performerTierFromRating100, tierRingStyle, PERFECT_RATING_GRADIENT, type PerformerTier } from './utils/performerBadge.js';
 import { OverlayManager } from './utils/OverlayManager.js';
 import type { PostButton } from './Hotkeys.js';
@@ -2316,7 +2316,6 @@ export abstract class BasePost {
     buttonGroup?: HTMLElement;
     onSearch: (searchTerm: string) => void;
     onSubmit: () => void;
-    onAdjustPosition?: (dialog: HTMLElement) => void;
     focusAfterClose?: HTMLElement | null;
   }): void {
     const { state } = options;
@@ -2343,42 +2342,14 @@ export abstract class BasePost {
 
     this.updateAddTagDialogState(state);
 
-    const anchor = this.addTagButton ?? options.buttonGroup;
-    const anchorParent = anchor.parentElement ?? options.buttonGroup;
-    anchorParent.style.position = 'relative';
-    if (state.dialog.parentElement !== anchorParent) {
-      state.dialog.remove();
-      anchorParent.appendChild(state.dialog);
-    }
-
-    state.dialog.style.bottom = '';
-    state.dialog.style.top = `${anchor.offsetTop + anchor.offsetHeight + 6}px`;
-    const anchorCenterX = anchor.offsetLeft + anchor.offsetWidth / 2;
-    state.dialog.style.left = `${anchorCenterX}px`;
-
-    state.dialog.hidden = false;
-    state.dialog.setAttribute('aria-hidden', 'false');
-    state.dialog.style.opacity = '1';
-    state.dialog.style.transform = 'translateX(-50%) translateY(0) scale(1)';
-    state.dialog.style.pointerEvents = 'auto';
-
+    const dialog = state.dialog;
+    dialog.hidden = false;
+    dialog.setAttribute('aria-hidden', 'false');
+    dialog.style.pointerEvents = 'auto';
+    this.placeAtPerformers(dialog);
     requestAnimationFrame(() => {
-      if (!state.dialog) return;
-      const dialogRect = state.dialog.getBoundingClientRect();
-      const cardRect = this.container.getBoundingClientRect();
-
-      const anchorEl = this.addTagButton ?? options.buttonGroup;
-      if (anchorEl) this.openDialogUpwardIfLow(state.dialog, anchorEl.getBoundingClientRect(), cardRect);
-
-      let offsetX = 0;
-      const desiredLeft = dialogRect.left;
-      const desiredRight = dialogRect.right;
-      if (desiredLeft < cardRect.left + 8) {
-        offsetX = (cardRect.left + 8) - desiredLeft;
-      } else if (desiredRight > cardRect.right - 8) {
-        offsetX = (cardRect.right - 8) - desiredRight;
-      }
-      state.dialog.style.transform = `translateX(calc(-50% + ${offsetX}px)) translateY(0) scale(1)`;
+      dialog.style.opacity = '1';
+      dialog.style.transform = 'translateY(0) scale(1)';
     });
 
     state.outsideClickHandler ??= (event: Event) => {
@@ -2432,7 +2403,7 @@ export abstract class BasePost {
 
     if (state.dialog) {
       state.dialog.style.opacity = '0';
-      state.dialog.style.transform = 'translateX(-50%) translateY(4px) scale(0.96)';
+      state.dialog.style.transform = 'translateY(4px) scale(0.96)';
       state.dialog.style.pointerEvents = 'none';
       setTimeout(() => {
         if (state.dialog && !state.isOpen) {
@@ -2532,12 +2503,30 @@ export abstract class BasePost {
     }
   }
 
-  private openDialogUpwardIfLow(dialog: HTMLElement, anchorRect: DOMRect, cardRect: DOMRect): void {
-    const upward = globalThis.innerHeight - anchorRect.bottom < Math.max(dialog.offsetHeight, 360) + 14;
+  protected placeAtPerformers(dialog: HTMLElement): void {
+    if (dialog.parentElement !== this.container) {
+      dialog.style.transform = 'translateY(4px) scale(0.96)';
+      this.container.appendChild(dialog);
+    }
+    dialog.style.left = '14px';
+    dialog.style.right = 'auto';
+    this.positionAtPerformers(dialog);
+    requestAnimationFrame(() => this.positionAtPerformers(dialog));
+  }
+
+  protected positionAtPerformers(dialog: HTMLElement): void {
+    const anchor = this.container.querySelector<HTMLElement>('.video-post__performers') ?? this.addPerformerChip ?? this.container;
+    const cardRect = this.container.getBoundingClientRect();
+    const anchorRect = anchor.getBoundingClientRect();
+    const upward = anchorRect.top - Math.max(cardRect.top, 0) >= Math.max(dialog.offsetHeight, 200) + 14;
     this.setDialogUpward(dialog, upward);
-    if (!upward) return;
-    dialog.style.top = 'auto';
-    dialog.style.bottom = `${cardRect.bottom - anchorRect.top + 6}px`;
+    if (upward) {
+      dialog.style.top = 'auto';
+      dialog.style.bottom = `${cardRect.bottom - anchorRect.top + 6}px`;
+    } else {
+      dialog.style.bottom = 'auto';
+      dialog.style.top = `${anchorRect.bottom - cardRect.top + 6}px`;
+    }
   }
 
   protected showDropdown(list: HTMLElement): void {
@@ -2776,7 +2765,6 @@ export abstract class BasePost {
       onSubmit: () => {
         void this.addTagToImage();
       },
-      onAdjustPosition: (dialog) => adjustImageDialogPosition(dialog, this.container, this.buttonGroup),
       focusAfterClose: this.addTagButton
     });
   }
@@ -2966,10 +2954,7 @@ export abstract class BasePost {
   }
 
   private openAddPerformerDialog(anchor: HTMLElement): void {
-    if (!this.addPerformerDialog) {
-      const dialog = this.createAddPerformerDialog();
-      this.container.appendChild(dialog);
-    }
+    this.addPerformerDialog ??= this.createAddPerformerDialog();
     if (this.isAddPerformerDialogOpen) return;
     this.isAddPerformerDialogOpen = true;
     this.setCardElevated(true);
@@ -2980,21 +2965,14 @@ export abstract class BasePost {
     if (this.addPerformerDialogSuggestions) this.addPerformerDialogSuggestions.style.display = 'none';
     if (aiSuggestionsEnabled()) void this.showAiPerformerSuggestions();
     if (this.addPerformerDialog) {
-      this.addPerformerDialog.hidden = false;
-      this.addPerformerDialog.setAttribute('aria-hidden', 'false');
-      this.addPerformerDialog.style.pointerEvents = 'auto';
+      const dialog = this.addPerformerDialog;
+      dialog.hidden = false;
+      dialog.setAttribute('aria-hidden', 'false');
+      dialog.style.pointerEvents = 'auto';
+      this.placeAtPerformers(dialog);
       requestAnimationFrame(() => {
-        if (!this.addPerformerDialog) return;
-        const cardRect = this.container.getBoundingClientRect();
-        const anchorRect = anchor.getBoundingClientRect();
-        const topPx = anchorRect.bottom - cardRect.top + 6;
-        this.addPerformerDialog.style.bottom = 'auto';
-        this.addPerformerDialog.style.top = `${topPx}px`;
-        this.addPerformerDialog.style.left = '14px';
-        this.addPerformerDialog.style.transform = 'translateY(0) scale(1)';
-        this.addPerformerDialog.style.opacity = '1';
-
-        this.openDialogUpwardIfLow(this.addPerformerDialog, anchorRect, cardRect);
+        dialog.style.transform = 'translateY(0) scale(1)';
+        dialog.style.opacity = '1';
       });
     }
     this.onAddPerformerDialogOutsideClick = (event: Event) => {
