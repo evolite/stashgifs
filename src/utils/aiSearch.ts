@@ -58,7 +58,7 @@ export function createAiSearchStatusLine(isEnabled: () => boolean): { element: H
         return;
     }
     if (!index) {
-      show('This StashNet has no AI search yet.', muted, 'Update StashNet', fix('Updating StashNet…', () => api?.updateStashNet()));
+      show('This StashNet has no visual search yet.', muted, 'Update StashNet', fix('Updating StashNet…', () => api?.updateStashNet()));
       return;
     }
     if (!index.items) {

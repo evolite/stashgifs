@@ -965,7 +965,7 @@ export class SettingsPage {
     aiToggle.addEventListener('change', aiStatus.refresh);
     aiStatus.refresh();
     appendButtonToggle(
-      'AI Search',
+      'Visual search',
       'Search by what is in the picture ("red dress on a beach") from the search bar, and show a More Like This button on posts. Needs StashNet and its search index.',
       this.settings.aiSearch === true,
       'aiSearchToggle',

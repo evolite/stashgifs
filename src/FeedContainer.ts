@@ -1438,7 +1438,7 @@ export class FeedContainer {
       lookSection.style.display = 'flex';
       lookSection.style.flexDirection = 'column';
       lookSection.style.gap = '8px';
-      lookSection.appendChild(this.createSectionLabel('AI Search'));
+      lookSection.appendChild(this.createSectionLabel('Visual search'));
       lookSection.appendChild(this.createListButton(
         `Find “${trimmedText}”`,
         () => { void this.applyVisualQuery({ mode: 'search', text: trimmedText }); },
@@ -3808,7 +3808,7 @@ export class FeedContainer {
         if (reqId !== this.latestLoadId) return;
         this.hasMore = false;
         this.hideSkeletonLoaders();
-        this.showError(`AI search failed: ${(error as Error).message}. Is StashNet installed and up to date?`);
+        this.showError(`Visual search failed: ${(error as Error).message}. Is StashNet installed and up to date?`);
         return;
       }
     }
@@ -3818,10 +3818,10 @@ export class FeedContainer {
       this.hasMore = false;
       this.hideSkeletonLoaders();
       this.showError(problem === 'index_empty'
-        ? 'AI search has nothing to search yet: build the search index in StashGifs settings (AI box).'
+        ? 'Visual search has nothing to search yet: build the search index in StashGifs settings (AI box).'
         : problem === 'ml_unreachable'
-          ? "AI search can't reach Immich ML. Is the container running?"
-          : `AI search: StashNet reports ${problem}.`);
+          ? "Visual search can't reach Immich ML. Is the container running?"
+          : `Visual search: StashNet reports ${problem}.`);
       return;
     }
 
@@ -3894,7 +3894,7 @@ export class FeedContainer {
       try {
         await this.fetchVisualResults(visual, this.visualTypes(filters), key);
       } catch (error) {
-        console.warn('AI search failed', error);
+        console.warn('Visual search failed', error);
       }
       document.querySelector('.toast-notification')?.remove();
     }
