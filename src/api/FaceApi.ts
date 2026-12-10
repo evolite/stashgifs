@@ -31,6 +31,7 @@ export interface FaceHealth {
   external?: Array<{ site: string; performers: number }>;
   people?: number;
   version?: string;
+  capabilities?: string[];
   installable?: boolean;
   detail?: string;
   search?: SearchIndexHealth;
@@ -68,6 +69,11 @@ export interface SuggestedTag {
 export interface TagSuggestions {
   problem: FaceProblem | null;
   tags: SuggestedTag[];
+  needsUpdate?: string;
+}
+
+export function stashNetCan(health: Pick<FaceHealth, 'capabilities'> | undefined, name: string): boolean {
+  return health?.capabilities?.includes(name) ?? false;
 }
 
 type NamedTag = { id: string; name: string };
@@ -103,6 +109,7 @@ export function versionAtLeast(version: string | undefined, minimum: string): bo
 
 export class FaceApi {
   private readonly pictures = new Map<string, Promise<string[]>>();
+  private known?: Promise<FaceHealth>;
 
   constructor(private readonly io: ApiIO) {}
 
@@ -155,10 +162,20 @@ export class FaceApi {
       return { problem: 'plugin_unavailable', detail: (error as Error).message };
     }
     try {
-      return await this.runOperation<FaceHealth>({ mode: 'health' });
+      const health = await this.runOperation<FaceHealth>({ mode: 'health' });
+      this.known = Promise.resolve(health);
+      return health;
     } catch (error) {
       return { problem: 'plugin_unavailable', detail: (error as Error).message };
     }
+  }
+
+  private knownHealth(): Promise<FaceHealth> {
+    this.known ??= this.faceHealth().then((health) => {
+      if (health.problem && !health.capabilities) this.known = undefined;
+      return health;
+    });
+    return this.known;
   }
 
   private async waitForJob(id: string): Promise<void> {
@@ -185,14 +202,17 @@ export class FaceApi {
   }
 
   installStashNet(): Promise<void> {
+    this.known = undefined;
     return this.packageJob(mutations.INSTALL_PLUGIN_PACKAGES, 'installPackages');
   }
 
   updateStashNet(): Promise<void> {
+    this.known = undefined;
     return this.packageJob(mutations.UPDATE_PLUGIN_PACKAGES, 'updatePackages');
   }
 
   async enableStashNet(): Promise<void> {
+    this.known = undefined;
     await this.mutate(mutations.SET_PLUGINS_ENABLED, { enabledMap: { [PLUGIN_ID]: true } });
   }
 
@@ -267,9 +287,11 @@ export class FaceApi {
   }
 
   async suggestTags(item: { type: SearchType; id: string; at?: number }, exclude: string[], limit: number, image?: string): Promise<TagSuggestions> {
-    const similar = await this.findSimilar(item, ['marker', 'scene', 'image'], 40, image);
+    const canUseFrame = !!image && stashNetCan(await this.knownHealth(), 'similar.image');
+    const needsUpdate = image && !canUseFrame ? 'similar.image' : undefined;
+    const similar = await this.findSimilar(item, ['marker', 'scene', 'image'], 40, canUseFrame ? image : undefined);
     const hits = similar.results ?? [];
-    if (hits.length === 0) return { problem: similar.problem ?? null, tags: [] };
+    if (hits.length === 0) return { problem: similar.problem ?? null, tags: [], needsUpdate };
     const idsOf = (type: SearchType) => hits.filter((h) => h.type === type).map((h) => h.id);
     const markers = idsOf('marker');
     const scenes = idsOf('scene');
@@ -307,7 +329,7 @@ export class FaceApi {
       .map((t) => ({ ...t, share: weight > 0 ? t.share / weight : 0 }))
       .sort((a, b) => b.share - a.share)
       .slice(0, limit);
-    return { problem: similar.problem ?? null, tags };
+    return { problem: similar.problem ?? null, tags, needsUpdate };
   }
 
   async buildSearchIndex(): Promise<void> {

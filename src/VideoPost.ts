@@ -8,7 +8,7 @@ import { VideoPostBase, BaseVideoPostOptions } from './VideoPostBase.js';
 import { BookmarkManager } from './BookmarkManager.js';
 import { FAVORITE_TAG_NAME } from './FavoritesManager.js';
 import type { PostButton } from './Hotkeys.js';
-import type { FaceItem, SuggestedTag } from './api/FaceApi.js';
+import type { FaceItem, TagSuggestions } from './api/FaceApi.js';
 import type { SimilarItem } from './BasePost.js';
 
 const MARKER_TAG_NAME = 'StashGifs Marker';
@@ -32,7 +32,8 @@ export class VideoPost extends VideoPostBase {
   private markerDialogRecentTags?: HTMLElement;
   private markerDialogSuggestedSection?: HTMLElement;
   private markerDialogSuggestedTags?: HTMLElement;
-  private suggestedTagsCache = new Map<string, Promise<SuggestedTag[]>>();
+  private suggestedTagsCache = new Map<string, Promise<TagSuggestions>>();
+  private markerDialogSuggestedHint?: HTMLElement;
   private suggestedTagsRequest = 0;
   private markerDialogCreateButton?: HTMLButtonElement;
   private isMarkerDialogOpen: boolean = false;
@@ -1354,7 +1355,7 @@ export class VideoPost extends VideoPostBase {
     if (!pending) {
       pending = api.suggestTags({ type: item.type, id: item.id, at: item.at }, [], 16, frame).then((result) => {
         if (result.problem) console.debug('Tag suggestions unavailable', result.problem);
-        return result.tags;
+        return result;
       });
       pending.catch(() => this.suggestedTagsCache.delete(key));
       this.suggestedTagsCache.set(key, pending);
@@ -1368,21 +1369,33 @@ export class VideoPost extends VideoPostBase {
     section.style.display = 'block';
     if (this.markerDialog) this.positionAtPerformers(this.markerDialog);
 
-    let tags: SuggestedTag[] = [];
+    let result: TagSuggestions = { problem: null, tags: [] };
     try {
-      tags = await pending;
+      result = await pending;
     } catch (error) {
       console.debug('Tag suggestions failed', error);
     }
+    const { tags } = result;
     if (request !== this.suggestedTagsRequest || !this.isMarkerDialogOpen) return;
     const have = new Set(this.currentTagIds());
     const shown = tags.filter((t) => !have.has(t.id)).slice(0, 8);
     row.innerHTML = '';
+    this.markerDialogSuggestedHint?.remove();
+    this.markerDialogSuggestedHint = undefined;
     if (shown.length === 0) {
       section.style.display = 'none';
     } else {
       for (const tag of shown) {
         row.appendChild(this.createDialogTagChip(tag.name, () => this.selectTagForMarker(tag.id, tag.name), `${Math.round(tag.share * 100)}%`));
+      }
+      if (result.needsUpdate) {
+        const hint = document.createElement('div');
+        hint.textContent = 'From the post\'s look. Update StashNet to suggest from what\'s on screen.';
+        hint.style.marginTop = '8px';
+        hint.style.fontSize = '12px';
+        hint.style.color = THEME.colors.textMuted;
+        section.appendChild(hint);
+        this.markerDialogSuggestedHint = hint;
       }
     }
     if (this.markerDialog) this.positionAtPerformers(this.markerDialog);

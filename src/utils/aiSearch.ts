@@ -1,4 +1,4 @@
-import type { FaceHealth } from '../api/FaceApi.js';
+import { stashNetCan, type FaceHealth } from '../api/FaceApi.js';
 import type { StashAPI } from '../StashAPI.js';
 import { THEME } from '../utils.js';
 import { createStatusLineParts, problemMessage } from './aiSuggestions.js';
@@ -53,6 +53,11 @@ export function createAiSearchStatusLine(isEnabled: () => boolean): { element: H
     const parts = [['markers', index.marker], ['images', index.image], ['scenes', index.scene]]
       .filter(([, n]) => Number(n) > 0)
       .map(([label, n]) => `${Number(n).toLocaleString()} ${label}`);
+    if (!stashNetCan(health, 'similar.image')) {
+      show(`Ready · ${parts.join(' · ')} · update StashNet to suggest tags from the frame on screen`, THEME.colors.success,
+        'Update StashNet', fix('Updating StashNet…', () => api?.updateStashNet()));
+      return;
+    }
     show(`Ready · ${parts.join(' · ')}`, THEME.colors.success, 'Update index', build);
   };
 

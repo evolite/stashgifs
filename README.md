@@ -17,6 +17,7 @@ Install it via Stash's plugin system using the `index.yml` file. - https://surgi
 - **Keyboard shortcuts** - `K` play/pause, `M` mute, `F` favorite, `O` o-count, `B` bookmark, arrow keys to step and seek, `1`-`9`/`0` to rate (rating keys can be turned off in settings). Press `?` for the full list.
 - **Mobile-friendly** - Touch-optimized interface that works on phones and tablets.
 - **AI performer suggestions (optional)** - Click `?` on a post to get face-matched performer suggestions, or let StashGifs find new faces automatically while you watch.
+- **Visual search and tag suggestions (optional)** - Search by what's in the picture, find *More like this*, and get tag suggestions for what's on screen when you add a tag.
 
 Includes detailed customization!
 
@@ -30,5 +31,17 @@ With *Find Faces Automatically* on, the `?` of the post you're watching spins wh
 1. **StashNet installed, turned on and up to date**: *Install StashNet*, *Turn on* or *Update StashNet* do it from the plugin source StashGifs came from. If you installed StashGifs some other way, add StashNet in Stash → Settings → Plugins.
 2. **Immich ML reachable**: start the container (see the [StashNet README](https://github.com/evolite/stashnet)); the address is in StashNet's plugin settings.
 3. **Faces learned**: *Build face gallery*.
+
+## Visual search and tag suggestions (optional)
+
+Off by default; turn on *Visual search* in StashGifs settings. It also runs through [StashNet](https://github.com/evolite/stashnet) and Immich ML, on your own hardware.
+
+- **Search by look**: type what you want to see, such as "red dress", and the feed shows the closest markers, clips and scene moments.
+- **More like this**: the sparkles button on a post shows posts that look like it.
+- **Suggested tags**: *Add tag* on a video post shows the tags of posts that look like the frame on screen, the likeliest first, with their share. Tags the post already has are left out; click one to add it.
+
+The status line below the toggle checks the setup the same way, and builds the search index with *Build search index*. StashNet 0.9.0 or newer is needed to suggest tags from the frame on screen. An older StashNet suggests from the post's saved picture instead, and both the status line and the *Add tag* box say to update it.
+
+What your Stash library needs (scrubber sprites, image thumbnails and so on): [StashNet docs](https://evolite.github.io/stashnet/getting-started/stash-library/).
 
 Quality validated using SonarQubes Static Code Analyzer and [fallow](https://docs.fallow.tools/integrations/agent-skills) .

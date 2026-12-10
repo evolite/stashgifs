@@ -103,3 +103,13 @@ describe('SeenHistory', () => {
     assert.deepEqual(seen.filter(all, true, false), all, 'size 0 disables the history');
   });
 });
+
+describe('StashNet capabilities', () => {
+  it('only counts a capability that StashNet lists', async () => {
+    const { stashNetCan } = await loadTs('src/api/FaceApi.ts');
+    assert.equal(stashNetCan(undefined, 'similar.image'), false);
+    assert.equal(stashNetCan({}, 'similar.image'), false);
+    assert.equal(stashNetCan({ capabilities: ['search', 'similar'] }, 'similar.image'), false);
+    assert.equal(stashNetCan({ capabilities: ['similar', 'similar.image'] }, 'similar.image'), true);
+  });
+});
