@@ -1,6 +1,7 @@
 import { VideoPostData, Scene, IVideoPlayer } from './types.js';
 import { StashAPI } from './StashAPI.js';
 import { calculateAspectRatio, getAspectRatioClass, normalizeMediaUrl, showToast, toAbsoluteUrl, THEME, extractValidPerformerIds, setIcon } from './utils.js';
+import { currentFrameJpeg } from './utils/aiSuggestions.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
 import { MARKER_SVG, BOOKMARK_SVG_OUTLINE, BOOKMARK_SVG_FILLED } from './icons.js';
 import { VideoPostBase, BaseVideoPostOptions } from './VideoPostBase.js';
@@ -1352,10 +1353,13 @@ export class VideoPost extends VideoPostBase {
       section.style.display = 'none';
       return;
     }
-    const key = `${item.type}:${item.id}:${item.at ?? ''}`;
+    const video = this.container.querySelector('video');
+    const moment = video && Number.isFinite(video.currentTime) ? Math.round(video.currentTime) : '';
+    const frame = currentFrameJpeg(this.container);
+    const key = `${item.type}:${item.id}:${frame ? moment : item.at ?? ''}`;
     let pending = this.suggestedTagsCache.get(key);
     if (!pending) {
-      pending = api.suggestTags({ type: item.type, id: item.id, at: item.at }, [], 16).then((result) => {
+      pending = api.suggestTags({ type: item.type, id: item.id, at: item.at }, [], 16, frame).then((result) => {
         if (result.problem) console.debug('Tag suggestions unavailable', result.problem);
         return result.tags;
       });

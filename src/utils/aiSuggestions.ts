@@ -95,6 +95,16 @@ function playingVideo(root: HTMLElement): HTMLVideoElement | undefined {
   return [...root.querySelectorAll('video')].find(v => v.readyState >= 2 && v.videoWidth > 0);
 }
 
+export function currentFrameJpeg(root: HTMLElement): string | undefined {
+  try {
+    const frame = captureFrame(root);
+    return frame ? wholeFrame(frame).split(',')[1] : undefined;
+  } catch (error) {
+    console.debug('Could not read the frame on screen', error);
+    return undefined;
+  }
+}
+
 function captureFrame(root: HTMLElement): HTMLCanvasElement | null {
   const video = playingVideo(root);
   const img = [...root.querySelectorAll('img')]

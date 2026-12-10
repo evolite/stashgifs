@@ -484,8 +484,8 @@ export class StashAPI {
     return this.faces.findSimilar(item, types, limit);
   }
 
-  suggestTags(item: { type: SearchType; id: string; at?: number }, exclude: string[], limit: number): Promise<TagSuggestions> {
-    return this.faces.suggestTags(item, exclude, limit);
+  suggestTags(item: { type: SearchType; id: string; at?: number }, exclude: string[], limit: number, image?: string): Promise<TagSuggestions> {
+    return this.faces.suggestTags(item, exclude, limit, image);
   }
 
   buildSearchIndex(): Promise<void> {

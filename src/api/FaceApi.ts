@@ -262,14 +262,25 @@ export class FaceApi {
     return this.runOperation<SearchResult>({ mode: 'search', text, types, limit });
   }
 
-  findSimilar(item: { type: SearchType; id: string; at?: number }, types: SearchType[], limit: number): Promise<SearchResult> {
-    return this.runOperation<SearchResult>({ mode: 'similar', item, types, limit });
+  findSimilar(item: { type: SearchType; id: string; at?: number }, types: SearchType[], limit: number, image?: string): Promise<SearchResult> {
+    return this.runOperation<SearchResult>({ mode: 'similar', item, types, limit, ...(image ? { image } : {}) });
   }
 
-  async suggestTags(item: { type: SearchType; id: string; at?: number }, exclude: string[], limit: number): Promise<TagSuggestions> {
-    const similar = await this.findSimilar(item, ['marker', 'scene', 'image'], 40);
-    const hits = similar.results ?? [];
-    if (hits.length === 0) return { problem: similar.problem ?? null, tags: [] };
+  async suggestTags(item: { type: SearchType; id: string; at?: number }, exclude: string[], limit: number, image?: string): Promise<TagSuggestions> {
+    const types: SearchType[] = ['marker', 'scene', 'image'];
+    const searches = await Promise.all([
+      this.findSimilar(item, types, 40),
+      ...(image ? [this.findSimilar(item, types, 40, image)] : []),
+    ]);
+    const best = new Map<string, SearchHit>();
+    for (const hit of searches.flatMap((r) => r.results ?? [])) {
+      const key = `${hit.type}:${hit.id}`;
+      const seen = best.get(key);
+      if (!seen || hit.score > seen.score) best.set(key, hit);
+    }
+    const hits = [...best.values()];
+    const similar = { problem: searches.find((r) => r.problem)?.problem ?? null };
+    if (hits.length === 0) return { problem: similar.problem, tags: [] };
     const idsOf = (type: SearchType) => hits.filter((h) => h.type === type).map((h) => h.id);
     const markers = idsOf('marker');
     const scenes = idsOf('scene');
