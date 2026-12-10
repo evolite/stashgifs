@@ -2824,38 +2824,26 @@ export abstract class BasePost {
     state: AddTagDialogState,
     focusAfterClose?: HTMLElement | null
   ): Promise<void> {
-    if (!this.api || !state.selectedTagId || !state.selectedTagName || !state.createButton) return;
-
-    state.createButton.disabled = true;
-    state.createButton.textContent = 'Adding...';
-    state.createButton.style.opacity = '0.6';
-
+    const tagId = state.selectedTagId;
+    const tagName = state.selectedTagName;
+    if (!this.api || !tagId || !tagName) return;
+    const imageData = this.getImageData();
+    const currentTagIds = (imageData.image.tags || []).map((tag: any) => tag.id).filter(Boolean);
+    this.closeAddTagDialogBase({ state, focusAfterClose: focusAfterClose || this.addTagButton });
+    if (currentTagIds.includes(tagId)) {
+      showToast(`Tag "${tagName}" is already added to this image.`);
+      return;
+    }
+    showToast(`Adding tag "${tagName}"…`, 60_000);
     try {
-      const imageData = this.getImageData();
-      const currentTagIds = (imageData.image.tags || []).map((tag: any) => tag.id).filter(Boolean);
-      if (currentTagIds.includes(state.selectedTagId)) {
-        showToast(`Tag "${state.selectedTagName}" is already added to this image.`);
-        state.createButton.disabled = false;
-        state.createButton.textContent = 'Add';
-        state.createButton.style.opacity = '1';
-        return;
-      }
-
-      const nextTagIds = [...currentTagIds, state.selectedTagId];
-      await this.api.updateImageTags(imageData.image.id, nextTagIds);
-
+      await this.api.updateImageTags(imageData.image.id, [...currentTagIds, tagId]);
       imageData.image.tags ??= [];
-      imageData.image.tags.push({ id: state.selectedTagId, name: state.selectedTagName });
-
-      showToast(`Tag "${state.selectedTagName}" added to image`);
+      imageData.image.tags.push({ id: tagId, name: tagName });
+      showToast(`Tag "${tagName}" added to image`);
       this.refreshHeader();
-      this.closeAddTagDialogBase({ state, focusAfterClose: focusAfterClose || this.addTagButton });
     } catch (error) {
       console.error('BasePost: Failed to add tag to image', error);
-      showToast('Failed to add tag. Please try again.');
-      state.createButton.disabled = false;
-      state.createButton.textContent = 'Add';
-      state.createButton.style.opacity = '1';
+      showToast(`Failed to add tag "${tagName}". Please try again.`);
     }
   }
 

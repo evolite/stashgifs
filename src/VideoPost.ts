@@ -1558,82 +1558,43 @@ export class VideoPost extends VideoPostBase {
   }
 
   private async addTagToMarker(): Promise<void> {
-    if (!this.api || !this.selectedTagId || !this.selectedTagName) return;
-    if (!this.markerDialogCreateButton) return;
-
-    const isWholeSceneSynthetic = this.isWholeSceneSyntheticContent();
-
-    if (isWholeSceneSynthetic) {
-      if (!this.data.marker.scene?.id) {
-        showToast('Scene ID not available.');
-        return;
-      }
-
-      this.markerDialogCreateButton.disabled = true;
-      this.markerDialogCreateButton.textContent = 'Adding...';
-      this.markerDialogCreateButton.style.opacity = '0.6';
-
-      try {
-        const currentTagIds = (this.data.marker.scene.tags || []).map(t => t.id).filter(Boolean);
-        if (currentTagIds.includes(this.selectedTagId)) {
-          showToast(`Tag "${this.selectedTagName}" is already added to this scene.`);
-          this.resetMarkerDialogButton();
-          return;
-        }
-
-        await this.api.addTagToScene(this.data.marker.scene.id, this.selectedTagId);
-
-        this.data.marker.scene.tags ??= [];
-        
-        this.data.marker.scene.tags.push({ id: this.selectedTagId, name: this.selectedTagName });
-
-        showToast(`Tag "${this.selectedTagName}" added to scene`);
-        
-        this.refreshHeader();
-        
-        this.closeMarkerDialog();
-      } catch (error) {
-        console.error('Failed to add tag to scene', error);
-        showToast('Failed to add tag. Please try again.');
-        this.resetMarkerDialogButton();
-      }
+    const api = this.api;
+    const tagId = this.selectedTagId;
+    const tagName = this.selectedTagName;
+    if (!api || !tagId || !tagName) return;
+    const scene = this.data.marker.scene;
+    const toScene = this.isWholeSceneSyntheticContent();
+    if (toScene && !scene?.id) {
+      showToast('Scene ID not available.');
       return;
     }
-
-    if (!this.isRealMarker()) {
+    if (!toScene && !this.isRealMarker()) {
       showToast('Cannot add tag to synthetic marker. Please create the marker first.');
       return;
     }
-
-    this.markerDialogCreateButton.disabled = true;
-    this.markerDialogCreateButton.textContent = 'Adding...';
-    this.markerDialogCreateButton.style.opacity = '0.6';
-
+    const target = toScene ? 'scene' : 'marker';
+    const tags = (toScene ? scene.tags : this.data.marker.tags) || [];
+    this.closeMarkerDialog();
+    if (tags.some((t) => t.id === tagId)) {
+      showToast(`Tag "${tagName}" is already added to this ${target}.`);
+      return;
+    }
+    showToast(`Adding tag "${tagName}"…`, 60_000);
     try {
-      const currentTagIds = (this.data.marker.tags || []).map(t => t.id);
-      if (currentTagIds.includes(this.selectedTagId)) {
-        showToast(`Tag "${this.selectedTagName}" is already added to this marker.`);
-        this.resetMarkerDialogButton();
-        return;
+      if (toScene) {
+        await api.addTagToScene(scene.id, tagId);
+        scene.tags ??= [];
+        scene.tags.push({ id: tagId, name: tagName });
+      } else {
+        await api.addTagToMarker(this.data.marker, tagId);
+        this.data.marker.tags ??= [];
+        this.data.marker.tags.push({ id: tagId, name: tagName });
       }
-
-      await this.api.addTagToMarker(this.data.marker, this.selectedTagId);
-
-      this.data.marker.tags ??= [];
-      
-      this.data.marker.tags.push({ id: this.selectedTagId, name: this.selectedTagName });
-
-      showToast(`Tag "${this.selectedTagName}" added to marker`);
-      
+      showToast(`Tag "${tagName}" added to ${target}`);
       this.refreshHeader();
-      
-      this.closeMarkerDialog();
     } catch (error) {
-      console.error('Failed to add tag to marker', error);
-      showToast('Failed to add tag. Please try again.');
-      this.markerDialogCreateButton.disabled = false;
-      this.markerDialogCreateButton.textContent = 'Add';
-      this.markerDialogCreateButton.style.opacity = '1';
+      console.error(`Failed to add tag to ${target}`, error);
+      showToast(`Failed to add tag "${tagName}". Please try again.`);
     }
   }
 
