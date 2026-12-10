@@ -3172,18 +3172,12 @@ export abstract class BasePost {
 
   private createSourceIcons(m: FaceMatch): HTMLElement[] {
     const chip = <T extends HTMLElement>(el: T): T => {
-      el.style.height = '26px';
-      el.style.minWidth = '26px';
-      el.style.padding = '0 6px';
-      el.style.boxSizing = 'border-box';
-      el.style.borderRadius = '999px';
-      el.style.background = 'rgba(0, 0, 0, 0.55)';
       el.style.color = '#fff';
-      el.style.fontSize = '11px';
+      el.style.fontSize = '12px';
       el.style.fontWeight = '700';
+      el.style.textShadow = '0 2px 8px rgba(0, 0, 0, 0.65)';
       el.style.display = 'flex';
       el.style.alignItems = 'center';
-      el.style.justifyContent = 'center';
       el.style.textDecoration = 'none';
       return el;
     };
@@ -3200,16 +3194,15 @@ export abstract class BasePost {
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
       a.title = `${label === 'Stash' ? 'In your Stash' : `From ${label}`}: open ${m.name}`;
-      a.style.padding = '0';
       a.addEventListener('click', (e) => e.stopPropagation());
       a.addEventListener('pointerdown', (e) => e.stopPropagation());
       const img = document.createElement('img');
       img.src = `${new URL(href, location.href).origin}/favicon.ico`;
       img.alt = label;
-      img.style.width = '16px';
-      img.style.height = '16px';
+      img.style.width = '18px';
+      img.style.height = '18px';
+      img.style.filter = 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6))';
       img.addEventListener('error', () => {
-        a.style.padding = '0 6px';
         a.replaceChildren(label);
       }, { once: true });
       a.appendChild(img);
@@ -3218,7 +3211,7 @@ export abstract class BasePost {
     return icons;
   }
 
-  private withScoreBadge(picture: HTMLElement, score: number, fontSize: string): HTMLElement {
+  private withScoreBadge(picture: HTMLElement, score: number, fontSize: string, plain = false): HTMLElement {
     const holder = document.createElement('div');
     holder.style.position = 'relative';
     holder.style.flexShrink = '0';
@@ -3238,6 +3231,14 @@ export abstract class BasePost {
     badge.style.fontWeight = '700';
     badge.style.lineHeight = '1.4';
     badge.style.boxShadow = '0 1px 4px rgba(0, 0, 0, 0.5)';
+    if (plain) {
+      badge.style.bottom = '18px';
+      badge.style.padding = '0';
+      badge.style.background = 'transparent';
+      badge.style.boxShadow = 'none';
+      badge.style.color = scoreColor(score).replace('42%)', '62%)');
+      badge.style.textShadow = '0 2px 8px rgba(0, 0, 0, 0.65)';
+    }
     holder.append(picture, badge);
     return holder;
   }
@@ -3320,11 +3321,11 @@ export abstract class BasePost {
     };
     const sources = overlay('right');
     const counter = overlay('left');
-    counter.style.padding = '2px 8px';
-    counter.style.borderRadius = '999px';
-    counter.style.background = 'rgba(0, 0, 0, 0.55)';
+    sources.style.gap = '8px';
     counter.style.color = '#fff';
-    counter.style.fontSize = '12px';
+    counter.style.fontSize = '13px';
+    counter.style.fontWeight = '600';
+    counter.style.textShadow = '0 2px 8px rgba(0, 0, 0, 0.65)';
     const arrow = (label: string, side: 'left' | 'right', step: number) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -3332,16 +3333,15 @@ export abstract class BasePost {
       b.setAttribute('aria-label', step < 0 ? 'Previous picture' : 'Next picture');
       b.style.position = 'absolute';
       b.style.top = '50%';
-      b.style[side] = '6px';
+      b.style[side] = '2px';
       b.style.transform = 'translateY(-50%)';
       b.style.zIndex = '1';
-      b.style.width = '34px';
-      b.style.height = '34px';
-      b.style.borderRadius = '50%';
+      b.style.padding = '4px 6px';
       b.style.border = 'none';
-      b.style.background = 'rgba(0, 0, 0, 0.5)';
+      b.style.background = 'transparent';
       b.style.color = '#fff';
-      b.style.fontSize = '20px';
+      b.style.textShadow = '0 2px 8px rgba(0, 0, 0, 0.65)';
+      b.style.fontSize = '34px';
       b.style.lineHeight = '1';
       b.style.cursor = 'pointer';
       b.style.display = 'none';
@@ -3357,8 +3357,8 @@ export abstract class BasePost {
     let current: FaceMatch | undefined;
     const render = () => {
       if (!current) return;
-      const big = this.withScoreBadge(fill(this.createSuggestionPicture(pictures[index], current.name, '100%', 'auto')), current.score, '15px');
-      big.style.paddingBottom = '10px';
+      const big = this.withScoreBadge(fill(this.createSuggestionPicture(pictures[index], current.name, '100%', 'auto')), current.score, '15px', true);
+      big.style.paddingBottom = '0';
       frame.replaceChildren(big);
       const many = pictures.length > 1;
       prev.style.display = many ? 'block' : 'none';
