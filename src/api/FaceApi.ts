@@ -96,6 +96,8 @@ const STASHGIFS_ID = 'stashgifs';
 export const MIN_STASHNET = '0.2.0';
 const JOB_POLL_MS = 2000;
 const JOB_TIMEOUT_MS = 3_600_000;
+const SUGGEST_LOOKALIKES = 25;
+const SUGGEST_SPREAD = 0.02;
 
 export function versionAtLeast(version: string | undefined, minimum: string): boolean {
   const parts = (v: string) => v.split(/[.-]/).slice(0, 3).map(n => Number.parseInt(n, 10) || 0);
@@ -289,7 +291,7 @@ export class FaceApi {
   async suggestTags(item: { type: SearchType; id: string; at?: number }, exclude: string[], limit: number, image?: string): Promise<TagSuggestions> {
     const canUseFrame = !!image && stashNetCan(await this.knownHealth(), 'similar.image');
     const needsUpdate = image && !canUseFrame ? 'similar.image' : undefined;
-    const similar = await this.findSimilar(item, ['marker', 'scene', 'image'], 40, canUseFrame ? image : undefined);
+    const similar = await this.findSimilar(item, ['marker', 'image'], SUGGEST_LOOKALIKES, canUseFrame ? image : undefined);
     const hits = similar.results ?? [];
     if (hits.length === 0) return { problem: similar.problem ?? null, tags: [], needsUpdate };
     const idsOf = (type: SearchType) => hits.filter((h) => h.type === type).map((h) => h.id);
@@ -313,8 +315,9 @@ export class FaceApi {
     const skip = new Set(exclude);
     const totals = new Map<string, SuggestedTag>();
     let weight = 0;
+    const best = hits[0].score;
     for (const hit of hits) {
-      const score = Math.max(0, hit.score);
+      const score = Math.exp((hit.score - best) / SUGGEST_SPREAD);
       weight += score;
       const seen = new Set<string>();
       for (const tag of tagsByItem.get(`${hit.type}:${hit.id}`) ?? []) {

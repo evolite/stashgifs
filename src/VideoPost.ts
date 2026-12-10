@@ -8,7 +8,7 @@ import { BookmarkManager } from './BookmarkManager.js';
 import { FAVORITE_TAG_NAME } from './FavoritesManager.js';
 import type { PostButton } from './Hotkeys.js';
 import type { FaceItem } from './api/FaceApi.js';
-import type { SimilarItem, SuggestedTagsSection } from './BasePost.js';
+import type { SimilarItem } from './BasePost.js';
 
 const MARKER_TAG_NAME = 'StashGifs Marker';
 
@@ -29,7 +29,6 @@ export class VideoPost extends VideoPostBase {
   private markerDialogInput?: HTMLInputElement;
   private markerDialogSuggestions?: HTMLElement;
   private markerDialogRecentTags?: HTMLElement;
-  private markerDialogSuggested?: SuggestedTagsSection;
   private markerDialogCreateButton?: HTMLButtonElement;
   private isMarkerDialogOpen: boolean = false;
   private isAddTagMode: boolean = false;
@@ -918,8 +917,6 @@ export class VideoPost extends VideoPostBase {
 
     dialog.appendChild(inputWrapper);
 
-    this.markerDialogSuggested = this.createSuggestedTagsSection();
-    dialog.appendChild(this.markerDialogSuggested.section);
 
     const recentSection = document.createElement('div');
     recentSection.className = 'marker-dialog__recent';
@@ -1105,6 +1102,7 @@ export class VideoPost extends VideoPostBase {
       if (this.markerDialogSuggestions) {
         this.markerDialogSuggestions.style.display = 'none';
       }
+      this.loadSuggestedTags();
       return;
     }
 
@@ -1285,17 +1283,14 @@ export class VideoPost extends VideoPostBase {
   }
 
   private loadSuggestedTags(): void {
-    const target = this.markerDialogSuggested;
-    if (!target) return;
-    if (!this.isAddTagMode) {
-      this.hideTagSuggestions(target);
-      return;
-    }
-    void this.showTagSuggestions(target, {
+    const list = this.markerDialogSuggestions;
+    const input = this.markerDialogInput;
+    if (!list || !input || !this.isAddTagMode) return;
+    void this.showTagSuggestions(list, {
+      input,
       have: () => this.currentTagIds(),
       isOpen: () => this.isMarkerDialogOpen,
       pick: (id, name) => this.selectTagForMarker(id, name),
-      dialog: () => this.markerDialog,
     });
   }
 
