@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.36.0] - 2026-12-10
+
+### Bug Fixes
+
+- Picking a tag, performer or studio filter releases the search bar
+- Picking a saved filter or search releases the search bar too
+- Tag suggestions in the Add tag box of clips and images
+- The Add tag box keeps its size while suggestions load
+
+### Features
+
+- Auto-scroll Move on and minimum seconds are one row
+- Settings regrouped into four sections with chip rows
+- Split Feed settings into Content and Playback
+- Drop the section title above settings; the sidebar already says it
+- Keyboard shortcuts live in settings
+- Search panel is one chip style: Saved and Suggested
+- Suggested shows three tags and three performers, from your taste with AI on
+- Suggested tags fill the search list until you type
+- Only suggest tags that at least 25% of the look-alikes share
+- AI suggests keywords you might like instead of scene titles
+- "Suggesting tags" with the AI glow while suggestions load
+- With AI on, keyword suggestions replace the random tags and performers
+- AI suggests performers you like too
+
 ## [7.35.0] - 2026-12-10
 
 ### Bug Fixes
