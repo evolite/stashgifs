@@ -19,6 +19,12 @@ A version without a section gets a one-line "maintenance release" note.
 - With Visual search on, suggested keywords and performers are two from what you like and one at random, so it isn't only your favourites
 - ✨ For you (needs StashNet 0.10.0 and Visual search): a feed of posts that look like the ones you rated highly or gave an O, leaving those out. Tap again for a new mix
 - On desktop the search panel lines up with the search box
+- While a clip loads you see its frame and a spinner instead of a black screen
+- With StashNet 0.10.0, visual search and "more like this" look at frames across each marker and clip, so they find what happens after its first moment
+
+### Bug Fixes
+
+- Scrolling back to a clip shows it again instead of a black screen
 
 ## [7.36.0] - 2026-12-10
 
