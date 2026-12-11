@@ -9,6 +9,16 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [7.38.0] - 2026-12-11
+
+### Features
+
+- The AI settings section is now called ML (machine learning), like StashNet
+
+### Bug Fixes
+
+- The automatic face pop-up uses the same score as the Add performer dialog, so it keeps to your pop-up confidence setting
+
 ## [7.37.0] - 2026-12-11
 
 ### Features
