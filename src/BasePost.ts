@@ -11,7 +11,7 @@ import { OverlayManager } from './utils/OverlayManager.js';
 import type { PostButton } from './Hotkeys.js';
 import type { FaceItem, FaceMatch, TagSuggestions } from './api/FaceApi.js';
 import { pressWithFeedback } from './utils/pressFeedback.js';
-import { aiAutoSuggestionsActive, aiSuggestionsEnabled, autoSuggest, currentFrameJpeg, resolveSuggestion, scoreColor, suggestPerformers, suggestionLabel, suggestionLinks, type FaceView, type Suggestions } from './utils/aiSuggestions.js';
+import { aiAutoSuggestionsActive, aiSuggestionsEnabled, currentFrameJpeg, quickMatch, resolveSuggestion, scoreColor, suggestPerformers, suggestionLabel, suggestionLinks, withAutoMatch, type FaceView, type Suggestions } from './utils/aiSuggestions.js';
 import { PerformerExtended, StudioExtended } from './graphql/types.js';
 import { Performer, Tag, VideoPostData, ImageBasedPostData, Image, SearchedPerformer } from './types.js';
 
@@ -3087,7 +3087,7 @@ export abstract class BasePost {
     return dialog;
   }
 
-  private openAddPerformerDialog(anchor: HTMLElement, found?: Suggestions): void {
+  private openAddPerformerDialog(anchor: HTMLElement, autoMatch?: FaceMatch): void {
     this.addPerformerDialog ??= this.createAddPerformerDialog();
     if (this.isAddPerformerDialogOpen) return;
     this.isAddPerformerDialogOpen = true;
@@ -3097,7 +3097,7 @@ export abstract class BasePost {
     this.selectedPerformerImagePath = undefined;
     if (this.addPerformerDialogInput) this.addPerformerDialogInput.value = '';
     if (this.addPerformerDialogSuggestions) this.addPerformerDialogSuggestions.style.display = 'none';
-    if (aiSuggestionsEnabled()) void this.showAiPerformerSuggestions(found);
+    if (aiSuggestionsEnabled()) void this.showAiPerformerSuggestions(autoMatch);
     if (this.addPerformerDialog) {
       const dialog = this.addPerformerDialog;
       dialog.hidden = false;
@@ -3212,11 +3212,12 @@ export abstract class BasePost {
     this.showDropdown(this.addPerformerDialogSuggestions);
   }
 
-  private async showAiPerformerSuggestions(found?: Suggestions): Promise<void> {
+  private async showAiPerformerSuggestions(autoMatch?: FaceMatch): Promise<void> {
     if (!this.api) return;
     const stillWanted = () => this.isAddPerformerDialogOpen && !this.addPerformerDialogInput?.value.trim();
     this.showPerformerSuggestionMessage('Identifying faces…');
-    const request = found ? Promise.resolve(found) : suggestPerformers(this.container, [...this.getCurrentPerformerIds(), ...this.rejectedFaces], this.getFaceItem());
+    const request = suggestPerformers(this.container, [...this.getCurrentPerformerIds(), ...this.rejectedFaces], this.getFaceItem())
+      .then((found) => withAutoMatch(found, autoMatch));
     this.aiPerformerSuggestions = request;
     let suggestions: Suggestions;
     try {
@@ -3934,19 +3935,14 @@ export abstract class BasePost {
     if (!aiAutoSuggestionsActive() || this.hasOpenDialog() || (player ? !player.isPlaying() : this.autoCheckedImage)) return;
     if (!player) this.autoCheckedImage = true;
     if (Date.now() < this.autoQuietUntil) return;
-    const found = await autoSuggest(this.container, [...this.getCurrentPerformerIds(), ...this.rejectedFaces], this.getFaceItem());
-    if (!found) return;
-    if (found.matches.length === 0) {
-      this.autoQuietUntil = Date.now() + 10_000;
-      return;
-    }
-    if (!this.autoTimer || this.hasOpenDialog() || !this.addPerformerChip?.isConnected) return;
+    const match = await quickMatch(this.container, [...this.getCurrentPerformerIds(), ...this.rejectedFaces]);
+    if (!match || !this.autoTimer || this.hasOpenDialog() || !this.addPerformerChip?.isConnected) return;
     this.autoOpened = true;
     if (player?.isPlaying()) {
       player.pauseManually();
       this.autoPaused = true;
     }
-    this.openAddPerformerDialog(this.addPerformerChip, found);
+    this.openAddPerformerDialog(this.addPerformerChip, match);
   }
 
   private hasOpenDialog(): boolean {
