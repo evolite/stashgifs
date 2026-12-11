@@ -4,11 +4,6 @@
 
 <img src="docs/overview.svg" alt="Your Stash library (markers, short videos, images and GIFs, random scene clips, scene previews) feeds one endless feed; what you do on a post is saved back to Stash; StashNet optionally adds performer and tag suggestions and visual search" width="100%">
 
-- **Endless feed:** markers, short videos, images and GIFs, random scene clips and scene previews in one scroll.
-- **Filters:** by performer, tag or studio, or start from a saved Stash filter.
-- **Works on your library:** favorite, rate, o-count, bookmark, add tags and performers. All saved to Stash.
-- **Phone, mouse or keyboard:** swipe on a phone; press `?` on a computer for the shortcuts.
-
 **Get started:** in Stash, open **Settings → Plugins → Available Plugins**, add the source `https://surging9143.codeberg.page/index.yml` and install **StashGifs**. Then click **GIFs** in Stash's top bar.
 
 ## AI features (optional)
