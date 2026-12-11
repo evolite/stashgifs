@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1110 410" width="1110" height="410" role="img" aria-label="How StashGifs works. Your Stash library (markers, short videos, images and GIFs, random scene clips, scene previews) feeds one endless, filtered feed. What you do on a post (favorite, rate, o-count, bookmark, add tags and performers) is saved back to Stash. Optionally, StashNet suggests performers, tags and look-alike posts.">
+  <style>
+    text{font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'DejaVu Sans',sans-serif}
+    .n{font-size:17px;font-weight:800;fill:#f5f8fa}.s{font-size:13px;fill:#a7b6c2}.k{font-size:13px;font-weight:800;letter-spacing:.5px}
+    .card{fill:#30404d}
+  </style>
+  <defs>
+    <marker id="tan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#A18169"/></marker>
+    <marker id="vio" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#9179f2"/></marker>
+  </defs>
+  <rect x="1" y="1" width="1108" height="408" rx="14" fill="#202b33" stroke="#394b59"/>
+
+  <text x="40" y="44" class="k" fill="#A18169">YOUR STASH</text>
+  <g class="card">
+    <rect x="40" y="60" width="250" height="44" rx="8"/><rect x="40" y="112" width="250" height="44" rx="8"/>
+    <rect x="40" y="164" width="250" height="44" rx="8"/><rect x="40" y="216" width="250" height="44" rx="8"/>
+    <rect x="40" y="268" width="250" height="44" rx="8"/>
+  </g>
+  <text x="58" y="88" class="n">Markers</text><text x="58" y="140" class="n">Short videos</text>
+  <text x="58" y="192" class="n">Images &amp; GIFs</text><text x="58" y="244" class="n">Random scene clips</text>
+  <text x="58" y="296" class="n">Scene previews</text>
+
+  <path d="M300 186 H418" stroke="#A18169" stroke-width="3" fill="none" marker-end="url(#tan)"/>
+  <text x="312" y="174" class="s">filters, saved filters</text>
+
+  <text x="430" y="44" class="k" fill="#A18169">STASHGIFS</text>
+  <rect x="430" y="60" width="250" height="252" rx="12" fill="#30404d" stroke="#A18169" stroke-width="2"/>
+  <g fill="#202b33">
+    <rect x="490" y="78" width="130" height="64" rx="8"/><rect x="490" y="152" width="130" height="64" rx="8" stroke="#A18169" stroke-width="2"/><rect x="490" y="226" width="130" height="64" rx="8"/>
+  </g>
+  <path d="M534 166 L534 202 L566 184 Z" fill="#A18169"/>
+  <text x="555" y="338" class="s" text-anchor="middle">one endless, looping feed</text>
+
+  <path d="M690 186 H808" stroke="#A18169" stroke-width="3" fill="none" marker-end="url(#tan)"/>
+
+  <text x="820" y="44" class="k" fill="#A18169">YOU</text>
+  <rect x="820" y="60" width="250" height="252" rx="12" class="card"/>
+  <text x="840" y="96" class="n">Watch &amp; scroll</text>
+  <text x="840" y="132" class="s">Favorite · rate · o-count</text>
+  <text x="840" y="156" class="s">Bookmark markers</text>
+  <text x="840" y="180" class="s">Add tags and performers</text>
+  <text x="840" y="204" class="s">Open it in Stash</text>
+  <text x="840" y="244" class="s">Touch, mouse or keyboard</text>
+
+  <g>
+    <rect x="700" y="232" width="110" height="32" rx="8" fill="#9179f2" fill-opacity=".12" stroke="#9179f2" stroke-dasharray="5 4"/>
+    <text x="755" y="253" class="k" fill="#9179f2" text-anchor="middle">STASHNET</text>
+    <path d="M700 248 H690" stroke="#9179f2" stroke-width="2" fill="none" marker-end="url(#vio)"/>
+    <text x="755" y="284" class="s" text-anchor="middle">optional: who's this?</text>
+    <text x="755" y="302" class="s" text-anchor="middle">search by look, tags</text>
+  </g>
+
+  <path d="M945 318 V374 H165 V322" stroke="#A18169" stroke-width="2" stroke-dasharray="6 5" fill="none" marker-end="url(#tan)"/>
+  <rect x="490" y="364" width="130" height="20" fill="#202b33"/>
+  <text x="555" y="379" class="s" text-anchor="middle">saved back to Stash</text>
+</svg>

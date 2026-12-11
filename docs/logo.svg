@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 140" width="540" height="140" role="img" aria-label="StashGifs">
+  <g transform="translate(10 10) scale(0.6667)">
+    <rect width="180" height="180" rx="34" fill="#252525"/>
+    <path d="M30 90 C30 50 70 50 90 90 C110 130 150 130 150 90 C150 50 110 50 90 90 C70 130 30 130 30 90" fill="none" stroke="#A18169" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="150" y="82" fill="#f5f8fa" font-family="-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'DejaVu Sans',sans-serif" font-size="58" font-weight="800" letter-spacing="-1.5">StashGifs</text>
+  <text x="152" y="112" fill="#A18169" font-family="-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'DejaVu Sans',sans-serif" font-size="19" font-weight="600">An endless feed for Stash</text>
+</svg>

@@ -1,47 +1,71 @@
-# StashGifs
+<p align="center"><img src="docs/logo.svg" alt="StashGifs" width="420"></p>
 
-![Quality Gate](https://img.shields.io/badge/quality%20gate-passed-brightgreen)
+<p align="center">A <a href="https://stashapp.cc">Stash</a> plugin that turns your library into one endless, looping feed of markers, clips and images.<br>Runs inside your Stash; nothing leaves your network.</p>
 
-A hobby project that turns your stash into an endless scroll of looping content.
+<img src="docs/overview.svg" alt="Your Stash library (markers, short videos, images and GIFs, random scene clips, scene previews) feeds one endless feed; what you do on a post is saved back to Stash; StashNet optionally adds performer and tag suggestions and visual search" width="100%">
 
-## Getting Started
+- **Endless feed:** markers, short videos, images and GIFs, random scene clips and scene previews, mixed into one scroll that keeps loading.
+- **Filters:** narrow the feed by performer, tag or studio, or start from one of your saved Stash filters.
+- **Works on your library:** favorite, rate, add to the o-count, bookmark markers, and add or remove tags and performers. Everything is saved to Stash, and each post links back to it.
+- **Phone, mouse or keyboard:** swipe through it on a phone, or use the keyboard shortcuts on a computer.
+- **Optional AI:** performer suggestions, visual search ("red dress", *More like this*) and tag suggestions through [StashNet](https://github.com/evolite/stashnet), on your own hardware.
 
-Install it via Stash's plugin system using the `index.yml` file. - https://surging9143.codeberg.page/index.yml
+## Get started
 
-## Features
+1. In Stash, open **Settings → Plugins → Available Plugins** and add the source `https://surging9143.codeberg.page/index.yml`.
+2. Install **StashGifs**.
+3. Click **GIFs** in Stash's top bar. The feed opens in a new tab.
+4. Open the settings (`…` at the top) to choose what goes into the feed.
 
-- **Endless feed** - Scroll through your markers, gifs, and short clips in a continuous feed that loads more content as you go.
-- **Configurable** - Select the content yyou want, including random scene positons, markers, images and short form videos. aswell as options such as auto-scroll.
-- **Filtering** - Narrow down content by performers, tags, or use your saved Stash filters to find exactly what you're looking for.
-- **Interactions** - Favorite content with a tap, add tags to content, rate scenes and images. Each post links back to the content in Stash.
-- **Keyboard shortcuts** - `K` play/pause, `M` mute, `F` favorite, `O` o-count, `B` bookmark, arrow keys to step and seek, `1`-`9`/`0` to rate (rating keys can be turned off in settings). Press `?` for the full list.
-- **Mobile-friendly** - Touch-optimized interface that works on phones and tablets.
-- **AI performer suggestions (optional)** - Click `?` on a post to get face-matched performer suggestions, or let StashGifs find new faces automatically while you watch.
-- **Visual search and tag suggestions (optional)** - Search by what's in the picture, find *More like this*, and get tag suggestions for what's on screen when you add a tag.
+## Settings
 
-Includes detailed customization!
+| Section | What's there |
+|---|---|
+| **AI** | Performer suggestions, automatic face pop-ups and visual search ([below](#ai-features-optional)). |
+| **Content** | What goes into the feed: markers, shorts (by length, tag or folder), images (optionally only from chosen galleries), random scene clips and their length, scene previews. |
+| **Playback** | Video quality, watch history (play count and resume time in Stash), auto-scroll. |
+| **Filters & search** | What the feed starts with and shows, and how search matches markers, tags and sub-tags. |
+| **Display** | What each post shows (title, tags, rating, o-count and so on), and the theme. |
+| **Shortcuts** | The keyboard shortcuts (on a computer). |
 
-## AI performer suggestions (optional)
+## Keyboard shortcuts
 
-Off by default. Click `?` on a post and StashGifs suggests who is in the frame, including people you don't have yet from StashNet's external databases. The face recognition runs on your own hardware through the separate **[StashNet](https://github.com/evolite/stashnet)** plugin and an Immich machine-learning container; nothing leaves your network.
+| Key | Does |
+|---|---|
+| `↓` / `Space`, `↑` | Next / previous post |
+| `→`, `←` | Seek forward / back |
+| `K` | Play / pause |
+| `M` | Mute / unmute |
+| `F` | Favorite |
+| `O` | Add to o-count |
+| `B` | Bookmark marker |
+| `1`–`9`, `0` | Rate (`0` = 10) |
+| `Backspace` | Clear rating |
+| `?` | Show the shortcuts |
 
-With *Find Faces Automatically* on, the `?` of the post you're watching spins while StashGifs checks the frame every few seconds. When it recognises someone new (40% or more by default; set *Automatic Pop-Up From* in settings), it pauses the post and shows the suggestions; closing them resumes playback.
+## AI features (optional)
 
-**Setup**: turn on *AI Performer Suggestions* in StashGifs settings. The status line below the toggle checks each step and offers a button for the next one:
-1. **StashNet installed, turned on and up to date**: *Install StashNet*, *Turn on* or *Update StashNet* do it from the plugin source StashGifs came from. If you installed StashGifs some other way, add StashNet in Stash → Settings → Plugins.
-2. **Immich ML reachable**: start the container (see the [StashNet README](https://github.com/evolite/stashnet)); the address is in StashNet's plugin settings.
-3. **Faces learned**: *Build face gallery*.
+Off by default. They run through the separate **[StashNet](https://github.com/evolite/stashnet)** plugin and an Immich machine-learning container on your own hardware. Setting those up: [StashNet's TL;DR](https://evolite.github.io/stashnet/getting-started/tldr/).
 
-## Visual search and tag suggestions (optional)
+When you turn a feature on in **Settings → AI**, a status line under the toggle checks each step and offers a button for the next one: *Install StashNet*, *Turn on* or *Update StashNet*, then *Build face gallery* or the search index.
 
-Off by default; turn on *Visual search* in StashGifs settings. It also runs through [StashNet](https://github.com/evolite/stashnet) and Immich ML, on your own hardware.
+**Performers**
+- **Suggest performers:** *Add performer* on a post (the `?` chip) shows who is in the frame, including people you don't have yet from StashDB and FansDB. Pick one to add them; *No* leaves them out on that post.
+- **Find faces automatically:** while you watch, StashGifs checks the post on screen every few seconds. When it finds a new face, it confirms it across the frames around that moment. If that score reaches your **Pop-up confidence** (40% by default), it pauses the post and shows the suggestions. Closing them resumes playback.
 
-- **Search by look**: type what you want to see, such as "red dress", and the feed shows the closest markers, clips and scene moments.
-- **More like this**: the sparkles button on a post shows posts that look like it.
-- **Suggested tags**: *Add tag* on a video post shows the tags of posts that look like the frame on screen, the likeliest first, with their share. Tags the post already has are left out; click one to add it.
+**Search**
+- **Search by look:** type what you want to see, such as "red dress", and the feed shows the closest markers, clips and scene moments.
+- **More like this:** the sparkles button on a post shows posts that look like it.
+- **Suggested tags:** *Add tag* on a video post lists the tags of posts that look like the frame on screen, likeliest first. Needs StashNet 0.9.0 or newer.
 
-The status line below the toggle checks the setup the same way, and builds the search index with *Build search index*. StashNet 0.9.0 or newer is needed to suggest tags from the frame on screen. An older StashNet suggests from the post's saved picture instead, and both the status line and the *Add tag* box say to update it.
+What your Stash library needs for these (scrubber sprites, image thumbnails and so on): [Your Stash library](https://evolite.github.io/stashnet/getting-started/stash-library/).
 
-What your Stash library needs (scrubber sprites, image thumbnails and so on): [StashNet docs](https://evolite.github.io/stashnet/getting-started/stash-library/).
+## Development
 
-Quality validated using SonarQubes Static Code Analyzer and [fallow](https://docs.fallow.tools/integrations/agent-skills) .
+```sh
+pnpm install
+pnpm run build   # type-check and bundle into stashgifs/app/
+pnpm test
+```
+
+The plugin is the `stashgifs/` folder: `stashgifs.yml`, the top-bar button in `stashgifs.mjs`, and the built app in `app/`. Code quality is checked with SonarQube and [fallow](https://docs.fallow.tools/integrations/agent-skills).
