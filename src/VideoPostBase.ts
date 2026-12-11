@@ -1,6 +1,6 @@
 import type { IVideoPlayer, VideoSource } from './types.js';
 import { VideoJsPlayer } from './VideoJsPlayer.js';
-import { isMobileDevice, THEME, showToast, createCoverDiv, setIcon, normalizeMediaUrl } from './utils.js';
+import { isMobileDevice, THEME, showToast, createCoverDiv, setIcon } from './utils.js';
 import { HQ_SVG_OUTLINE, HQ_SVG_FILLED, VOLUME_MUTED_SVG, VOLUME_UNMUTED_SVG } from './icons.js';
 import { BasePost, BasePostOptions } from './BasePost.js';
 import { setupTouchHandlers, preventClickAfterTouch } from './utils/touchHandlers.js';
@@ -83,17 +83,13 @@ export abstract class VideoPostBase extends BasePost {
     return { playerContainer, wasPlaying };
   }
 
-  protected createVideoPlayerContainer(aspectRatio: number | undefined, aspectRatioClass: string, posterUrl?: string): HTMLElement {
+  protected createVideoPlayerContainer(aspectRatio: number | undefined, aspectRatioClass: string): HTMLElement {
     const container = document.createElement('div');
     container.className = 'video-post__player video-post__player--waiting';
     container.style.position = 'relative';
     container.style.width = '100%';
     container.addEventListener('emptied', () => container.classList.add('video-post__player--waiting'), { capture: true });
     container.addEventListener('loadeddata', () => container.classList.remove('video-post__player--waiting'), { capture: true });
-    const poster = normalizeMediaUrl(posterUrl);
-    if (poster) {
-      container.style.setProperty('--sg-poster', `url(${JSON.stringify(poster)})`);
-    }
 
     if (aspectRatio && Number.isFinite(aspectRatio)) {
       this.setAspectRatioMetadata(container, aspectRatio);

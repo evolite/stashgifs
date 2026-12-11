@@ -75,7 +75,6 @@ export const SceneMarkerFields = `
     seconds
     end_seconds
     stream
-    screenshot
     primary_tag {
       id
       name

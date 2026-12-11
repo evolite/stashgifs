@@ -21,6 +21,7 @@ export class ReelPlaybackController {
 
   private activePostId?: string;
   private preloadedPostId?: string;
+  private parkedPostId?: string;
   private globalMute = false;
   private held = false;
 
@@ -36,7 +37,7 @@ export class ReelPlaybackController {
     const previous = this.activePostId;
     this.activePostId = postId;
     if (previous && previous !== postId) {
-      this.deactivate(previous);
+      this.park(previous);
     }
     this.activate(postId, post);
     this.preloadNext(postId);
@@ -48,7 +49,7 @@ export class ReelPlaybackController {
     if (idx < 0) return;
     const nextId = order[idx + 1];
     const stale = this.preloadedPostId;
-    if (stale && stale !== nextId && stale !== activePostId) this.deactivate(stale);
+    if (stale && stale !== nextId && stale !== activePostId && stale !== this.parkedPostId) this.deactivate(stale);
     this.preloadedPostId = nextId;
     if (!nextId) return;
     const post = this.getPost(nextId);
@@ -125,6 +126,16 @@ export class ReelPlaybackController {
     if (!player.isPlaying()) {
       void player.play();
     }
+  }
+
+  private park(postId: string): void {
+    const old = this.parkedPostId;
+    this.parkedPostId = postId;
+    if (old && old !== postId && old !== this.activePostId && old !== this.preloadedPostId) this.deactivate(old);
+    const player = this.getPost(postId)?.getPlayer();
+    if (!isVideoPlayer(player)) return;
+    player.clearManualPause();
+    if (player.isPlaying()) player.pause();
   }
 
   private deactivate(postId: string): void {

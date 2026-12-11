@@ -1906,17 +1906,7 @@ body::-webkit-scrollbar,
 }
 
 .video-post__player--waiting {
-  background: var(--sg-poster, none) center / contain no-repeat, var(--color-bg);
-}
-
-.video-post__player--waiting::before {
-  content: '';
-  position: absolute;
-  inset: -24px;
-  background: var(--sg-poster, none) center / cover no-repeat;
-  filter: blur(24px) brightness(0.45);
-  z-index: 0;
-  pointer-events: none;
+  background: var(--color-bg);
 }
 
 .video-post__player--waiting:has(.video-js)::after {
