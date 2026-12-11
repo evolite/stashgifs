@@ -1906,7 +1906,7 @@ body::-webkit-scrollbar,
 }
 
 .video-post__player--waiting {
-  background: var(--sg-poster, none) center / contain no-repeat, #000;
+  background: var(--sg-poster, none) center / contain no-repeat, var(--color-bg);
 }
 
 .video-post__player--waiting::before {

@@ -61,7 +61,7 @@ export abstract class VideoPostBase extends BasePost {
     videoUrl: string,
     opts: { muted: boolean; startTime?: number; endTime?: number; sources?: VideoSource[] }
   ): VideoJsPlayer {
-    container.addEventListener('loadeddata', () => container.classList.remove('video-post__player--waiting'), { capture: true, once: true });
+    container.classList.add('video-post__player--waiting');
     return new VideoJsPlayer(container, videoUrl, {
       muted: opts.muted,
       autoplay: false,
@@ -88,6 +88,8 @@ export abstract class VideoPostBase extends BasePost {
     container.className = 'video-post__player video-post__player--waiting';
     container.style.position = 'relative';
     container.style.width = '100%';
+    container.addEventListener('emptied', () => container.classList.add('video-post__player--waiting'), { capture: true });
+    container.addEventListener('loadeddata', () => container.classList.remove('video-post__player--waiting'), { capture: true });
     const poster = normalizeMediaUrl(posterUrl);
     if (poster) {
       container.style.setProperty('--sg-poster', `url(${JSON.stringify(poster)})`);
@@ -165,6 +167,7 @@ export abstract class VideoPostBase extends BasePost {
     const playerContainer = this.playerContainer
       ?? this.container.querySelector('.video-post__player') as HTMLElement | null;
     if (!playerContainer) return;
+    playerContainer.classList.remove('video-post__player--waiting');
 
     const placeholder = createCoverDiv('video-post__error-placeholder');
     placeholder.style.display = 'flex';
