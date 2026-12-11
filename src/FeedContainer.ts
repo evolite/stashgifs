@@ -4341,12 +4341,6 @@ export class FeedContainer {
     const skeleton = document.createElement('article');
     skeleton.className = 'video-post-wrapper video-post-skeleton';
     skeleton.setAttribute('aria-busy', 'true');
-
-    const card = document.createElement('div');
-    card.className = 'video-post';
-
-    const player = document.createElement('div');
-    player.className = 'video-post__player';
     const status = document.createElement('div');
     status.className = 'video-post-skeleton__status';
     const spinner = document.createElement('div');
@@ -4354,32 +4348,7 @@ export class FeedContainer {
     const caption = document.createElement('span');
     caption.textContent = 'Loading…';
     status.append(spinner, caption);
-    player.appendChild(status);
-    card.appendChild(player);
-
-    const header = document.createElement('div');
-    header.className = 'video-post__header';
-    const chips = document.createElement('div');
-    chips.className = 'chips';
-    for (let i = 0; i < 3; i++) {
-      const chip = document.createElement('div');
-      chip.className = 'chip-skeleton';
-      chip.style.width = `${60 + Math.random() * 40}px`;
-      chips.appendChild(chip);
-    }
-    header.appendChild(chips);
-    card.appendChild(header);
-
-    const footer = document.createElement('div');
-    footer.className = 'video-post__footer';
-    for (let i = 0; i < 4; i++) {
-      const btn = document.createElement('div');
-      btn.className = 'button-skeleton';
-      footer.appendChild(btn);
-    }
-    card.appendChild(footer);
-
-    skeleton.appendChild(card);
+    skeleton.appendChild(status);
     return skeleton;
   }
 

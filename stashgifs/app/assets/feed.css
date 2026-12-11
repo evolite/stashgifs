@@ -1949,24 +1949,10 @@ body::-webkit-scrollbar,
   min-height: var(--reel-h);
   max-width: 100%;
   margin: 0;
-  background: #000;
-}
-
-.video-post-skeleton .video-post {
-  height: 100%;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.video-post-skeleton .video-post__player {
-  height: 100%;
-  border-radius: 0;
-  background: radial-gradient(ellipse at 50% 45%, #1e1e22 0%, #0b0b0d 60%, #000 100%);
   display: flex;
   align-items: center;
   justify-content: center;
+  background: radial-gradient(ellipse at 50% 45%, #1e1e22 0%, #0b0b0d 60%, #000 100%);
 }
 
 .video-post-skeleton__status {
@@ -1985,41 +1971,13 @@ body::-webkit-scrollbar,
   border-width: 3px;
 }
 
-.video-post-skeleton .video-post__header {
-  position: absolute;
-  left: 16px;
-  right: 120px;
-  bottom: 88px;
-  padding: 10px 14px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.35);
-}
-
-.video-post-skeleton .chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.video-post-skeleton .video-post__footer {
-  position: absolute;
-  right: 16px;
-  bottom: 88px;
-  padding: 0;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.chip-skeleton,
-.button-skeleton {
+.chip-skeleton {
+  height: 24px;
+  border-radius: 12px;
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.06) 35%, rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0.06) 65%, rgba(255, 255, 255, 0.06) 100%);
   background-size: 250% 100%;
   animation: sg-skeleton-shimmer 1.6s linear infinite;
 }
-
-.chip-skeleton { height: 24px; border-radius: 12px; }
-.button-skeleton { width: 44px; height: 44px; border-radius: 8px; }
 
 @keyframes sg-skeleton-shimmer {
   from { background-position: 100% 0; }
@@ -2027,8 +1985,7 @@ body::-webkit-scrollbar,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chip-skeleton,
-  .button-skeleton {
+  .chip-skeleton {
     animation: none;
   }
 }
