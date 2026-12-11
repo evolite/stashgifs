@@ -1916,5 +1916,3 @@ body::-webkit-scrollbar,
 .feed-pill-button .sg-ai-badge { width: 24px; height: 24px; margin: -4px 6px -4px -6px; flex-shrink: 0; }
 .feed-pill-button .sg-ai-badge::before, .feed-pill-button .sg-ai-badge::after { inset: 3px; }
 .feed-pill-button .sg-ai-badge .icon-svg { width: 16px; height: 16px; margin: 0; }
-.feed-pill-button--loading { opacity: 0.75; cursor: progress; }
-.feed-pill-button--loading .sg-ai-badge::before { animation-duration: 1s, 1.5s; }

@@ -79,7 +79,8 @@ export type SavedFilterMode = 'SCENE_MARKERS' | 'IMAGES';
 
 export type VisualQuery =
   | { mode: 'search'; text: string }
-  | { mode: 'similar'; type: 'marker' | 'image' | 'scene'; id: string; at?: number; label: string };
+  | { mode: 'similar'; type: 'marker' | 'image' | 'scene'; id: string; at?: number; label: string }
+  | { mode: 'foryou'; seed: number };
 
 export interface FilterOptions {
   studios?: string[];

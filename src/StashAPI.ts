@@ -22,7 +22,7 @@ import { MediaUrls } from './api/MediaUrls.js';
 import { ApiIO } from './api/ApiIO.js';
 import { SearchApi } from './api/SearchApi.js';
 import { ConfigApi } from './api/ConfigApi.js';
-import { FaceApi, type FaceHealth, type FaceItem, type FaceMatch, type ForYouResult, type IdentifyResult, type SearchResult, type SearchType, type TagSuggestions } from './api/FaceApi.js';
+import { FaceApi, type FaceHealth, type FaceItem, type FaceMatch, type IdentifyResult, type SearchResult, type SearchType, type TagSuggestions } from './api/FaceApi.js';
 import { EntityApi } from './api/EntityApi.js';
 import { TagsApi, type MarkerTagUpdateData } from './api/TagsApi.js';
 import { FeedFilters, type ImageFilterOptions, type ShortFormScope } from './api/FeedFilters.js';
@@ -472,8 +472,8 @@ export class StashAPI {
     return this.faces.faceHealth();
   }
 
-  forYou(limit: number): Promise<ForYouResult> {
-    return this.faces.forYou(limit);
+  forYou(types: SearchType[], limit: number, seed: number): Promise<SearchResult> {
+    return this.faces.forYou(types, limit, seed);
   }
 
   stashNetCan(capability: string): Promise<boolean> {

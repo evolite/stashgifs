@@ -1,5 +1,5 @@
 import { SceneMarker, FilterOptions, FeedSettings, VideoPostData, ImagePostData, ImageVideoPostData, Image, DateRangeFilter, type VisualQuery } from './types.js';
-import type { FaceProblem, ForYouResult, SearchHit, SearchType } from './api/FaceApi.js';
+import type { FaceProblem, SearchHit, SearchType } from './api/FaceApi.js';
 import type { SimilarItem } from './BasePost.js';
 import { FilterState, type FilterSnapshot, type SavedFilter } from './FilterState.js';
 import { SeenHistory } from './SeenHistory.js';
@@ -28,7 +28,7 @@ import { debounce, showToast, normalizeMediaUrl, isStandaloneNavigator, isMobile
 import { GQLImage } from './graphql/types.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
 import { SETTINGS_SVG, STASHGIFS_LOGO_SVG, IMAGE_SVG, MARKER_SVG, HEART_SVG_OUTLINE, BOOKMARK_SVG_OUTLINE, SIMILAR_SVG } from './icons.js';
-import { mixPicks, pickWeighted, toKeywords, type Taste } from './utils/taste.js';
+import { mixPicks, toKeywords, type Taste } from './utils/taste.js';
 import { RecentSaved } from './RecentSaved.js';
 import { buildEndOfFeedCard, END_CARD_POST_ID } from './EndOfFeedCard.js';
 import { handleHotkey, type HotkeyActions } from './Hotkeys.js';
@@ -1113,51 +1113,12 @@ export class FeedContainer {
   }
 
   private createForYouChip(): HTMLElement {
-    const chip = this.createPillButton('For you', () => this.runForYou(chip), { icon: `<span class="sg-ai-badge">${SIMILAR_SVG}</span>` });
-    chip.classList.add('feed-pill-button--ai', 'feed-pill-button--for-you');
-    chip.title = 'StashNet picks something to search for from what you like';
+    const chip = this.createPillButton('For you', () => {
+      void this.applyVisualQuery({ mode: 'foryou', seed: Math.floor(Math.random() * 2 ** 31) });
+    }, { icon: `<span class="sg-ai-badge">${SIMILAR_SVG}</span>` });
+    chip.classList.add('feed-pill-button--ai');
+    chip.title = 'Posts that look like the ones you rated highly or gave an O';
     return chip;
-  }
-
-  private forYouCache?: { at: number; result: Promise<ForYouResult> };
-  private lastForYouTerm?: string;
-
-  private getForYouTerms(): Promise<ForYouResult> {
-    const now = Date.now();
-    if (!this.forYouCache || now - this.forYouCache.at > 10 * 60 * 1000) {
-      const result = this.api.forYou(20).then((found) => {
-        if (found.problem) this.forYouCache = undefined;
-        return found;
-      }, (error: unknown) => {
-        this.forYouCache = undefined;
-        throw error;
-      });
-      this.forYouCache = { at: now, result };
-    }
-    return this.forYouCache.result;
-  }
-
-  private async runForYou(chip: HTMLElement): Promise<void> {
-    if (chip.classList.contains('feed-pill-button--loading')) return;
-    const label = chip.lastChild;
-    chip.classList.add('feed-pill-button--loading');
-    if (label) label.textContent = 'Finding…';
-    try {
-      const found = await this.getForYouTerms();
-      const term = pickWeighted(found.terms.map((t) => t.term), this.lastForYouTerm);
-      if (found.problem || !term) {
-        showToast(found.problem ? problemMessage(found.problem) : 'StashNet has nothing to suggest yet.', 4000);
-        return;
-      }
-      this.lastForYouTerm = term;
-      await this.applyVisualQuery({ mode: 'search', text: term });
-    } catch (error) {
-      console.warn('For you failed', error);
-      showToast('Couldn\'t reach StashNet.', 3000);
-    } finally {
-      chip.classList.remove('feed-pill-button--loading');
-      if (label) label.textContent = 'For you';
-    }
   }
 
   private tasteCache?: { at: number; taste: Promise<Taste | null> };
@@ -3500,7 +3461,7 @@ export class FeedContainer {
         ? 'Visual search has nothing to search yet: build the search index in StashGifs settings (AI box).'
         : problem === 'ml_unreachable'
           ? "Visual search can't reach Immich ML. Is the container running?"
-          : `Visual search: StashNet reports ${problem}.`);
+          : problemMessage(problem));
       return;
     }
 
@@ -3552,9 +3513,11 @@ export class FeedContainer {
   }
 
   private async fetchVisualResults(visual: VisualQuery, types: SearchType[], key: string): Promise<void> {
-    const result = visual.mode === 'search'
-      ? await this.api.searchByLook(visual.text, types, FeedContainer.VISUAL_RESULTS)
-      : await this.api.findSimilar({ type: visual.type, id: visual.id, at: visual.at }, types, FeedContainer.VISUAL_RESULTS);
+    const limit = FeedContainer.VISUAL_RESULTS;
+    let result;
+    if (visual.mode === 'search') result = await this.api.searchByLook(visual.text, types, limit);
+    else if (visual.mode === 'foryou') result = await this.api.forYou(types, limit, visual.seed);
+    else result = await this.api.findSimilar({ type: visual.type, id: visual.id, at: visual.at }, types, limit);
     this.visualResults = { key, hits: result?.results ?? [], problem: result?.problem ?? null };
   }
 
@@ -3569,7 +3532,7 @@ export class FeedContainer {
     const queryInput = this.container.querySelector<HTMLInputElement>('.feed-filters__input');
     if (queryInput) queryInput.value = '';
     if (this.visualResults?.key !== key) {
-      showToast(visual.mode === 'search' ? `Searching for “${visual.text}”…` : 'Finding more like this…', 60_000);
+      showToast(this.visualProgressText(visual), 60_000);
       try {
         await this.fetchVisualResults(visual, this.visualTypes(filters), key);
       } catch (error) {
@@ -3585,10 +3548,22 @@ export class FeedContainer {
     this.applyFilters();
   }
 
+  private visualProgressText(visual: VisualQuery): string {
+    if (visual.mode === 'search') return `Searching for “${visual.text}”…`;
+    if (visual.mode === 'foryou') return 'Finding things you\'ll like…';
+    return 'Finding more like this…';
+  }
+
+  private visualPillLabel(visual: VisualQuery): string {
+    if (visual.mode === 'search') return `✨ “${visual.text}”`;
+    if (visual.mode === 'foryou') return '✨ For you';
+    return `✨ Like ${visual.label}`;
+  }
+
   private appendVisualPill(): void {
     const visual = this.filterState.visual;
     if (!visual) return;
-    const label = visual.mode === 'search' ? `✨ “${visual.text}”` : `✨ Like ${visual.label}`;
+    const label = this.visualPillLabel(visual);
     this.activePillsBar!.appendChild(this.createActivePill(label, () => {
       this.filterState.visual = undefined;
       this.hideError();

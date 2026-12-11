@@ -61,10 +61,6 @@ export interface SearchResult {
   results: SearchHit[];
 }
 
-export interface ForYouResult {
-  problem: FaceProblem | null;
-  terms: Array<{ term: string; score: number }>;
-}
 
 export interface SuggestedTag {
   id: string;
@@ -286,8 +282,8 @@ export class FaceApi {
     return [...new Set(urls.filter((u): u is string => !!u && u !== match.image_url))];
   }
 
-  forYou(limit: number): Promise<ForYouResult> {
-    return this.runOperation<ForYouResult>({ mode: 'for_you', limit });
+  forYou(types: SearchType[], limit: number, seed: number): Promise<SearchResult> {
+    return this.runOperation<SearchResult>({ mode: 'for_you', types, limit, seed });
   }
 
   async can(capability: string): Promise<boolean> {

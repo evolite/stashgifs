@@ -116,14 +116,3 @@ export function mixPicks<T>(
   take(liked, total);
   return picks;
 }
-
-export function pickWeighted<T>(items: readonly T[], avoid?: T, random: () => number = Math.random): T | undefined {
-  const pool = items.length > 1 ? items.filter((item) => item !== avoid) : [...items];
-  const total = (pool.length * (pool.length + 1)) / 2;
-  let roll = random() * total;
-  for (let i = 0; i < pool.length; i++) {
-    roll -= pool.length - i;
-    if (roll < 0) return pool[i];
-  }
-  return pool[pool.length - 1];
-}
