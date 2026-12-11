@@ -4340,90 +4340,44 @@ export class FeedContainer {
   private createSkeletonLoader(): HTMLElement {
     const skeleton = document.createElement('article');
     skeleton.className = 'video-post-wrapper video-post-skeleton';
-    
+    skeleton.setAttribute('aria-busy', 'true');
+
     const card = document.createElement('div');
     card.className = 'video-post';
-    
+
+    const player = document.createElement('div');
+    player.className = 'video-post__player';
+    const status = document.createElement('div');
+    status.className = 'video-post-skeleton__status';
+    const spinner = document.createElement('div');
+    spinner.className = 'spinner';
+    const caption = document.createElement('span');
+    caption.textContent = 'Loading…';
+    status.append(spinner, caption);
+    player.appendChild(status);
+    card.appendChild(player);
+
     const header = document.createElement('div');
     header.className = 'video-post__header';
-    header.style.padding = '8px 16px';
-    header.style.marginBottom = '0';
-    
     const chips = document.createElement('div');
     chips.className = 'chips';
-    chips.style.display = 'flex';
-    chips.style.flexWrap = 'wrap';
-    chips.style.gap = '4px';
-    chips.style.margin = '0';
-    
     for (let i = 0; i < 3; i++) {
       const chip = document.createElement('div');
       chip.className = 'chip-skeleton';
       chip.style.width = `${60 + Math.random() * 40}px`;
-      chip.style.height = '24px';
-      chip.style.borderRadius = '12px';
       chips.appendChild(chip);
     }
     header.appendChild(chips);
     card.appendChild(header);
-    
-    const player = document.createElement('div');
-    player.className = 'video-post__player aspect-16-9';
-    player.style.position = 'relative';
-    player.style.backgroundColor = THEME.colors.backgroundSecondary;
-    player.style.overflow = 'hidden';
-    card.appendChild(player);
-    
+
     const footer = document.createElement('div');
     footer.className = 'video-post__footer';
-    footer.style.padding = '8px 16px';
-    footer.style.display = 'flex';
-    footer.style.justifyContent = 'flex-end';
-    footer.style.gap = '4px';
-    
     for (let i = 0; i < 4; i++) {
       const btn = document.createElement('div');
       btn.className = 'button-skeleton';
-      btn.style.width = '44px';
-      btn.style.height = '44px';
-      btn.style.borderRadius = '8px';
       footer.appendChild(btn);
     }
     card.appendChild(footer);
-
-    skeleton.style.height = 'var(--reel-h)';
-    skeleton.style.minHeight = 'var(--reel-h)';
-    skeleton.style.width = '100%';
-    skeleton.style.maxWidth = '100%';
-    skeleton.style.margin = '0';
-    skeleton.style.backgroundColor = '#000';
-    card.style.border = 'none';
-    card.style.borderRadius = '0';
-    card.style.backgroundColor = 'transparent';
-    card.style.height = '100%';
-    card.style.display = 'flex';
-    card.style.flexDirection = 'column';
-    card.style.position = 'relative';
-    header.style.position = 'absolute';
-    header.style.left = '16px';
-    header.style.right = '120px';
-    header.style.bottom = '88px';
-    header.style.top = 'auto';
-    header.style.padding = '10px 14px';
-    header.style.borderRadius = THEME.radius.button;
-    header.style.background = 'rgba(0, 0, 0, 0.35)';
-    player.style.height = '100%';
-    player.style.aspectRatio = 'auto';
-    player.style.backgroundColor = '#000';
-    player.classList.remove('aspect-16-9');
-    footer.style.position = 'absolute';
-    footer.style.right = '16px';
-    footer.style.bottom = '88px';
-    footer.style.top = 'auto';
-    footer.style.transform = 'none';
-    footer.style.padding = '0';
-    footer.style.flexDirection = 'column';
-    footer.style.alignItems = 'center';
 
     skeleton.appendChild(card);
     return skeleton;

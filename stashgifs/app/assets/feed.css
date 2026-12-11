@@ -1414,7 +1414,7 @@
 }
 .feed-pill-delete:hover { color: var(--color-text-primary); }
 .feed-pill-avatar { width: 22px; height: 22px; margin: -3px 7px -3px -8px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
-.feed-skeleton-chip { height: 36px; border-radius: 999px; }
+.chip-skeleton.feed-skeleton-chip { height: 36px; border-radius: 999px; }
 .feed-active-pill .icon-svg { width: 12px; height: 12px; flex-shrink: 0; }
 
 .feed-section-label {
@@ -1906,11 +1906,131 @@ body::-webkit-scrollbar,
 }
 
 .video-post__player--waiting {
-  background-color: transparent;
+  background: var(--sg-poster, none) center / contain no-repeat, #000;
+}
+
+.video-post__player--waiting::before {
+  content: '';
+  position: absolute;
+  inset: -24px;
+  background: var(--sg-poster, none) center / cover no-repeat;
+  filter: blur(24px) brightness(0.45);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.video-post__player--waiting:has(.video-js)::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border: 3px solid rgba(255, 255, 255, 0.2);
+  border-top-color: var(--color-text-primary);
+  border-radius: 50%;
+  opacity: 0;
+  z-index: 1;
+  pointer-events: none;
+  animation: spin 0.8s linear infinite, sg-delayed-show 0.3s ease-out 0.4s forwards;
 }
 
 .video-post__player--waiting .video-js {
   opacity: 0;
+}
+
+@keyframes sg-delayed-show {
+  to { opacity: 1; }
+}
+
+.video-post-skeleton {
+  height: var(--reel-h);
+  min-height: var(--reel-h);
+  max-width: 100%;
+  margin: 0;
+  background: #000;
+}
+
+.video-post-skeleton .video-post {
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.video-post-skeleton .video-post__player {
+  height: 100%;
+  border-radius: 0;
+  background: radial-gradient(ellipse at 50% 45%, #1e1e22 0%, #0b0b0d 60%, #000 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.video-post-skeleton__status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-md);
+  color: var(--color-text-secondary);
+  font-size: var(--font-footnote);
+  animation: fadeIn 0.3s ease-in 0.15s both;
+}
+
+.video-post-skeleton__status .spinner {
+  width: 32px;
+  height: 32px;
+  border-width: 3px;
+}
+
+.video-post-skeleton .video-post__header {
+  position: absolute;
+  left: 16px;
+  right: 120px;
+  bottom: 88px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.video-post-skeleton .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.video-post-skeleton .video-post__footer {
+  position: absolute;
+  right: 16px;
+  bottom: 88px;
+  padding: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.chip-skeleton,
+.button-skeleton {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.06) 35%, rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0.06) 65%, rgba(255, 255, 255, 0.06) 100%);
+  background-size: 250% 100%;
+  animation: sg-skeleton-shimmer 1.6s linear infinite;
+}
+
+.chip-skeleton { height: 24px; border-radius: 12px; }
+.button-skeleton { width: 44px; height: 44px; border-radius: 8px; }
+
+@keyframes sg-skeleton-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -150% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip-skeleton,
+  .button-skeleton {
+    animation: none;
+  }
 }
 .feed-pill-button--ai { border-color: color-mix(in srgb, var(--color-accent) 45%, transparent); }
 .feed-pill-button .sg-ai-badge { width: 24px; height: 24px; margin: -4px 6px -4px -6px; flex-shrink: 0; }

@@ -26,6 +26,7 @@ export interface SceneMarker {
   end_seconds?: number;
   stream?: string;
   preview?: string;
+  screenshot?: string;
   primary_tag?: Tag;
   tags?: Tag[];
   scene: Scene;

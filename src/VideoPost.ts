@@ -107,7 +107,8 @@ export class VideoPost extends VideoPostBase {
       }
     }
 
-    return this.createVideoPlayerContainer(aspectRatio, aspectRatioClass);
+    const marker = this.data.marker;
+    return this.createVideoPlayerContainer(aspectRatio, aspectRatioClass, marker.screenshot ?? marker.scene.paths?.screenshot);
   }
 
   protected createHeader(): HTMLElement {

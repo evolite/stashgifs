@@ -38,7 +38,7 @@ export class ImageVideoPost extends VideoPostBase {
       }
     }
 
-    return this.createVideoPlayerContainer(aspectRatio, aspectRatioClass);
+    return this.createVideoPlayerContainer(aspectRatio, aspectRatioClass, this.data.image.paths?.thumbnail);
   }
 
   private createFooter(): HTMLElement {
