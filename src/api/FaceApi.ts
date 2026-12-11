@@ -10,7 +10,8 @@ export type FaceProblem =
   | 'ml_unreachable'
   | 'gallery_empty'
   | 'needs_numpy'
-  | 'index_empty';
+  | 'index_empty'
+  | 'nothing_liked';
 
 export interface FaceMatch {
   id: string;
@@ -58,6 +59,11 @@ export interface SearchHit {
 export interface SearchResult {
   problem: FaceProblem | null;
   results: SearchHit[];
+}
+
+export interface ForYouResult {
+  problem: FaceProblem | null;
+  terms: Array<{ term: string; score: number }>;
 }
 
 export interface SuggestedTag {
@@ -278,6 +284,14 @@ export class FaceApi {
       return [];
     });
     return [...new Set(urls.filter((u): u is string => !!u && u !== match.image_url))];
+  }
+
+  forYou(limit: number): Promise<ForYouResult> {
+    return this.runOperation<ForYouResult>({ mode: 'for_you', limit });
+  }
+
+  async can(capability: string): Promise<boolean> {
+    return stashNetCan(await this.knownHealth(), capability);
   }
 
   searchByLook(text: string, types: SearchType[], limit: number): Promise<SearchResult> {

@@ -1,5 +1,5 @@
 import { SceneMarker, FilterOptions, FeedSettings, VideoPostData, ImagePostData, ImageVideoPostData, Image, DateRangeFilter, type VisualQuery } from './types.js';
-import type { FaceProblem, SearchHit, SearchType } from './api/FaceApi.js';
+import type { FaceProblem, ForYouResult, SearchHit, SearchType } from './api/FaceApi.js';
 import type { SimilarItem } from './BasePost.js';
 import { FilterState, type FilterSnapshot, type SavedFilter } from './FilterState.js';
 import { SeenHistory } from './SeenHistory.js';
@@ -28,11 +28,11 @@ import { debounce, showToast, normalizeMediaUrl, isStandaloneNavigator, isMobile
 import { GQLImage } from './graphql/types.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
 import { SETTINGS_SVG, STASHGIFS_LOGO_SVG, IMAGE_SVG, MARKER_SVG, HEART_SVG_OUTLINE, BOOKMARK_SVG_OUTLINE, SIMILAR_SVG } from './icons.js';
-import { mixPicks, toKeywords, type Taste } from './utils/taste.js';
+import { mixPicks, pickWeighted, toKeywords, type Taste } from './utils/taste.js';
 import { RecentSaved } from './RecentSaved.js';
 import { buildEndOfFeedCard, END_CARD_POST_ID } from './EndOfFeedCard.js';
 import { handleHotkey, type HotkeyActions } from './Hotkeys.js';
-import { configureAiSuggestions, setAiAutoSuggestions, setAiSuggestionsEnabled } from './utils/aiSuggestions.js';
+import { configureAiSuggestions, problemMessage, setAiAutoSuggestions, setAiSuggestionsEnabled } from './utils/aiSuggestions.js';
 import { configureAiSearch } from './utils/aiSearch.js';
 
 const DEFAULT_SETTINGS: FeedSettings = {
@@ -143,6 +143,7 @@ export class FeedContainer {
   private suggestionAbortController?: AbortController;
   private readonly recentSaved = new RecentSaved();
   private reopenSuggestions?: () => void;
+  private alignSuggestions: () => void = () => undefined;
   private activeLoadVideosAbortController?: AbortController;
   private skeletonLoaders: HTMLElement[] = [];
   private useHDMode: boolean = false;
@@ -1080,12 +1081,14 @@ export class FeedContainer {
     tags: Array<{ id: string; name: string }>,
     performers: Array<{ id: string; name: string; image_path?: string }>,
     keywords: string[] = [],
-    likedPerformers?: ReadonlySet<string>
+    likedPerformers?: ReadonlySet<string>,
+    forYou = false
   ): void {
-    if (tags.length === 0 && performers.length === 0 && keywords.length === 0) return;
+    if (tags.length === 0 && performers.length === 0 && keywords.length === 0 && !forYou) return;
     const section = this.createSuggestionSection(container, 'Suggested');
-    if (keywords.length > 0) {
+    if (keywords.length > 0 || forYou) {
       const row = this.createPillRow(section);
+      if (forYou) row.appendChild(this.createForYouChip());
       for (const keyword of keywords) {
         const chip = this.createPillButton(keyword, () => {
           void this.applyVisualQuery({ mode: 'search', text: keyword });
@@ -1106,6 +1109,54 @@ export class FeedContainer {
         if (likedPerformers?.has(performer.id)) chip.classList.add('feed-pill-button--ai');
         row.appendChild(chip);
       }
+    }
+  }
+
+  private createForYouChip(): HTMLElement {
+    const chip = this.createPillButton('For you', () => this.runForYou(chip), { icon: `<span class="sg-ai-badge">${SIMILAR_SVG}</span>` });
+    chip.classList.add('feed-pill-button--ai', 'feed-pill-button--for-you');
+    chip.title = 'StashNet picks something to search for from what you like';
+    return chip;
+  }
+
+  private forYouCache?: { at: number; result: Promise<ForYouResult> };
+  private lastForYouTerm?: string;
+
+  private getForYouTerms(): Promise<ForYouResult> {
+    const now = Date.now();
+    if (!this.forYouCache || now - this.forYouCache.at > 10 * 60 * 1000) {
+      const result = this.api.forYou(20).then((found) => {
+        if (found.problem) this.forYouCache = undefined;
+        return found;
+      }, (error: unknown) => {
+        this.forYouCache = undefined;
+        throw error;
+      });
+      this.forYouCache = { at: now, result };
+    }
+    return this.forYouCache.result;
+  }
+
+  private async runForYou(chip: HTMLElement): Promise<void> {
+    if (chip.classList.contains('feed-pill-button--loading')) return;
+    const label = chip.lastChild;
+    chip.classList.add('feed-pill-button--loading');
+    if (label) label.textContent = 'Finding…';
+    try {
+      const found = await this.getForYouTerms();
+      const term = pickWeighted(found.terms.map((t) => t.term), this.lastForYouTerm);
+      if (found.problem || !term) {
+        showToast(found.problem ? problemMessage(found.problem) : 'StashNet has nothing to suggest yet.', 4000);
+        return;
+      }
+      this.lastForYouTerm = term;
+      await this.applyVisualQuery({ mode: 'search', text: term });
+    } catch (error) {
+      console.warn('For you failed', error);
+      showToast('Couldn\'t reach StashNet.', 3000);
+    } finally {
+      chip.classList.remove('feed-pill-button--loading');
+      if (label) label.textContent = 'For you';
     }
   }
 
@@ -1230,8 +1281,11 @@ export class FeedContainer {
     let freshTags: Array<{ id: string; name: string }> = [];
     let freshPerformers: Array<{ id: string; name: string; image_path?: string }> = [];
     let taste: Taste | null = null;
+    let forYou = false;
     try {
-      taste = this.settings.aiSearch === true ? await this.getTaste() : null;
+      [taste, forYou] = this.settings.aiSearch === true
+        ? await Promise.all([this.getTaste(), this.api.stashNetCan('for_you').catch(() => false)])
+        : [null, false];
       if (this.preloadedTags.length > 0 && this.preloadedPerformers.length > 0) {
         freshTags = this.preloadedTags;
         freshPerformers = this.preloadedPerformers;
@@ -1252,12 +1306,15 @@ export class FeedContainer {
       const keywords = mixPicks(taste.keywords, toKeywords(freshTags, 30), (keyword) => keyword);
       const selected = new Set([...this.filterState.performers.keys()].map(String));
       const performers = mixPicks(taste.performers, freshPerformers, (performer) => performer.id, selected);
-      this.createSuggestedSection(container, [], performers, keywords, new Set(taste.performers.map((p) => p.id)));
+      this.createSuggestedSection(container, [], performers, keywords, new Set(taste.performers.map((p) => p.id)), forYou);
     } else {
       this.createSuggestedSection(
         container,
         this.pickFrom(freshTags, this.filterState.tags, 3),
-        this.pickFrom(freshPerformers, this.filterState.performers, 3)
+        this.pickFrom(freshPerformers, this.filterState.performers, 3),
+        [],
+        undefined,
+        forYou
       );
     }
 
@@ -1780,6 +1837,22 @@ export class FeedContainer {
     };
 
     this.reopenSuggestions = () => { void triggerFetchSuggestions('', true); };
+    this.alignSuggestions = () => {
+      const container = suggestions.firstElementChild as HTMLElement | null;
+      if (!container || suggestions.style.display === 'none' || globalThis.innerWidth <= 768) return;
+      const box = inputWrapper.getBoundingClientRect();
+      if (box.width === 0) return;
+      const panelLeft = suggestions.getBoundingClientRect().left + (Number.parseFloat(getComputedStyle(suggestions).paddingLeft) || 0);
+      Object.assign(container.style, {
+        width: `${box.width}px`,
+        maxWidth: 'none',
+        marginLeft: `${box.left - panelLeft}px`,
+        marginRight: '0',
+        paddingLeft: '0',
+        paddingRight: '0',
+      });
+    };
+    globalThis.addEventListener('resize', this.alignSuggestions);
 
     const debouncedFetchSuggestions = debounce((text: string, forceShow: boolean) => {
       void triggerFetchSuggestions(text, forceShow);
@@ -1845,6 +1918,7 @@ export class FeedContainer {
       const viewportConfig = getViewportConfig();
       const container = createSuggestionsContainer(viewportConfig);
       suggestions.appendChild(container);
+      this.alignSuggestions();
       suggestions.scrollTop = 0;
 
       if (forceShow || trimmedText.length < 2) {
@@ -4176,6 +4250,7 @@ export class FeedContainer {
 
   private teardownListeners(): void {
     document.removeEventListener('keydown', this.onHotkey);
+    globalThis.removeEventListener('resize', this.alignSuggestions);
     this.scrollContainer?.removeEventListener('wheel', this.releaseSearchFocus);
     this.scrollContainer?.removeEventListener('touchstart', this.releaseSearchFocus);
     document.removeEventListener('pointerdown', this.releaseSearchFocus, { capture: true });

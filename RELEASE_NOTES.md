@@ -17,6 +17,8 @@ A version without a section gets a one-line "maintenance release" note.
 - The Saved row in search shows Favorites and three of your saved searches and Stash filters, picked at random. "See all" opens the full list, sorted by name with a filter box, where you can also delete saved searches
 - Typing in search finds your saved searches as well as Stash filters, recently used first
 - With Visual search on, suggested keywords and performers are two from what you like and one at random, so it isn't only your favourites
+- ✨ For you (needs StashNet 0.10.0 and Visual search): StashNet picks a search term from what you like, from your tags and a list of visual words, and runs that visual search. Tap again for a different one
+- On desktop the search panel lines up with the search box
 
 ## [7.36.0] - 2026-12-10
 

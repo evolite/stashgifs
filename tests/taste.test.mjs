@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadTs } from './helpers.mjs';
 
-const { buildTaste, toKeywords, mixPicks } = await loadTs('src/utils/taste.ts');
+const { buildTaste, toKeywords, mixPicks, pickWeighted } = await loadTs('src/utils/taste.ts');
 
 const tag = (id) => ({ id, name: `tag ${id}` });
 const performer = (id) => ({ id, name: `performer ${id}` });
@@ -50,5 +50,18 @@ describe('mixPicks', () => {
   it('fills from the other pool when one runs short, and skips excluded', () => {
     assert.equal(mixPicks([], ['w', 'x', 'y', 'z'], id).length, 3);
     assert.deepEqual([...mixPicks(['a', 'b', 'c'], [], id, new Set(['a']))].sort(), ['b', 'c']);
+  });
+});
+
+describe('pickWeighted', () => {
+  it('favours the top of the list and skips the last pick', () => {
+    assert.equal(pickWeighted(['a', 'b', 'c'], undefined, () => 0), 'a');
+    assert.equal(pickWeighted(['a', 'b', 'c'], undefined, () => 0.99), 'c');
+    assert.equal(pickWeighted(['a', 'b', 'c'], 'a', () => 0), 'b');
+    assert.equal(pickWeighted(['a'], 'a', () => 0.5), 'a');
+    assert.equal(pickWeighted([], undefined), undefined);
+    const counts = { a: 0, b: 0, c: 0 };
+    for (let i = 0; i < 3000; i++) counts[pickWeighted(['a', 'b', 'c'])]++;
+    assert.ok(counts.a > counts.b && counts.b > counts.c, JSON.stringify(counts));
   });
 });

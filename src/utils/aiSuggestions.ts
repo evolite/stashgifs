@@ -78,6 +78,10 @@ export function problemMessage(problem: FaceProblem, mlUrl?: string, version?: s
       return 'No faces learned yet.';
     case 'needs_numpy':
       return 'StashNet couldn\'t install numpy in Stash (it needs internet once).';
+    case 'index_empty':
+      return 'Build the search index first (Settings → AI → Update index).';
+    case 'nothing_liked':
+      return 'Rate or O-count a few scenes or images first, so StashNet knows what you like.';
     default:
       return `StashNet reports: ${String(problem)}.`;
   }
@@ -260,7 +264,7 @@ export function createStatusLineParts(): {
 }
 
 export function isStashNetProblem(problem: FaceProblem | null | undefined): boolean {
-  return problem != null && problem !== 'gallery_empty' && problem !== 'index_empty';
+  return problem != null && problem !== 'gallery_empty' && problem !== 'index_empty' && problem !== 'nothing_liked';
 }
 
 export function createStashNetStatusLine(isNeeded: () => boolean, onFixed: () => void): { element: HTMLElement; refresh: () => void } {
