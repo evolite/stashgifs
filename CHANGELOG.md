@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.37.0] - 2026-12-11
+
+### Bug Fixes
+
+- Drop the fake post layout from the loading card, keep the spinner
+- Loading card uses the theme background instead of its own grey
+- Unloaded clips show their frame and a spinner instead of black when scrolled back to
+- Scrolling back shows the previous clip again instead of a black screen
+
+### Features
+
+- Compact Saved row with See all, and AI suggestions mix in a random pick
+- Saved row shows three random picks; See all is sorted and filterable
+- Default filter setting
+- For you chip asks StashNet for a term you might like; panel lines up with the search box
+- For you shows posts that look like your favourites
+- Loading state shows a shimmer skeleton and the clip's frame instead of a black screen
+
 ## [7.36.0] - 2026-12-10
 
 ### Bug Fixes
