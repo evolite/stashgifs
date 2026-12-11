@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1110 300" width="1110" height="300" role="img" aria-label="Optional AI features through StashNet and Immich ML. Performers: the frame on screen is matched to faces, giving suggested performers, and it can pop up by itself when it finds someone new. Search: typing what you want to see, or More like this on a post, gives the closest markers, clips and scene moments. Tags: the frame on screen gives the tags of posts that look like it.">
+  <style>
+    text{font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'DejaVu Sans',sans-serif}
+    .n{font-size:17px;font-weight:800;fill:#f5f8fa}.s{font-size:13px;fill:#a7b6c2}.k{font-size:13px;font-weight:800;letter-spacing:.5px}
+    .card{fill:#30404d}
+  </style>
+  <defs>
+    <marker id="vio" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#9179f2"/></marker>
+  </defs>
+  <rect x="1" y="1" width="1108" height="298" rx="14" fill="#202b33" stroke="#394b59"/>
+
+  <text x="40" y="44" class="k" fill="#A18169">IN STASHGIFS</text>
+  <text x="430" y="44" class="k" fill="#9179f2">STASHNET + IMMICH ML</text>
+  <text x="430" y="64" class="s">optional · on your own hardware</text>
+  <text x="820" y="44" class="k" fill="#A18169">YOU GET</text>
+
+  <rect x="420" y="76" width="270" height="200" rx="14" fill="#9179f2" fill-opacity=".08" stroke="#9179f2" stroke-width="2" stroke-dasharray="8 6"/>
+
+  <g class="card">
+    <rect x="40" y="86" width="250" height="52" rx="8"/><rect x="40" y="150" width="250" height="52" rx="8"/><rect x="40" y="214" width="250" height="52" rx="8"/>
+    <rect x="440" y="86" width="230" height="52" rx="8"/><rect x="440" y="150" width="230" height="52" rx="8"/><rect x="440" y="214" width="230" height="52" rx="8"/>
+    <rect x="820" y="86" width="250" height="52" rx="8"/><rect x="820" y="150" width="250" height="52" rx="8"/><rect x="820" y="214" width="250" height="52" rx="8"/>
+  </g>
+
+  <text x="58" y="109" class="n">Add performer</text><text x="58" y="128" class="s">or found by itself while you watch</text>
+  <text x="58" y="173" class="n">Search by look</text><text x="58" y="192" class="s">"red dress", or More like this</text>
+  <text x="58" y="237" class="n">Add tag</text><text x="58" y="256" class="s">on a video post</text>
+
+  <text x="458" y="109" class="n">Face matching</text><text x="458" y="128" class="s">your performers, StashDB, FansDB</text>
+  <text x="458" y="173" class="n">Visual search</text><text x="458" y="192" class="s">markers, clips, scene moments</text>
+  <text x="458" y="237" class="n">Look-alike posts</text><text x="458" y="256" class="s">and their tags</text>
+
+  <text x="838" y="109" class="n">Who's in the frame</text><text x="838" y="128" class="s">with a match score; pick to add</text>
+  <text x="838" y="173" class="n">Matching posts</text><text x="838" y="192" class="s">as a feed</text>
+  <text x="838" y="237" class="n">Suggested tags</text><text x="838" y="256" class="s">likeliest first; pick to add</text>
+
+  <g stroke="#9179f2" stroke-width="3" fill="none" marker-end="url(#vio)">
+    <path d="M296 112 H432"/><path d="M296 176 H432"/><path d="M296 240 H432"/>
+    <path d="M676 112 H812"/><path d="M676 176 H812"/><path d="M676 240 H812"/>
+  </g>
+</svg>
