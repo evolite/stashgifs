@@ -1952,7 +1952,7 @@ body::-webkit-scrollbar,
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(ellipse at 50% 45%, #1e1e22 0%, #0b0b0d 60%, #000 100%);
+  background: transparent;
 }
 
 .video-post-skeleton__status {
