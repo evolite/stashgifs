@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1110 380" width="1110" height="380" role="img" aria-label="How StashGifs works. Your Stash library (markers, short videos, images, random scene clips, scene previews) becomes one endless, looping feed. On each post you can favorite, rate, add to the o-count, bookmark, tag and add performers, and it is saved back to Stash. StashNet can optionally add AI suggestions.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1110 380" width="1110" height="380" role="img" aria-label="How StashGifs works. Your Stash library (markers, short videos, images, random scene clips, scene previews) is filtered (by performer, tag, studio or a saved Stash filter) into one endless, looping feed. On each post you can favorite, rate, add to the o-count, bookmark, tag and add performers, and it is saved back to Stash. StashNet can optionally add AI suggestions.">
   <style>
     text{font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'DejaVu Sans',sans-serif}
     .k{font-size:13px;font-weight:800;letter-spacing:.5px}.l{font-size:13px;fill:#a7b6c2;text-anchor:middle}
@@ -19,6 +19,7 @@
     <symbol id="bookmark" viewBox="0 0 24 24"><path class="i" d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/></symbol>
     <symbol id="tag" viewBox="0 0 24 24"><path class="i" d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle class="f" cx="8.5" cy="8.5" r="1.6"/></symbol>
     <symbol id="person" viewBox="0 0 24 24"><circle class="i" cx="10" cy="8" r="3.5"/><path class="i" d="M3.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M19 7v6M16 10h6"/></symbol>
+    <symbol id="funnel" viewBox="0 0 24 24"><path class="i" d="M3.5 4.5h17l-6.5 7.8v6.2l-4 2v-8.2z"/></symbol>
     <symbol id="spark" viewBox="0 0 24 24"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z M18.5 15l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z" fill="#9179f2"/></symbol>
   </defs>
   <rect x="1" y="1" width="1108" height="378" rx="14" fill="#202b33" stroke="#394b59"/>
@@ -33,7 +34,9 @@
     <g transform="translate(141 128)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#eye" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Previews</text></g>
   </g>
 
-  <path d="M302 178 H446" stroke="#A18169" stroke-width="3" fill="none" marker-end="url(#tan)"/>
+  <path d="M302 178 H344" stroke="#A18169" stroke-width="3" fill="none"/>
+  <g transform="translate(350 154)"><circle cx="24" cy="24" r="24" fill="#30404d" stroke="#A18169" stroke-width="2"/><use href="#funnel" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Filters</text></g>
+  <path d="M404 178 H446" stroke="#A18169" stroke-width="3" fill="none" marker-end="url(#tan)"/>
 
   <text x="555" y="44" class="k" fill="#A18169" text-anchor="middle">STASHGIFS</text>
   <g transform="translate(480 58)">

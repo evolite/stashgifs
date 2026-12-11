@@ -2,7 +2,7 @@
 
 <p align="center">A <a href="https://stashapp.cc">Stash</a> plugin that turns your library into one endless, looping feed of markers, clips and images.<br>Runs inside your Stash; nothing leaves your network.</p>
 
-<img src="docs/overview.svg" alt="Your Stash library (markers, short videos, images and GIFs, random scene clips, scene previews) feeds one endless feed; what you do on a post is saved back to Stash; StashNet optionally adds performer and tag suggestions and visual search" width="100%">
+<img src="docs/overview.svg" alt="Your Stash library (markers, short videos, images and GIFs, random scene clips, scene previews) goes through your filters into one endless feed; what you do on a post is saved back to Stash; StashNet optionally adds performer and tag suggestions and visual search" width="100%">
 
 **Get started:** in Stash, open **Settings → Plugins → Available Plugins**, add the source `https://surging9143.codeberg.page/index.yml` and install **StashGifs**. Then click **GIFs** in Stash's top bar.
 
