@@ -33,6 +33,7 @@ export class SettingsPage {
     onClose?: () => void,
     private readonly findShortFormTags?: (query: string, signal: AbortSignal) => Promise<Tag[]>,
     private readonly initialSection?: string,
+    private readonly listSavedFilters?: () => Promise<Array<{ id: string; name: string; mode: string }>>,
   ) {
     this.container = container;
     this.settings = settings;
@@ -748,6 +749,30 @@ export class SettingsPage {
     addToggle(browsingGroup, 'Auto-hide search bar', 'Hides when you scroll down, comes back when you scroll up.', this.settings.autoHideSearchBar !== false, 'autoHideSearchBarToggle');
 
     const filters = addSection('Filters & search');
+    const startGroup = addGroup(filters, 'Start');
+    const defaultFilterSelect = document.createElement('select');
+    this.applyFieldStyle(defaultFilterSelect, FIELD_WIDTH);
+    const currentDefault = this.settings.defaultFilter ?? '';
+    const addOptions = (label: string, entries: Array<[string, string]>): void => {
+      if (entries.length === 0) return;
+      const group = document.createElement('optgroup');
+      group.label = label;
+      for (const [value, name] of entries) group.appendChild(new Option(name, value, false, value === currentDefault));
+      defaultFilterSelect.appendChild(group);
+    };
+    defaultFilterSelect.appendChild(new Option('Everything', '', false, currentDefault === ''));
+    addOptions('My searches', (this.settings.savedSearches ?? []).map((search) => [`search:${search.id}`, search.name]));
+    const pendingDefault = currentDefault.startsWith('filter:') ? new Option('Saved filter…', currentDefault, false, true) : undefined;
+    if (pendingDefault) defaultFilterSelect.appendChild(pendingDefault);
+    void this.listSavedFilters?.().then((saved) => {
+      pendingDefault?.remove();
+      addOptions('Stash filters', saved.map((filter) => [`filter:${filter.id}`, filter.name]));
+      if (pendingDefault && defaultFilterSelect.value !== currentDefault) defaultFilterSelect.value = '';
+    }).catch(() => undefined);
+    defaultFilterSelect.addEventListener('change', () => this.saveSettings());
+    (this as any).defaultFilterSelect = defaultFilterSelect;
+    addRow(startGroup, 'Default filter', 'What the feed shows when it opens, and when you tap the logo.', defaultFilterSelect);
+
     const showGroup = addGroup(filters, 'Show');
     const unratedToggle = this.createToggleSwitch(this.settings.unratedOnly === true, () => this.saveSettings());
     unratedToggle.container.classList.add('sg-unrated-toggle');
@@ -1198,6 +1223,7 @@ export class SettingsPage {
       imagesInGalleryOnly: galleryOnlyToggle?.checked ?? false,
       galleryIds: gallerySelectedIds ? [...gallerySelectedIds] : [],
       trackWatchHistory: inputs.trackWatchHistoryToggle.checked,
+      defaultFilter: ((this as any).defaultFilterSelect as HTMLSelectElement | undefined)?.value || undefined,
     };
 
     if (this.onSave) {

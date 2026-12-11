@@ -1429,18 +1429,10 @@ export class FeedContainer {
     });
 
     brandContainer.addEventListener('click', () => {
-      this.filterState.reset();
-      this.currentFilters = undefined;
-      this.filterHistory.push();
-
-      this.updateActivePills();
-      this.updateQueryInputDisplay();
-
-      if (this.updatePlaceholderVisibilityRef) {
-        this.updatePlaceholderVisibilityRef();
-      }
-
-      this.refreshFeed().catch((e) => console.error('Failed to refresh feed', e));
+      void this.applyDefaultFilter().then(() => {
+        this.filterHistory.push();
+        return this.refreshFeed();
+      }).catch((e) => console.error('Failed to refresh feed', e));
     });
     
     brandContainer.appendChild(brand);
@@ -1690,6 +1682,7 @@ export class FeedContainer {
       },
       (query, signal) => this.api.findTagsForSelect(query, 30, signal),
       section,
+      () => this.loadSavedFiltersIfNeeded().then(() => this.savedFiltersCache),
     );
   }
 
@@ -2288,6 +2281,7 @@ export class FeedContainer {
   }
 
   async init(filters?: FilterOptions): Promise<void> {
+    if (!filters) await this.applyDefaultFilter();
     this.filterHistory.start();
 
     this.ratingConfigReady = this.api.getUIConfiguration()
@@ -2296,7 +2290,7 @@ export class FeedContainer {
         console.warn('Failed to load rating system configuration, using defaults', error);
         this.ratingSystemConfig = { type: 'stars', starPrecision: 'full' };
       });
-    this.currentFilters = filters;
+    if (filters) this.currentFilters = filters;
     await this.refreshFeed();
     if (this.posts.size === 0) {
       await this.loadVideos(this.currentFilters, false, undefined, true);
@@ -4406,6 +4400,21 @@ export class FeedContainer {
   private getApplicableSavedFilters(): SavedFilter[] {
     const imagesOn = this.shouldLoadImages();
     return this.savedFiltersCache.filter((f) => f.mode !== 'IMAGES' || imagesOn);
+  }
+
+  private async applyDefaultFilter(): Promise<void> {
+    const key = this.settings.defaultFilter ?? '';
+    let next: Partial<FilterSnapshot> | undefined;
+    if (key.startsWith('search:')) {
+      next = this.savedSearches.list().find((search) => `search:${search.id}` === key);
+    } else if (key.startsWith('filter:')) {
+      await this.loadSavedFiltersIfNeeded();
+      const filter = this.savedFiltersCache.find((saved) => `filter:${saved.id}` === key);
+      if (filter) next = { savedFilter: filter };
+    }
+    this.filterState.replace(next);
+    this.currentFilters = next ? this.buildCurrentFilterOptions() : undefined;
+    this.updateQueryInputDisplay();
   }
 
   private loadSavedFiltersIfNeeded(): Promise<void> {

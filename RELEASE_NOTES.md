@@ -9,6 +9,15 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [7.37.0] - 2026-12-11
+
+### Features
+
+- Default filter setting (Filters & search): pick a saved search or Stash filter for the feed to open with. Tapping the logo goes back to it
+- The Saved row in search shows Favorites and three of your saved searches and Stash filters, picked at random. "See all" opens the full list, sorted by name with a filter box, where you can also delete saved searches
+- Typing in search finds your saved searches as well as Stash filters, recently used first
+- With Visual search on, suggested keywords and performers are two from what you like and one at random, so it isn't only your favourites
+
 ## [7.36.0] - 2026-12-10
 
 ### Features
@@ -19,8 +28,8 @@ A version without a section gets a one-line "maintenance release" note.
 - The short video cutoff is its own setting, since it also decides what counts for Random and Scene previews
 - A StashNet problem shows once at the top of AI settings, with the button to fix it
 - Version and links moved to a footer in settings
-- Search is tidier: Saved is one row with Favorites and three of your saved searches and Stash filters picked at random. "See all" opens the full list, sorted by name with a filter box, where you can also delete saved searches. Typing finds saved searches as well as Stash filters. Every filter you pick shows as a pill you can remove, changing filters always jumps to the top, and Save only shows when there is something it can save
-- Suggested in search shows three tags, then three performers. With Visual search on, they are replaced by ✨ keywords and performers: two picked from what you like (your highly rated and O-counted scenes, and your Stash favourites) and one at random, so it isn't only your favourites. Tap a keyword to search by picture
+- Search is tidier: one Saved row (Favorites, your saved searches with a bookmark and a ×, and Stash saved filters) and one Suggested row of tag and performer chips, with compact result lists. Every filter you pick shows as a pill you can remove, changing filters always jumps to the top, and Save only shows when there is something it can save
+- Suggested in search shows three tags, then three performers. With Visual search on, they are replaced by ✨ keywords and performers picked from what you like (your highly rated and O-counted scenes, and your Stash favourites); tap one to search by picture
 - Keyboard shortcuts are listed in settings, under Shortcuts. Press ? to open them; the keyboard button in the header is gone
 - Suggested tags now show in the Add tag search list, opening upward like search results, with "Suggesting tags" and the AI glow while they load. Typing replaces them with search results in the same spot; clearing the field brings them back
 - Suggested tags work on clips and images too, not only scenes and markers

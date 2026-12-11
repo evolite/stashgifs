@@ -160,6 +160,7 @@ export interface FeedSettings {
   showViewCountBadge?: boolean;
   showBookmarkButton?: boolean;
   savedSearches?: SavedSearch[];
+  defaultFilter?: string;
 }
 
 export interface SavedSearch {
