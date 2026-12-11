@@ -1,56 +1,77 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1110 410" width="1110" height="410" role="img" aria-label="How StashGifs works. Your Stash library (markers, short videos, images and GIFs, random scene clips, scene previews) feeds one endless, filtered feed. What you do on a post (favorite, rate, o-count, bookmark, add tags and performers) is saved back to Stash. Optionally, StashNet suggests performers, tags and look-alike posts.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1110 380" width="1110" height="380" role="img" aria-label="How StashGifs works. Your Stash library (markers, short videos, images, random scene clips, scene previews) becomes one endless, looping feed. On each post you can favorite, rate, add to the o-count, bookmark, tag and add performers, and it is saved back to Stash. StashNet can optionally add AI suggestions.">
   <style>
     text{font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'DejaVu Sans',sans-serif}
-    .n{font-size:17px;font-weight:800;fill:#f5f8fa}.s{font-size:13px;fill:#a7b6c2}.k{font-size:13px;font-weight:800;letter-spacing:.5px}
-    .card{fill:#30404d}
+    .k{font-size:13px;font-weight:800;letter-spacing:.5px}.l{font-size:13px;fill:#a7b6c2;text-anchor:middle}
+    .i{fill:none;stroke:#f5f8fa;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .f{fill:#f5f8fa}
   </style>
   <defs>
     <marker id="tan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#A18169"/></marker>
     <marker id="vio" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#9179f2"/></marker>
+    <symbol id="pin" viewBox="0 0 24 24"><path class="i" d="M12 21s-7-7.2-7-12a7 7 0 0 1 14 0c0 4.8-7 12-7 12z"/><circle class="i" cx="12" cy="9" r="2.5"/></symbol>
+    <symbol id="film" viewBox="0 0 24 24"><rect class="i" x="6" y="2.5" width="12" height="19" rx="2.5"/><path class="f" d="M10.5 9 L15 12 L10.5 15 Z"/></symbol>
+    <symbol id="image" viewBox="0 0 24 24"><rect class="i" x="3" y="4" width="18" height="16" rx="2.5"/><circle class="f" cx="9" cy="9.5" r="1.8"/><path class="i" d="M3.5 18 L9.5 12.5 L13 15.5 L16 13 L20.5 17"/></symbol>
+    <symbol id="shuffle" viewBox="0 0 24 24"><path class="i" d="M3 7h3.5c4 0 6.5 10 11 10H21M3 17h3.5c1.7 0 3-1.6 4.2-3.6M13.3 9.6C14.5 8 15.8 7 17.5 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path class="i" d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle class="i" cx="12" cy="12" r="3"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path class="i" d="M12 20s-8-4.9-8-10.6A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.4C20 15.1 12 20 12 20z"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path class="i" d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></symbol>
+    <symbol id="drop" viewBox="0 0 24 24"><path class="i" d="M12 3.5s6 6.4 6 10.5a6 6 0 0 1-12 0c0-4.1 6-10.5 6-10.5z"/></symbol>
+    <symbol id="bookmark" viewBox="0 0 24 24"><path class="i" d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/></symbol>
+    <symbol id="tag" viewBox="0 0 24 24"><path class="i" d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle class="f" cx="8.5" cy="8.5" r="1.6"/></symbol>
+    <symbol id="person" viewBox="0 0 24 24"><circle class="i" cx="10" cy="8" r="3.5"/><path class="i" d="M3.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M19 7v6M16 10h6"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z M18.5 15l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z" fill="#9179f2"/></symbol>
   </defs>
-  <rect x="1" y="1" width="1108" height="408" rx="14" fill="#202b33" stroke="#394b59"/>
+  <rect x="1" y="1" width="1108" height="378" rx="14" fill="#202b33" stroke="#394b59"/>
 
   <text x="40" y="44" class="k" fill="#A18169">YOUR STASH</text>
-  <g class="card">
-    <rect x="40" y="60" width="250" height="44" rx="8"/><rect x="40" y="112" width="250" height="44" rx="8"/>
-    <rect x="40" y="164" width="250" height="44" rx="8"/><rect x="40" y="216" width="250" height="44" rx="8"/>
-    <rect x="40" y="268" width="250" height="44" rx="8"/>
+  <g transform="translate(40 62)">
+    <g><rect width="250" height="232" rx="12" fill="#30404d"/></g>
+    <g transform="translate(22 24)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#pin" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Markers</text></g>
+    <g transform="translate(101 24)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#film" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Shorts</text></g>
+    <g transform="translate(180 24)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#image" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Images</text></g>
+    <g transform="translate(61 128)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#shuffle" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Random</text></g>
+    <g transform="translate(141 128)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#eye" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Previews</text></g>
   </g>
-  <text x="58" y="88" class="n">Markers</text><text x="58" y="140" class="n">Short videos</text>
-  <text x="58" y="192" class="n">Images &amp; GIFs</text><text x="58" y="244" class="n">Random scene clips</text>
-  <text x="58" y="296" class="n">Scene previews</text>
 
-  <path d="M300 186 H418" stroke="#A18169" stroke-width="3" fill="none" marker-end="url(#tan)"/>
-  <text x="312" y="174" class="s">filters, saved filters</text>
+  <path d="M302 178 H446" stroke="#A18169" stroke-width="3" fill="none" marker-end="url(#tan)"/>
 
-  <text x="430" y="44" class="k" fill="#A18169">STASHGIFS</text>
-  <rect x="430" y="60" width="250" height="252" rx="12" fill="#30404d" stroke="#A18169" stroke-width="2"/>
-  <g fill="#202b33">
-    <rect x="490" y="78" width="130" height="64" rx="8"/><rect x="490" y="152" width="130" height="64" rx="8" stroke="#A18169" stroke-width="2"/><rect x="490" y="226" width="130" height="64" rx="8"/>
+  <text x="555" y="44" class="k" fill="#A18169" text-anchor="middle">STASHGIFS</text>
+  <g transform="translate(480 58)">
+    <rect width="150" height="240" rx="22" fill="#30404d" stroke="#A18169" stroke-width="3"/>
+    <rect x="60" y="10" width="30" height="5" rx="2.5" fill="#202b33"/>
+    <rect x="14" y="24" width="122" height="44" rx="8" fill="#202b33" opacity=".6"/>
+    <rect x="14" y="78" width="122" height="96" rx="8" fill="#202b33" stroke="#A18169" stroke-width="2"/>
+    <path d="M65 106 L65 146 L97 126 Z" fill="#A18169"/>
+    <rect x="14" y="184" width="122" height="44" rx="8" fill="#202b33" opacity=".6"/>
   </g>
-  <path d="M534 166 L534 202 L566 184 Z" fill="#A18169"/>
-  <text x="555" y="338" class="s" text-anchor="middle">one endless, looping feed</text>
+  <g transform="translate(646 150)" fill="none" stroke="#A18169" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0 0 L9 9 L18 0"/><path d="M0 16 L9 25 L18 16" opacity=".55"/><path d="M0 32 L9 41 L18 32" opacity=".25"/>
+  </g>
+  <g transform="translate(520 316)">
+    <path d="M10 12 C10 2 25 2 35 12 C45 22 60 22 60 12 C60 2 45 2 35 12 C25 22 10 22 10 12" fill="none" stroke="#A18169" stroke-width="3" stroke-linecap="round"/>
+  </g>
 
-  <path d="M690 186 H808" stroke="#A18169" stroke-width="3" fill="none" marker-end="url(#tan)"/>
+  <path d="M680 178 H808" stroke="#A18169" stroke-width="3" fill="none" marker-end="url(#tan)"/>
+
+  <g transform="translate(600 4)">
+    <rect x="96" y="44" width="118" height="34" rx="17" fill="#9179f2" fill-opacity=".12" stroke="#9179f2" stroke-dasharray="5 4"/>
+    <use href="#spark" x="106" y="50" width="22" height="22"/>
+    <text x="134" y="66" class="k" fill="#9179f2">StashNet</text>
+    <path d="M96 61 H48" stroke="#9179f2" stroke-width="2" stroke-dasharray="4 4" fill="none" marker-end="url(#vio)"/>
+  </g>
 
   <text x="820" y="44" class="k" fill="#A18169">YOU</text>
-  <rect x="820" y="60" width="250" height="252" rx="12" class="card"/>
-  <text x="840" y="96" class="n">Watch &amp; scroll</text>
-  <text x="840" y="132" class="s">Favorite · rate · o-count</text>
-  <text x="840" y="156" class="s">Bookmark markers</text>
-  <text x="840" y="180" class="s">Add tags and performers</text>
-  <text x="840" y="204" class="s">Open it in Stash</text>
-  <text x="840" y="244" class="s">Touch, mouse or keyboard</text>
-
-  <g>
-    <rect x="700" y="232" width="110" height="32" rx="8" fill="#9179f2" fill-opacity=".12" stroke="#9179f2" stroke-dasharray="5 4"/>
-    <text x="755" y="253" class="k" fill="#9179f2" text-anchor="middle">STASHNET</text>
-    <path d="M700 248 H690" stroke="#9179f2" stroke-width="2" fill="none" marker-end="url(#vio)"/>
-    <text x="755" y="284" class="s" text-anchor="middle">optional: who's this?</text>
-    <text x="755" y="302" class="s" text-anchor="middle">search by look, tags</text>
+  <g transform="translate(820 62)">
+    <rect width="250" height="232" rx="12" fill="#30404d"/>
+    <g transform="translate(22 24)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#heart" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Favorite</text></g>
+    <g transform="translate(101 24)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#star" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Rate</text></g>
+    <g transform="translate(180 24)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#drop" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">O-count</text></g>
+    <g transform="translate(22 128)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#bookmark" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Bookmark</text></g>
+    <g transform="translate(101 128)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#tag" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Tag</text></g>
+    <g transform="translate(180 128)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#person" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Performer</text></g>
   </g>
 
-  <path d="M945 318 V374 H165 V322" stroke="#A18169" stroke-width="2" stroke-dasharray="6 5" fill="none" marker-end="url(#tan)"/>
-  <rect x="490" y="364" width="130" height="20" fill="#202b33"/>
-  <text x="555" y="379" class="s" text-anchor="middle">saved back to Stash</text>
+  <path d="M945 300 V352 H165 V304" stroke="#A18169" stroke-width="2" stroke-dasharray="6 5" fill="none" marker-end="url(#tan)"/>
+  <rect x="790" y="342" width="110" height="20" fill="#202b33"/>
+  <text x="845" y="357" class="l">saved to Stash</text>
 </svg>
