@@ -1372,6 +1372,21 @@
   cursor: pointer;
 }
 .feed-panel-back:hover { color: var(--color-text-primary); }
+.feed-panel-filter {
+  width: 100%;
+  height: 40px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-separator);
+  border-radius: var(--radius-pill);
+  background: var(--opacity-08);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-subheadline);
+  outline: none;
+}
+.feed-panel-filter:focus { border-color: var(--color-accent); }
+.feed-panel-lists { display: flex; flex-direction: column; gap: 24px; }
 .feed-list-row-with-delete { display: flex; align-items: center; }
 .feed-list-row-with-delete .feed-list-button { flex: 1; min-width: 0; }
 .feed-pill-button.feed-pill-button--deletable { padding: 0; gap: 0; }

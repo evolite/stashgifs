@@ -979,7 +979,7 @@ export class FeedContainer {
     item.apply();
   }
 
-  private static readonly SAVED_ROW_LIMIT = 4;
+  private static readonly SAVED_ROW_LIMIT = 3;
 
   private createSavedSection(container: HTMLElement): void {
     const section = this.createSuggestionSection(container, 'Saved');
@@ -995,8 +995,8 @@ export class FeedContainer {
       this.closeSuggestions();
     }, { icon: HEART_SVG_OUTLINE }));
 
-    const items = this.recentSaved.order(this.savedItems(), (item) => item.key);
-    const shown = items.slice(0, FeedContainer.SAVED_ROW_LIMIT);
+    const items = this.savedItems();
+    const shown = shuffle([...items]).slice(0, FeedContainer.SAVED_ROW_LIMIT);
     for (const item of shown) {
       row.appendChild(this.createPillButton(item.name, () => this.applySaved(item), { icon: item.icon }));
     }
@@ -1017,18 +1017,36 @@ export class FeedContainer {
     back.className = 'feed-panel-back';
     back.textContent = '← Saved';
     this.attachSuggestionClickHandler(back, () => this.reopenSuggestions?.());
-    container.appendChild(back);
 
-    const items = this.savedItems();
-    this.appendSavedRows(container, 'My searches', items.filter((item) => item.onDelete));
-    this.appendSavedRows(container, 'Stash filters', items.filter((item) => !item.onDelete));
-    if (items.length === 0) this.appendEmptyState(container, 'Nothing saved yet.');
+    const items = this.savedItems().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+    const filter = document.createElement('input');
+    filter.type = 'search';
+    filter.className = 'feed-panel-filter';
+    filter.placeholder = `Filter ${items.length} saved…`;
+    filter.setAttribute('aria-label', 'Filter saved searches and filters');
+    filter.autocomplete = 'off';
+
+    const lists = document.createElement('div');
+    lists.className = 'feed-panel-lists';
+    const renderLists = (): void => {
+      lists.replaceChildren();
+      const needle = filter.value.trim().toLowerCase();
+      const matching = needle ? items.filter((item) => item.name.toLowerCase().includes(needle)) : items;
+      this.appendSavedRows(lists, 'My searches', matching.filter((item) => item.onDelete));
+      this.appendSavedRows(lists, 'Stash filters', matching.filter((item) => !item.onDelete));
+      if (matching.length === 0) this.appendEmptyState(lists, needle ? `Nothing saved matches "${filter.value.trim()}".` : 'Nothing saved yet.');
+    };
+    filter.addEventListener('input', renderLists);
+    renderLists();
+
+    container.append(back, filter, lists);
     if (container.parentElement) container.parentElement.scrollTop = 0;
+    if (!isMobileDevice()) filter.focus({ preventScroll: true });
   }
 
   private appendSavedRows(container: HTMLElement, label: string, items: SavedItem[]): void {
     if (items.length === 0) return;
-    const section = this.createSuggestionSection(container, label);
+    const section = this.createSuggestionSection(container, `${label} · ${items.length}`);
     for (const item of items) {
       const row = this.createListButton(item.name, () => this.applySaved(item), { leadingIcon: item.icon });
       row.dataset.savedFilter = 'true';
