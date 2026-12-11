@@ -28,7 +28,8 @@ import { debounce, showToast, normalizeMediaUrl, isStandaloneNavigator, isMobile
 import { GQLImage } from './graphql/types.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
 import { SETTINGS_SVG, STASHGIFS_LOGO_SVG, IMAGE_SVG, MARKER_SVG, HEART_SVG_OUTLINE, BOOKMARK_SVG_OUTLINE, SIMILAR_SVG } from './icons.js';
-import type { Taste } from './utils/taste.js';
+import { mixPicks, toKeywords, type Taste } from './utils/taste.js';
+import { RecentSaved } from './RecentSaved.js';
 import { buildEndOfFeedCard, END_CARD_POST_ID } from './EndOfFeedCard.js';
 import { handleHotkey, type HotkeyActions } from './Hotkeys.js';
 import { configureAiSuggestions, setAiAutoSuggestions, setAiSuggestionsEnabled } from './utils/aiSuggestions.js';
@@ -79,6 +80,8 @@ function isVideoPlayer(player: IVideoPlayer | ImagePlayer | undefined): player i
 type PostType = VideoPost | ImagePost | ImageVideoPost;
 
 type FilterKind = 'tags' | 'performers' | 'studios';
+
+type SavedItem = { key: string; name: string; icon: string; apply: () => void; onDelete?: () => void };
 
 export class FeedContainer {
   private static readonly CONTENT_LOAD_LIMIT: number = 8;
@@ -138,6 +141,8 @@ export class FeedContainer {
   private savedFiltersCache: SavedFilter[] = [];
   private savedFiltersPromise?: Promise<void>;
   private suggestionAbortController?: AbortController;
+  private readonly recentSaved = new RecentSaved();
+  private reopenSuggestions?: () => void;
   private activeLoadVideosAbortController?: AbortController;
   private skeletonLoaders: HTMLElement[] = [];
   private useHDMode: boolean = false;
@@ -952,8 +957,34 @@ export class FeedContainer {
     this.applyFilters();
   }
 
+  private savedItems(): SavedItem[] {
+    const searches: SavedItem[] = this.savedSearches.list().map((search) => ({
+      key: `search:${search.id}`,
+      name: search.name,
+      icon: BOOKMARK_SVG_OUTLINE,
+      apply: () => this.applyPreset(search),
+      onDelete: () => this.savedSearches.delete(search.id),
+    }));
+    const filters: SavedItem[] = this.getApplicableSavedFilters().map((filter) => ({
+      key: `filter:${filter.id}`,
+      name: filter.name,
+      icon: filter.mode === 'IMAGES' ? IMAGE_SVG : MARKER_SVG,
+      apply: () => this.applyPreset({ savedFilter: filter }),
+    }));
+    return [...searches, ...filters];
+  }
+
+  private applySaved(item: SavedItem): void {
+    this.recentSaved.record(item.key);
+    item.apply();
+  }
+
+  private static readonly SAVED_ROW_LIMIT = 4;
+
   private createSavedSection(container: HTMLElement): void {
-    const row = this.createPillRow(this.createSuggestionSection(container, 'Saved'));
+    const section = this.createSuggestionSection(container, 'Saved');
+    const row = this.createPillRow(section);
+    row.classList.add('feed-pill-row--single');
 
     row.appendChild(this.createPillButton('Favorites', async () => {
       const favoriteTagId = await this.favoritesManager.getFavoriteTagId().catch((error: unknown) => {
@@ -964,18 +995,65 @@ export class FeedContainer {
       this.closeSuggestions();
     }, { icon: HEART_SVG_OUTLINE }));
 
-    for (const search of this.savedSearches.list()) {
-      row.appendChild(this.createPillButton(search.name, () => this.applyPreset(search), {
-        icon: BOOKMARK_SVG_OUTLINE,
-        onDelete: () => this.savedSearches.delete(search.id),
-        deleteLabel: `Delete saved search "${search.name}"`,
-      }));
+    const items = this.recentSaved.order(this.savedItems(), (item) => item.key);
+    const shown = items.slice(0, FeedContainer.SAVED_ROW_LIMIT);
+    for (const item of shown) {
+      row.appendChild(this.createPillButton(item.name, () => this.applySaved(item), { icon: item.icon }));
     }
+    if (items.length > shown.length || items.some((item) => item.onDelete)) {
+      const all = document.createElement('button');
+      all.type = 'button';
+      all.className = 'feed-section-action';
+      all.textContent = `See all ${items.length} ›`;
+      this.attachSuggestionClickHandler(all, () => this.renderAllSavedView(container));
+      section.firstElementChild?.appendChild(all);
+    }
+  }
 
-    for (const filter of this.getApplicableSavedFilters()) {
-      row.appendChild(this.createPillButton(filter.name, () => this.applyPreset({ savedFilter: filter }), {
-        icon: filter.mode === 'IMAGES' ? IMAGE_SVG : MARKER_SVG,
-      }));
+  private renderAllSavedView(container: HTMLElement): void {
+    container.replaceChildren();
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'feed-panel-back';
+    back.textContent = '← Saved';
+    this.attachSuggestionClickHandler(back, () => this.reopenSuggestions?.());
+    container.appendChild(back);
+
+    const items = this.savedItems();
+    this.appendSavedRows(container, 'My searches', items.filter((item) => item.onDelete));
+    this.appendSavedRows(container, 'Stash filters', items.filter((item) => !item.onDelete));
+    if (items.length === 0) this.appendEmptyState(container, 'Nothing saved yet.');
+    if (container.parentElement) container.parentElement.scrollTop = 0;
+  }
+
+  private appendSavedRows(container: HTMLElement, label: string, items: SavedItem[]): void {
+    if (items.length === 0) return;
+    const section = this.createSuggestionSection(container, label);
+    for (const item of items) {
+      const row = this.createListButton(item.name, () => this.applySaved(item), { leadingIcon: item.icon });
+      row.dataset.savedFilter = 'true';
+      const onDelete = item.onDelete;
+      if (!onDelete) {
+        section.appendChild(row);
+        continue;
+      }
+      const wrapper = document.createElement('div');
+      wrapper.className = 'feed-list-row-with-delete';
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'feed-pill-delete';
+      del.textContent = '×';
+      del.title = `Delete saved search "${item.name}"`;
+      del.setAttribute('aria-label', del.title);
+      del.addEventListener('mousedown', (e) => e.preventDefault());
+      del.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onDelete();
+        wrapper.remove();
+      });
+      wrapper.append(row, del);
+      section.appendChild(wrapper);
     }
   }
 
@@ -984,7 +1062,7 @@ export class FeedContainer {
     tags: Array<{ id: string; name: string }>,
     performers: Array<{ id: string; name: string; image_path?: string }>,
     keywords: string[] = [],
-    fromTaste = false
+    likedPerformers?: ReadonlySet<string>
   ): void {
     if (tags.length === 0 && performers.length === 0 && keywords.length === 0) return;
     const section = this.createSuggestionSection(container, 'Suggested');
@@ -1007,7 +1085,7 @@ export class FeedContainer {
       const row = this.createPillRow(section);
       for (const performer of performers) {
         const chip = this.createEntityChip('performers', performer);
-        if (fromTaste) chip.classList.add('feed-pill-button--ai');
+        if (likedPerformers?.has(performer.id)) chip.classList.add('feed-pill-button--ai');
         row.appendChild(chip);
       }
     }
@@ -1152,9 +1230,11 @@ export class FeedContainer {
     (loadingSection as HTMLElement | null)?.remove();
     if (!ensureLatest()) return;
 
-    const keywords = taste ? shuffle([...taste.keywords]).slice(0, 3) : [];
-    if (taste && keywords.length > 0) {
-      this.createSuggestedSection(container, [], this.pickFrom(taste.performers, this.filterState.performers, 3), keywords, true);
+    if (taste && taste.keywords.length > 0) {
+      const keywords = mixPicks(taste.keywords, toKeywords(freshTags, 30), (keyword) => keyword);
+      const selected = new Set([...this.filterState.performers.keys()].map(String));
+      const performers = mixPicks(taste.performers, freshPerformers, (performer) => performer.id, selected);
+      this.createSuggestedSection(container, [], performers, keywords, new Set(taste.performers.map((p) => p.id)));
     } else {
       this.createSuggestedSection(
         container,
@@ -1181,17 +1261,14 @@ export class FeedContainer {
     if (!ensureLatest()) return;
 
     const needle = trimmedText.toLowerCase();
-    const matchingSavedFilters = this.getApplicableSavedFilters()
-      .filter((filter) => filter.name.toLowerCase().includes(needle))
+    const matchingSaved = this.recentSaved
+      .order(this.savedItems(), (item) => item.key)
+      .filter((item) => item.name.toLowerCase().includes(needle))
       .slice(0, 6);
-    if (matchingSavedFilters.length > 0) {
-      const section = this.createSuggestionSection(container, 'Saved filters');
-      for (const filter of matchingSavedFilters) {
-        const btn = this.createListButton(
-          filter.name,
-          () => this.applyPreset({ savedFilter: filter }),
-          { leadingIcon: filter.mode === 'IMAGES' ? IMAGE_SVG : MARKER_SVG }
-        );
+    if (matchingSaved.length > 0) {
+      const section = this.createSuggestionSection(container, 'Saved');
+      for (const item of matchingSaved) {
+        const btn = this.createListButton(item.name, () => this.applySaved(item), { leadingIcon: item.icon });
         btn.dataset.savedFilter = 'true';
         section.appendChild(btn);
       }
@@ -1690,6 +1767,8 @@ export class FeedContainer {
       void p.finally(() => { if (pendingSuggestionsFetch === p) pendingSuggestionsFetch = null; });
       return p;
     };
+
+    this.reopenSuggestions = () => { void triggerFetchSuggestions('', true); };
 
     const debouncedFetchSuggestions = debounce((text: string, forceShow: boolean) => {
       void triggerFetchSuggestions(text, forceShow);

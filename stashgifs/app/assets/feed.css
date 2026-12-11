@@ -1345,6 +1345,35 @@
 
 .feed-suggestion-section { display: flex; flex-direction: column; gap: 8px; }
 .feed-pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.feed-pill-row--single { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); }
+.feed-pill-row--single::-webkit-scrollbar { display: none; }
+.feed-pill-row--single > * { flex-shrink: 0; }
+.feed-section-label:has(.feed-section-action) { display: flex; align-items: center; justify-content: space-between; }
+.feed-section-action {
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: var(--font-caption);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+.feed-panel-back {
+  align-self: flex-start;
+  padding: 6px 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-subheadline);
+  cursor: pointer;
+}
+.feed-panel-back:hover { color: var(--color-text-primary); }
+.feed-list-row-with-delete { display: flex; align-items: center; }
+.feed-list-row-with-delete .feed-list-button { flex: 1; min-width: 0; }
 .feed-pill-button.feed-pill-button--deletable { padding: 0; gap: 0; }
 .feed-pill-main {
   display: inline-flex;

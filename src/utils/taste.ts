@@ -82,3 +82,37 @@ export function toKeywords(tags: TasteEntity[], limit: number): string[] {
   }
   return [...seen];
 }
+
+function shuffled<T>(items: readonly T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j]!, copy[i]!];
+  }
+  return copy;
+}
+
+export function mixPicks<T>(
+  liked: readonly T[],
+  random: readonly T[],
+  key: (item: T) => string,
+  exclude: ReadonlySet<string> = new Set(),
+  likedCount = 2,
+  total = 3
+): T[] {
+  const taken = new Set(exclude);
+  const picks: T[] = [];
+  const take = (pool: readonly T[], upTo: number): void => {
+    for (const item of shuffled(pool)) {
+      if (picks.length >= upTo) return;
+      const id = key(item);
+      if (taken.has(id)) continue;
+      taken.add(id);
+      picks.push(item);
+    }
+  };
+  take(liked, likedCount);
+  take(random, total);
+  take(liked, total);
+  return picks;
+}

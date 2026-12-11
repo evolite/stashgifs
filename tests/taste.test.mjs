@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadTs } from './helpers.mjs';
 
-const { buildTaste, toKeywords } = await loadTs('src/utils/taste.ts');
+const { buildTaste, toKeywords, mixPicks } = await loadTs('src/utils/taste.ts');
 
 const tag = (id) => ({ id, name: `tag ${id}` });
 const performer = (id) => ({ id, name: `performer ${id}` });
@@ -33,5 +33,22 @@ describe('buildTaste', () => {
     const taste = buildTaste([{ id: '3', rating100: 0, tags: [tag('z')] }], [tag('f')], [performer('p')]);
     assert.deepEqual(taste.tags.map((t) => t.id), ['f']);
     assert.deepEqual(taste.performers.map((p) => p.id), ['p']);
+  });
+});
+
+describe('mixPicks', () => {
+  const id = (x) => x;
+
+  it('takes two liked and one random that is not already picked', () => {
+    for (let run = 0; run < 20; run++) {
+      const picks = mixPicks(['a', 'b'], ['a', 'b', 'x'], id);
+      assert.deepEqual([...picks].sort(), ['a', 'b', 'x']);
+      assert.equal(picks[2], 'x');
+    }
+  });
+
+  it('fills from the other pool when one runs short, and skips excluded', () => {
+    assert.equal(mixPicks([], ['w', 'x', 'y', 'z'], id).length, 3);
+    assert.deepEqual([...mixPicks(['a', 'b', 'c'], [], id, new Set(['a']))].sort(), ['b', 'c']);
   });
 });
