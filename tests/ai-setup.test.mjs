@@ -24,7 +24,7 @@ function stash({ plugin, health = { problem: null, performers: 3 }, installedFro
   };
 }
 
-describe('AI suggestions: checking for StashNet', () => {
+describe('ML suggestions: checking for StashNet', () => {
   it('reports a missing StashNet as installable when StashGifs\' own source offers it', async () => {
     const api = await newStashApi(stash());
     assert.deepEqual(await api.faceHealth(), { problem: 'plugin_missing', installable: true });
@@ -67,7 +67,7 @@ describe('AI suggestions: checking for StashNet', () => {
   });
 });
 
-describe('AI suggestions: fixing StashNet from StashGifs', () => {
+describe('ML suggestions: fixing StashNet from StashGifs', () => {
   it('installs StashNet from StashGifs\' source, waits for the job, then reloads plugins', async () => {
     const api = await newStashApi(stash());
     await api.installStashNet();
@@ -113,7 +113,7 @@ describe('AI suggestions: fixing StashNet from StashGifs', () => {
   });
 });
 
-describe('AI suggestions: people without Stash IDs', () => {
+describe('ML suggestions: people without Stash IDs', () => {
   it('uses an existing performer with the same name, else creates one by name', async () => {
     const created = [];
     const api = await newStashApi((op, variables) => {
@@ -134,7 +134,7 @@ describe('AI suggestions: people without Stash IDs', () => {
   });
 });
 
-describe('AI suggestions: links to check a suggestion', () => {
+describe('ML suggestions: links to check a suggestion', () => {
   it('links your performer to Stash and every person to their sites', async () => {
     const { suggestionLinks } = await loadTs('src/utils/aiSuggestions.ts');
     const sdb = { endpoint: 'https://stashdb.org/graphql', stash_id: 'abc' };
@@ -149,7 +149,7 @@ describe('AI suggestions: links to check a suggestion', () => {
   });
 });
 
-describe('AI suggestions: automatic check', () => {
+describe('ML suggestions: automatic check', () => {
   const face = (matches) => ({ box: [0, 0, 1, 1], matches });
   const root = {
     querySelectorAll: (sel) => (sel === 'img' ? [{ complete: true, naturalWidth: 640, naturalHeight: 480 }] : []),

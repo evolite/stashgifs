@@ -548,7 +548,7 @@ export class SettingsPage {
       return fold;
     };
 
-    const ai = addSection('AI', true);
+    const ai = addSection('ML', true);
     const aiFaces = addGroup(ai, 'Performers');
     const aiSuggest = addToggle(aiFaces, 'Suggest performers', 'Suggests who is in the frame when you add a performer.',
       this.settings.aiPerformerSuggestions === true, 'aiPerformerSuggestionsToggle',

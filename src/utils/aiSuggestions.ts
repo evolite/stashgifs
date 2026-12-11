@@ -42,7 +42,7 @@ export async function autoSuggest(root: HTMLElement, excludeIds: string[], item?
     const found = await suggestPerformers(root, excludeIds, item);
     return { ...found, matches: found.matches.filter((m) => m.score >= autoMinScore) };
   } catch (error) {
-    console.debug('AI auto check failed', error);
+    console.debug('ML auto check failed', error);
     return undefined;
   } finally {
     autoBusy = false;
@@ -61,7 +61,7 @@ export function aiSuggestionsEnabled(): boolean {
 export function problemMessage(problem: FaceProblem, mlUrl?: string, version?: string): string {
   switch (problem) {
     case 'plugin_missing':
-      return 'The AI features need the StashNet plugin.';
+      return 'The ML features need the StashNet plugin.';
     case 'plugin_disabled':
       return 'StashNet is turned off in Stash.';
     case 'plugin_outdated':
@@ -78,7 +78,7 @@ export function problemMessage(problem: FaceProblem, mlUrl?: string, version?: s
     case 'needs_numpy':
       return 'StashNet couldn\'t install numpy in Stash (it needs internet once).';
     case 'index_empty':
-      return 'Build the search index first (Settings → AI → Update index).';
+      return 'Build the search index first (Settings → ML → Update index).';
     case 'nothing_liked':
       return 'Rate or O-count a few scenes or images first, so StashNet knows what you like.';
     default:
@@ -172,7 +172,7 @@ export async function suggestPerformers(root: HTMLElement, excludeIds: string[],
   try {
     result = await api.identifyPerformers(jpeg, excludeIds, item);
   } catch (error) {
-    console.warn('AI performer suggestions failed', error);
+    console.warn('ML performer suggestions failed', error);
     const health = await api.faceHealth();
     throw new Error(`${problemMessage(health.problem ?? 'plugin_unavailable', health.ml_url, health.version)} Fix it in StashGifs settings.`);
   }

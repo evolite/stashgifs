@@ -6,10 +6,10 @@
 
 **Get started:** in Stash, open **Settings → Plugins → Available Plugins**, add the source `https://surging9143.codeberg.page/index.yml` and install **StashGifs**. Then click **GIFs** in Stash's top bar.
 
-## AI features (optional)
+## ML features (optional)
 
 <img src="docs/ai.svg" alt="Add performer, search by look and add tag go through StashNet and Immich ML (face matching, visual search, look-alike posts) and give who's in the frame, matching posts and suggested tags" width="100%">
 
-Turn them on in StashGifs' **Settings → AI**; the status line there walks you through the setup. They need the **[StashNet](https://github.com/evolite/stashnet)** plugin and an Immich ML container ([TL;DR](https://evolite.github.io/stashnet/getting-started/tldr/)).
+Turn them on in StashGifs' **Settings → ML**; the status line there walks you through the setup. They need the **[StashNet](https://github.com/evolite/stashnet)** plugin and an Immich ML container ([TL;DR](https://evolite.github.io/stashnet/getting-started/tldr/)).
 
 StashGifs is [MIT licensed](LICENSE).

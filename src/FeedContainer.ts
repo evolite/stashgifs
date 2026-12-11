@@ -3458,7 +3458,7 @@ export class FeedContainer {
       this.hasMore = false;
       this.hideSkeletonLoaders();
       this.showError(problem === 'index_empty'
-        ? 'Visual search has nothing to search yet: build the search index in StashGifs settings (AI box).'
+        ? 'Visual search has nothing to search yet: build the search index in StashGifs settings (ML box).'
         : problem === 'ml_unreachable'
           ? "Visual search can't reach Immich ML. Is the container running?"
           : problemMessage(problem));

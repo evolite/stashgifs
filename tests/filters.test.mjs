@@ -84,7 +84,7 @@ describe('FilterState', () => {
     });
   });
 
-  it('keeps an AI search as one pill, in snapshots and in the feed query', () => {
+  it('keeps a visual search as one pill, in snapshots and in the feed query', () => {
     const state = new FilterState();
     const visual = { mode: 'similar', type: 'scene', id: '7', at: 31.5, label: 'Beach day' };
     state.replace({ ...full, visual });
