@@ -30,18 +30,17 @@ export function aiAutoSuggestionsActive(): boolean {
   return enabled && autoEnabled;
 }
 
-export async function quickMatch(root: HTMLElement, excludeIds: string[]): Promise<FaceMatch | undefined> {
+export async function autoSuggest(root: HTMLElement, excludeIds: string[], item?: FaceItem): Promise<Suggestions | undefined> {
   if (!api || autoBusy) return undefined;
   const jpeg = captureFrame(root)?.toDataURL('image/jpeg', 0.85).split(',')[1];
   if (!jpeg) return undefined;
   autoBusy = true;
   try {
-    const result = await api.identifyPerformers(jpeg, excludeIds);
     const skip = new Set(excludeIds);
-    return result.faces
-      .flatMap((face) => face.matches)
-      .filter((m) => m.score >= autoMinScore && !skip.has(m.id))
-      .sort((a, b) => b.score - a.score)[0];
+    const quick = await api.identifyPerformers(jpeg, excludeIds);
+    if (!quick.faces.some((face) => face.matches.some((m) => !skip.has(m.id)))) return undefined;
+    const found = await suggestPerformers(root, excludeIds, item);
+    return { ...found, matches: found.matches.filter((m) => m.score >= autoMinScore) };
   } catch (error) {
     console.debug('AI auto check failed', error);
     return undefined;

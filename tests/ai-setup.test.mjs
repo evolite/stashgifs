@@ -160,25 +160,36 @@ describe('AI suggestions: automatic check', () => {
     };
     const mod = await loadTs('src/utils/aiSuggestions.ts');
     const calls = [];
-    mod.configureAiSuggestions({ identifyPerformers: (jpeg, exclude, item) => { calls.push({ exclude, item }); return respond(); } });
+    mod.configureAiSuggestions({ identifyPerformers: (jpeg, exclude, item) => { calls.push({ exclude, item }); return respond(jpeg, exclude, item); } });
     return { ...mod, calls };
   }
 
-  it('returns the best new face at 40% or more, from the frame on screen only', async () => {
-    const { quickMatch, calls } = await setup(async () => ({
-      faces: [face([{ id: '1', name: 'A', score: 0.62 }, { id: '2', name: 'B', score: 0.38 }]), face([{ id: '3', name: 'C', score: 0.71 }])],
-    }));
-    assert.equal((await quickMatch(root, []))?.id, '3');
-    assert.equal(calls[0].item, undefined);
-    assert.equal((await quickMatch(root, ['3']))?.id, '1');
-    assert.deepEqual(calls[1].exclude, ['3']);
+  const item = { type: 'image', id: '1' };
+  const byCall = (quick, clip) => async (_jpeg, _exclude, it) => ({ problem: null, faces: [face(it ? clip : quick)] });
+
+  it('decides on the clip-wide score the dialog shows, not the single frame', async () => {
+    const { autoSuggest, calls } = await setup(byCall([{ id: '3', name: 'C', score: 0.35 }], [{ id: '3', name: 'C', score: 0.55 }]));
+    assert.deepEqual((await autoSuggest(root, [], item)).matches.map((m) => m.id), ['3']);
+    assert.deepEqual(calls.map((c) => c.item), [undefined, item]);
   });
 
-  it('ignores faces under 40%, and skips a check while one is running', async () => {
+  it('pops up nothing when the clip-wide score is under the threshold, even if one frame was over it', async () => {
+    const { autoSuggest } = await setup(byCall([{ id: '1', name: 'A', score: 0.62 }], [{ id: '1', name: 'A', score: 0.31 }, { id: '2', name: 'B', score: 0.45 }]));
+    assert.deepEqual((await autoSuggest(root, [], item)).matches.map((m) => m.id), ['2']);
+  });
+
+  it('skips the clip-wide check when no new face is on screen', async () => {
+    const { autoSuggest, calls } = await setup(byCall([{ id: '3', name: 'C', score: 0.9 }], []));
+    assert.equal(await autoSuggest(root, ['3'], item), undefined);
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0].exclude, ['3']);
+  });
+
+  it('skips a check while one is running', async () => {
     let release;
-    const { quickMatch, calls } = await setup(() => new Promise((resolve) => { release = () => resolve({ faces: [face([{ id: '9', name: 'Z', score: 0.35 }])] }); }));
-    const first = quickMatch(root, []);
-    assert.equal(await quickMatch(root, []), undefined);
+    const { autoSuggest, calls } = await setup(() => new Promise((resolve) => { release = () => resolve({ faces: [] }); }));
+    const first = autoSuggest(root, [], item);
+    assert.equal(await autoSuggest(root, [], item), undefined);
     assert.equal(calls.length, 1);
     release();
     assert.equal(await first, undefined);
@@ -194,11 +205,11 @@ describe('AI suggestions: automatic check', () => {
   });
 
   it('uses the threshold from settings', async () => {
-    const { quickMatch, setAiAutoSuggestions } = await setup(async () => ({ faces: [face([{ id: '4', name: 'D', score: 0.55 }])] }));
+    const { autoSuggest, setAiAutoSuggestions } = await setup(byCall([{ id: '4', name: 'D', score: 0.55 }], [{ id: '4', name: 'D', score: 0.55 }]));
     setAiAutoSuggestions(true, 60);
-    assert.equal(await quickMatch(root, []), undefined);
+    assert.deepEqual((await autoSuggest(root, [], item)).matches, []);
     setAiAutoSuggestions(true, 50);
-    assert.equal((await quickMatch(root, []))?.id, '4');
+    assert.deepEqual((await autoSuggest(root, [], item)).matches.map((m) => m.id), ['4']);
     setAiAutoSuggestions(false, 40);
   });
 });
