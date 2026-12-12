@@ -243,6 +243,7 @@ export async function resolveSuggestion(m: FaceMatch): Promise<{ id: string; nam
 function createStatusLineParts(): {
   element: HTMLElement;
   show: (message: string, color: string, actionLabel?: string, onAction?: () => void) => void;
+  busy: (message: string) => void;
 } {
   const element = document.createElement('div');
   element.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-8px 0 16px;font-size:13px;';
@@ -252,15 +253,24 @@ function createStatusLineParts(): {
   action.style.cssText = `flex-shrink:0;width:160px;min-height:44px;box-sizing:border-box;padding:6px 10px;cursor:pointer;border-radius:${THEME.radius.button};border:1px solid ${THEME.colors.border};background:${THEME.colors.surface};color:${THEME.colors.textPrimary};font-size:16px;`;
   action.classList.add('sg-field-wide');
   action.hidden = true;
-  element.append(text, action);
+  const progress = document.createElement('progress');
+  progress.style.cssText = `flex-shrink:0;width:160px;accent-color:${THEME.colors.success};`;
+  progress.hidden = true;
+  element.append(text, progress, action);
   const show = (message: string, color: string, actionLabel?: string, onAction?: () => void) => {
     text.textContent = message;
     text.style.color = color;
     action.hidden = !actionLabel;
     action.textContent = actionLabel ?? '';
     action.onclick = onAction ?? null;
+    progress.hidden = true;
   };
-  return { element, show };
+  const busy = (message: string) => {
+    show(message, THEME.colors.textMuted);
+    progress.setAttribute('aria-label', message);
+    progress.hidden = false;
+  };
+  return { element, show, busy };
 }
 
 export interface MlFeatures {
@@ -282,12 +292,12 @@ export function stashNetVerdict(health: FaceHealth, uses: MlFeatures): { ok: boo
 }
 
 export function createStashNetStatusLine(features: () => MlFeatures): { element: HTMLElement; refresh: () => void } {
-  const { element, show } = createStatusLineParts();
+  const { element, show, busy } = createStatusLineParts();
   const muted = THEME.colors.textSecondary;
   let latest = 0;
 
   const fix = (working: string, step: () => Promise<void> | undefined) => async (): Promise<void> => {
-    show(working, THEME.colors.textMuted);
+    busy(working);
     try {
       await step();
       await refresh();
@@ -335,7 +345,7 @@ export function createStashNetStatusLine(features: () => MlFeatures): { element:
       show('Not connected to Stash yet.', THEME.colors.textMuted, 'Check again', refresh);
       return;
     }
-    show('Checking StashNet…', THEME.colors.textMuted);
+    busy('Checking StashNet…');
     try {
       const health = await api.faceHealth(true);
       if (run === latest) render(health, uses);
