@@ -4017,7 +4017,9 @@ export abstract class BasePost {
   private watchWhileVisible(): void {
     if (this.autoObserver) return;
     this.autoObserver = new IntersectionObserver((entries) => {
-      const visible = (entries[0]?.intersectionRatio ?? 0) >= 0.6;
+      const entry = entries[0];
+      const screen = entry?.rootBounds?.height ?? window.innerHeight;
+      const visible = !!entry && (entry.intersectionRatio >= 0.6 || entry.intersectionRect.height >= screen * 0.6);
       if (visible && !this.autoTimer) {
         void this.checkTagSuggestions();
         this.autoTimer = setInterval(() => {
@@ -4027,7 +4029,7 @@ export abstract class BasePost {
       } else if (!visible) {
         this.stopAutoWatch();
       }
-    }, { threshold: [0, 0.6] });
+    }, { threshold: [0, 0.2, 0.4, 0.6, 0.8, 1] });
     this.autoObserver.observe(this.container);
   }
 
