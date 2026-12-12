@@ -279,7 +279,7 @@ function createStatusLineParts(): {
   };
   const busy = (message?: string) => {
     if (message) show(message, THEME.colors.textMuted);
-    else showStatus('=', 'Checking', THEME.colors.textMuted);
+    else showStatus('?', 'Checking', THEME.colors.textMuted);
     progress.setAttribute('aria-label', message ?? 'Checking StashNet');
     progress.hidden = false;
   };
