@@ -1435,10 +1435,6 @@ export class VideoPost extends VideoPostBase {
       .map(String);
   }
 
-  private removeTagFromList<T extends { id?: string | null }>(tags: T[], tagId: string): T[] {
-    return tags.filter((tag) => String(tag.id) !== String(tagId));
-  }
-
   private async removeTagFromScene(api: StashAPI, tagId: string, tagName: string): Promise<boolean> {
     const sceneId = this.data.marker.scene?.id;
     if (!sceneId) {
@@ -1452,18 +1448,8 @@ export class VideoPost extends VideoPostBase {
       return false;
     }
 
-    try {
-      await api.removeTagFromScene(sceneId, tagId);
-      const sceneTags = this.data.marker.scene.tags ?? [];
-      this.data.marker.scene.tags = this.removeTagFromList(sceneTags, tagId);
-      showToast(`Tag "${tagName}" removed from scene`);
-      this.refreshHeader();
-      return true;
-    } catch (error) {
-      console.error('Failed to remove tag from scene', error);
-      showToast('Failed to remove tag. Please try again.');
-      return false;
-    }
+    const scene = this.data.marker.scene;
+    return this.removeTagOptimistic(() => scene.tags, (tags) => { scene.tags = tags; }, tagId, () => api.removeTagFromScene(sceneId, tagId));
   }
 
   private async removeTagFromMarker(api: StashAPI, tagId: string, tagName: string): Promise<boolean> {
@@ -1479,18 +1465,19 @@ export class VideoPost extends VideoPostBase {
       const remainingTags = availableTags.filter((tag) => String(tag.id) !== String(nextPrimary.id));
       const remainingTagIds = remainingTags.map((tag) => String(tag.id));
 
-      try {
-        await api.updateMarkerTagsWithPrimary(this.data.marker, String(nextPrimary.id), remainingTagIds);
-        this.data.marker.primary_tag = { id: String(nextPrimary.id), name: nextPrimary.name };
-        this.data.marker.tags = remainingTags;
-        showToast(`Primary tag changed to "${nextPrimary.name}"`);
-        this.refreshHeader();
-        return true;
-      } catch (error) {
-        console.error('Failed to remove primary tag from marker', error);
-        showToast('Failed to remove tag. Please try again.');
-        return false;
-      }
+      const marker = this.data.marker;
+      const previousPrimary = marker.primary_tag;
+      const previousTags = marker.tags;
+      const snapshot = { ...marker };
+      this.changeTagsOptimistic(() => {
+        marker.primary_tag = { id: String(nextPrimary.id), name: nextPrimary.name };
+        marker.tags = remainingTags;
+        return () => {
+          marker.primary_tag = previousPrimary;
+          marker.tags = previousTags;
+        };
+      }, () => api.updateMarkerTagsWithPrimary(snapshot, String(nextPrimary.id), remainingTagIds), 'Failed to remove tag. Please try again.');
+      return true;
     }
 
     const currentTagIds = this.getTagIds(this.data.marker.tags);
@@ -1499,18 +1486,9 @@ export class VideoPost extends VideoPostBase {
       return false;
     }
 
-    try {
-      await api.removeTagFromMarker(this.data.marker, tagId);
-      const markerTags = this.data.marker.tags ?? [];
-      this.data.marker.tags = this.removeTagFromList(markerTags, tagId);
-      showToast(`Tag "${tagName}" removed from marker`);
-      this.refreshHeader();
-      return true;
-    } catch (error) {
-      console.error('Failed to remove tag from marker', error);
-      showToast('Failed to remove tag. Please try again.');
-      return false;
-    }
+    const marker = this.data.marker;
+    const snapshot = { ...marker };
+    return this.removeTagOptimistic(() => marker.tags, (tags) => { marker.tags = tags; }, tagId, () => api.removeTagFromMarker(snapshot, tagId));
   }
 
   protected async removePerformerAction(performerId: string, performerName: string): Promise<boolean> {
@@ -1573,12 +1551,12 @@ export class VideoPost extends VideoPostBase {
     }
     if (toScene) {
       scene.tags ??= [];
-      await this.addTagOptimistic(scene.tags, tagId, tagName, target, () => api.addTagToScene(scene.id, tagId));
+      this.addTagOptimistic(scene.tags, tagId, tagName, () => api.addTagToScene(scene.id, tagId));
     } else {
       const marker = this.data.marker;
       const before = { ...marker, tags: [...(marker.tags ?? [])] };
       marker.tags ??= [];
-      await this.addTagOptimistic(marker.tags, tagId, tagName, target, () => api.addTagToMarker(before, tagId));
+      this.addTagOptimistic(marker.tags, tagId, tagName, () => api.addTagToMarker(before, tagId));
     }
   }
 

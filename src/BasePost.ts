@@ -3070,18 +3070,8 @@ export abstract class BasePost {
       return false;
     }
 
-    try {
-      const nextTagIds = currentTagIds.filter((id) => id !== String(tagId));
-      await options.apiCall(nextTagIds);
-      options.updateLocalTags((options.getCurrentTags() || []).filter((t: any) => String(t.id) !== String(tagId)));
-      showToast(`Tag "${tagName}" removed from ${options.entityType}`);
-      this.refreshHeader();
-      return true;
-    } catch (error) {
-      console.error(`${options.logPrefix}: Failed to remove tag from ${options.entityType}`, error);
-      showToast('Failed to remove tag. Please try again.');
-      return false;
-    }
+    const nextTagIds = currentTagIds.filter((id) => id !== String(tagId));
+    return this.removeTagOptimistic(options.getCurrentTags, options.updateLocalTags, String(tagId), () => options.apiCall(nextTagIds));
   }
 
   protected async addTagToImageShared(
@@ -3100,27 +3090,47 @@ export abstract class BasePost {
     }
     imageData.image.tags ??= [];
     const api = this.api;
-    await this.addTagOptimistic(imageData.image.tags, tagId, tagName, 'image', () => api.updateImageTags(imageData.image.id, [...currentTagIds, tagId]));
+    this.addTagOptimistic(imageData.image.tags, tagId, tagName, () => api.updateImageTags(imageData.image.id, [...currentTagIds, tagId]));
   }
 
-  protected async addTagOptimistic(
+  protected changeTagsOptimistic(change: () => () => void, save: () => Promise<unknown>, failMessage: string): void {
+    const undo = change();
+    this.refreshHeader();
+    save().catch((error: unknown) => {
+      console.error(failMessage, error);
+      undo();
+      this.refreshHeader();
+      showToast(failMessage);
+    });
+  }
+
+  protected addTagOptimistic(
     tags: Array<{ id: string; name: string }>,
     tagId: string,
     tagName: string,
-    target: string,
     save: () => Promise<unknown>
-  ): Promise<void> {
-    tags.push({ id: tagId, name: tagName });
-    this.refreshHeader();
-    try {
-      await save();
-    } catch (error) {
-      console.error(`Failed to add tag to ${target}`, error);
-      const index = tags.findIndex((tag) => tag.id === tagId);
-      if (index >= 0) tags.splice(index, 1);
-      this.refreshHeader();
-      showToast(`Failed to add tag "${tagName}". Please try again.`);
-    }
+  ): void {
+    this.changeTagsOptimistic(() => {
+      tags.push({ id: tagId, name: tagName });
+      return () => {
+        const index = tags.findIndex((tag) => tag.id === tagId);
+        if (index >= 0) tags.splice(index, 1);
+      };
+    }, save, `Failed to add tag "${tagName}". Please try again.`);
+  }
+
+  protected removeTagOptimistic<T extends { id?: string | number | null }>(
+    read: () => T[] | undefined,
+    write: (tags: T[]) => void,
+    tagId: string,
+    save: () => Promise<unknown>
+  ): boolean {
+    this.changeTagsOptimistic(() => {
+      const before = read() ?? [];
+      write(before.filter((tag) => String(tag.id) !== String(tagId)));
+      return () => write(before);
+    }, save, 'Failed to remove tag. Please try again.');
+    return true;
   }
 
   protected fillPerformersSection(section: HTMLElement, performers: Performer[]): void {
@@ -4006,7 +4016,7 @@ export abstract class BasePost {
     const dwellMs = this.reelAutoScrollMode === 'interval' ? this.reelAutoScrollIntervalMs : LOOP_MODE_IMAGE_DWELL_MS;
     this.autoAdvanceAttached = true;
     this.autoAdvanceDwellObserver = new IntersectionObserver((entries) => {
-      const entry = entries[0];
+      const entry = entries[entries.length - 1];
       if (!entry) return;
       if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
         if (this.autoAdvanceDwellTimerId === undefined && !this.autoAdvanceFired) {
@@ -4031,7 +4041,7 @@ export abstract class BasePost {
   private watchWhileVisible(): void {
     if (this.autoObserver) return;
     this.autoObserver = new IntersectionObserver((entries) => {
-      const entry = entries[0];
+      const entry = entries[entries.length - 1];
       const screen = entry?.rootBounds?.height ?? window.innerHeight;
       const visible = !!entry && (entry.intersectionRatio >= 0.6 || entry.intersectionRect.height >= screen * 0.6);
       if (visible && !this.autoTimer) {
