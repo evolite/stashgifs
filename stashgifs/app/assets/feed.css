@@ -1762,20 +1762,23 @@ body::-webkit-scrollbar,
   display: none;
 }
 
-.tag-chip--suggested {
+.tag-chip--suggested,
+.tag-chip--ghost {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  white-space: nowrap;
   min-height: 28px;
   padding: 4px 0;
-  margin: 0 0 0 8px;
-  font: inherit;
+  margin: 0;
   font-size: 14px;
   line-height: 1.4;
   color: #fff;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+
+.tag-chip--suggested {
   cursor: pointer;
-  opacity: 0.5;
+  opacity: 0.6;
   transition: opacity 0.2s ease;
 }
 
@@ -1784,17 +1787,73 @@ body::-webkit-scrollbar,
   opacity: 1;
 }
 
-.tag-chip--suggested:disabled {
+.tag-chip--suggested.is-adding {
   opacity: 0.25;
   cursor: default;
 }
 
 .tag-chip__ai {
-  background: linear-gradient(135deg, var(--color-accent), #ff6ec7, #7ad7ff);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-shadow: none;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 1px;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.tag-chip__ai::before,
+.tag-chip__ai::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.tag-chip__ai::before {
+  inset: 2px;
+  border-radius: 46% 54% 52% 48% / 52% 46% 54% 48%;
+  background: conic-gradient(from 0deg, var(--color-accent), #ff6ec7, #ffb86b, #7ad7ff, #a78bfa, var(--color-accent));
+  filter: blur(3px) saturate(130%);
+  opacity: 0.8;
+  animation: spin 4s linear infinite, ai-morph 5s ease-in-out infinite;
+}
+
+.tag-chip__ai::after {
+  inset: 2px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.55), transparent 42%);
+  animation: spin 6s linear infinite reverse, ai-glint 3s ease-in-out infinite;
+}
+
+.tag-chip--ghost {
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.tag-chip__ghost-bar {
+  width: 52px;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.45) 50%, rgba(255, 255, 255, 0.12) 100%);
+  background-size: 200% 100%;
+  animation: ghost-shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes ghost-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tag-chip__ai::before,
+  .tag-chip__ai::after,
+  .tag-chip__ghost-bar {
+    animation-duration: 16s;
+  }
 }
 
 .performer-chip:hover,

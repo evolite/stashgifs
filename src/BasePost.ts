@@ -2824,12 +2824,11 @@ export abstract class BasePost {
 
   private async checkTagSuggestions(): Promise<void> {
     if (!aiTagSuggestionsActive()) {
-      if (this.inlineTagSuggestions.length > 0) {
-        this.inlineTagSuggestions = [];
-        this.renderInlineTagSuggestions();
-      }
+      this.inlineTagSuggestions = [];
+      if (this.container.querySelector('.tag-chip--ghost')) this.renderInlineTagSuggestions();
       return;
     }
+    if (!this.container.querySelector('.tag-chip--ghost')) this.renderInlineTagSuggestions();
     const player = this.getAutoAdvancePlayer();
     if (this.tagCheckBusy || this.hasOpenDialog() || Date.now() < this.nextTagCheck) return;
     if (player ? !player.isPlaying() : this.tagsCheckedImage) return;
@@ -2852,30 +2851,46 @@ export abstract class BasePost {
   private renderInlineTagSuggestions(): void {
     const section = this.container.querySelector('.video-post__header .video-post__tags');
     if (!section) return;
-    for (const old of section.querySelectorAll('.tag-chip--suggested')) old.remove();
+    for (const old of section.querySelectorAll('.tag-chip--suggested, .tag-chip--ghost')) old.remove();
     const before = section.querySelector('.tag-chip--add');
-    if (!before) return;
+    if (!before || !aiTagSuggestionsActive()) return;
     const onPost = Array.from(section.querySelectorAll<HTMLElement>('[data-tag-id]'), (chip) => chip.dataset.tagId ?? '');
     const shown = this.newTagSuggestions(this.inlineTagSuggestions, [...this.getOwnTagIds(), ...onPost]).slice(0, INLINE_TAG_SUGGESTIONS);
     for (const tag of shown) section.insertBefore(this.createSuggestedTagChip(tag), before);
+    const ghost = this.createAiTagChip('tag-chip--ghost');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.title = 'Looking for tags in what is on screen';
+    ghost.appendChild(document.createElement('span')).className = 'tag-chip__ghost-bar';
+    section.insertBefore(ghost, before);
+  }
+
+  private createAiTagChip(variant: string): HTMLElement {
+    const chip = document.createElement('span');
+    chip.className = `tag-chip ${variant}`;
+    const hash = document.createElement('span');
+    hash.className = 'tag-chip__ai';
+    hash.textContent = '#';
+    chip.appendChild(hash);
+    return chip;
   }
 
   private createSuggestedTagChip(tag: SuggestedTag): HTMLElement {
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'tag-chip tag-chip--suggested';
+    const chip = this.createAiTagChip('tag-chip--suggested');
+    chip.append(tag.name);
+    chip.tabIndex = 0;
+    chip.setAttribute('role', 'button');
     chip.title = `Suggested from similar posts (${Math.round(tag.share * 100)}% of them have it). Click to add.`;
     chip.setAttribute('aria-label', `Add suggested tag ${tag.name}`);
-    const mark = document.createElement('span');
-    mark.className = 'tag-chip__ai';
-    mark.textContent = '✦';
-    mark.setAttribute('aria-hidden', 'true');
-    chip.append(mark, tag.name);
-    chip.addEventListener('click', (e) => {
+    const add = (e: Event) => {
       e.preventDefault();
       e.stopPropagation();
-      chip.disabled = true;
+      if (chip.classList.contains('is-adding')) return;
+      chip.classList.add('is-adding');
       void this.addSuggestedTag(tag.id, tag.name);
+    };
+    chip.addEventListener('click', add);
+    chip.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') add(e);
     });
     return chip;
   }
