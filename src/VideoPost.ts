@@ -1571,22 +1571,14 @@ export class VideoPost extends VideoPostBase {
       showToast(`Tag "${tagName}" is already added to this ${target}.`);
       return;
     }
-    showToast(`Adding tag "${tagName}"…`, 60_000);
-    try {
-      if (toScene) {
-        await api.addTagToScene(scene.id, tagId);
-        scene.tags ??= [];
-        scene.tags.push({ id: tagId, name: tagName });
-      } else {
-        await api.addTagToMarker(this.data.marker, tagId);
-        this.data.marker.tags ??= [];
-        this.data.marker.tags.push({ id: tagId, name: tagName });
-      }
-      showToast(`Tag "${tagName}" added to ${target}`);
-      this.refreshHeader();
-    } catch (error) {
-      console.error(`Failed to add tag to ${target}`, error);
-      showToast(`Failed to add tag "${tagName}". Please try again.`);
+    if (toScene) {
+      scene.tags ??= [];
+      await this.addTagOptimistic(scene.tags, tagId, tagName, target, () => api.addTagToScene(scene.id, tagId));
+    } else {
+      const marker = this.data.marker;
+      const before = { ...marker, tags: [...(marker.tags ?? [])] };
+      marker.tags ??= [];
+      await this.addTagOptimistic(marker.tags, tagId, tagName, target, () => api.addTagToMarker(before, tagId));
     }
   }
 

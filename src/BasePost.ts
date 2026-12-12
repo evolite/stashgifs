@@ -3098,15 +3098,27 @@ export abstract class BasePost {
       showToast(`Tag "${tagName}" is already added to this image.`);
       return;
     }
-    showToast(`Adding tag "${tagName}"…`, 60_000);
+    imageData.image.tags ??= [];
+    const api = this.api;
+    await this.addTagOptimistic(imageData.image.tags, tagId, tagName, 'image', () => api.updateImageTags(imageData.image.id, [...currentTagIds, tagId]));
+  }
+
+  protected async addTagOptimistic(
+    tags: Array<{ id: string; name: string }>,
+    tagId: string,
+    tagName: string,
+    target: string,
+    save: () => Promise<unknown>
+  ): Promise<void> {
+    tags.push({ id: tagId, name: tagName });
+    this.refreshHeader();
     try {
-      await this.api.updateImageTags(imageData.image.id, [...currentTagIds, tagId]);
-      imageData.image.tags ??= [];
-      imageData.image.tags.push({ id: tagId, name: tagName });
-      showToast(`Tag "${tagName}" added to image`);
-      this.refreshHeader();
+      await save();
     } catch (error) {
-      console.error('BasePost: Failed to add tag to image', error);
+      console.error(`Failed to add tag to ${target}`, error);
+      const index = tags.findIndex((tag) => tag.id === tagId);
+      if (index >= 0) tags.splice(index, 1);
+      this.refreshHeader();
       showToast(`Failed to add tag "${tagName}". Please try again.`);
     }
   }
