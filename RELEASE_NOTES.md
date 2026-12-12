@@ -9,6 +9,13 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [7.38.1] - 2026-12-12
+
+### Bug Fixes
+
+- Settings → ML shows one StashNet status in place of three: a check mark when all is good, a warning icon that opens StashNet's page, or a short message saying what's broken. Warnings no longer read as failures
+- Building the face gallery and search index moved to StashNet's page (Settings → Tools → StashNet). The full status needs StashNet 0.13.0; with an older one, the line offers to update it
+
 ## [7.38.0] - 2026-12-11
 
 ### Features
