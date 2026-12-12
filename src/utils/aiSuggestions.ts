@@ -271,14 +271,14 @@ export interface MlFeatures {
 const FACE_CHECKS = /^(faces_|performer_|scene_covers$)/;
 const SEARCH_CHECKS = /^(search_|scrubber_sprites$|image_thumbnails$|marker)/;
 
-export function stashNetIssue(health: FaceHealth, uses: MlFeatures): string | undefined {
+export function stashNetVerdict(health: FaceHealth, uses: MlFeatures): { ok: boolean; message: string } {
   if (health.problem && (health.problem !== 'gallery_empty' || uses.faces)) {
-    return problemMessage(health.problem, health.ml_url, health.version);
+    return { ok: false, message: problemMessage(health.problem, health.ml_url, health.version) };
   }
-  const attention = health.checks?.some(({ id, status }) => status === 'warn'
+  const warned = health.checks?.some(({ id, status }) => status === 'warn'
     && (uses.faces || !FACE_CHECKS.test(id))
     && (uses.search || !SEARCH_CHECKS.test(id)));
-  return attention ? 'Something in your library needs attention.' : undefined;
+  return { ok: true, message: warned ? 'StashNet: all good* (*it has some warnings)' : 'StashNet: all good' };
 }
 
 export function createStashNetStatusLine(features: () => MlFeatures): { element: HTMLElement; refresh: () => void } {
@@ -320,9 +320,10 @@ export function createStashNetStatusLine(features: () => MlFeatures): { element:
       show('Update StashNet to check its health from here.', muted, 'Update StashNet', update);
       return;
     }
-    const issue = stashNetIssue(health, uses);
-    if (issue) show(issue, THEME.colors.danger, 'Open StashNet', openPage);
-    else show('StashNet: all good', THEME.colors.success);
+    const { ok, message } = stashNetVerdict(health, uses);
+    const color = ok ? THEME.colors.success : THEME.colors.danger;
+    if (message.endsWith('all good')) show(message, color);
+    else show(message, color, 'Open StashNet', openPage);
   };
 
   async function refresh(): Promise<void> {
