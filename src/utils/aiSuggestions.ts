@@ -244,15 +244,15 @@ export async function resolveSuggestion(m: FaceMatch): Promise<{ id: string; nam
 function createStatusLineParts(): {
   element: HTMLElement;
   show: (message: string, color: string, actionLabel?: string, onAction?: () => void) => void;
-  busy: (message: string) => void;
+  busy: (message?: string) => void;
   good: (warned: boolean, onOpen: () => void) => void;
 } {
   const element = document.createElement('div');
-  element.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-8px 0 16px;font-size:13px;';
+  element.style.cssText = 'display:flex;align-items:center;gap:12px;min-height:44px;margin:-8px 0 16px;font-size:13px;';
   const text = document.createElement('span');
   const action = document.createElement('button');
   action.type = 'button';
-  action.style.cssText = `flex-shrink:0;width:160px;min-height:44px;box-sizing:border-box;padding:6px 10px;cursor:pointer;border-radius:${THEME.radius.button};border:1px solid ${THEME.colors.border};background:${THEME.colors.surface};color:${THEME.colors.textPrimary};font-size:16px;`;
+  action.style.cssText = `margin-left:auto;flex-shrink:0;width:160px;min-height:44px;box-sizing:border-box;padding:6px 10px;cursor:pointer;border-radius:${THEME.radius.button};border:1px solid ${THEME.colors.border};background:${THEME.colors.surface};color:${THEME.colors.textPrimary};font-size:16px;`;
   action.classList.add('sg-field-wide');
   action.hidden = true;
   const progress = document.createElement('progress');
@@ -261,26 +261,30 @@ function createStatusLineParts(): {
   element.append(text, progress, action);
   const show = (message: string, color: string, actionLabel?: string, onAction?: () => void) => {
     text.textContent = message;
-    text.style.color = color;
+    text.style.cssText = `color:${color};`;
     action.hidden = !actionLabel;
     action.textContent = actionLabel ?? '';
     action.onclick = onAction ?? null;
     progress.hidden = true;
   };
-  const busy = (message: string) => {
-    show(message, THEME.colors.textMuted);
-    progress.setAttribute('aria-label', message);
+  const showStatus = (markup: string, label: string, color: string) => {
+    show('', color);
+    const icon = document.createElement('span');
+    icon.innerHTML = markup;
+    icon.style.cssText = 'display:inline-flex;justify-content:center;width:18px;';
+    icon.setAttribute('role', 'img');
+    icon.setAttribute('aria-label', label);
+    text.style.cssText += 'display:inline-flex;align-items:center;gap:6px;';
+    text.replaceChildren(icon, 'StashNet');
+  };
+  const busy = (message?: string) => {
+    if (message) show(message, THEME.colors.textMuted);
+    else showStatus('=', 'Checking', THEME.colors.textMuted);
+    progress.setAttribute('aria-label', message ?? 'Checking StashNet');
     progress.hidden = false;
   };
   const good = (warned: boolean, onOpen: () => void) => {
-    show('', THEME.colors.success);
-    const icon = document.createElement('span');
-    icon.innerHTML = VERIFIED_SVG;
-    icon.style.cssText = 'display:inline-flex;';
-    icon.setAttribute('role', 'img');
-    icon.setAttribute('aria-label', 'All good');
-    text.style.cssText += 'display:inline-flex;align-items:center;gap:6px;';
-    text.replaceChildren(icon, 'StashNet');
+    showStatus(VERIFIED_SVG, 'All good', THEME.colors.success);
     if (!warned) return;
     const warning = document.createElement('button');
     warning.type = 'button';
@@ -365,7 +369,7 @@ export function createStashNetStatusLine(features: () => MlFeatures): { element:
       show('Not connected to Stash yet.', THEME.colors.textMuted, 'Check again', refresh);
       return;
     }
-    busy('Checking StashNet…');
+    busy();
     try {
       const health = await api.faceHealth(true);
       if (run === latest) render(health, uses);
