@@ -2862,9 +2862,11 @@ export abstract class BasePost {
     for (const tag of shown) section.insertBefore(this.createSuggestedTagChip(tag), before);
     if (shown.length > 0) return;
     const ghost = this.createAiTagChip('tag-chip--ghost');
-    ghost.setAttribute('aria-hidden', 'true');
-    ghost.title = 'Looking for tags in what is on screen';
     ghost.appendChild(document.createElement('span')).className = 'tag-chip__ghost-bar';
+    const hint = ghost.appendChild(document.createElement('span'));
+    hint.className = 'tag-chip__hint';
+    hint.setAttribute('role', 'tooltip');
+    setTextWithStashNetLink(hint, 'StashNet is suggesting tags from what is on screen');
     section.insertBefore(ghost, before);
   }
 
@@ -3135,7 +3137,13 @@ export abstract class BasePost {
 
   protected fillPerformersSection(section: HTMLElement, performers: Performer[]): void {
     this.appendPerformerChips(section, performers);
-    section.appendChild(this.createAddPerformerPlaceholder(performers.length > 0));
+    const host = section.appendChild(document.createElement('span'));
+    host.className = 'sg-hint-host sg-hint-host--auto';
+    host.appendChild(this.createAddPerformerPlaceholder(performers.length > 0));
+    const hint = host.appendChild(document.createElement('span'));
+    hint.className = 'tag-chip__hint';
+    hint.setAttribute('role', 'tooltip');
+    setTextWithStashNetLink(hint, 'StashNet is looking for performers in what is on screen');
   }
 
   protected createAddPerformerPlaceholder(subtle = false): HTMLElement {
@@ -3144,6 +3152,9 @@ export abstract class BasePost {
     chip.setAttribute('tabindex', '0');
     chip.setAttribute('aria-label', 'Add performer');
     chip.title = 'Add performer';
+    chip.addEventListener('mouseenter', () => {
+      chip.title = aiAutoSuggestionsActive() ? '' : 'Add performer';
+    });
     chip.textContent = '?';
     chip.style.width = '40px';
     chip.style.height = '40px';
