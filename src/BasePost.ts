@@ -2865,9 +2865,7 @@ export abstract class BasePost {
       row.addEventListener('click', () => options.pick(tag.id, tag.name));
       return row;
     });
-    fill(rows, result.needsUpdate
-      ? header('Suggested tags · update StashNet to use the frame on screen', 'These come from the post\'s look. Update StashNet to suggest from what\'s on screen.')
-      : header('Suggested tags'));
+    fill(rows, header('Suggested tags'));
   }
 
   protected createDialogTagChip(name: string, onClick: () => void, note?: string): HTMLButtonElement {

@@ -5,7 +5,7 @@ import { newStashApi, loadTs } from './helpers.mjs';
 const SOURCE = 'https://plugins.test/index.yml';
 const ops = (api) => api.calls.map((c) => c.op);
 
-function stash({ plugin, health = { problem: null, performers: 3 }, installedFrom = SOURCE, offers = true, job = 'FINISHED', after = { enabled: true, version: '0.3.0' } } = {}) {
+function stash({ plugin, health = { api: 1, faces: { problem: null }, search: { problem: null } }, installedFrom = SOURCE, offers = true, job = 'FINISHED', after = { enabled: true, version: '0.15.0' } } = {}) {
   let reloaded = false;
   return (op, variables) => {
     const current = reloaded ? after : plugin;
@@ -45,14 +45,14 @@ describe('ML suggestions: checking for StashNet', () => {
   });
 
   it('asks StashNet itself once it is installed, enabled and new enough', async () => {
-    const api = await newStashApi(stash({ plugin: { enabled: true, version: '0.3.0' }, health: { problem: 'ml_unreachable', ml_url: 'http://x:3003' } }));
-    assert.deepEqual(await api.faceHealth(), { problem: 'ml_unreachable', ml_url: 'http://x:3003' });
+    const api = await newStashApi(stash({ plugin: { enabled: true, version: '0.15.0' }, health: { faces: { problem: 'ml_unreachable' }, ml_url: 'http://x:3003' } }));
+    assert.deepEqual(await api.faceHealth(), { faces: { problem: 'ml_unreachable' }, ml_url: 'http://x:3003' });
   });
 
   it('turns a failing StashNet call into plugin_unavailable', async () => {
     const api = await newStashApi((op, v) => {
       if (op === 'RunPluginOperation') throw new Error('python3 not found');
-      return stash({ plugin: { enabled: true, version: '0.2.0' } })(op, v);
+      return stash({ plugin: { enabled: true, version: '0.15.0' } })(op, v);
     });
     assert.deepEqual(await api.faceHealth(), { problem: 'plugin_unavailable', detail: 'python3 not found' });
   });
@@ -242,42 +242,43 @@ describe('More pictures of a suggested performer', () => {
 
 describe('ML settings: StashNet health', () => {
   const both = { faces: true, search: true };
-  const verdict = async (health, uses = both) => (await loadTs('src/utils/aiSuggestions.ts')).stashNetVerdict({ problem: null, ...health }, uses);
+  const health = ({ faces = null, search = null, ...rest } = {}) => ({ faces: { problem: faces }, search: { problem: search }, ...rest });
+  const verdict = async (state, uses = both) => (await loadTs('src/utils/aiSuggestions.ts')).stashNetVerdict(health(state), uses);
+  const check = (id, feature, status = 'warn') => ({ id, feature, status });
   const good = { ok: true, warned: false };
   const warned = { ok: true, warned: true };
 
   it('asks for checks only when told to', async () => {
-    const api = await newStashApi(stash({ plugin: { enabled: true, version: '0.13.0' } }));
+    const api = await newStashApi(stash({ plugin: { enabled: true, version: '0.15.0' } }));
     await api.faceHealth();
     await api.faceHealth(true);
     assert.deepEqual(api.calls.filter((c) => c.op === 'RunPluginOperation').map((c) => c.variables.args), [{ mode: 'health' }, { mode: 'health', checks: true }]);
   });
 
   it('is all good when nothing warns', async () => {
-    const checks = ['ok', 'info', 'unknown'].map((status) => ({ id: 'ml_models', status }));
+    const checks = ['ok', 'info', 'unknown'].map((status) => check('ml_models', null, status));
     assert.deepEqual(await verdict({ checks }), good);
   });
 
   it('stays good but flagged on a warning, and fails only on a problem', async () => {
-    assert.deepEqual(await verdict({ checks: [{ id: 'search_pending', status: 'warn' }] }), warned);
-    const broken = await verdict({ problem: 'ml_unreachable' });
+    assert.deepEqual(await verdict({ checks: [check('search_pending', 'search')] }), warned);
+    const broken = await verdict({ faces: 'ml_unreachable', search: 'ml_unreachable' });
     assert.equal(broken.ok, false);
     assert.equal(broken.needsSetup, true);
     assert.match(broken.message, /^Can't reach Immich ML/);
   });
 
   it('says which feature is broken and which still works', async () => {
-    const features = { faces: 'gallery_empty', search: null };
-    assert.equal((await verdict({ problem: 'gallery_empty', features })).message, 'Performer suggestions: No faces learned yet. Visual search is ready.');
-    assert.equal((await verdict({ features: { faces: null, search: 'index_empty' } }, { faces: false, search: true })).message, 'The search index is empty.');
+    assert.equal((await verdict({ faces: 'gallery_empty' })).message, 'Performer suggestions: No faces learned yet. Visual search is ready.');
+    assert.equal((await verdict({ search: 'index_empty' }, { faces: false, search: true })).message, 'The search index is empty.');
   });
 
   it('ignores what only a switched-off feature needs', async () => {
-    const warn = (...ids) => ids.map((id) => ({ id, status: 'warn' }));
     const facesOnly = { faces: true, search: false };
     const searchOnly = { faces: false, search: true };
-    assert.deepEqual(await verdict({ checks: warn('search_pending', 'scrubber_sprites', 'marker_screenshots', 'markers_past_end', 'image_thumbnails') }, facesOnly), good);
-    assert.deepEqual(await verdict({ problem: 'gallery_empty', checks: warn('faces_pending', 'performer_faces', 'scene_covers') }, searchOnly), good);
-    assert.deepEqual(await verdict({ checks: warn('scan_options') }, facesOnly), warned);
+    assert.deepEqual(await verdict({ checks: [check('search_pending', 'search')] }, facesOnly), good);
+    assert.deepEqual(await verdict({ faces: 'gallery_empty', checks: [check('faces_pending', 'faces')] }, searchOnly), good);
+    assert.deepEqual(await verdict({ checks: [check('scan_options', null)] }, facesOnly), warned);
   });
 });
+

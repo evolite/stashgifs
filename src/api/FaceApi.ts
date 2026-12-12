@@ -13,7 +13,8 @@ export type FaceProblem =
   | 'index_empty'
   | 'nothing_liked'
   | 'faces_model'
-  | 'search_model';
+  | 'search_model'
+  | 'unreadable';
 
 export interface FaceMatch {
   id: string;
@@ -26,34 +27,22 @@ export interface FaceMatch {
 }
 
 export interface FaceHealth {
-  problem: FaceProblem | null;
+  problem?: FaceProblem | null;
+  api?: number;
   ml_url?: string;
-  performers?: number;
-  faces?: number;
-  built_at?: number | null;
-  external?: Array<{ site: string; performers: number }>;
-  people?: number;
   version?: string;
   capabilities?: string[];
   installable?: boolean;
   detail?: string;
-  search?: SearchIndexHealth;
+  faces?: { problem: FaceProblem | null };
+  search?: { problem: FaceProblem | null };
   checks?: HealthCheck[];
-  features?: Record<'faces' | 'search', FaceProblem | null>;
 }
 
 export interface HealthCheck {
   id: string;
+  feature: 'faces' | 'search' | null;
   status: 'ok' | 'warn' | 'info' | 'unknown';
-}
-
-export interface SearchIndexHealth {
-  model: string;
-  items: number;
-  built_at: number | null;
-  marker: number;
-  image: number;
-  scene: number;
 }
 
 export type SearchType = 'marker' | 'image' | 'scene';
@@ -80,7 +69,6 @@ export interface SuggestedTag {
 export interface TagSuggestions {
   problem: FaceProblem | null;
   tags: SuggestedTag[];
-  needsUpdate?: string;
 }
 
 export function stashNetCan(health: Pick<FaceHealth, 'capabilities'> | undefined, name: string): boolean {
@@ -104,7 +92,7 @@ export interface IdentifyResult {
 
 const PLUGIN_ID = 'stashnet';
 const STASHGIFS_ID = 'stashgifs';
-export const MIN_STASHNET = '0.2.0';
+export const MIN_STASHNET = '0.15.0';
 const JOB_POLL_MS = 2000;
 const OPERATION_TIMEOUT_MS = 600_000;
 const JOB_TIMEOUT_MS = 3_600_000;
@@ -232,7 +220,7 @@ export class FaceApi {
   }
 
   async identifyPerformers(jpegBase64: string, excludeIds: string[], item?: FaceItem): Promise<IdentifyResult> {
-    return this.runOperation<IdentifyResult>({ mode: 'identify', image: jpegBase64, exclude_ids: excludeIds, top_k: 3, item });
+    return this.runOperation<IdentifyResult>({ mode: 'identify', image: jpegBase64, exclude_ids: excludeIds, limit: 3, item });
   }
 
   async findOrCreateStashBoxPerformer(match: FaceMatch): Promise<{ id: string; name: string }> {
@@ -310,11 +298,9 @@ export class FaceApi {
   }
 
   async suggestTags(item: { type: SearchType; id: string; at?: number }, exclude: string[], limit: number, image?: string): Promise<TagSuggestions> {
-    const canUseFrame = !!image && stashNetCan(await this.knownHealth(), 'similar.image');
-    const needsUpdate = image && !canUseFrame ? 'similar.image' : undefined;
-    const similar = await this.findSimilar(item, ['marker', 'image'], SUGGEST_LOOKALIKES, canUseFrame ? image : undefined);
+    const similar = await this.findSimilar(item, ['marker', 'image'], SUGGEST_LOOKALIKES, image);
     const hits = similar.results ?? [];
-    if (hits.length === 0) return { problem: similar.problem ?? null, tags: [], needsUpdate };
+    if (hits.length === 0) return { problem: similar.problem ?? null, tags: [] };
     const idsOf = (type: SearchType) => hits.filter((h) => h.type === type).map((h) => h.id);
     const markers = idsOf('marker');
     const scenes = idsOf('scene');
@@ -353,6 +339,6 @@ export class FaceApi {
       .map((t) => ({ ...t, share: weight > 0 ? t.share / weight : 0 }))
       .sort((a, b) => b.share - a.share)
       .slice(0, limit);
-    return { problem: similar.problem ?? null, tags, needsUpdate };
+    return { problem: similar.problem ?? null, tags };
   }
 }

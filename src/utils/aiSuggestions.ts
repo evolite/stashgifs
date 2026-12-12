@@ -1,4 +1,4 @@
-import { stashNetCan, type FaceHealth, type FaceItem, type FaceMatch, type FaceProblem } from '../api/FaceApi.js';
+import { type FaceHealth, type FaceItem, type FaceMatch, type FaceProblem } from '../api/FaceApi.js';
 import type { StashAPI } from '../StashAPI.js';
 import { THEME } from '../utils.js';
 import { HELP_SVG, VERIFIED_SVG, WARNING_SVG } from '../icons.js';
@@ -108,6 +108,8 @@ export function problemMessage(problem: FaceProblem, mlUrl?: string, version?: s
       return 'Immich ML can\'t run the face model.';
     case 'search_model':
       return 'Immich ML can\'t run the search model.';
+    case 'unreadable':
+      return 'StashNet can\'t read a picture from this item.';
     case 'nothing_liked':
       return 'Rate or O-count a few scenes or images first, so StashNet knows what you like.';
     default:
@@ -203,7 +205,7 @@ export async function suggestPerformers(root: HTMLElement, excludeIds: string[],
   } catch (error) {
     console.warn('ML performer suggestions failed', error);
     const health = await api.faceHealth();
-    throw new Error(`${problemMessage(health.problem ?? 'plugin_unavailable', health.ml_url, health.version)} See ${stashNetPageUrl()}`);
+    throw new Error(`${problemMessage(health.problem ?? health.faces?.problem ?? 'plugin_unavailable', health.ml_url, health.version)} See ${stashNetPageUrl()}`);
   }
   if (result.problem === 'gallery_empty') throw new Error(`No faces learned yet. Build the face gallery on the StashNet page: ${stashNetPageUrl()}`);
   if (result.problem) throw new Error(problemMessage(result.problem));
@@ -329,18 +331,11 @@ export interface MlFeatures {
   search: boolean;
 }
 
-const FACE_CHECKS = /^(faces_|performer_|scene_covers$)/;
-const SEARCH_CHECKS = /^(search_|scrubber_sprites$|image_thumbnails$|marker)/;
-
 const FEATURE_NAMES = { faces: 'Performer suggestions', search: 'Visual search' } as const;
-const SHARED_PROBLEMS: ReadonlyArray<FaceProblem | null> = ['ml_unreachable', 'needs_numpy'];
 
 export function stashNetVerdict(health: FaceHealth, uses: MlFeatures):
   { ok: false; message: string; needsSetup: boolean } | { ok: true; warned: boolean } {
-  const features = health.features ?? {
-    faces: health.problem,
-    search: SHARED_PROBLEMS.includes(health.problem) ? health.problem : null,
-  };
+  const features = { faces: health.faces?.problem, search: health.search?.problem };
   const used = (['faces', 'search'] as const).filter((f) => uses[f]);
   const broken = used.filter((f) => features[f]);
   if (broken.length) {
@@ -350,9 +345,7 @@ export function stashNetVerdict(health: FaceHealth, uses: MlFeatures):
     const message = same ? why(broken[0]) : broken.map((f) => `${FEATURE_NAMES[f]}: ${why(f)}`).join(' ') + ready;
     return { ok: false, message, needsSetup: broken.some((f) => features[f] === 'ml_unreachable') };
   }
-  const warned = health.checks?.some(({ id, status }) => status === 'warn'
-    && (uses.faces || !FACE_CHECKS.test(id))
-    && (uses.search || !SEARCH_CHECKS.test(id))) ?? false;
+  const warned = health.checks?.some(({ feature, status }) => status === 'warn' && (!feature || uses[feature])) ?? false;
   return { ok: true, warned };
 }
 
@@ -390,10 +383,6 @@ export function createStashNetStatusLine(features: () => MlFeatures): { element:
       case 'plugin_unavailable':
         show(problemMessage(health.problem), THEME.colors.danger, 'Open StashNet', openPage);
         return;
-    }
-    if (!stashNetCan(health, 'health.checks')) {
-      show('Update StashNet to check its health from here.', muted, 'Update StashNet', update);
-      return;
     }
     const verdict = stashNetVerdict(health, uses);
     if (verdict.ok) good(verdict.warned, openPage);
