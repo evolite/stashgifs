@@ -2535,7 +2535,8 @@ export abstract class BasePost {
     const upward = list.dataset.upward === 'true';
     list.style.display = upward ? 'flex' : 'block';
     list.style.flexDirection = upward ? 'column-reverse' : '';
-    list.style.maxHeight = 'none';
+    list.style.maxHeight = 'min(320px, 40vh)';
+    list.style.overflowY = 'auto';
   }
 
   protected setDialogUpward(dialog: HTMLElement, upward: boolean): void {
