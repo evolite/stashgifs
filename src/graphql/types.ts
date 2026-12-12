@@ -609,6 +609,7 @@ export interface GraphQLMutationOptions<TVariables = Record<string, unknown>, _T
   mutation: string;
   variables?: TVariables;
   signal?: AbortSignal;
+  timeout?: number;
 }
 
 

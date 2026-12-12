@@ -63,6 +63,26 @@ export function stashNetPageUrl(): string {
   return `${getStashBaseUrl()}/plugins/stashnet`;
 }
 
+const SETUP_GUIDE_URL = 'https://evolite.github.io/stashnet/getting-started/tldr/';
+const SLOW_CHECK_MS = 10_000;
+
+function externalLink(label: string, href: string): HTMLAnchorElement {
+  const link = document.createElement('a');
+  link.href = href;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.textContent = label;
+  link.style.cssText = 'color:inherit;text-decoration:underline;';
+  return link;
+}
+
+export function textWithStashNetLink(element: HTMLElement, message: string): void {
+  const url = stashNetPageUrl();
+  const [before, ...after] = message.split(url);
+  element.textContent = before;
+  if (after.length) element.append(externalLink(url, url), after.join(url));
+}
+
 export function problemMessage(problem: FaceProblem, mlUrl?: string, version?: string): string {
   switch (problem) {
     case 'plugin_missing':
@@ -83,7 +103,11 @@ export function problemMessage(problem: FaceProblem, mlUrl?: string, version?: s
     case 'needs_numpy':
       return 'StashNet couldn\'t install numpy in Stash (it needs internet once).';
     case 'index_empty':
-      return `The search index is empty. Build it on the StashNet page: ${stashNetPageUrl()}`;
+      return 'The search index is empty.';
+    case 'faces_model':
+      return 'Immich ML can\'t run the face model.';
+    case 'search_model':
+      return 'Immich ML can\'t run the search model.';
     case 'nothing_liked':
       return 'Rate or O-count a few scenes or images first, so StashNet knows what you like.';
     default:
@@ -245,6 +269,7 @@ function createStatusLineParts(): {
   element: HTMLElement;
   show: (message: string, color: string, actionLabel?: string, onAction?: () => void) => void;
   busy: (message?: string) => void;
+  link: (label: string, href: string) => void;
   good: (warned: boolean, onOpen: () => void) => void;
 } {
   const element = document.createElement('div');
@@ -283,6 +308,7 @@ function createStatusLineParts(): {
     progress.setAttribute('aria-label', message ?? 'Checking StashNet');
     progress.hidden = false;
   };
+  const link = (label: string, href: string) => { text.append(' ', externalLink(label, href)); };
   const good = (warned: boolean, onOpen: () => void) => {
     showStatus(VERIFIED_SVG, 'All good', THEME.colors.success);
     if (!warned) return;
@@ -295,7 +321,7 @@ function createStatusLineParts(): {
     warning.onclick = onOpen;
     text.append(warning);
   };
-  return { element, show, busy, good };
+  return { element, show, busy, link, good };
 }
 
 export interface MlFeatures {
@@ -306,9 +332,23 @@ export interface MlFeatures {
 const FACE_CHECKS = /^(faces_|performer_|scene_covers$)/;
 const SEARCH_CHECKS = /^(search_|scrubber_sprites$|image_thumbnails$|marker)/;
 
-export function stashNetVerdict(health: FaceHealth, uses: MlFeatures): { ok: false; message: string } | { ok: true; warned: boolean } {
-  if (health.problem && (health.problem !== 'gallery_empty' || uses.faces)) {
-    return { ok: false, message: problemMessage(health.problem, health.ml_url, health.version) };
+const FEATURE_NAMES = { faces: 'Performer suggestions', search: 'Visual search' } as const;
+const SHARED_PROBLEMS: ReadonlyArray<FaceProblem | null> = ['ml_unreachable', 'needs_numpy'];
+
+export function stashNetVerdict(health: FaceHealth, uses: MlFeatures):
+  { ok: false; message: string; needsSetup: boolean } | { ok: true; warned: boolean } {
+  const features = health.features ?? {
+    faces: health.problem,
+    search: SHARED_PROBLEMS.includes(health.problem) ? health.problem : null,
+  };
+  const used = (['faces', 'search'] as const).filter((f) => uses[f]);
+  const broken = used.filter((f) => features[f]);
+  if (broken.length) {
+    const why = (f: 'faces' | 'search') => problemMessage(features[f] as FaceProblem, health.ml_url, health.version);
+    const same = broken.length === used.length && new Set(broken.map(why)).size === 1;
+    const ready = used.filter((f) => !features[f]).map((f) => ` ${FEATURE_NAMES[f]} is ready.`).join('');
+    const message = same ? why(broken[0]) : broken.map((f) => `${FEATURE_NAMES[f]}: ${why(f)}`).join(' ') + ready;
+    return { ok: false, message, needsSetup: broken.some((f) => features[f] === 'ml_unreachable') };
   }
   const warned = health.checks?.some(({ id, status }) => status === 'warn'
     && (uses.faces || !FACE_CHECKS.test(id))
@@ -317,7 +357,7 @@ export function stashNetVerdict(health: FaceHealth, uses: MlFeatures): { ok: fal
 }
 
 export function createStashNetStatusLine(features: () => MlFeatures): { element: HTMLElement; refresh: () => void } {
-  const { element, show, busy, good } = createStatusLineParts();
+  const { element, show, busy, link, good } = createStatusLineParts();
   const muted = THEME.colors.textSecondary;
   let latest = 0;
 
@@ -357,24 +397,36 @@ export function createStashNetStatusLine(features: () => MlFeatures): { element:
     }
     const verdict = stashNetVerdict(health, uses);
     if (verdict.ok) good(verdict.warned, openPage);
-    else show(verdict.message, THEME.colors.danger, 'Open StashNet', openPage);
+    else {
+      show(verdict.message, THEME.colors.danger, 'Open StashNet', openPage);
+      if (verdict.needsSetup) link('Setup guide', SETUP_GUIDE_URL);
+    }
   };
 
   async function refresh(): Promise<void> {
     const run = ++latest;
     const uses = features();
-    element.style.display = uses.faces || uses.search ? 'flex' : 'none';
-    if (!uses.faces && !uses.search) return;
+    element.style.display = 'flex';
+    if (!uses.faces && !uses.search) {
+      show('The ML features need the StashNet plugin and Immich ML.', muted);
+      link('Setup guide', SETUP_GUIDE_URL);
+      return;
+    }
     if (!api) {
       show('Not connected to Stash yet.', THEME.colors.textMuted, 'Check again', refresh);
       return;
     }
     busy();
+    const slow = setTimeout(() => {
+      if (run === latest) busy('Still checking. The first time, Immich ML downloads its models, which takes minutes.');
+    }, SLOW_CHECK_MS);
     try {
       const health = await api.faceHealth(true);
       if (run === latest) render(health, uses);
     } catch (error) {
       if (run === latest) render({ problem: 'plugin_unavailable', detail: (error as Error).message }, uses);
+    } finally {
+      clearTimeout(slow);
     }
   }
 

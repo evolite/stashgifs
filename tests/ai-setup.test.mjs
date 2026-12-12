@@ -262,7 +262,14 @@ describe('ML settings: StashNet health', () => {
     assert.deepEqual(await verdict({ checks: [{ id: 'search_pending', status: 'warn' }] }), warned);
     const broken = await verdict({ problem: 'ml_unreachable' });
     assert.equal(broken.ok, false);
-    assert.match(broken.message, /Immich ML/);
+    assert.equal(broken.needsSetup, true);
+    assert.match(broken.message, /^Can't reach Immich ML/);
+  });
+
+  it('says which feature is broken and which still works', async () => {
+    const features = { faces: 'gallery_empty', search: null };
+    assert.equal((await verdict({ problem: 'gallery_empty', features })).message, 'Performer suggestions: No faces learned yet. Visual search is ready.');
+    assert.equal((await verdict({ features: { faces: null, search: 'index_empty' } }, { faces: false, search: true })).message, 'The search index is empty.');
   });
 
   it('ignores what only a switched-off feature needs', async () => {

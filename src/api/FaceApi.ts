@@ -11,7 +11,9 @@ export type FaceProblem =
   | 'gallery_empty'
   | 'needs_numpy'
   | 'index_empty'
-  | 'nothing_liked';
+  | 'nothing_liked'
+  | 'faces_model'
+  | 'search_model';
 
 export interface FaceMatch {
   id: string;
@@ -37,6 +39,7 @@ export interface FaceHealth {
   detail?: string;
   search?: SearchIndexHealth;
   checks?: HealthCheck[];
+  features?: Record<'faces' | 'search', FaceProblem | null>;
 }
 
 export interface HealthCheck {
@@ -103,6 +106,7 @@ const PLUGIN_ID = 'stashnet';
 const STASHGIFS_ID = 'stashgifs';
 export const MIN_STASHNET = '0.2.0';
 const JOB_POLL_MS = 2000;
+const OPERATION_TIMEOUT_MS = 600_000;
 const JOB_TIMEOUT_MS = 3_600_000;
 const SUGGEST_LOOKALIKES = 25;
 const SUGGEST_SPREAD = 0.02;
@@ -127,6 +131,7 @@ export class FaceApi {
     const result = await this.io.gql.mutate<{ runPluginOperation: T }>({
       mutation: mutations.RUN_PLUGIN_OPERATION,
       variables: { plugin_id: PLUGIN_ID, args },
+      timeout: OPERATION_TIMEOUT_MS,
     });
     if (result.errors?.length) throw new Error(result.errors[0].message);
     const output = result.data?.runPluginOperation;

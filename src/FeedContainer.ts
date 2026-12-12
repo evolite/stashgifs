@@ -32,7 +32,7 @@ import { mixPicks, toKeywords, type Taste } from './utils/taste.js';
 import { RecentSaved } from './RecentSaved.js';
 import { buildEndOfFeedCard, END_CARD_POST_ID } from './EndOfFeedCard.js';
 import { handleHotkey, type HotkeyActions } from './Hotkeys.js';
-import { configureAiSuggestions, problemMessage, setAiAutoSuggestions, setAiSuggestionsEnabled } from './utils/aiSuggestions.js';
+import { configureAiSuggestions, problemMessage, stashNetPageUrl, setAiAutoSuggestions, setAiSuggestionsEnabled } from './utils/aiSuggestions.js';
 
 const DEFAULT_SETTINGS: FeedSettings = {
   cardMaxWidth: 800,
@@ -3457,7 +3457,9 @@ export class FeedContainer {
       this.hideSkeletonLoaders();
       this.showError(problem === 'ml_unreachable'
           ? "Visual search can't reach Immich ML. Is the container running?"
-          : problemMessage(problem));
+          : problem === 'index_empty'
+            ? `${problemMessage(problem)} Build it on the StashNet page: ${stashNetPageUrl()}`
+            : problemMessage(problem));
       return;
     }
 

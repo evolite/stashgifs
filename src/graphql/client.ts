@@ -97,7 +97,7 @@ export class GraphQLClient {
   async mutate<TData = unknown, TVariables extends Record<string, unknown> | undefined = Record<string, unknown>>(
     options: GraphQLMutationOptions<TVariables, TData>
   ): Promise<Result<TData>> {
-    const { mutation, variables, signal } = options;
+    const { mutation, variables, signal, timeout } = options;
     this.assertOperation(mutation, 'Mutation');
     this.checkAbort(signal);
 
@@ -105,7 +105,7 @@ export class GraphQLClient {
     if (pluginClient) {
       return this.viaPluginClient(() => pluginClient.mutate<TData, TVariables>({ mutation, variables, signal }), signal);
     }
-    return this.execute<TData>(mutation, variables, signal);
+    return this.execute<TData>(mutation, variables, signal, timeout);
   }
 
   destroy(): void {
@@ -152,13 +152,14 @@ export class GraphQLClient {
   private async execute<TData>(
     operation: string,
     variables: Record<string, unknown> | undefined,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    timeout = this.timeout
   ): Promise<Result<TData>> {
     // One signal for caller-abort and timeout; listener and timer are released in finally.
     const controller = new AbortController();
     const abort = () => controller.abort();
     signal?.addEventListener('abort', abort, { once: true });
-    const timer = this.timeout > 0 ? setTimeout(abort, this.timeout) : undefined;
+    const timer = timeout > 0 ? setTimeout(abort, timeout) : undefined;
 
     let response: Response | null = null;
     try {
