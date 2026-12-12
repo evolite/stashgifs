@@ -9,6 +9,12 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [8.1.0] - 2026-12-12
+
+### Features
+
+- Works with StashNet 0.15.0 and its new playground; an older StashNet is offered the update in Settings → ML
+
 ## [8.0.0] - 2026-12-12
 
 ### Features
