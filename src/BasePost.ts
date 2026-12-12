@@ -11,7 +11,8 @@ import { OverlayManager } from './utils/OverlayManager.js';
 import type { PostButton } from './Hotkeys.js';
 import type { FaceItem, FaceMatch, SuggestedTag, TagSuggestions } from './api/FaceApi.js';
 import { pressWithFeedback } from './utils/pressFeedback.js';
-import { aiAutoSuggestionsActive, aiSuggestionsEnabled, aiTagSuggestionsActive, autoSuggest, currentFrameJpeg, resolveSuggestion, scoreColor, suggestPerformers, suggestionLabel, suggestionLinks, textWithStashNetLink, type FaceView, type Suggestions } from './utils/aiSuggestions.js';
+import { setTextWithStashNetLink } from './utils/stashNetLink.js';
+import { aiAutoSuggestionsActive, aiSuggestionsEnabled, aiTagSuggestionsActive, autoSuggest, currentFrameJpeg, resolveSuggestion, scoreColor, suggestPerformers, suggestionLabel, suggestionLinks, type FaceView, type Suggestions } from './utils/aiSuggestions.js';
 import { PerformerExtended, StudioExtended } from './graphql/types.js';
 import { Performer, Tag, VideoPostData, ImageBasedPostData, Image, SearchedPerformer } from './types.js';
 
@@ -2863,7 +2864,7 @@ export abstract class BasePost {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'tag-chip tag-chip--suggested';
-    chip.title = `Suggested by StashNet (${Math.round(tag.share * 100)}% of similar posts). Click to add.`;
+    chip.title = `Suggested from similar posts (${Math.round(tag.share * 100)}% of them have it). Click to add.`;
     chip.setAttribute('aria-label', `Add suggested tag ${tag.name}`);
     const mark = document.createElement('span');
     mark.className = 'tag-chip__ai';
@@ -3290,7 +3291,7 @@ export abstract class BasePost {
     if (!this.addPerformerDialogSuggestions) return;
     this.addPerformerDialogSuggestions.innerHTML = '';
     const message = document.createElement('div');
-    textWithStashNetLink(message, text);
+    setTextWithStashNetLink(message, text);
     message.style.padding = '12px';
     message.style.color = THEME.colors.textMuted;
     message.style.fontSize = '14px';

@@ -32,6 +32,7 @@ import { mixPicks, toKeywords, type Taste } from './utils/taste.js';
 import { RecentSaved } from './RecentSaved.js';
 import { buildEndOfFeedCard, END_CARD_POST_ID } from './EndOfFeedCard.js';
 import { handleHotkey, type HotkeyActions } from './Hotkeys.js';
+import { setTextWithStashNetLink } from './utils/stashNetLink.js';
 import { configureAiSuggestions, problemMessage, stashNetPageUrl, setAiAutoSuggestions, setAiSuggestionsEnabled, setAiTagSuggestions } from './utils/aiSuggestions.js';
 
 const DEFAULT_SETTINGS: FeedSettings = {
@@ -4406,7 +4407,7 @@ export class FeedContainer {
       error.className = 'feed-error';
       this.container.appendChild(error);
     }
-    error.textContent = message;
+    setTextWithStashNetLink(error, message);
     error.style.display = 'block';
   }
 

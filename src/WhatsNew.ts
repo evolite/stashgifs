@@ -1,3 +1,4 @@
+import { setTextWithStashNetLink } from './utils/stashNetLink.js';
 import type { ChangelogEntry } from './changelog.js';
 import { VERSION } from './version.js';
 
@@ -29,7 +30,7 @@ function compareVersions(a: string, b: string): number {
 function el(tag: string, className: string, text?: string): HTMLElement {
   const node = document.createElement(tag);
   node.className = className;
-  if (text) node.textContent = text;
+  if (text) setTextWithStashNetLink(node, text);
   return node;
 }
 

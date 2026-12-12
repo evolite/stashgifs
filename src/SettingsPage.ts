@@ -1,5 +1,6 @@
 import { FeedSettings, Tag } from './types.js';
 import { createStashNetStatusLine } from './utils/aiSuggestions.js';
+import { setTextWithStashNetLink } from './utils/stashNetLink.js';
 import * as version from './version.js';
 import { THEME, THEME_DEFAULTS, isMobileDevice, normalizeHexColor, normalizeReelInterval } from './utils.js';
 import { THEME_PRESETS, findPresetByColors, findThemePreset, resolveThemePresetId } from './theme.js';
@@ -406,7 +407,7 @@ export class SettingsPage {
       if (hint) {
         const hintEl = document.createElement('span');
         hintEl.className = 'sg-settings-label-hint';
-        hintEl.textContent = hint;
+        setTextWithStashNetLink(hintEl, hint);
         text.appendChild(hintEl);
       }
       const field = control.matches('input, select') ? control : control.querySelector('input, select');

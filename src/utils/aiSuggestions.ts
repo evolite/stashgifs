@@ -3,6 +3,9 @@ import type { StashAPI } from '../StashAPI.js';
 import { THEME } from '../utils.js';
 import { HELP_SVG, VERIFIED_SVG, WARNING_SVG } from '../icons.js';
 import { getStashBaseUrl } from './baseUrl.js';
+import { setTextWithStashNetLink, stashNetLink, stashNetPageUrl } from './stashNetLink.js';
+
+export { stashNetPageUrl } from './stashNetLink.js';
 
 let enabled = false;
 let api: StashAPI | undefined;
@@ -69,10 +72,6 @@ export function aiSuggestionsEnabled(): boolean {
   return enabled;
 }
 
-export function stashNetPageUrl(): string {
-  return `${getStashBaseUrl()}/plugins/stashnet`;
-}
-
 const SETUP_GUIDE_URL = 'https://evolite.github.io/stashnet/getting-started/tldr/';
 const SLOW_CHECK_MS = 10_000;
 
@@ -84,13 +83,6 @@ function externalLink(label: string, href: string): HTMLAnchorElement {
   link.textContent = label;
   link.style.cssText = 'color:inherit;text-decoration:underline;';
   return link;
-}
-
-export function textWithStashNetLink(element: HTMLElement, message: string): void {
-  const url = stashNetPageUrl();
-  const [before, ...after] = message.split(url);
-  element.textContent = before;
-  if (after.length) element.append(externalLink(url, url), after.join(url));
 }
 
 export function problemMessage(problem: FaceProblem, mlUrl?: string, version?: string): string {
@@ -297,7 +289,7 @@ function createStatusLineParts(): {
   progress.hidden = true;
   element.append(text, progress, action);
   const show = (message: string, color: string, actionLabel?: string, onAction?: () => void) => {
-    text.textContent = message;
+    setTextWithStashNetLink(text, message);
     text.style.cssText = `color:${color};`;
     action.hidden = !actionLabel;
     action.textContent = actionLabel ?? '';
@@ -312,7 +304,7 @@ function createStatusLineParts(): {
     icon.setAttribute('role', 'img');
     icon.setAttribute('aria-label', label);
     text.style.cssText += 'display:inline-flex;align-items:center;gap:6px;';
-    text.replaceChildren(icon, 'StashNet');
+    text.replaceChildren(icon, stashNetLink());
   };
   const busy = (message?: string) => {
     if (message) show(message, THEME.colors.textMuted);

@@ -1,5 +1,6 @@
 import { Image } from './types.js';
 import { getStashBaseUrl, stripSlashes } from './utils/baseUrl.js';
+import { linkStashNet } from './utils/stashNetLink.js';
 import { DEFAULT_THEME } from './theme.js';
 
 export { normalizeHexColor, toRgba, applyTheme, resolveTheme } from './theme.js';
@@ -168,6 +169,7 @@ export function showToast(message: string, duration: number = 2000): void {
   const toast = document.createElement('div');
   toast.className = 'toast-notification';
   toast.textContent = message;
+  linkStashNet(toast);
   toast.style.position = 'fixed';
   toast.style.bottom = '20px';
   toast.style.left = '50%';
