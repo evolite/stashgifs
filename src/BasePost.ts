@@ -59,6 +59,7 @@ interface PerformerRatingInfo {
 
 const SUGGESTED_TAG_MIN_SHARE = 0.25;
 const INLINE_TAG_SUGGESTIONS = 5;
+const AI_TAG_CHIPS = '.tag-chip--suggested, .tag-chip--ghost';
 const TAG_CHECK_MS = 5000;
 
 interface AddTagDialogState {
@@ -2825,10 +2826,10 @@ export abstract class BasePost {
   private async checkTagSuggestions(): Promise<void> {
     if (!aiTagSuggestionsActive()) {
       this.inlineTagSuggestions = [];
-      if (this.container.querySelector('.tag-chip--ghost')) this.renderInlineTagSuggestions();
+      if (this.container.querySelector(AI_TAG_CHIPS)) this.renderInlineTagSuggestions();
       return;
     }
-    if (!this.container.querySelector('.tag-chip--ghost')) this.renderInlineTagSuggestions();
+    if (!this.container.querySelector(AI_TAG_CHIPS)) this.renderInlineTagSuggestions();
     const player = this.getAutoAdvancePlayer();
     if (this.tagCheckBusy || this.hasOpenDialog() || Date.now() < this.nextTagCheck) return;
     if (player ? !player.isPlaying() : this.tagsCheckedImage) return;
@@ -2851,12 +2852,13 @@ export abstract class BasePost {
   private renderInlineTagSuggestions(): void {
     const section = this.container.querySelector('.video-post__header .video-post__tags');
     if (!section) return;
-    for (const old of section.querySelectorAll('.tag-chip--suggested, .tag-chip--ghost')) old.remove();
+    for (const old of section.querySelectorAll(AI_TAG_CHIPS)) old.remove();
     const before = section.querySelector('.tag-chip--add');
     if (!before || !aiTagSuggestionsActive()) return;
     const onPost = Array.from(section.querySelectorAll<HTMLElement>('[data-tag-id]'), (chip) => chip.dataset.tagId ?? '');
     const shown = this.newTagSuggestions(this.inlineTagSuggestions, [...this.getOwnTagIds(), ...onPost]).slice(0, INLINE_TAG_SUGGESTIONS);
     for (const tag of shown) section.insertBefore(this.createSuggestedTagChip(tag), before);
+    if (shown.length > 0) return;
     const ghost = this.createAiTagChip('tag-chip--ghost');
     ghost.setAttribute('aria-hidden', 'true');
     ghost.title = 'Looking for tags in what is on screen';
