@@ -1,7 +1,7 @@
 import { stashNetCan, type FaceHealth, type FaceItem, type FaceMatch, type FaceProblem } from '../api/FaceApi.js';
 import type { StashAPI } from '../StashAPI.js';
 import { THEME } from '../utils.js';
-import { VERIFIED_SVG, WARNING_SVG } from '../icons.js';
+import { HELP_SVG, VERIFIED_SVG, WARNING_SVG } from '../icons.js';
 import { getStashBaseUrl } from './baseUrl.js';
 
 let enabled = false;
@@ -279,7 +279,7 @@ function createStatusLineParts(): {
   };
   const busy = (message?: string) => {
     if (message) show(message, THEME.colors.textMuted);
-    else showStatus('?', 'Checking', THEME.colors.textMuted);
+    else showStatus(HELP_SVG, 'Checking', THEME.colors.textMuted);
     progress.setAttribute('aria-label', message ?? 'Checking StashNet');
     progress.hidden = false;
   };

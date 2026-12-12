@@ -568,20 +568,8 @@ export class SettingsPage {
       () => ({ faces: aiSuggest.input.checked, search: aiSearch.input.checked }),
     );
     stashNetStatus.element.style.margin = '8px 0';
-    const stashNetIntro = document.createElement('p');
-    stashNetIntro.className = 'sg-settings-label-hint';
-    stashNetIntro.style.margin = '4px 0 8px';
-    const stashNetGuide = document.createElement('a');
-    stashNetGuide.href = 'https://evolite.github.io/stashnet/getting-started/tldr/';
-    stashNetGuide.target = '_blank';
-    stashNetGuide.rel = 'noopener';
-    stashNetGuide.textContent = 'Setup guide';
-    stashNetGuide.style.color = 'inherit';
-    stashNetIntro.append('These need the free StashNet plugin and Immich ML. ', stashNetGuide);
-    const stashNetBlock = document.createElement('div');
-    stashNetBlock.className = 'sg-stashnet-status';
-    stashNetBlock.append(stashNetIntro, stashNetStatus.element);
-    ai.pane.insertBefore(stashNetBlock, aiFaces.el);
+    stashNetStatus.element.classList.add('sg-stashnet-status');
+    ai.pane.insertBefore(stashNetStatus.element, aiFaces.el);
     aiSuggest.input.addEventListener('change', stashNetStatus.refresh);
     aiSearch.input.addEventListener('change', stashNetStatus.refresh);
     stashNetStatus.refresh();
