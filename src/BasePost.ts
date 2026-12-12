@@ -2886,7 +2886,7 @@ export abstract class BasePost {
     pick: (id: string, name: string) => void;
   }): Promise<void> {
     const request = ++this.suggestedTagsRequest;
-    if (options.input.value.trim()) return;
+    if (aiTagSuggestionsActive() || options.input.value.trim()) return;
     const pending = this.fetchTagSuggestions();
     if (!pending) return;
     const stillWanted = () => request === this.suggestedTagsRequest && options.isOpen() && !options.input.value.trim();
