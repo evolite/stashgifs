@@ -1,4 +1,4 @@
-import type { FaceHealth, FaceItem, FaceMatch, FaceProblem } from '../api/FaceApi.js';
+import { stashNetCan, type FaceHealth, type FaceItem, type FaceMatch, type FaceProblem } from '../api/FaceApi.js';
 import type { StashAPI } from '../StashAPI.js';
 import { THEME } from '../utils.js';
 import { getStashBaseUrl } from './baseUrl.js';
@@ -58,6 +58,10 @@ export function aiSuggestionsEnabled(): boolean {
   return enabled;
 }
 
+export function stashNetPageUrl(): string {
+  return `${getStashBaseUrl()}/plugins/stashnet`;
+}
+
 export function problemMessage(problem: FaceProblem, mlUrl?: string, version?: string): string {
   switch (problem) {
     case 'plugin_missing':
@@ -78,7 +82,7 @@ export function problemMessage(problem: FaceProblem, mlUrl?: string, version?: s
     case 'needs_numpy':
       return 'StashNet couldn\'t install numpy in Stash (it needs internet once).';
     case 'index_empty':
-      return 'Build the search index first (Settings → ML → Update index).';
+      return `The search index is empty. Build it on the StashNet page: ${stashNetPageUrl()}`;
     case 'nothing_liked':
       return 'Rate or O-count a few scenes or images first, so StashNet knows what you like.';
     default:
@@ -174,9 +178,9 @@ export async function suggestPerformers(root: HTMLElement, excludeIds: string[],
   } catch (error) {
     console.warn('ML performer suggestions failed', error);
     const health = await api.faceHealth();
-    throw new Error(`${problemMessage(health.problem ?? 'plugin_unavailable', health.ml_url, health.version)} Fix it in StashGifs settings.`);
+    throw new Error(`${problemMessage(health.problem ?? 'plugin_unavailable', health.ml_url, health.version)} See ${stashNetPageUrl()}`);
   }
-  if (result.problem === 'gallery_empty') throw new Error('No faces learned yet. Build the face gallery in StashGifs settings.');
+  if (result.problem === 'gallery_empty') throw new Error(`No faces learned yet. Build the face gallery on the StashNet page: ${stashNetPageUrl()}`);
   if (result.problem) throw new Error(problemMessage(result.problem));
   const best = new Map<string, FaceMatch>();
   const faces = new Map<string, FaceView>();
@@ -236,10 +240,7 @@ export async function resolveSuggestion(m: FaceMatch): Promise<{ id: string; nam
   return api.findOrCreateStashBoxPerformer(m);
 }
 
-const BUILD_POLL_MS = 5000;
-const BUILD_POLL_LIMIT = 720;
-
-export function createStatusLineParts(): {
+function createStatusLineParts(): {
   element: HTMLElement;
   show: (message: string, color: string, actionLabel?: string, onAction?: () => void) => void;
 } {
@@ -262,122 +263,83 @@ export function createStatusLineParts(): {
   return { element, show };
 }
 
-export function isStashNetProblem(problem: FaceProblem | null | undefined): boolean {
-  return problem != null && problem !== 'gallery_empty' && problem !== 'index_empty' && problem !== 'nothing_liked';
+export interface MlFeatures {
+  faces: boolean;
+  search: boolean;
 }
 
-export function createStashNetStatusLine(isNeeded: () => boolean, onFixed: () => void): { element: HTMLElement; refresh: () => void } {
+const FACE_CHECKS = /^(faces_|performer_|scene_covers$)/;
+const SEARCH_CHECKS = /^(search_|scrubber_sprites$|image_thumbnails$|marker)/;
+
+export function stashNetIssue(health: FaceHealth, uses: MlFeatures): string | undefined {
+  if (health.problem && (health.problem !== 'gallery_empty' || uses.faces)) {
+    return problemMessage(health.problem, health.ml_url, health.version);
+  }
+  const attention = health.checks?.some(({ id, status }) => status === 'warn'
+    && (uses.faces || !FACE_CHECKS.test(id))
+    && (uses.search || !SEARCH_CHECKS.test(id)));
+  return attention ? 'Something in your library needs attention.' : undefined;
+}
+
+export function createStashNetStatusLine(features: () => MlFeatures): { element: HTMLElement; refresh: () => void } {
   const { element, show } = createStatusLineParts();
   const muted = THEME.colors.textSecondary;
+  let latest = 0;
 
   const fix = (working: string, step: () => Promise<void> | undefined) => async (): Promise<void> => {
     show(working, THEME.colors.textMuted);
     try {
       await step();
       await refresh();
-      onFixed();
     } catch (error) {
       show(`${working.split('…')[0]} failed: ${(error as Error).message}`, THEME.colors.danger, 'Try again', fix(working, step));
     }
   };
 
-  const render = (health: FaceHealth | null | undefined) => {
-    if (health && typeof health === 'object' && !isStashNetProblem(health.problem)) {
-      element.style.display = 'none';
-      return;
-    }
-    element.style.display = 'flex';
-    if (!health || typeof health !== 'object' || !health.problem) {
-      show('StashNet sent no answer.', THEME.colors.danger, 'Check again', refresh);
-      return;
-    }
+  const openPage = () => { window.open(stashNetPageUrl(), '_blank', 'noopener'); };
+  const update = fix('Updating StashNet… (after any running Stash tasks)', () => api?.updateStashNet());
+
+  const render = (health: FaceHealth, uses: MlFeatures) => {
     if (health.detail) console.warn('StashNet:', health.detail);
-    const message = problemMessage(health.problem, health.ml_url, health.version);
     switch (health.problem) {
       case 'plugin_missing':
-        if (health.installable) show(message, muted, 'Install StashNet', fix('Installing StashNet… (after any running Stash tasks)', () => api?.installStashNet()));
-        else show(`${message} Add it in Stash → Settings → Plugins.`, THEME.colors.danger, 'Check again', refresh);
+        if (health.installable) show(problemMessage(health.problem), muted, 'Install StashNet', fix('Installing StashNet… (after any running Stash tasks)', () => api?.installStashNet()));
+        else show(`${problemMessage(health.problem)} Add it in Stash → Settings → Plugins.`, THEME.colors.danger, 'Check again', refresh);
         return;
       case 'plugin_disabled':
-        show(message, muted, 'Turn on', fix('Turning on StashNet…', () => api?.enableStashNet()));
+        show(problemMessage(health.problem), muted, 'Turn on', fix('Turning on StashNet…', () => api?.enableStashNet()));
         return;
       case 'plugin_outdated':
-        show(message, muted, 'Update StashNet', fix('Updating StashNet… (after any running Stash tasks)', () => api?.updateStashNet()));
+        show(problemMessage(health.problem, undefined, health.version), muted, 'Update StashNet', update);
         return;
-      default:
-        show(message, THEME.colors.danger, 'Check again', refresh);
+      case 'plugin_unavailable':
+        show(problemMessage(health.problem), THEME.colors.danger, 'Open StashNet', openPage);
+        return;
     }
+    if (!stashNetCan(health, 'health.checks')) {
+      show('Update StashNet to check its health from here.', muted, 'Update StashNet', update);
+      return;
+    }
+    const issue = stashNetIssue(health, uses);
+    if (issue) show(issue, THEME.colors.danger, 'Open StashNet', openPage);
+    else show('StashNet: all good', THEME.colors.success);
   };
 
   async function refresh(): Promise<void> {
-    if (!isNeeded()) {
-      element.style.display = 'none';
-      return;
-    }
+    const run = ++latest;
+    const uses = features();
+    element.style.display = uses.faces || uses.search ? 'flex' : 'none';
+    if (!uses.faces && !uses.search) return;
     if (!api) {
-      element.style.display = 'flex';
       show('Not connected to Stash yet.', THEME.colors.textMuted, 'Check again', refresh);
       return;
     }
+    show('Checking StashNet…', THEME.colors.textMuted);
     try {
-      render(await api.faceHealth());
+      const health = await api.faceHealth(true);
+      if (run === latest) render(health, uses);
     } catch (error) {
-      render({ problem: 'plugin_unavailable', detail: (error as Error).message });
-    }
-  }
-
-  return { element, refresh: () => { void refresh(); } };
-}
-
-export function createAiStatusLine(isEnabled: () => boolean): { element: HTMLElement; refresh: () => void } {
-  const { element, show } = createStatusLineParts();
-  let pollTimer: ReturnType<typeof setTimeout> | undefined;
-  let lastBuiltAt: number | null | undefined;
-
-  const render = (health: FaceHealth | null | undefined) => {
-    if (!health || typeof health !== 'object' || isStashNetProblem(health.problem)) {
-      element.style.display = 'none';
-      return;
-    }
-    element.style.display = 'flex';
-    lastBuiltAt = health.built_at;
-    if (health.problem === 'gallery_empty') {
-      show(problemMessage('gallery_empty'), THEME.colors.textSecondary, 'Build face gallery', build);
-      return;
-    }
-    const everyone = health.people && health.people > (health.performers ?? 0) ? ` · ${health.people.toLocaleString()} people in all` : '';
-    show(`Ready · ${health.performers} yours · ${health.faces ?? health.performers} faces${everyone}`, THEME.colors.success, 'Update gallery', build);
-  };
-
-  const poll = (since: number | null | undefined, remaining: number) => {
-    pollTimer = setTimeout(async () => {
-      if (!element.isConnected || !api) return;
-      const health = await api.faceHealth();
-      const finished = health.built_at !== since || isStashNetProblem(health.problem);
-      if (!finished && remaining > 0) poll(since, remaining - 1);
-      else render(health);
-    }, BUILD_POLL_MS);
-  };
-
-  async function build(): Promise<void> {
-    if (!api) return;
-    show('Learning faces in Stash… (progress in Settings → Tasks)', THEME.colors.textSecondary);
-    try {
-      await api.buildFaceGallery();
-      poll(lastBuiltAt, BUILD_POLL_LIMIT);
-    } catch (error) {
-      show(`Couldn't start: ${(error as Error).message}`, THEME.colors.danger, 'Try again', build);
-    }
-  }
-
-  async function refresh(): Promise<void> {
-    clearTimeout(pollTimer);
-    element.style.display = 'none';
-    if (!isEnabled() || !api) return;
-    try {
-      render(await api.faceHealth());
-    } catch {
-      render(undefined);
+      if (run === latest) render({ problem: 'plugin_unavailable', detail: (error as Error).message }, uses);
     }
   }
 

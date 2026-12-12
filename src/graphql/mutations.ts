@@ -179,12 +179,6 @@ export const RUN_PLUGIN_OPERATION = `
   }
 `;
 
-export const RUN_PLUGIN_TASK = `
-  mutation RunPluginTask($plugin_id: ID!, $task_name: String) {
-    runPluginTask(plugin_id: $plugin_id, task_name: $task_name)
-  }
-`;
-
 export const PERFORMER_CREATE = `
   mutation PerformerCreate($input: PerformerCreateInput!) {
     performerCreate(input: $input) {

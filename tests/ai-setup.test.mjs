@@ -239,3 +239,34 @@ describe('More pictures of a suggested performer', () => {
     assert.deepEqual(await api.performerPictures(local), ['i1.jpg']);
   });
 });
+
+describe('ML settings: StashNet health', () => {
+  const both = { faces: true, search: true };
+  const issue = async (health, uses = both) => (await loadTs('src/utils/aiSuggestions.ts')).stashNetIssue({ problem: null, ...health }, uses);
+
+  it('asks for checks only when told to', async () => {
+    const api = await newStashApi(stash({ plugin: { enabled: true, version: '0.13.0' } }));
+    await api.faceHealth();
+    await api.faceHealth(true);
+    assert.deepEqual(api.calls.filter((c) => c.op === 'RunPluginOperation').map((c) => c.variables.args), [{ mode: 'health' }, { mode: 'health', checks: true }]);
+  });
+
+  it('is all good when nothing warns', async () => {
+    const checks = ['ok', 'info', 'unknown'].map((status) => ({ id: 'ml_models', status }));
+    assert.equal(await issue({ checks }), undefined);
+  });
+
+  it('reports a warning check or a problem', async () => {
+    assert.match(await issue({ checks: [{ id: 'search_pending', status: 'warn' }] }), /needs attention/);
+    assert.match(await issue({ problem: 'ml_unreachable' }), /Immich ML/);
+  });
+
+  it('ignores what only a switched-off feature needs', async () => {
+    const warn = (...ids) => ids.map((id) => ({ id, status: 'warn' }));
+    const facesOnly = { faces: true, search: false };
+    const searchOnly = { faces: false, search: true };
+    assert.equal(await issue({ checks: warn('search_pending', 'scrubber_sprites', 'marker_screenshots', 'markers_past_end', 'image_thumbnails') }, facesOnly), undefined);
+    assert.equal(await issue({ problem: 'gallery_empty', checks: warn('faces_pending', 'performer_faces', 'scene_covers') }, searchOnly), undefined);
+    assert.match(await issue({ checks: warn('scan_options') }, facesOnly), /needs attention/);
+  });
+});

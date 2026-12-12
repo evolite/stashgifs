@@ -36,6 +36,12 @@ export interface FaceHealth {
   installable?: boolean;
   detail?: string;
   search?: SearchIndexHealth;
+  checks?: HealthCheck[];
+}
+
+export interface HealthCheck {
+  id: string;
+  status: 'ok' | 'warn' | 'info' | 'unknown';
 }
 
 export interface SearchIndexHealth {
@@ -153,7 +159,7 @@ export class FaceApi {
     return plugins.find(p => p.id === PLUGIN_ID);
   }
 
-  async faceHealth(): Promise<FaceHealth> {
+  async faceHealth(checks = false): Promise<FaceHealth> {
     try {
       const plugin = await this.stashNetPlugin();
       if (!plugin) {
@@ -166,7 +172,7 @@ export class FaceApi {
       return { problem: 'plugin_unavailable', detail: (error as Error).message };
     }
     try {
-      const health = await this.runOperation<FaceHealth>({ mode: 'health' });
+      const health = await this.runOperation<FaceHealth>({ mode: 'health', ...(checks && { checks }) });
       this.known = Promise.resolve(health);
       return health;
     } catch (error) {
@@ -343,24 +349,5 @@ export class FaceApi {
       .sort((a, b) => b.share - a.share)
       .slice(0, limit);
     return { problem: similar.problem ?? null, tags, needsUpdate };
-  }
-
-  async buildSearchIndex(): Promise<void> {
-    await this.runTask('Update search index', 'Build search index');
-  }
-
-  async buildFaceGallery(): Promise<void> {
-    await this.runTask('Update face gallery', 'Rebuild face gallery');
-  }
-
-  private async runTask(...names: string[]): Promise<void> {
-    const { plugins } = await this.query<{ plugins: Array<{ id: string; tasks?: Array<{ name: string }> }> }>(queries.PLUGINS);
-    const tasks = plugins.find(p => p.id === PLUGIN_ID)?.tasks ?? [];
-    const task_name = names.find(n => tasks.some(t => t.name === n)) ?? names[0];
-    const result = await this.io.gql.mutate({
-      mutation: mutations.RUN_PLUGIN_TASK,
-      variables: { plugin_id: PLUGIN_ID, task_name },
-    });
-    if (result.errors?.length) throw new Error(result.errors[0].message);
   }
 }

@@ -33,7 +33,6 @@ import { RecentSaved } from './RecentSaved.js';
 import { buildEndOfFeedCard, END_CARD_POST_ID } from './EndOfFeedCard.js';
 import { handleHotkey, type HotkeyActions } from './Hotkeys.js';
 import { configureAiSuggestions, problemMessage, setAiAutoSuggestions, setAiSuggestionsEnabled } from './utils/aiSuggestions.js';
-import { configureAiSearch } from './utils/aiSearch.js';
 
 const DEFAULT_SETTINGS: FeedSettings = {
   cardMaxWidth: 800,
@@ -161,7 +160,6 @@ export class FeedContainer {
     const loadedSettings = settings && Object.keys(settings).length > 0 ? settings : this.loadSettingsFromStorage();
     this.settings = { ...DEFAULT_SETTINGS, ...loadedSettings };
     configureAiSuggestions(this.api);
-    configureAiSearch(this.api);
     setAiSuggestionsEnabled(this.settings.aiPerformerSuggestions === true);
     setAiAutoSuggestions(this.settings.aiAutoSuggestions === true, this.settings.aiAutoThreshold);
     this.api.maxResolution = this.settings.maxResolution ?? 0;
@@ -3457,9 +3455,7 @@ export class FeedContainer {
     if (problem) {
       this.hasMore = false;
       this.hideSkeletonLoaders();
-      this.showError(problem === 'index_empty'
-        ? 'Visual search has nothing to search yet: build the search index in StashGifs settings (ML box).'
-        : problem === 'ml_unreachable'
+      this.showError(problem === 'ml_unreachable'
           ? "Visual search can't reach Immich ML. Is the container running?"
           : problemMessage(problem));
       return;

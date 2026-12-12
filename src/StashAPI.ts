@@ -468,8 +468,8 @@ export class StashAPI {
     return this.faces.identifyPerformers(jpegBase64, excludeIds, item);
   }
 
-  faceHealth(): Promise<FaceHealth> {
-    return this.faces.faceHealth();
+  faceHealth(checks = false): Promise<FaceHealth> {
+    return this.faces.faceHealth(checks);
   }
 
   forYou(types: SearchType[], limit: number, seed: number): Promise<SearchResult> {
@@ -490,10 +490,6 @@ export class StashAPI {
 
   suggestTags(item: { type: SearchType; id: string; at?: number }, exclude: string[], limit: number, image?: string): Promise<TagSuggestions> {
     return this.faces.suggestTags(item, exclude, limit, image);
-  }
-
-  buildSearchIndex(): Promise<void> {
-    return this.faces.buildSearchIndex();
   }
 
   async fetchSceneMoments(hits: Array<{ id: string; at?: number }>, filters?: FilterOptions, signal?: AbortSignal): Promise<SceneMarker[]> {
@@ -523,10 +519,6 @@ export class StashAPI {
     } catch (error: unknown) {
       return this.io.handleError('fetchSceneMoments', error, signal, []);
     }
-  }
-
-  buildFaceGallery(): Promise<void> {
-    return this.faces.buildFaceGallery();
   }
 
   installStashNet(): Promise<void> {

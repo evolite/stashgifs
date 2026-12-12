@@ -1,6 +1,5 @@
 import { FeedSettings, Tag } from './types.js';
-import { createAiStatusLine, createStashNetStatusLine } from './utils/aiSuggestions.js';
-import { createAiSearchStatusLine } from './utils/aiSearch.js';
+import { createStashNetStatusLine } from './utils/aiSuggestions.js';
 import * as version from './version.js';
 import { THEME, THEME_DEFAULTS, isMobileDevice, normalizeHexColor, normalizeReelInterval } from './utils.js';
 import { THEME_PRESETS, findPresetByColors, findThemePreset, resolveThemePresetId } from './theme.js';
@@ -553,9 +552,6 @@ export class SettingsPage {
     const aiSuggest = addToggle(aiFaces, 'Suggest performers', 'Suggests who is in the frame when you add a performer.',
       this.settings.aiPerformerSuggestions === true, 'aiPerformerSuggestionsToggle',
       'Needs the StashNet plugin and its Immich machine-learning container.');
-    const aiStatus = createAiStatusLine(() => aiSuggest.input.checked);
-    aiStatus.element.style.margin = '0 0 10px';
-    aiSuggest.block.appendChild(aiStatus.element);
     const aiAuto = addSubToggle(aiFaces, 'Find faces automatically', 'Pauses and suggests when someone new is recognised.',
       this.settings.aiAutoSuggestions === true, 'aiAutoSuggestionsToggle',
       "While a post plays, check who's in it every few seconds; when someone new is recognised, pause and show the suggestions.");
@@ -568,21 +564,15 @@ export class SettingsPage {
     const aiSearch = addToggle(aiSearchGroup, 'Visual search', 'Search by what is in the picture, and show More like this on posts.',
       this.settings.aiSearch === true, 'aiSearchToggle',
       'Search by what is in the picture ("red dress on a beach") from the search bar. Needs StashNet and its search index.');
-    const aiSearchStatus = createAiSearchStatusLine(() => aiSearch.input.checked);
-    aiSearchStatus.element.style.margin = '0 0 10px';
-    aiSearch.block.appendChild(aiSearchStatus.element);
     const stashNetStatus = createStashNetStatusLine(
-      () => aiSuggest.input.checked || aiSearch.input.checked,
-      () => { aiStatus.refresh(); aiSearchStatus.refresh(); },
+      () => ({ faces: aiSuggest.input.checked, search: aiSearch.input.checked }),
     );
     stashNetStatus.element.style.margin = '8px 0';
     stashNetStatus.element.classList.add('sg-stashnet-status');
     ai.pane.insertBefore(stashNetStatus.element, aiFaces.el);
-    aiSuggest.input.addEventListener('change', () => { aiStatus.refresh(); stashNetStatus.refresh(); });
-    aiSearch.input.addEventListener('change', () => { aiSearchStatus.refresh(); stashNetStatus.refresh(); });
+    aiSuggest.input.addEventListener('change', stashNetStatus.refresh);
+    aiSearch.input.addEventListener('change', stashNetStatus.refresh);
     stashNetStatus.refresh();
-    aiStatus.refresh();
-    aiSearchStatus.refresh();
 
     const feed = addSection('Content');
     const contentGroup = addGroup(feed);
