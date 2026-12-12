@@ -61,7 +61,7 @@ const SUGGESTED_TAG_MIN_SHARE = 0.25;
 const INLINE_TAG_SUGGESTIONS = 5;
 const ADD_TAG_RESULTS = 8;
 const AI_TAG_CHIPS = '.tag-chip--suggested, .tag-chip--ghost';
-const TAG_CHECK_MS = 5000;
+const TAG_RETRY_MS = 5000;
 
 interface AddTagDialogState {
   dialog?: HTMLElement;
@@ -130,7 +130,7 @@ export abstract class BasePost {
   private inlineTagSuggestions: SuggestedTag[] = [];
   private nextTagCheck = 0;
   private tagCheckBusy = false;
-  private tagsCheckedImage = false;
+  private tagsChecked = false;
   protected ratingSystemConfig?: { type?: string; starPrecision?: string } | null;
   protected ratingControl?: RatingControl;
   protected isFavorite: boolean = false;
@@ -2831,17 +2831,19 @@ export abstract class BasePost {
       if (this.container.querySelector(AI_TAG_CHIPS)) this.renderInlineTagSuggestions();
       return;
     }
-    if (!this.container.querySelector(AI_TAG_CHIPS)) this.renderInlineTagSuggestions();
+    if (!this.container.querySelector(AI_TAG_CHIPS) && (!this.tagsChecked || this.inlineTagSuggestions.length > 0)) {
+      this.renderInlineTagSuggestions();
+    }
+    if (this.tagsChecked || this.tagCheckBusy || this.hasOpenDialog() || Date.now() < this.nextTagCheck) return;
     const player = this.getAutoAdvancePlayer();
-    if (this.tagCheckBusy || this.hasOpenDialog() || Date.now() < this.nextTagCheck) return;
-    if (player ? !player.isPlaying() : this.tagsCheckedImage) return;
+    if (player && !player.isPlaying()) return;
     const pending = this.fetchTagSuggestions();
     if (!pending) return;
     this.tagCheckBusy = true;
-    this.nextTagCheck = Date.now() + TAG_CHECK_MS;
+    this.nextTagCheck = Date.now() + TAG_RETRY_MS;
     try {
       const result = await pending;
-      if (!player) this.tagsCheckedImage = true;
+      this.tagsChecked = true;
       this.inlineTagSuggestions = result.tags;
       this.renderInlineTagSuggestions();
     } catch (error) {
@@ -2860,7 +2862,7 @@ export abstract class BasePost {
     const onPost = Array.from(section.querySelectorAll<HTMLElement>('[data-tag-id]'), (chip) => chip.dataset.tagId ?? '');
     const shown = this.newTagSuggestions(this.inlineTagSuggestions, [...this.getOwnTagIds(), ...onPost]).slice(0, INLINE_TAG_SUGGESTIONS);
     for (const tag of shown) section.insertBefore(this.createSuggestedTagChip(tag), before);
-    if (shown.length > 0) return;
+    if (shown.length > 0 || this.tagsChecked) return;
     const ghost = this.createAiTagChip('tag-chip--ghost');
     ghost.appendChild(document.createElement('span')).className = 'tag-chip__ghost-bar';
     const hint = ghost.appendChild(document.createElement('span'));

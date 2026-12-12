@@ -565,7 +565,7 @@ export class SettingsPage {
     const aiSearch = addToggle(aiSearchGroup, 'Visual search', 'Search by what is in the picture, and show More like this on posts.',
       this.settings.aiSearch === true, 'aiSearchToggle',
       'Search by what is in the picture ("red dress on a beach") from the search bar. Needs StashNet and its search index.');
-    const aiTags = addSubToggle(aiSearchGroup, 'Suggest tags while playing', 'Shows tags from similar posts next to the real tags; click one to add it.',
+    const aiTags = addSubToggle(aiSearchGroup, 'Suggest tags while playing', 'Once per post, shows tags from similar posts next to the real tags; click one to add it.',
       this.settings.aiTagSuggestions === true, 'aiTagSuggestionsToggle',
       'Every few seconds, the frame on screen is compared with your library and the tags of the closest matches are shown with an AI marker.');
     showWhen([aiTags.block], aiSearch.input);
