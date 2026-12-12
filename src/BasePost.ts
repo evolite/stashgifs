@@ -9,9 +9,9 @@ import { toggleImageFavorite } from './utils/imagePostUtils.js';
 import { buildPerformerTierBadge, formatRatingValue10, performerTierFromRating100, tierRingStyle, PERFECT_RATING_GRADIENT, type PerformerTier } from './utils/performerBadge.js';
 import { OverlayManager } from './utils/OverlayManager.js';
 import type { PostButton } from './Hotkeys.js';
-import type { FaceItem, FaceMatch, TagSuggestions } from './api/FaceApi.js';
+import type { FaceItem, FaceMatch, SuggestedTag, TagSuggestions } from './api/FaceApi.js';
 import { pressWithFeedback } from './utils/pressFeedback.js';
-import { aiAutoSuggestionsActive, aiSuggestionsEnabled, autoSuggest, currentFrameJpeg, resolveSuggestion, scoreColor, suggestPerformers, suggestionLabel, suggestionLinks, textWithStashNetLink, type FaceView, type Suggestions } from './utils/aiSuggestions.js';
+import { aiAutoSuggestionsActive, aiSuggestionsEnabled, aiTagSuggestionsActive, autoSuggest, currentFrameJpeg, resolveSuggestion, scoreColor, suggestPerformers, suggestionLabel, suggestionLinks, textWithStashNetLink, type FaceView, type Suggestions } from './utils/aiSuggestions.js';
 import { PerformerExtended, StudioExtended } from './graphql/types.js';
 import { Performer, Tag, VideoPostData, ImageBasedPostData, Image, SearchedPerformer } from './types.js';
 
@@ -57,6 +57,8 @@ interface PerformerRatingInfo {
 }
 
 const SUGGESTED_TAG_MIN_SHARE = 0.25;
+const INLINE_TAG_SUGGESTIONS = 5;
+const TAG_CHECK_MS = 5000;
 
 interface AddTagDialogState {
   dialog?: HTMLElement;
@@ -103,6 +105,7 @@ export abstract class BasePost {
       const newHeader = this.createHeader();
       header.replaceWith(newHeader);
       this.applyReelModeLayoutIfNeeded(newHeader);
+      this.renderInlineTagSuggestions();
     }
   }
 
@@ -121,6 +124,10 @@ export abstract class BasePost {
   protected addTagDialogState: AddTagDialogState = { isOpen: false };
   private suggestedTagsCache = new Map<string, Promise<TagSuggestions>>();
   private suggestedTagsRequest = 0;
+  private inlineTagSuggestions: SuggestedTag[] = [];
+  private nextTagCheck = 0;
+  private tagCheckBusy = false;
+  private tagsCheckedImage = false;
   protected ratingSystemConfig?: { type?: string; starPrecision?: string } | null;
   protected ratingControl?: RatingControl;
   protected isFavorite: boolean = false;
@@ -1862,6 +1869,7 @@ export abstract class BasePost {
   protected createTagChip(tag: { id: string; name: string }): HTMLElement {
     const hashtag = document.createElement('a');
     hashtag.className = 'tag-chip';
+    hashtag.dataset.tagId = tag.id;
     hashtag.href = this.getTagLink(tag.id);
     hashtag.target = '_blank';
     hashtag.rel = 'noopener noreferrer';
@@ -2149,6 +2157,7 @@ export abstract class BasePost {
 
   protected createAddTagChip(title: string = 'Add another tag'): HTMLElement | undefined {
     if (!this.api) return undefined;
+    this.watchWhileVisible();
 
     const chip = document.createElement('button');
     chip.type = 'button';
@@ -2763,7 +2772,7 @@ export abstract class BasePost {
     if (!list || !input || !state.isOpen) return;
     state.showSuggested = () => void this.showTagSuggestions(list, {
       input,
-      have: () => (this.getImageData().image.tags || []).map((tag: { id: string }) => tag.id),
+      have: () => this.getOwnTagIds(),
       isOpen: () => state.isOpen,
       pick: (id, name) => {
         state.selectedTagId = id;
@@ -2777,16 +2786,10 @@ export abstract class BasePost {
     state.showSuggested();
   }
 
-  protected async showTagSuggestions(list: HTMLElement, options: {
-    input: HTMLInputElement;
-    have: () => string[];
-    isOpen: () => boolean;
-    pick: (id: string, name: string) => void;
-  }): Promise<void> {
-    const request = ++this.suggestedTagsRequest;
+  private fetchTagSuggestions(): Promise<TagSuggestions> | undefined {
     const api = this.api;
     const item = this.getSimilarItem();
-    if (!this.onFindSimilar || !api || !item || options.input.value.trim()) return;
+    if (!this.onFindSimilar || !api || !item) return undefined;
     const video = this.container.querySelector('video');
     const moment = video && Number.isFinite(video.currentTime) ? Math.round(video.currentTime) : '';
     const frame = currentFrameJpeg(this.container);
@@ -2800,6 +2803,92 @@ export abstract class BasePost {
       pending.catch(() => this.suggestedTagsCache.delete(key));
       this.suggestedTagsCache.set(key, pending);
     }
+    return pending;
+  }
+
+  private newTagSuggestions(tags: SuggestedTag[], have: string[]): SuggestedTag[] {
+    const owned = new Set(have);
+    return tags.filter((t) => !owned.has(t.id) && t.share >= SUGGESTED_TAG_MIN_SHARE);
+  }
+
+  protected getOwnTagIds(): string[] {
+    return (this.getImageData().image.tags || []).map((tag: { id: string }) => tag.id);
+  }
+
+  protected async addSuggestedTag(id: string, name: string): Promise<void> {
+    this.addTagDialogState.selectedTagId = id;
+    this.addTagDialogState.selectedTagName = name;
+    await this.addTagToImage();
+  }
+
+  private async checkTagSuggestions(): Promise<void> {
+    if (!aiTagSuggestionsActive()) {
+      if (this.inlineTagSuggestions.length > 0) {
+        this.inlineTagSuggestions = [];
+        this.renderInlineTagSuggestions();
+      }
+      return;
+    }
+    const player = this.getAutoAdvancePlayer();
+    if (this.tagCheckBusy || this.hasOpenDialog() || Date.now() < this.nextTagCheck) return;
+    if (player ? !player.isPlaying() : this.tagsCheckedImage) return;
+    const pending = this.fetchTagSuggestions();
+    if (!pending) return;
+    this.tagCheckBusy = true;
+    this.nextTagCheck = Date.now() + TAG_CHECK_MS;
+    try {
+      const result = await pending;
+      if (!player) this.tagsCheckedImage = true;
+      this.inlineTagSuggestions = result.tags;
+      this.renderInlineTagSuggestions();
+    } catch (error) {
+      console.debug('Inline tag suggestions failed', error);
+    } finally {
+      this.tagCheckBusy = false;
+    }
+  }
+
+  private renderInlineTagSuggestions(): void {
+    const section = this.container.querySelector('.video-post__header .video-post__tags');
+    if (!section) return;
+    for (const old of section.querySelectorAll('.tag-chip--suggested')) old.remove();
+    const before = section.querySelector('.tag-chip--add');
+    if (!before) return;
+    const onPost = Array.from(section.querySelectorAll<HTMLElement>('[data-tag-id]'), (chip) => chip.dataset.tagId ?? '');
+    const shown = this.newTagSuggestions(this.inlineTagSuggestions, [...this.getOwnTagIds(), ...onPost]).slice(0, INLINE_TAG_SUGGESTIONS);
+    for (const tag of shown) section.insertBefore(this.createSuggestedTagChip(tag), before);
+  }
+
+  private createSuggestedTagChip(tag: SuggestedTag): HTMLElement {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'tag-chip tag-chip--suggested';
+    chip.title = `Suggested by StashNet (${Math.round(tag.share * 100)}% of similar posts). Click to add.`;
+    chip.setAttribute('aria-label', `Add suggested tag ${tag.name}`);
+    const mark = document.createElement('span');
+    mark.className = 'tag-chip__ai';
+    mark.textContent = '✦';
+    mark.setAttribute('aria-hidden', 'true');
+    chip.append(mark, tag.name);
+    chip.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      chip.disabled = true;
+      void this.addSuggestedTag(tag.id, tag.name);
+    });
+    return chip;
+  }
+
+  protected async showTagSuggestions(list: HTMLElement, options: {
+    input: HTMLInputElement;
+    have: () => string[];
+    isOpen: () => boolean;
+    pick: (id: string, name: string) => void;
+  }): Promise<void> {
+    const request = ++this.suggestedTagsRequest;
+    if (options.input.value.trim()) return;
+    const pending = this.fetchTagSuggestions();
+    if (!pending) return;
     const stillWanted = () => request === this.suggestedTagsRequest && options.isOpen() && !options.input.value.trim();
     const header = (text: string, title?: string): HTMLElement => {
       const el = document.createElement('div');
@@ -2836,8 +2925,7 @@ export abstract class BasePost {
       console.debug('Tag suggestions failed', error);
     }
     if (!stillWanted()) return;
-    const have = new Set(options.have());
-    const shown = result.tags.filter((t) => !have.has(t.id) && t.share >= SUGGESTED_TAG_MIN_SHARE).slice(0, 8);
+    const shown = this.newTagSuggestions(result.tags, options.have()).slice(0, 8);
     if (shown.length === 0) {
       list.style.display = 'none';
       list.replaceChildren();
@@ -3043,7 +3131,7 @@ export abstract class BasePost {
     chip.addEventListener('blur', () => highlight(false));
     chip.classList.add('add-performer-chip');
     this.addPerformerChip = chip;
-    this.watchForFaces();
+    this.watchWhileVisible();
     const open = () => this.openAddPerformerDialog(chip);
     chip.addEventListener('click', open);
     chip.addEventListener('keydown', (e) => {
@@ -3908,12 +3996,16 @@ export abstract class BasePost {
     this.autoAdvanceDwellObserver.observe(this.container);
   }
 
-  private watchForFaces(): void {
+  private watchWhileVisible(): void {
     if (this.autoObserver) return;
     this.autoObserver = new IntersectionObserver((entries) => {
       const visible = (entries[0]?.intersectionRatio ?? 0) >= 0.6;
       if (visible && !this.autoTimer) {
-        this.autoTimer = setInterval(() => { void this.autoCheck(); }, 2500);
+        void this.checkTagSuggestions();
+        this.autoTimer = setInterval(() => {
+          void this.autoCheck();
+          void this.checkTagSuggestions();
+        }, 2500);
       } else if (!visible) {
         this.stopAutoWatch();
       }

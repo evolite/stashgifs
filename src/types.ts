@@ -151,6 +151,7 @@ export interface FeedSettings {
   aiAutoSuggestions?: boolean;
   aiAutoThreshold?: number;
   aiSearch?: boolean;
+  aiTagSuggestions?: boolean;
   showPerformerEmbellishment?: boolean;
   showMalePerformers?: boolean;
   showFemalePerformers?: boolean;

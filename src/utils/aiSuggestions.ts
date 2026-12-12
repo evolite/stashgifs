@@ -50,6 +50,16 @@ export async function autoSuggest(root: HTMLElement, excludeIds: string[], item?
   }
 }
 
+let tagSuggestionsEnabled = false;
+
+export function setAiTagSuggestions(value: boolean): void {
+  tagSuggestionsEnabled = value;
+}
+
+export function aiTagSuggestionsActive(): boolean {
+  return tagSuggestionsEnabled;
+}
+
 export function setAiSuggestionsEnabled(value: boolean): void {
   enabled = value;
   showAutoMode();

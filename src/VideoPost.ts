@@ -1276,7 +1276,7 @@ export class VideoPost extends VideoPostBase {
     }
   }
 
-  private currentTagIds(): string[] {
+  protected override getOwnTagIds(): string[] {
     const { marker } = this.data;
     if (this.isWholeSceneSyntheticContent()) return (marker.scene?.tags ?? []).map((t) => t.id);
     return [...(marker.primary_tag ? [marker.primary_tag.id] : []), ...(marker.tags ?? []).map((t) => t.id)];
@@ -1288,7 +1288,7 @@ export class VideoPost extends VideoPostBase {
     if (!list || !input || !this.isAddTagMode) return;
     void this.showTagSuggestions(list, {
       input,
-      have: () => this.currentTagIds(),
+      have: () => this.getOwnTagIds(),
       isOpen: () => this.isMarkerDialogOpen,
       pick: (id, name) => this.selectTagForMarker(id, name),
     });
@@ -1588,6 +1588,12 @@ export class VideoPost extends VideoPostBase {
       console.error(`Failed to add tag to ${target}`, error);
       showToast(`Failed to add tag "${tagName}". Please try again.`);
     }
+  }
+
+  protected override async addSuggestedTag(id: string, name: string): Promise<void> {
+    this.selectedTagId = id;
+    this.selectedTagName = name;
+    await this.addTagToMarker();
   }
 
   protected getCurrentPerformerIds(): string[] {
