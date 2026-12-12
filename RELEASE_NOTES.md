@@ -9,6 +9,20 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [8.0.0] - 2026-12-12
+
+### Features
+
+- Setting up the ML features is easier to follow: Settings → ML names StashNet before you turn anything on and links to the setup guide
+- The status says which feature has a problem and which one still works
+- The first check after installing Immich ML waits while it downloads its models, and says so
+- The StashNet address shown under Add performer is now a link
+
+### Bug Fixes
+
+- The first check no longer says "Stash can't run the StashNet plugin" while Immich ML is still loading
+- A missing search index or a model that doesn't run is now shown as a problem (needs StashNet 0.13.1 or later)
+
 ## [7.38.1] - 2026-12-12
 
 ### Bug Fixes
