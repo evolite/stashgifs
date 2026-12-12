@@ -13,11 +13,13 @@ import { isAbortError } from '../graphql/errors.js';
 import type { ApiIO } from './ApiIO.js';
 import { TtlCache } from './TtlCache.js';
 import { generateRandomSortSeed } from './sortSeed.js';
+import { rankTags } from '../utils/tagRank.js';
 import { buildTaste, type Taste, type TasteEntity, type TasteScene } from '../utils/taste.js';
 
 export class SearchApi {
   private static readonly SEARCH_FETCH_MULTIPLIER = 3;
   private static readonly MIN_SEARCH_LIMIT = 20;
+  private static readonly RANKED_TAG_POOL = 100;
   private static readonly MIN_MARKER_COUNT_FOR_TAG_FILTER = 10;
 
   private readonly searchCache = new TtlCache<unknown[]>(5 * 60 * 1000, 300);
@@ -93,7 +95,7 @@ export class SearchApi {
         });
         
         const tags = result.data?.findTags?.tags ?? [];
-        return tags.slice(0, limit);
+        return rankTags(tags, term ?? '').slice(0, limit);
       },
       signal
     );
@@ -210,13 +212,14 @@ export class SearchApi {
   }
 
   async findTagsForSelect(searchTerm: string = '', limit: number = 200, signal?: AbortSignal): Promise<Array<{ id: string; name: string; sort_name?: string; favorite?: boolean; description?: string; aliases?: string[]; image_path?: string; parents?: Array<{ id: string; name: string }> }>> {
+    const term = searchTerm.trim();
     const variables = {
       filter: {
-        q: searchTerm,
+        q: term,
         sort: 'name',
         direction: 'ASC' as const,
         page: 1,
-        per_page: limit,
+        per_page: term ? Math.max(limit, SearchApi.RANKED_TAG_POOL) : limit,
       },
       tag_filter: {} as TagFilterInput,
       ids: null as string[] | null,
@@ -231,7 +234,7 @@ export class SearchApi {
       if (this.io.isAborted(signal)) {
         return [];
       }
-      return result.data?.findTags?.tags || [];
+      return rankTags(result.data?.findTags?.tags || [], term).slice(0, limit);
     } catch (error: unknown) {
       if (isAbortError(error) || this.io.isAborted(signal)) {
         return [];

@@ -113,3 +113,19 @@ describe('StashNet capabilities', () => {
     assert.equal(stashNetCan({ capabilities: ['similar', 'for_you'] }, 'for_you'), true);
   });
 });
+
+describe('rankTags', () => {
+  it('puts the exact match first, then names that start with the term, then the rest', async () => {
+    const { rankTags } = await loadTs('src/utils/tagRank.ts');
+    const tags = [
+      { name: 'Anal Creampie' },
+      { name: 'Big Ass' },
+      { name: 'Ass Licking' },
+      { name: 'Glasses' },
+      { name: 'Booty', aliases: ['ass'] },
+      { name: 'Ass' },
+    ];
+    assert.deepEqual(rankTags(tags, ' ASS ').map((t) => t.name), ['Ass', 'Booty', 'Ass Licking', 'Big Ass', 'Glasses', 'Anal Creampie']);
+    assert.deepEqual(rankTags(tags, ''), tags);
+  });
+});

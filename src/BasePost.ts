@@ -59,6 +59,7 @@ interface PerformerRatingInfo {
 
 const SUGGESTED_TAG_MIN_SHARE = 0.25;
 const INLINE_TAG_SUGGESTIONS = 5;
+const ADD_TAG_RESULTS = 8;
 const AI_TAG_CHIPS = '.tag-chip--suggested, .tag-chip--ghost';
 const TAG_CHECK_MS = 5000;
 
@@ -2470,7 +2471,7 @@ export abstract class BasePost {
     if (!this.api || !state.suggestions) return;
 
     try {
-      const tags = (await this.api.findTagsForSelect(searchTerm, 10)).slice(0, 3);
+      const tags = await this.api.findTagsForSelect(searchTerm, ADD_TAG_RESULTS);
       state.lastTagResults = tags;
       state.suggestions.innerHTML = '';
       if (tags.length > 0) this.showDropdown(state.suggestions);
