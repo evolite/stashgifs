@@ -2865,10 +2865,7 @@ export abstract class BasePost {
     if (shown.length > 0 || this.tagsChecked) return;
     const ghost = this.createAiTagChip('tag-chip--ghost');
     ghost.appendChild(document.createElement('span')).className = 'tag-chip__ghost-bar';
-    const hint = ghost.appendChild(document.createElement('span'));
-    hint.className = 'tag-chip__hint';
-    hint.setAttribute('role', 'tooltip');
-    setTextWithStashNetLink(hint, 'StashNet is suggesting tags from what is on screen');
+    this.addHoverHint(ghost, 'StashNet is suggesting tags from what is on screen');
     section.insertBefore(ghost, before);
   }
 
@@ -3142,10 +3139,24 @@ export abstract class BasePost {
     const host = section.appendChild(document.createElement('span'));
     host.className = 'sg-hint-host sg-hint-host--auto';
     host.appendChild(this.createAddPerformerPlaceholder(performers.length > 0));
+    this.addHoverHint(host, 'StashNet is looking for performers in what is on screen');
+  }
+
+  private addHoverHint(host: HTMLElement, text: string): void {
     const hint = host.appendChild(document.createElement('span'));
     hint.className = 'tag-chip__hint';
     hint.setAttribute('role', 'tooltip');
-    setTextWithStashNetLink(hint, 'StashNet is looking for performers in what is on screen');
+    setTextWithStashNetLink(hint, text);
+    host.addEventListener('mouseenter', () => {
+      const current = Number.parseFloat(hint.style.getPropertyValue('--hint-shift')) || 0;
+      const rect = hint.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const bounds = this.container.getBoundingClientRect();
+      const left = Math.max(bounds.left, 0) + 8;
+      const right = Math.min(bounds.right, window.innerWidth) - 8;
+      const shift = Math.max(0, left - (rect.left - current)) - Math.max(0, rect.right - current - right);
+      hint.style.setProperty('--hint-shift', `${shift}px`);
+    });
   }
 
   protected createAddPerformerPlaceholder(subtle = false): HTMLElement {

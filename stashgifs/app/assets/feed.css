@@ -1862,7 +1862,7 @@ body::-webkit-scrollbar,
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
   opacity: 0;
   visibility: hidden;
-  transform: translate(-50%, 4px);
+  transform: translate(calc(-50% + var(--hint-shift, 0px)), 4px);
   transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
   pointer-events: auto;
 }
@@ -1892,7 +1892,7 @@ body::-webkit-scrollbar,
 .sg-hint-host:hover > .tag-chip__hint {
   opacity: 1;
   visibility: visible;
-  transform: translate(-50%, 0);
+  transform: translate(calc(-50% + var(--hint-shift, 0px)), 0);
 }
 
 .tag-chip__ghost-bar {
