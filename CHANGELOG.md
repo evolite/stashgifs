@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.38.1] - 2026-12-12
+
+### Bug Fixes
+
+- StashNet warnings keep the status line green, with an asterisk
+- Show ? while StashNet is checked
+- Matching status icons, drop the StashNet intro line
+
+### Features
+
+- One StashNet status line from its health checks
+- Show a progress bar while StashNet is checked
+- Show StashNet's health as icons
+- Keep the StashNet status in place while checking
+- Point ML settings users to StashNet's setup guide
+
 ## [7.38.0] - 2026-12-11
 
 ### Bug Fixes
