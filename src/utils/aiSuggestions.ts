@@ -1,6 +1,7 @@
 import { stashNetCan, type FaceHealth, type FaceItem, type FaceMatch, type FaceProblem } from '../api/FaceApi.js';
 import type { StashAPI } from '../StashAPI.js';
 import { THEME } from '../utils.js';
+import { VERIFIED_SVG, WARNING_SVG } from '../icons.js';
 import { getStashBaseUrl } from './baseUrl.js';
 
 let enabled = false;
@@ -244,6 +245,7 @@ function createStatusLineParts(): {
   element: HTMLElement;
   show: (message: string, color: string, actionLabel?: string, onAction?: () => void) => void;
   busy: (message: string) => void;
+  good: (warned: boolean, onOpen: () => void) => void;
 } {
   const element = document.createElement('div');
   element.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-8px 0 16px;font-size:13px;';
@@ -270,7 +272,26 @@ function createStatusLineParts(): {
     progress.setAttribute('aria-label', message);
     progress.hidden = false;
   };
-  return { element, show, busy };
+  const good = (warned: boolean, onOpen: () => void) => {
+    show('', THEME.colors.success);
+    const icon = document.createElement('span');
+    icon.innerHTML = VERIFIED_SVG;
+    icon.style.cssText = 'display:inline-flex;';
+    icon.setAttribute('role', 'img');
+    icon.setAttribute('aria-label', 'All good');
+    text.style.cssText += 'display:inline-flex;align-items:center;gap:6px;';
+    text.replaceChildren(icon, 'StashNet');
+    if (!warned) return;
+    const warning = document.createElement('button');
+    warning.type = 'button';
+    warning.innerHTML = WARNING_SVG;
+    warning.title = 'Has warnings: open StashNet';
+    warning.setAttribute('aria-label', warning.title);
+    warning.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-12px 0;padding:0;border:0;background:none;cursor:pointer;color:#f0b429;';
+    warning.onclick = onOpen;
+    text.append(warning);
+  };
+  return { element, show, busy, good };
 }
 
 export interface MlFeatures {
@@ -281,18 +302,18 @@ export interface MlFeatures {
 const FACE_CHECKS = /^(faces_|performer_|scene_covers$)/;
 const SEARCH_CHECKS = /^(search_|scrubber_sprites$|image_thumbnails$|marker)/;
 
-export function stashNetVerdict(health: FaceHealth, uses: MlFeatures): { ok: boolean; message: string } {
+export function stashNetVerdict(health: FaceHealth, uses: MlFeatures): { ok: false; message: string } | { ok: true; warned: boolean } {
   if (health.problem && (health.problem !== 'gallery_empty' || uses.faces)) {
     return { ok: false, message: problemMessage(health.problem, health.ml_url, health.version) };
   }
   const warned = health.checks?.some(({ id, status }) => status === 'warn'
     && (uses.faces || !FACE_CHECKS.test(id))
-    && (uses.search || !SEARCH_CHECKS.test(id)));
-  return { ok: true, message: warned ? 'StashNet: all good* (*it has some warnings)' : 'StashNet: all good' };
+    && (uses.search || !SEARCH_CHECKS.test(id))) ?? false;
+  return { ok: true, warned };
 }
 
 export function createStashNetStatusLine(features: () => MlFeatures): { element: HTMLElement; refresh: () => void } {
-  const { element, show, busy } = createStatusLineParts();
+  const { element, show, busy, good } = createStatusLineParts();
   const muted = THEME.colors.textSecondary;
   let latest = 0;
 
@@ -330,10 +351,9 @@ export function createStashNetStatusLine(features: () => MlFeatures): { element:
       show('Update StashNet to check its health from here.', muted, 'Update StashNet', update);
       return;
     }
-    const { ok, message } = stashNetVerdict(health, uses);
-    const color = ok ? THEME.colors.success : THEME.colors.danger;
-    if (message.endsWith('all good')) show(message, color);
-    else show(message, color, 'Open StashNet', openPage);
+    const verdict = stashNetVerdict(health, uses);
+    if (verdict.ok) good(verdict.warned, openPage);
+    else show(verdict.message, THEME.colors.danger, 'Open StashNet', openPage);
   };
 
   async function refresh(): Promise<void> {

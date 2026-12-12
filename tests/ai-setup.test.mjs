@@ -243,8 +243,8 @@ describe('More pictures of a suggested performer', () => {
 describe('ML settings: StashNet health', () => {
   const both = { faces: true, search: true };
   const verdict = async (health, uses = both) => (await loadTs('src/utils/aiSuggestions.ts')).stashNetVerdict({ problem: null, ...health }, uses);
-  const good = { ok: true, message: 'StashNet: all good' };
-  const warned = { ok: true, message: 'StashNet: all good* (*it has some warnings)' };
+  const good = { ok: true, warned: false };
+  const warned = { ok: true, warned: true };
 
   it('asks for checks only when told to', async () => {
     const api = await newStashApi(stash({ plugin: { enabled: true, version: '0.13.0' } }));
@@ -258,7 +258,7 @@ describe('ML settings: StashNet health', () => {
     assert.deepEqual(await verdict({ checks }), good);
   });
 
-  it('stays good with an asterisk on a warning, and fails only on a problem', async () => {
+  it('stays good but flagged on a warning, and fails only on a problem', async () => {
     assert.deepEqual(await verdict({ checks: [{ id: 'search_pending', status: 'warn' }] }), warned);
     const broken = await verdict({ problem: 'ml_unreachable' });
     assert.equal(broken.ok, false);
