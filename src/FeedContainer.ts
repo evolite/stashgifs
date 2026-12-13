@@ -1099,13 +1099,11 @@ export class FeedContainer {
     performers: Array<{ id: string; name: string; image_path?: string }>,
     keywords: string[] = [],
     likedPerformers?: ReadonlySet<string>,
-    forYou = false
   ): void {
-    if (tags.length === 0 && performers.length === 0 && keywords.length === 0 && !forYou) return;
+    if (tags.length === 0 && performers.length === 0 && keywords.length === 0) return;
     const section = this.createSuggestionSection(container, 'Suggested');
-    if (keywords.length > 0 || forYou) {
+    if (keywords.length > 0) {
       const row = this.createPillRow(section);
-      if (forYou) row.appendChild(this.createForYouChip());
       for (const keyword of keywords) {
         const chip = this.createPillButton(keyword, () => {
           void this.applyVisualQuery({ mode: 'search', text: keyword });
@@ -1127,15 +1125,6 @@ export class FeedContainer {
         row.appendChild(chip);
       }
     }
-  }
-
-  private createForYouChip(): HTMLElement {
-    const chip = this.createPillButton('For you', () => {
-      void this.applyVisualQuery({ mode: 'foryou', seed: Math.floor(Math.random() * 2 ** 31) });
-    }, { icon: `<span class="sg-ai-badge">${SIMILAR_SVG}</span>` });
-    chip.classList.add('feed-pill-button--ai');
-    chip.title = 'Posts that look like the ones you rated highly or gave an O';
-    return chip;
   }
 
   private tasteCache?: { at: number; taste: Promise<Taste | null> };
@@ -1259,11 +1248,8 @@ export class FeedContainer {
     let freshTags: Array<{ id: string; name: string }> = [];
     let freshPerformers: Array<{ id: string; name: string; image_path?: string }> = [];
     let taste: Taste | null = null;
-    let forYou = false;
     try {
-      [taste, forYou] = this.settings.aiSearch === true
-        ? await Promise.all([this.getTaste(), this.api.stashNetCan('for_you').catch(() => false)])
-        : [null, false];
+      taste = this.settings.aiSearch === true ? await this.getTaste() : null;
       if (this.preloadedTags.length > 0 && this.preloadedPerformers.length > 0) {
         freshTags = this.preloadedTags;
         freshPerformers = this.preloadedPerformers;
@@ -1286,15 +1272,12 @@ export class FeedContainer {
       const keywords = mixPicks(taste.keywords, toKeywords(freshTags, 30), (keyword) => keyword);
       const selected = new Set([...this.filterState.performers.keys()].map(String));
       const performers = mixPicks(taste.performers, freshPerformers, (performer) => performer.id, selected);
-      this.createSuggestedSection(container, [], performers, keywords, new Set(taste.performers.map((p) => p.id)), forYou);
+      this.createSuggestedSection(container, [], performers, keywords, new Set(taste.performers.map((p) => p.id)));
     } else {
       this.createSuggestedSection(
         container,
         this.pickFrom(freshTags, this.filterState.tags, 3),
         this.pickFrom(freshPerformers, this.filterState.performers, 3),
-        [],
-        undefined,
-        forYou
       );
     }
 
