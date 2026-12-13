@@ -3260,7 +3260,7 @@ export class FeedContainer {
     signal: AbortSignal | undefined,
     page: number
   ): Promise<void> {
-    if (mergedContent.length === 0 && (!append || this.varietyHeld.length === 0)) {
+    if (mergedContent.length === 0 && (!append || !this.varietyHeld?.length)) {
       this.handleEmptyMarkers(append);
       return;
     }
@@ -3288,9 +3288,9 @@ export class FeedContainer {
       this.varietyHeld = [];
       this.varietyHistory = [];
     }
-    const filtered = new Set([...this.filterState.performers.keys()].map(String));
+    const filtered = new Set([...(this.filterState?.performers?.keys() ?? [])].map(String));
     const performersOf = (item: ContentItem) => FeedContainer.contentFeatures(item).features.performers.filter((id) => !filtered.has(id));
-    const result = spreadPerformers(this.varietyHeld, content, performersOf, this.varietyHistory, !this.hasMore);
+    const result = spreadPerformers(this.varietyHeld ?? [], content, performersOf, this.varietyHistory ?? [], !this.hasMore);
     this.varietyHeld = result.held;
     this.varietyHistory = result.history;
     return result.show;
