@@ -170,6 +170,7 @@ export interface FeedSettings {
   showBookmarkButton?: boolean;
   savedSearches?: SavedSearch[];
   defaultFilter?: string;
+  feeds?: string[];
 }
 
 export interface SavedSearch {

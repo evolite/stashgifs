@@ -1,3 +1,4 @@
+import { chosenFeeds, MAX_FEEDS } from './utils/feeds.js';
 import { FeedSettings, Tag } from './types.js';
 import { createStashNetStatusLine } from './utils/aiSuggestions.js';
 import { setTextWithStashNetLink } from './utils/stashNetLink.js';
@@ -761,31 +762,50 @@ export class SettingsPage {
 
     const filters = addSection('Filters & search');
     const startGroup = addGroup(filters, 'Start');
-    const defaultFilterSelect = document.createElement('select');
-    this.applyFieldStyle(defaultFilterSelect, FIELD_WIDTH);
-    const currentDefault = this.settings.defaultFilter ?? '';
-    const addOptions = (label: string, entries: Array<[string, string]>): void => {
-      if (entries.length === 0) return;
-      const group = document.createElement('optgroup');
-      group.label = label;
-      for (const [value, name] of entries) group.appendChild(new Option(name, value, false, value === currentDefault));
-      defaultFilterSelect.appendChild(group);
-    };
-    defaultFilterSelect.appendChild(new Option('Everything', '', false, currentDefault === ''));
-    if (this.settings.aiSearch === true || currentDefault === 'foryou') {
-      defaultFilterSelect.appendChild(new Option('For you', 'foryou', false, currentDefault === 'foryou'));
+    const currentFeeds = chosenFeeds(this.settings.feeds, this.settings.defaultFilter);
+    const feedPicks = document.createElement('div');
+    feedPicks.style.cssText = 'display: grid; gap: 8px;';
+    const feedSelects: HTMLSelectElement[] = [];
+    const pendingFilters: HTMLOptionElement[] = [];
+    for (let index = 0; index < MAX_FEEDS; index++) {
+      const select = document.createElement('select');
+      this.applyFieldStyle(select, FIELD_WIDTH);
+      select.setAttribute('aria-label', index === 0 ? 'First feed, opens at start' : `Feed ${index + 1}`);
+      const current = currentFeeds[index] ?? '';
+      const option = (value: string, name: string) => new Option(name, value, false, value === current);
+      if (index > 0) select.appendChild(option('', 'None'));
+      if (this.settings.aiSearch === true || current === 'foryou') select.appendChild(option('foryou', 'For you'));
+      select.appendChild(option('all', 'Everything'));
+      const searches = this.settings.savedSearches ?? [];
+      if (searches.length > 0) {
+        const group = document.createElement('optgroup');
+        group.label = 'My searches';
+        for (const search of searches) group.appendChild(option(`search:${search.id}`, search.name));
+        select.appendChild(group);
+      }
+      if (current.startsWith('filter:')) {
+        const pending = option(current, 'Saved filter…');
+        pendingFilters.push(pending);
+        select.appendChild(pending);
+      }
+      select.addEventListener('change', () => this.saveSettings());
+      feedSelects.push(select);
+      feedPicks.appendChild(select);
     }
-    addOptions('My searches', (this.settings.savedSearches ?? []).map((search) => [`search:${search.id}`, search.name]));
-    const pendingDefault = currentDefault.startsWith('filter:') ? new Option('Saved filter…', currentDefault, false, true) : undefined;
-    if (pendingDefault) defaultFilterSelect.appendChild(pendingDefault);
     void this.listSavedFilters?.().then((saved) => {
-      pendingDefault?.remove();
-      addOptions('Stash filters', saved.map((filter) => [`filter:${filter.id}`, filter.name]));
-      if (pendingDefault && defaultFilterSelect.value !== currentDefault) defaultFilterSelect.value = '';
+      for (const pending of pendingFilters) pending.remove();
+      feedSelects.forEach((select, index) => {
+        if (saved.length === 0) return;
+        const current = currentFeeds[index] ?? '';
+        const group = document.createElement('optgroup');
+        group.label = 'Stash filters';
+        for (const filter of saved) group.appendChild(new Option(filter.name, `filter:${filter.id}`, false, `filter:${filter.id}` === current));
+        select.appendChild(group);
+        if (current && select.value !== current) select.value = index === 0 ? 'all' : '';
+      });
     }).catch(() => undefined);
-    defaultFilterSelect.addEventListener('change', () => this.saveSettings());
-    (this as any).defaultFilterSelect = defaultFilterSelect;
-    addRow(startGroup, 'Default filter', 'What the feed shows when it opens, and when you tap the logo.', defaultFilterSelect);
+    (this as any).feedSelects = feedSelects;
+    addRow(startGroup, 'Feeds', 'Up to three feeds, shown as tabs at the top. The first one opens when StashGifs starts and when you tap the logo. For you shows while ML is on.', feedPicks);
 
     const showGroup = addGroup(filters, 'Show');
     const unratedToggle = this.createToggleSwitch(this.settings.unratedOnly === true, () => this.saveSettings());
@@ -1248,7 +1268,8 @@ export class SettingsPage {
       imagesInGalleryOnly: galleryOnlyToggle?.checked ?? false,
       galleryIds: gallerySelectedIds ? [...gallerySelectedIds] : [],
       trackWatchHistory: inputs.trackWatchHistoryToggle.checked,
-      defaultFilter: ((this as any).defaultFilterSelect as HTMLSelectElement | undefined)?.value || undefined,
+      defaultFilter: undefined,
+      feeds: ((this as any).feedSelects as HTMLSelectElement[] | undefined)?.map((select) => select.value).filter(Boolean) ?? this.settings.feeds,
     };
 
     if (this.onSave) {
