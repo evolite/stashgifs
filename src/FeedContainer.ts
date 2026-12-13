@@ -3765,7 +3765,7 @@ export class FeedContainer {
       ...(defaultName ? [tab(defaultName, 'default')] : []),
       tab('Feed', 'feed'),
     );
-    tabs.hidden = tabs.children.length < 2;
+    tabs.hidden = false;
     this.updateFeedTabs();
   }
 
