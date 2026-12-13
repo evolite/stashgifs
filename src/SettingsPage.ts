@@ -772,6 +772,9 @@ export class SettingsPage {
       defaultFilterSelect.appendChild(group);
     };
     defaultFilterSelect.appendChild(new Option('Everything', '', false, currentDefault === ''));
+    if (this.settings.aiSearch === true || currentDefault === 'foryou') {
+      defaultFilterSelect.appendChild(new Option('For you', 'foryou', false, currentDefault === 'foryou'));
+    }
     addOptions('My searches', (this.settings.savedSearches ?? []).map((search) => [`search:${search.id}`, search.name]));
     const pendingDefault = currentDefault.startsWith('filter:') ? new Option('Saved filter…', currentDefault, false, true) : undefined;
     if (pendingDefault) defaultFilterSelect.appendChild(pendingDefault);

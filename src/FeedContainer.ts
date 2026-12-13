@@ -36,6 +36,8 @@ import { handleHotkey, type HotkeyActions } from './Hotkeys.js';
 import { setTextWithStashNetLink } from './utils/stashNetLink.js';
 import { configureAiSuggestions, problemMessage, stashNetPageUrl, setAiAutoSuggestions, setAiHideSearch, setAiSuggestionsEnabled, setAiTagSuggestions } from './utils/aiSuggestions.js';
 
+type FeedTab = 'foryou' | 'default' | 'feed';
+
 const DEFAULT_SETTINGS: FeedSettings = {
   cardMaxWidth: 800,
   aspectRatio: 'preserve',
@@ -2174,7 +2176,8 @@ export class FeedContainer {
     }
 
     this.updateFeedTabs();
-    const total = this.filterState.pillCount - (this.filterState.visual?.mode === 'foryou' ? 1 : 0);
+    const tab = this.feedTabs?.hidden === false ? this.activeFeedTab() : undefined;
+    const total = tab === 'default' ? 0 : this.filterState.pillCount - (this.filterState.visual?.mode === 'foryou' ? 1 : 0);
     if (total === 0) {
       this.activePillsBar.style.display = 'none';
       return;
@@ -3718,52 +3721,93 @@ export class FeedContainer {
 
   private feedTabs?: HTMLElement;
 
+  private defaultSnapshot?: string;
+
   private createFeedTabs(): HTMLElement {
     const tabs = document.createElement('div');
     tabs.className = 'feed-tabs';
     tabs.setAttribute('role', 'tablist');
     tabs.hidden = true;
-    const tab = (label: string, forYou: boolean): HTMLButtonElement => {
+    this.feedTabs = tabs;
+    return tabs;
+  }
+
+  private defaultFeedName(): string | undefined {
+    const key = this.settings.defaultFilter ?? '';
+    if (key.startsWith('search:')) return this.savedSearches.list().find((search) => `search:${search.id}` === key)?.name;
+    if (key.startsWith('filter:')) return this.savedFiltersCache.find((saved) => `filter:${saved.id}` === key)?.name;
+    return undefined;
+  }
+
+  private renderFeedTabs(): void {
+    const tabs = this.feedTabs;
+    if (!tabs) return;
+    const tab = (label: string, kind: FeedTab): HTMLButtonElement => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'feed-tab';
       button.setAttribute('role', 'tab');
       button.textContent = label;
-      button.dataset.forYou = String(forYou);
-      button.addEventListener('click', () => this.switchFeed(forYou));
+      button.dataset.tab = kind;
+      button.addEventListener('click', () => this.switchFeed(kind));
       return button;
     };
-    tabs.append(tab('Feed', false), tab('For you', true));
-    this.feedTabs = tabs;
+    const defaultName = this.defaultFeedName();
+    tabs.replaceChildren(
+      tab('For you', 'foryou'),
+      ...(defaultName ? [tab(defaultName, 'default')] : []),
+      tab('Feed', 'feed'),
+    );
     this.updateFeedTabs();
-    return tabs;
   }
 
-  private switchFeed(forYou: boolean): void {
-    if (forYou) {
+  private activeFeedTab(): FeedTab | undefined {
+    if (this.filterState.visual?.mode === 'foryou') return 'foryou';
+    if (this.filterState.pillCount === 0) return 'feed';
+    if (this.defaultSnapshot && JSON.stringify(this.filterState.toSnapshot()) === this.defaultSnapshot) return 'default';
+    return undefined;
+  }
+
+  private switchFeed(tab: FeedTab): void {
+    if (tab === 'foryou') {
+      this.filterState.reset();
       void this.applyVisualQuery({ mode: 'foryou', seed: Math.floor(Math.random() * 2 ** 31) });
       return;
     }
-    if (this.filterState.visual?.mode !== 'foryou') {
+    if (this.activeFeedTab() === tab) {
       this.scrollToTop();
       return;
     }
-    this.filterState.visual = undefined;
     this.hideError();
+    if (tab === 'default') {
+      void this.applyDefaultFilter().then(() => {
+        this.filterHistory.push();
+        return this.refreshFeed();
+      }).catch((e) => console.error('Failed to open the default feed', e));
+      return;
+    }
+    this.filterState.reset();
     this.onFiltersChanged();
   }
 
   private updateFeedTabs(): void {
-    const onForYou = this.filterState.visual?.mode === 'foryou';
+    const active = this.activeFeedTab();
     for (const button of this.feedTabs?.querySelectorAll<HTMLElement>('.feed-tab') ?? []) {
-      button.setAttribute('aria-selected', String((button.dataset.forYou === 'true') === onForYou));
+      button.setAttribute('aria-selected', String(button.dataset.tab === active));
     }
   }
 
   private async refreshFeedTabs(): Promise<void> {
     if (!this.feedTabs) return;
-    const available = this.settings.aiSearch === true && await this.api.stashNetCan('for_you').catch(() => false);
+    const available = await this.forYouAvailable();
+    if ((this.settings.defaultFilter ?? '').startsWith('filter:')) await this.loadSavedFiltersIfNeeded();
     this.feedTabs.hidden = !available;
+    this.renderFeedTabs();
+    this.updateActivePills();
+  }
+
+  private async forYouAvailable(): Promise<boolean> {
+    return this.settings.aiSearch === true && await this.api.stashNetCan('for_you').catch(() => false);
   }
 
   private appendVisualPill(): void {
@@ -4585,7 +4629,9 @@ export class FeedContainer {
   private async applyDefaultFilter(): Promise<void> {
     const key = this.settings.defaultFilter ?? '';
     let next: Partial<FilterSnapshot> | undefined;
-    if (key.startsWith('search:')) {
+    if (key === 'foryou') {
+      if (await this.forYouAvailable()) next = { visual: { mode: 'foryou', seed: Math.floor(Math.random() * 2 ** 31) } };
+    } else if (key.startsWith('search:')) {
       next = this.savedSearches.list().find((search) => `search:${search.id}` === key);
     } else if (key.startsWith('filter:')) {
       await this.loadSavedFiltersIfNeeded();
@@ -4593,8 +4639,10 @@ export class FeedContainer {
       if (filter) next = { savedFilter: filter };
     }
     this.filterState.replace(next);
+    this.defaultSnapshot = next ? JSON.stringify(this.filterState.toSnapshot()) : undefined;
     this.currentFilters = next ? this.buildCurrentFilterOptions() : undefined;
     this.updateQueryInputDisplay();
+    this.updateActivePills();
   }
 
   private loadSavedFiltersIfNeeded(): Promise<void> {
