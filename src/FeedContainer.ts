@@ -27,7 +27,7 @@ import type { SettingsPage } from './SettingsPage.js';
 import { debounce, showToast, normalizeMediaUrl, isStandaloneNavigator, isMobileDevice, detectVideoFromVisualFiles, isMp4File, getImageUrlForDisplay, THEME, THEME_DEFAULTS, buildFullUrl, applyTheme, resolveTheme, setIcon } from './utils.js';
 import { GQLImage } from './graphql/types.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
-import { SEARCH_SVG, SETTINGS_SVG, STASHGIFS_LOGO_SVG, IMAGE_SVG, MARKER_SVG, HEART_SVG_OUTLINE, BOOKMARK_SVG_OUTLINE, SIMILAR_SVG } from './icons.js';
+import { SETTINGS_SVG, STASHGIFS_LOGO_SVG, IMAGE_SVG, MARKER_SVG, HEART_SVG_OUTLINE, BOOKMARK_SVG_OUTLINE, SIMILAR_SVG } from './icons.js';
 import { mixPicks, toKeywords, type Taste } from './utils/taste.js';
 import { engagementScore, LearnedTaste, pickPage, RecentlyShown, type Features, type Pools, type Source } from './utils/forYouFeed.js';
 import { RecentSaved } from './RecentSaved.js';
@@ -795,7 +795,6 @@ export class FeedContainer {
 
     this.setHeaderOverlayState(false);
     this.releaseSearchInput();
-    if (!this.container.querySelector<HTMLInputElement>('.feed-filters__input')?.value) this.headerBar?.classList.remove('is-searching');
 
     if (!this.isPreloading) {
       this.preloadSuggestions().catch((e) => console.warn('Failed to refresh suggestions cache', e));
@@ -1750,11 +1749,7 @@ export class FeedContainer {
     searchAndSettingsContainer.style.minWidth = '0';
     searchAndSettingsContainer.style.position = 'relative';
     
-    searchAndSettingsContainer.appendChild(this.createFeedTabs());
     searchAndSettingsContainer.appendChild(searchArea);
-    const searchToggle = this.createHeaderIconButton(SEARCH_SVG, 'Search', 'Search', () => this.openHeaderSearch());
-    searchToggle.classList.add('feed-search-toggle');
-    searchAndSettingsContainer.appendChild(searchToggle);
 
     searchAndSettingsContainer.appendChild(
       this.createHeaderIconButton(SETTINGS_SVG, 'Settings', 'Open settings', () => void this.openSettings())
@@ -1762,6 +1757,7 @@ export class FeedContainer {
     
     headerInner.appendChild(searchAndSettingsContainer);
     header.appendChild(headerInner);
+    header.appendChild(this.createFeedTabs());
     void this.refreshFeedTabs();
 
     const activePillsBar = document.createElement('div');
@@ -3809,19 +3805,12 @@ export class FeedContainer {
     if (!this.feedTabs) return;
     const expected = this.settings.aiSearch === true;
     this.feedTabs.hidden = !expected;
-    this.headerBar?.classList.toggle('has-feed-tabs', expected);
     this.renderFeedTabs();
     const available = await this.forYouAvailable();
     if ((this.settings.defaultFilter ?? '').startsWith('filter:')) await this.loadSavedFiltersIfNeeded();
     this.feedTabs.hidden = !available;
-    this.headerBar?.classList.toggle('has-feed-tabs', available);
     this.renderFeedTabs();
     this.updateActivePills();
-  }
-
-  private openHeaderSearch(): void {
-    this.headerBar?.classList.add('is-searching');
-    this.container.querySelector<HTMLInputElement>('.feed-filters__input')?.focus({ preventScroll: true });
   }
 
   private async forYouAvailable(): Promise<boolean> {
