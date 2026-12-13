@@ -5,7 +5,7 @@ import { newStashApi, loadTs } from './helpers.mjs';
 const SOURCE = 'https://plugins.test/index.yml';
 const ops = (api) => api.calls.map((c) => c.op);
 
-function stash({ plugin, health = { api: 1, faces: { problem: null }, search: { problem: null } }, installedFrom = SOURCE, offers = true, job = 'FINISHED', after = { enabled: true, version: '0.15.0' } } = {}) {
+function stash({ plugin, health = { api: 2, faces: { problem: null }, search: { problem: null } }, installedFrom = SOURCE, offers = true, job = 'FINISHED', after = { enabled: true, version: '0.15.0' } } = {}) {
   let reloaded = false;
   return (op, variables) => {
     const current = reloaded ? after : plugin;
@@ -45,8 +45,13 @@ describe('ML suggestions: checking for StashNet', () => {
   });
 
   it('asks StashNet itself once it is installed, enabled and new enough', async () => {
-    const api = await newStashApi(stash({ plugin: { enabled: true, version: '0.15.0' }, health: { api: 1, faces: { problem: 'ml_unreachable' }, ml_url: 'http://x:3003' } }));
-    assert.deepEqual(await api.faceHealth(), { api: 1, faces: { problem: 'ml_unreachable' }, ml_url: 'http://x:3003' });
+    const api = await newStashApi(stash({ plugin: { enabled: true, version: '0.15.0' }, health: { api: 2, faces: { problem: 'ml_unreachable' }, ml_url: 'http://x:3003' } }));
+    assert.deepEqual(await api.faceHealth(), { api: 2, faces: { problem: 'ml_unreachable' }, ml_url: 'http://x:3003' });
+  });
+
+  it('calls a StashNet with plugin API 1 outdated', async () => {
+    const api = await newStashApi(stash({ plugin: { enabled: true, version: '0.19.0' }, health: { api: 1, ml_url: 'http://x:3003' } }));
+    assert.deepEqual(await api.faceHealth(), { problem: 'plugin_outdated', version: '0.19.0' });
   });
 
   it('calls a StashNet without a plugin API version outdated', async () => {

@@ -93,7 +93,7 @@ export interface IdentifyResult {
 const PLUGIN_ID = 'stashnet';
 const STASHGIFS_ID = 'stashgifs';
 export const MIN_STASHNET = '0.15.0';
-export const MIN_STASHNET_API = 1;
+export const MIN_STASHNET_API = 2;
 const JOB_POLL_MS = 2000;
 const OPERATION_TIMEOUT_MS = 600_000;
 const JOB_TIMEOUT_MS = 3_600_000;
