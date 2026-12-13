@@ -2179,7 +2179,7 @@ export class FeedContainer {
     }
 
     this.updateFeedTabs();
-    const tab = this.settings.aiSearch === true ? this.activeFeedTab() : undefined;
+    const tab = this.feedTabs?.hidden === false ? this.activeFeedTab() : undefined;
     const total = tab === 'default' ? 0 : this.filterState.pillCount - (this.filterState.visual?.mode === 'foryou' ? 1 : 0);
     if (total === 0) {
       this.activePillsBar.style.display = 'none';
@@ -3727,6 +3727,7 @@ export class FeedContainer {
   private feedTabs?: HTMLElement;
 
   private onDefaultFeed = false;
+  private forYouTab = false;
 
   private createFeedTabs(): HTMLElement {
     const tabs = document.createElement('div');
@@ -3759,10 +3760,11 @@ export class FeedContainer {
     };
     const defaultName = this.defaultFeedName();
     tabs.replaceChildren(
-      tab('For you', 'foryou'),
+      ...(this.forYouTab ? [tab('For you', 'foryou')] : []),
       ...(defaultName ? [tab(defaultName, 'default')] : []),
       tab('Feed', 'feed'),
     );
+    tabs.hidden = tabs.children.length < 2;
     this.updateFeedTabs();
   }
 
@@ -3804,12 +3806,11 @@ export class FeedContainer {
 
   private async refreshFeedTabs(): Promise<void> {
     if (!this.feedTabs) return;
-    const expected = this.settings.aiSearch === true;
-    this.feedTabs.hidden = !expected;
+    this.forYouTab = this.settings.aiSearch === true;
     this.renderFeedTabs();
     const available = await this.forYouAvailable();
     if ((this.settings.defaultFilter ?? '').startsWith('filter:')) await this.loadSavedFiltersIfNeeded();
-    this.feedTabs.hidden = !available;
+    this.forYouTab = available;
     this.renderFeedTabs();
     this.updateActivePills();
   }
