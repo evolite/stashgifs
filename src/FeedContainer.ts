@@ -3807,6 +3807,10 @@ export class FeedContainer {
 
   private async refreshFeedTabs(): Promise<void> {
     if (!this.feedTabs) return;
+    const expected = this.settings.aiSearch === true;
+    this.feedTabs.hidden = !expected;
+    this.headerBar?.classList.toggle('has-feed-tabs', expected);
+    this.renderFeedTabs();
     const available = await this.forYouAvailable();
     if ((this.settings.defaultFilter ?? '').startsWith('filter:')) await this.loadSavedFiltersIfNeeded();
     this.feedTabs.hidden = !available;
