@@ -61,6 +61,8 @@ const DEFAULT_SETTINGS: FeedSettings = {
   aiAutoSuggestions: false,
   aiHideTagSearch: false,
   aiHidePerformerSearch: false,
+  aiHideSearchBarTags: false,
+  aiHideSearchBarPerformers: false,
   aiAutoThreshold: 40,
   showPerformerEmbellishment: false,
   showMalePerformers: true,
@@ -1268,6 +1270,8 @@ export class FeedContainer {
     clearTimeout(loadingTimeout);
     (loadingSection as HTMLElement | null)?.remove();
     if (!ensureLatest()) return;
+    if (this.searchBarHides('tags')) freshTags = [];
+    if (this.searchBarHides('performers')) freshPerformers = [];
 
     if (taste && taste.keywords.length > 0) {
       const keywords = mixPicks(taste.keywords, toKeywords(freshTags, 30), (keyword) => keyword);
@@ -1349,8 +1353,8 @@ export class FeedContainer {
 
     const ranked = <T extends { id: string; name: string }>(items: T[], selected: Map<number, string>): T[] =>
       this.sortByMatchAccuracy(this.filterUnselected(items, selected), trimmedText);
-    this.createEntitySection(container, 'tags', ranked(tagItems, this.filterState.tags), 'Tags');
-    this.createEntitySection(container, 'performers', ranked(performerItems, this.filterState.performers), 'Performers');
+    if (!this.searchBarHides('tags')) this.createEntitySection(container, 'tags', ranked(tagItems, this.filterState.tags), 'Tags');
+    if (!this.searchBarHides('performers')) this.createEntitySection(container, 'performers', ranked(performerItems, this.filterState.performers), 'Performers');
     this.createEntitySection(container, 'studios', ranked(studioItems, this.filterState.studios), 'Studios');
     if (searchMarkers) {
       this.createMarkersSection(container, this.sortByMatchAccuracy(markerItems.map((m) => ({ ...m, name: m.title })), trimmedText));
@@ -1360,6 +1364,11 @@ export class FeedContainer {
       this.appendEmptyState(container, `No matches found for "${trimmedText}".`);
     }
     suggestions.scrollTop = 0;
+  }
+
+  private searchBarHides(kind: 'tags' | 'performers'): boolean {
+    if (this.settings.aiSearch !== true) return false;
+    return kind === 'tags' ? this.settings.aiHideSearchBarTags === true : this.settings.aiHideSearchBarPerformers === true;
   }
 
   private sortByMatchAccuracy<T extends { name: string; aliases?: string[] }>(items: T[], query: string): T[] {

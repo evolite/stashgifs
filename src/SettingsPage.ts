@@ -572,7 +572,11 @@ export class SettingsPage {
       'Every few seconds, the frame on screen is compared with your library and the tags of the closest matches are shown with an AI marker.');
     const aiHideTagSearch = addSubToggle(aiSearchGroup, 'Hide tag search', 'Hides the + for adding tags; add tags from the suggestions instead.',
       this.settings.aiHideTagSearch === true, 'aiHideTagSearchToggle');
-    showWhen([aiTags.block], aiSearch.input);
+    const aiHideBarTags = addSubToggle(aiSearchGroup, 'No tags in the search bar', 'The search bar leaves out tags, so you search by what is in the picture.',
+      this.settings.aiHideSearchBarTags === true, 'aiHideSearchBarTagsToggle');
+    const aiHideBarPerformers = addSubToggle(aiSearchGroup, 'No performers in the search bar', 'The search bar leaves out performers.',
+      this.settings.aiHideSearchBarPerformers === true, 'aiHideSearchBarPerformersToggle');
+    showWhen([aiTags.block, aiHideBarTags.block, aiHideBarPerformers.block], aiSearch.input);
     showWhen([aiHideTagSearch.block], aiSearch.input, aiTags.input);
     const stashNetStatus = createStashNetStatusLine(
       () => ({ faces: aiSuggest.input.checked, search: aiSearch.input.checked }),
@@ -1137,7 +1141,7 @@ export class SettingsPage {
       'excludedTagsInput', 'unratedOnlyToggle',
       'includeSubtagsToggle', 'trackWatchHistoryToggle',
       'aiPerformerSuggestionsToggle', 'aiAutoSuggestionsToggle', 'aiThresholdInput', 'aiSearchToggle', 'aiTagSuggestionsToggle',
-      'aiHideTagSearchToggle', 'aiHidePerformerSearchToggle',
+      'aiHideTagSearchToggle', 'aiHidePerformerSearchToggle', 'aiHideSearchBarTagsToggle', 'aiHideSearchBarPerformersToggle',
     ];
     const inputs: Record<string, HTMLInputElement> = {};
     for (const name of inputNames) {
@@ -1209,6 +1213,8 @@ export class SettingsPage {
       aiTagSuggestions: inputs.aiTagSuggestionsToggle.checked,
       aiHideTagSearch: inputs.aiHideTagSearchToggle.checked,
       aiHidePerformerSearch: inputs.aiHidePerformerSearchToggle.checked,
+      aiHideSearchBarTags: inputs.aiHideSearchBarTagsToggle.checked,
+      aiHideSearchBarPerformers: inputs.aiHideSearchBarPerformersToggle.checked,
       aiAutoThreshold: validAiThreshold,
       showPerformerEmbellishment: inputs.showPerformerEmbellishmentToggle.checked,
       showMalePerformers: inputs.showMalePerformersToggle.checked,

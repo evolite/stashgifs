@@ -154,6 +154,8 @@ export interface FeedSettings {
   aiTagSuggestions?: boolean;
   aiHideTagSearch?: boolean;
   aiHidePerformerSearch?: boolean;
+  aiHideSearchBarTags?: boolean;
+  aiHideSearchBarPerformers?: boolean;
   showPerformerEmbellishment?: boolean;
   showMalePerformers?: boolean;
   showFemalePerformers?: boolean;
