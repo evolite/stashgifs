@@ -9,6 +9,22 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [8.2.0] - 2026-12-13
+
+### Features
+
+- Suggested tags show up next to a post's tags while it plays (Settings → ML → Suggest tags while playing), marked with a #; click one to add it
+- Adding or removing a tag shows right away and saves in the background
+- Tag search puts exact matches first and shows more results
+- New ML options to rely on the suggestions alone: hide the search when adding a tag or performer, and leave tags, performers, studios or saved filters out of the search bar
+- Hover hints explain what StashNet is doing on the suggesting tag and the performer chip; the word StashNet links to its page
+
+### Bug Fixes
+
+- Tag and performer lists stay within 40% of the screen and scroll
+- Suggestions also start for a post that fills most of the screen
+- The animated placeholder tag goes away once suggested tags are shown, and hover hints stay inside the post
+
 ## [8.1.0] - 2026-12-12
 
 ### Features
