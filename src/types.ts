@@ -158,6 +158,7 @@ export interface FeedSettings {
   aiHideSearchBarPerformers?: boolean;
   aiHideSearchBarStudios?: boolean;
   aiHideSearchBarSaved?: boolean;
+  forYouExplore?: number;
   showPerformerEmbellishment?: boolean;
   showMalePerformers?: boolean;
   showFemalePerformers?: boolean;

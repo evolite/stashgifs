@@ -1,0 +1,127 @@
+export interface Features {
+  tags: string[];
+  performers: string[];
+}
+
+export type Source = 'base' | 'echo' | 'explore';
+
+export interface Candidate<T> {
+  key: string;
+  group: string;
+  source: Source;
+  features: Features;
+  item: T;
+}
+
+export interface Pools<T> {
+  base: Candidate<T>[];
+  echo: Candidate<T>[];
+  explore: Candidate<T>[];
+}
+
+type Store = Pick<Storage, 'getItem' | 'setItem'>;
+
+const STORAGE_KEY = 'stashgifs-foryou-taste';
+const DECAY = 0.98;
+const MAX_WEIGHTS = 400;
+const MAX_WEIGHT = 5;
+const ECHO_SHARE = 0.3;
+const DISLIKED = -1;
+
+export function engagementScore(seconds: number, duration?: number): number {
+  if (seconds < 1) return 0;
+  if (!duration || !Number.isFinite(duration) || duration <= 0) {
+    if (seconds >= 8) return 1;
+    return seconds < 2 ? -0.5 : 0;
+  }
+  const watched = seconds / duration;
+  if (watched >= 1.5) return 1.5;
+  if (watched >= 0.8 || seconds >= 30) return 1;
+  if (seconds < 3 && watched < 0.3) return -1;
+  return 0;
+}
+
+function featureKeys(features: Features): Array<[string, number]> {
+  const tagWeight = 0.5 / Math.sqrt(Math.max(features.tags.length, 1));
+  const performerWeight = 1 / Math.sqrt(Math.max(features.performers.length, 1));
+  return [
+    ...features.tags.map((id): [string, number] => [`t:${id}`, tagWeight]),
+    ...features.performers.map((id): [string, number] => [`p:${id}`, performerWeight]),
+  ];
+}
+
+export class LearnedTaste {
+  private readonly weights = new Map<string, number>();
+
+  constructor(private readonly store: Store | undefined = globalThis.localStorage) {
+    try {
+      const saved = JSON.parse(store?.getItem(STORAGE_KEY) ?? '{}') as Record<string, number>;
+      for (const [key, value] of Object.entries(saved)) {
+        if (Number.isFinite(value)) this.weights.set(key, value);
+      }
+    } catch {
+      this.weights.clear();
+    }
+  }
+
+  learn(features: Features, score: number): void {
+    if (!score) return;
+    for (const [key, value] of this.weights) this.weights.set(key, value * DECAY);
+    for (const [key, weight] of featureKeys(features)) {
+      const next = (this.weights.get(key) ?? 0) + score * weight;
+      this.weights.set(key, Math.max(-MAX_WEIGHT, Math.min(MAX_WEIGHT, next)));
+    }
+    if (this.weights.size > MAX_WEIGHTS) {
+      const kept = [...this.weights].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, MAX_WEIGHTS);
+      this.weights.clear();
+      for (const [key, value] of kept) this.weights.set(key, value);
+    }
+    try {
+      this.store?.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(this.weights)));
+    } catch {
+      return;
+    }
+  }
+
+  score(features: Features): number {
+    let total = 0;
+    for (const [key, weight] of featureKeys(features)) total += (this.weights.get(key) ?? 0) * weight;
+    return total;
+  }
+}
+
+function takeBest<T>(pool: Candidate<T>[], count: number, rank: (c: Candidate<T>, index: number) => number): Candidate<T>[] {
+  if (count <= 0 || pool.length === 0) return [];
+  const order = pool.map((c, i) => ({ c, s: rank(c, i) })).sort((a, b) => b.s - a.s).slice(0, count).map((e) => e.c);
+  const taken = new Set(order);
+  const rest = pool.filter((c) => !taken.has(c));
+  pool.splice(0, pool.length, ...rest);
+  return order;
+}
+
+export function spreadGroups<T>(items: Candidate<T>[]): Candidate<T>[] {
+  const out: Candidate<T>[] = [];
+  const left = [...items];
+  while (left.length > 0) {
+    const previous = out.at(-1)?.group;
+    const index = left.findIndex((c) => c.group !== previous);
+    out.push(...left.splice(Math.max(index, 0), 1));
+  }
+  return out;
+}
+
+export function pickPage<T>(pools: Pools<T>, size: number, exploreShare: number, taste: LearnedTaste, random: () => number = Math.random): Candidate<T>[] {
+  const share = Math.min(Math.max(exploreShare, 0), 0.5);
+  const exploreCount = Math.min(pools.explore.length, Math.floor(size * share + random()));
+  const echoCount = Math.min(pools.echo.length, Math.round(size * ECHO_SHARE));
+  const explore = takeBest(pools.explore, exploreCount, (c) => (taste.score(c.features) <= DISLIKED ? -1 : 0) + random());
+  const echo = takeBest(pools.echo, echoCount, (c, i) => taste.score(c.features) - i / 50);
+  const baseCount = size - explore.length - echo.length;
+  const base = takeBest(pools.base, baseCount, (c, i) => taste.score(c.features) + 1 - i / Math.max(pools.base.length, 1));
+  const picked = [...base, ...echo, ...explore];
+  for (let i = picked.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [picked[i], picked[j]] = [picked[j], picked[i]];
+  }
+  return spreadGroups(picked);
+}

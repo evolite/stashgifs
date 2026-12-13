@@ -29,6 +29,7 @@ import { GQLImage } from './graphql/types.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
 import { SETTINGS_SVG, STASHGIFS_LOGO_SVG, IMAGE_SVG, MARKER_SVG, HEART_SVG_OUTLINE, BOOKMARK_SVG_OUTLINE, SIMILAR_SVG } from './icons.js';
 import { mixPicks, toKeywords, type Taste } from './utils/taste.js';
+import { engagementScore, LearnedTaste, pickPage, type Features, type Pools, type Source } from './utils/forYouFeed.js';
 import { RecentSaved } from './RecentSaved.js';
 import { buildEndOfFeedCard, END_CARD_POST_ID } from './EndOfFeedCard.js';
 import { handleHotkey, type HotkeyActions } from './Hotkeys.js';
@@ -65,6 +66,7 @@ const DEFAULT_SETTINGS: FeedSettings = {
   aiHideSearchBarPerformers: false,
   aiHideSearchBarStudios: false,
   aiHideSearchBarSaved: false,
+  forYouExplore: 20,
   aiAutoThreshold: 40,
   showPerformerEmbellishment: false,
   showMalePerformers: true,
@@ -200,6 +202,7 @@ export class FeedContainer {
     
     this.autoplayUnlock.start();
     document.addEventListener('keydown', this.onHotkey);
+    this.watchTimer = setInterval(() => this.trackWatching(), 1000);
     this.scrollContainer.addEventListener('wheel', this.releaseSearchFocus, { passive: true });
     this.scrollContainer.addEventListener('touchstart', this.releaseSearchFocus, { passive: true });
     document.addEventListener('pointerdown', this.releaseSearchFocus, { capture: true });
@@ -3488,6 +3491,10 @@ export class FeedContainer {
       return;
     }
 
+    if (visual.mode === 'foryou') {
+      await this.loadForYouPage(filters, key, types, append, signal, reqId, page);
+      return;
+    }
     const pageSize = FeedContainer.CONTENT_LOAD_LIMIT;
     const items: ContentItem[] = [];
     for (let rounds = 0; items.length < pageSize && this.visualOffset < hits.length && rounds < 5; rounds++) {
@@ -3498,11 +3505,15 @@ export class FeedContainer {
     }
     this.currentFilters = filters;
     this.hasMore = this.visualOffset < hits.length;
+    await this.renderVisualItems(items, hits.length > 0, filters, append, signal, reqId, page);
+  }
+
+  private async renderVisualItems(items: ContentItem[], found: boolean, filters: FilterOptions, append: boolean, signal: AbortSignal | undefined, reqId: number, page: number): Promise<void> {
     await this.ratingConfigReady;
     if (reqId !== this.latestLoadId || this.checkAbortAndCleanup(signal)) return;
     if (items.length === 0) {
       this.hideSkeletonLoaders();
-      if (!append) this.showError(hits.length ? 'Nothing found that also matches your other filters.' : 'Nothing found.');
+      if (!append) this.showError(found ? 'Nothing found that also matches your other filters.' : 'Nothing found.');
       else if (this.hasMore) this.deferAutoAdvance(signal);
       return;
     }
@@ -3511,6 +3522,10 @@ export class FeedContainer {
   }
 
   private async fetchVisualChunk(chunk: SearchHit[], filters: FilterOptions, signal?: AbortSignal): Promise<ContentItem[]> {
+    return (await this.fetchVisualPairs(chunk, filters, signal)).map((pair) => pair.item);
+  }
+
+  private async fetchVisualPairs(chunk: SearchHit[], filters: FilterOptions, signal?: AbortSignal): Promise<Array<{ hit: SearchHit; item: ContentItem }>> {
     const ids = (type: SearchType) => chunk.filter((h) => h.type === type).map((h) => h.id);
     const markerIds = ids('marker');
     const imageIds = ids('image');
@@ -3531,8 +3546,121 @@ export class FeedContainer {
     for (const moment of moments) found.set(`scene:${moment.scene.id}`, { type: 'marker', data: moment });
     return chunk.flatMap((hit) => {
       const item = found.get(`${hit.type}:${hit.id}`);
-      return item ? [item] : [];
+      return item ? [{ hit, item }] : [];
     });
+  }
+
+  private readonly learnedTaste = new LearnedTaste();
+  private watchTimer?: ReturnType<typeof setInterval>;
+  private watching?: { postId: string; seconds: number; duration?: number; info: ReturnType<PostType['getLearnInfo']> };
+  private forYou?: { key: string; types: SearchType[]; baseOffset: number; echoHits: SearchHit[]; pools: Pools<ContentItem>; shown: Set<string> };
+
+  private trackWatching(): void {
+    if (this.settings.aiSearch !== true || document.hidden) return;
+    const postId = this.reelScroller?.getCurrentPostId() ?? this.getTopMostCardPostId();
+    const post = postId ? this.posts.get(postId) : undefined;
+    if (this.watching?.postId !== postId) {
+      this.finishWatching();
+      this.watching = postId && post ? { postId, seconds: 0, info: post.getLearnInfo() } : undefined;
+      return;
+    }
+    const player = post?.getPlayer();
+    const videoPlayer = player && 'getVideoElement' in player ? player : undefined;
+    const video = videoPlayer?.getVideoElement();
+    if (videoPlayer && !videoPlayer.isPlaying()) return;
+    this.watching.seconds += 1;
+    if (video && Number.isFinite(video.duration)) this.watching.duration = video.duration;
+  }
+
+  private finishWatching(): void {
+    const watched = this.watching;
+    this.watching = undefined;
+    if (!watched) return;
+    const score = engagementScore(watched.seconds, watched.duration);
+    if (!score) return;
+    this.learnedTaste.learn(watched.info.features, score);
+    if (score > 0 && watched.info.item) void this.queueMoreLike(watched.info.item);
+  }
+
+  private async queueMoreLike(item: SimilarItem): Promise<void> {
+    const state = this.forYou;
+    if (!state || this.filterState.visual?.mode !== 'foryou') return;
+    const result = await this.api.findSimilar({ type: item.type, id: item.id, at: item.at }, state.types, 24).catch(() => undefined);
+    if (this.forYou !== state || !result) return;
+    const fresh = result.results.filter((hit) => !state.shown.has(`${hit.type}:${hit.id}`)).slice(0, 12);
+    state.echoHits.unshift(...fresh);
+    state.echoHits.length = Math.min(state.echoHits.length, 48);
+  }
+
+  private static contentFeatures(item: ContentItem): { group: string; features: Features } {
+    if (item.type === 'image') {
+      const image = item.data as Image;
+      return {
+        group: `image:${image.id}`,
+        features: { tags: (image.tags ?? []).map((t) => t.id), performers: (image.performers ?? []).map((p) => p.id) },
+      };
+    }
+    const marker = item.data as SceneMarker;
+    const tags = [...(marker.primary_tag ? [marker.primary_tag.id] : []), ...(marker.tags ?? []).map((t) => t.id)];
+    return {
+      group: `scene:${marker.scene?.id ?? marker.id}`,
+      features: {
+        tags: tags.length ? tags : (marker.scene?.tags ?? []).map((t) => t.id),
+        performers: (marker.scene?.performers ?? []).map((p) => p.id),
+      },
+    };
+  }
+
+  private addForYouCandidate(state: NonNullable<FeedContainer['forYou']>, source: Source, key: string, item: ContentItem): void {
+    if (state.shown.has(key) || this.posts.has(item.data.id)) return;
+    if ([state.pools.base, state.pools.echo, state.pools.explore].some((pool) => pool.some((c) => c.key === key))) return;
+    state.pools[source].push({ key, source, item, ...FeedContainer.contentFeatures(item) });
+  }
+
+  private async fetchForYouExplore(state: NonNullable<FeedContainer['forYou']>, filters: FilterOptions, signal?: AbortSignal): Promise<void> {
+    const plain: FilterOptions = { ...filters, visual: undefined, shuffleMode: false, offset: 0, ids: undefined, sortSeed: undefined };
+    const size = FeedContainer.CONTENT_LOAD_LIMIT;
+    try {
+      const [markers, images] = await Promise.all([
+        state.types.includes('marker') ? this.api.fetchSceneMarkers({ ...plain, limit: size }, signal).then((r) => r.markers) : Promise.resolve([]),
+        state.types.includes('image') ? this.loadImages({ ...plain }, Math.ceil(size / 2), 0, signal).then((r) => r.images) : Promise.resolve([]),
+      ]);
+      for (const marker of markers) this.addForYouCandidate(state, 'explore', `marker:${marker.id}`, { type: 'marker', data: marker });
+      for (const image of images) this.addForYouCandidate(state, 'explore', `image:${image.id}`, { type: 'image', data: image });
+    } catch (error) {
+      console.debug('For you explore fetch failed', error);
+    }
+  }
+
+  private async fetchForYouHits(state: NonNullable<FeedContainer['forYou']>, chunk: SearchHit[], source: Source, filters: FilterOptions, signal?: AbortSignal): Promise<void> {
+    for (const { hit, item } of await this.fetchVisualPairs(chunk, filters, signal)) {
+      this.addForYouCandidate(state, source, `${hit.type}:${hit.id}`, item);
+    }
+  }
+
+  private async loadForYouPage(filters: FilterOptions, key: string, types: SearchType[], append: boolean, signal: AbortSignal | undefined, reqId: number, page: number): Promise<void> {
+    const hits = this.visualResults?.hits ?? [];
+    if (!append || this.forYou?.key !== key) {
+      this.forYou = { key, types, baseOffset: 0, echoHits: [], pools: { base: [], echo: [], explore: [] }, shown: new Set() };
+    }
+    const state = this.forYou;
+    const size = FeedContainer.CONTENT_LOAD_LIMIT;
+    const exploreShare = (this.settings.forYouExplore ?? 20) / 100;
+    const fills: Promise<void>[] = [];
+    if (state.pools.base.length < size * 2 && state.baseOffset < hits.length) {
+      const chunk = hits.slice(state.baseOffset, state.baseOffset + size * 2);
+      state.baseOffset += chunk.length;
+      fills.push(this.fetchForYouHits(state, chunk, 'base', filters, signal));
+    }
+    if (state.echoHits.length > 0) fills.push(this.fetchForYouHits(state, state.echoHits.splice(0, size), 'echo', filters, signal));
+    if (exploreShare > 0 && state.pools.explore.length < size) fills.push(this.fetchForYouExplore(state, filters, signal));
+    await Promise.all(fills);
+    if (reqId !== this.latestLoadId || this.checkAbortAndCleanup(signal) || this.forYou !== state) return;
+    const picked = pickPage(state.pools, size, exploreShare, this.learnedTaste);
+    for (const candidate of picked) state.shown.add(candidate.key);
+    this.currentFilters = filters;
+    this.hasMore = state.baseOffset < hits.length || state.pools.base.length > 0 || state.pools.echo.length > 0 || state.echoHits.length > 0;
+    await this.renderVisualItems(picked.map((c) => c.item), hits.length > 0, filters, append, signal, reqId, page);
   }
 
   private async fetchVisualResults(visual: VisualQuery, types: SearchType[], key: string): Promise<void> {
@@ -4248,6 +4376,7 @@ export class FeedContainer {
 
   private teardownListeners(): void {
     document.removeEventListener('keydown', this.onHotkey);
+    clearInterval(this.watchTimer);
     globalThis.removeEventListener('resize', this.alignSuggestions);
     this.scrollContainer?.removeEventListener('wheel', this.releaseSearchFocus);
     this.scrollContainer?.removeEventListener('touchstart', this.releaseSearchFocus);

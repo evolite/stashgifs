@@ -580,7 +580,10 @@ export class SettingsPage {
       this.settings.aiHideSearchBarStudios === true, 'aiHideSearchBarStudiosToggle');
     const aiHideBarSaved = addSubToggle(aiSearchGroup, 'No saved filters in the search bar', 'The search bar leaves out Favorites and your saved filters.',
       this.settings.aiHideSearchBarSaved === true, 'aiHideSearchBarSavedToggle');
-    showWhen([aiTags.block, aiHideBarTags.block, aiHideBarPerformers.block, aiHideBarStudios.block, aiHideBarSaved.block], aiSearch.input);
+    const forYouExplore = addNumber(aiSearchGroup, 'For you: new things (%)', 'How much of For you is picked at random, so it learns what else you like: 0–50, default 20.',
+      this.settings.forYouExplore ?? 20, [0, 50], 'forYouExploreInput');
+    forYouExplore.classList.add('sg-settings-sub');
+    showWhen([forYouExplore, aiTags.block, aiHideBarTags.block, aiHideBarPerformers.block, aiHideBarStudios.block, aiHideBarSaved.block], aiSearch.input);
     showWhen([aiHideTagSearch.block], aiSearch.input, aiTags.input);
     const stashNetStatus = createStashNetStatusLine(
       () => ({ faces: aiSuggest.input.checked, search: aiSearch.input.checked }),
@@ -1146,7 +1149,7 @@ export class SettingsPage {
       'includeSubtagsToggle', 'trackWatchHistoryToggle',
       'aiPerformerSuggestionsToggle', 'aiAutoSuggestionsToggle', 'aiThresholdInput', 'aiSearchToggle', 'aiTagSuggestionsToggle',
       'aiHideTagSearchToggle', 'aiHidePerformerSearchToggle', 'aiHideSearchBarTagsToggle', 'aiHideSearchBarPerformersToggle',
-      'aiHideSearchBarStudiosToggle', 'aiHideSearchBarSavedToggle',
+      'aiHideSearchBarStudiosToggle', 'aiHideSearchBarSavedToggle', 'forYouExploreInput',
     ];
     const inputs: Record<string, HTMLInputElement> = {};
     for (const name of inputNames) {
@@ -1173,6 +1176,7 @@ export class SettingsPage {
     const randomSnippetDuration = Number.parseInt(inputs.randomSnippetDurationInput.value, 10);
     const validRandomSnippetDuration = !Number.isNaN(randomSnippetDuration) && randomSnippetDuration > 0 ? randomSnippetDuration : 20;
 
+    const forYouExplore = Number.parseInt(inputs.forYouExploreInput.value, 10);
     const aiThreshold = Number.parseInt(inputs.aiThresholdInput.value, 10);
     const validAiThreshold = Number.isNaN(aiThreshold) ? 40 : Math.min(95, Math.max(25, aiThreshold));
 
@@ -1222,6 +1226,7 @@ export class SettingsPage {
       aiHideSearchBarPerformers: inputs.aiHideSearchBarPerformersToggle.checked,
       aiHideSearchBarStudios: inputs.aiHideSearchBarStudiosToggle.checked,
       aiHideSearchBarSaved: inputs.aiHideSearchBarSavedToggle.checked,
+      forYouExplore: Number.isNaN(forYouExplore) ? 20 : Math.min(50, Math.max(0, forYouExplore)),
       aiAutoThreshold: validAiThreshold,
       showPerformerEmbellishment: inputs.showPerformerEmbellishmentToggle.checked,
       showMalePerformers: inputs.showMalePerformersToggle.checked,

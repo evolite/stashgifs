@@ -9,6 +9,7 @@ import { toggleImageFavorite } from './utils/imagePostUtils.js';
 import { buildPerformerTierBadge, formatRatingValue10, performerTierFromRating100, tierRingStyle, PERFECT_RATING_GRADIENT, type PerformerTier } from './utils/performerBadge.js';
 import { OverlayManager } from './utils/OverlayManager.js';
 import type { PostButton } from './Hotkeys.js';
+import type { Features } from './utils/forYouFeed.js';
 import type { FaceItem, FaceMatch, SuggestedTag, TagSuggestions } from './api/FaceApi.js';
 import { pressWithFeedback } from './utils/pressFeedback.js';
 import { setTextWithStashNetLink } from './utils/stashNetLink.js';
@@ -743,6 +744,10 @@ export abstract class BasePost {
     const next = prev + 1;
     try { localStorage.setItem(key, String(next)); } catch { /* ignore quota errors */ }
     return next;
+  }
+
+  getLearnInfo(): { item?: SimilarItem; features: Features } {
+    return { item: this.getSimilarItem(), features: { tags: this.getOwnTagIds(), performers: this.getCurrentPerformerIds() } };
   }
 
   protected getSimilarItem(): SimilarItem | undefined {
