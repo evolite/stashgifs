@@ -9,6 +9,22 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [9.0.0] - 2026-12-13
+
+### Features
+
+- For you learns while you watch: finishing or rewatching a post counts as liking it, skipping in the first seconds as not, and the feed follows along with more like what you finished
+- For you mixes in random posts so it can find new things you like (Settings → ML → For you: new things, default 20%)
+- Feed tabs: pick up to three feeds in Settings → Filters & search → Feeds (For you, Everything, your saved searches or Stash filters); the first opens at start. This replaces Default filter, which carries over
+- A new header: one compact see-through bar with the logo, the feed tabs, the search and settings; with ML on, the search bar says Search anything
+- Fewer repeats in every feed: a performer you just saw waits a few posts before showing again, and For you also mixes in posts from further down its list
+- For you puts posts you've seen before last
+- Searching while on For you switches to the normal feed with that search
+
+### Bug Fixes
+
+- StashGifs checks the StashNet plugin API version and offers the update when StashNet is too old
+
 ## [8.2.0] - 2026-12-13
 
 ### Features
