@@ -63,6 +63,8 @@ const DEFAULT_SETTINGS: FeedSettings = {
   aiHidePerformerSearch: false,
   aiHideSearchBarTags: false,
   aiHideSearchBarPerformers: false,
+  aiHideSearchBarStudios: false,
+  aiHideSearchBarSaved: false,
   aiAutoThreshold: 40,
   showPerformerEmbellishment: false,
   showMalePerformers: true,
@@ -1239,7 +1241,7 @@ export class FeedContainer {
     await this.loadSavedFiltersIfNeeded();
     if (!ensureLatest()) return;
 
-    this.createSavedSection(container);
+    if (!this.searchBarHides('saved')) this.createSavedSection(container);
     suggestions.style.display = 'flex';
 
     let loadingSection: HTMLElement | null = null;
@@ -1311,7 +1313,7 @@ export class FeedContainer {
       .order(this.savedItems(), (item) => item.key)
       .filter((item) => item.name.toLowerCase().includes(needle))
       .slice(0, 6);
-    if (matchingSaved.length > 0) {
+    if (matchingSaved.length > 0 && !this.searchBarHides('saved')) {
       const section = this.createSuggestionSection(container, 'Saved');
       for (const item of matchingSaved) {
         const btn = this.createListButton(item.name, () => this.applySaved(item), { leadingIcon: item.icon });
@@ -1355,7 +1357,7 @@ export class FeedContainer {
       this.sortByMatchAccuracy(this.filterUnselected(items, selected), trimmedText);
     if (!this.searchBarHides('tags')) this.createEntitySection(container, 'tags', ranked(tagItems, this.filterState.tags), 'Tags');
     if (!this.searchBarHides('performers')) this.createEntitySection(container, 'performers', ranked(performerItems, this.filterState.performers), 'Performers');
-    this.createEntitySection(container, 'studios', ranked(studioItems, this.filterState.studios), 'Studios');
+    if (!this.searchBarHides('studios')) this.createEntitySection(container, 'studios', ranked(studioItems, this.filterState.studios), 'Studios');
     if (searchMarkers) {
       this.createMarkersSection(container, this.sortByMatchAccuracy(markerItems.map((m) => ({ ...m, name: m.title })), trimmedText));
     }
@@ -1366,9 +1368,15 @@ export class FeedContainer {
     suggestions.scrollTop = 0;
   }
 
-  private searchBarHides(kind: 'tags' | 'performers'): boolean {
+  private searchBarHides(kind: 'tags' | 'performers' | 'studios' | 'saved'): boolean {
     if (this.settings.aiSearch !== true) return false;
-    return kind === 'tags' ? this.settings.aiHideSearchBarTags === true : this.settings.aiHideSearchBarPerformers === true;
+    const setting = {
+      tags: this.settings.aiHideSearchBarTags,
+      performers: this.settings.aiHideSearchBarPerformers,
+      studios: this.settings.aiHideSearchBarStudios,
+      saved: this.settings.aiHideSearchBarSaved,
+    }[kind];
+    return setting === true;
   }
 
   private sortByMatchAccuracy<T extends { name: string; aliases?: string[] }>(items: T[], query: string): T[] {
