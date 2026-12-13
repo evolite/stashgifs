@@ -1409,6 +1409,7 @@ export class FeedContainer {
     header.className = 'feed-header-bar';
     
     header.style.maxWidth = `${this.settings.cardMaxWidth + 24}px`;
+    header.style.setProperty('--sg-header-max', `${this.settings.cardMaxWidth + 24}px`);
     header.style.top = '0';
     header.style.transform = 'translateY(0)';
     

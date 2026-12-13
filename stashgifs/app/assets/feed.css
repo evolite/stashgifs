@@ -245,10 +245,12 @@
 
 .feed-header-bar {
   top: max(8px, env(safe-area-inset-top, 0px)) !important;
-  left: max(8px, env(safe-area-inset-left, 0px)) !important;
-  right: max(8px, env(safe-area-inset-right, 0px)) !important;
-  width: auto !important;
+  left: 0 !important;
+  right: 0 !important;
+  margin: 0 auto !important;
+  width: min(calc(100% - 16px), var(--sg-header-max, 680px)) !important;
   max-width: none !important;
+  padding: 6px 10px !important;
   min-height: 0;
   background: rgba(12, 12, 18, 0.42) !important;
   backdrop-filter: blur(22px) saturate(160%) !important;
