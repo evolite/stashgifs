@@ -1756,10 +1756,9 @@ export class FeedContainer {
     );
     
     headerInner.appendChild(searchAndSettingsContainer);
+    searchAndSettingsContainer.classList.add('feed-header-main');
+    headerInner.appendChild(this.createFeedTabs());
     header.appendChild(headerInner);
-    const feedTabs = this.createFeedTabs();
-    feedTabs.style.maxWidth = `${this.settings.cardMaxWidth}px`;
-    header.appendChild(feedTabs);
     void this.refreshFeedTabs();
 
     const activePillsBar = document.createElement('div');
