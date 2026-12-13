@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadTs } from './helpers.mjs';
 
-const { engagementScore, LearnedTaste, pickPage, spreadGroups } = await loadTs('src/utils/forYouFeed.ts');
+const { engagementScore, LearnedTaste, pickPage, RecentlyShown, spreadGroups } = await loadTs('src/utils/forYouFeed.ts');
 
 const memory = () => {
   const data = new Map();
@@ -60,6 +60,22 @@ describe('pickPage', () => {
     const pools = { base: [seen('old1'), candidate('new1', 'base'), seen('old2'), candidate('new2', 'base')], echo: [], explore: [] };
     const page = pickPage(pools, 2, 0, new LearnedTaste(memory()), sequence(0.5));
     assert.deepEqual(page.map((c) => c.key).sort(), ['new1', 'new2']);
+  });
+
+  it('spreads performers over the page and the next pages', () => {
+    const pools = {
+      base: [
+        candidate('a1', 'base', 'a1', [], ['ana']), candidate('a2', 'base', 'a2', [], ['ana']), candidate('a3', 'base', 'a3', [], ['ana']),
+        candidate('b1', 'base', 'b1', [], ['bea']), candidate('c1', 'base', 'c1', [], ['cleo']), candidate('d1', 'base', 'd1', [], ['dana']),
+      ],
+      echo: [candidate('e1', 'echo', 'e1', [], ['ana'])],
+      explore: [],
+    };
+    const recent = new RecentlyShown();
+    const first = pickPage(pools, 3, 0, new LearnedTaste(memory()), sequence(0.5), recent);
+    assert.deepEqual(first.map((c) => c.features.performers[0]).sort(), ['ana', 'bea', 'cleo']);
+    const second = pickPage(pools, 2, 0, new LearnedTaste(memory()), sequence(0.5), recent);
+    assert.ok(second.some((c) => c.key === 'd1'));
   });
 
   it('mixes taste picks, more-like-this and random picks, and takes them out of the pools', () => {

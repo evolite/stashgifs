@@ -29,7 +29,7 @@ import { GQLImage } from './graphql/types.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
 import { SETTINGS_SVG, STASHGIFS_LOGO_SVG, IMAGE_SVG, MARKER_SVG, HEART_SVG_OUTLINE, BOOKMARK_SVG_OUTLINE, SIMILAR_SVG } from './icons.js';
 import { mixPicks, toKeywords, type Taste } from './utils/taste.js';
-import { engagementScore, LearnedTaste, pickPage, type Features, type Pools, type Source } from './utils/forYouFeed.js';
+import { engagementScore, LearnedTaste, pickPage, RecentlyShown, type Features, type Pools, type Source } from './utils/forYouFeed.js';
 import { RecentSaved } from './RecentSaved.js';
 import { buildEndOfFeedCard, END_CARD_POST_ID } from './EndOfFeedCard.js';
 import { handleHotkey, type HotkeyActions } from './Hotkeys.js';
@@ -2082,6 +2082,7 @@ export class FeedContainer {
   }
 
   private onFiltersChanged(): void {
+    this.onDefaultFeed = false;
     this.updateActivePills();
     this.debouncedApplyFilters();
   }
@@ -2102,6 +2103,7 @@ export class FeedContainer {
   }
 
   private applyFilters(): void {
+    this.onDefaultFeed = false;
     this.updateQueryInputDisplay();
     this.currentFilters = this.buildCurrentFilterOptions();
     this.filterHistory.push();
@@ -2176,7 +2178,7 @@ export class FeedContainer {
     }
 
     this.updateFeedTabs();
-    const tab = this.feedTabs?.hidden === false ? this.activeFeedTab() : undefined;
+    const tab = this.settings.aiSearch === true ? this.activeFeedTab() : undefined;
     const total = tab === 'default' ? 0 : this.filterState.pillCount - (this.filterState.visual?.mode === 'foryou' ? 1 : 0);
     if (total === 0) {
       this.activePillsBar.style.display = 'none';
@@ -3560,7 +3562,7 @@ export class FeedContainer {
   private readonly learnedTaste = new LearnedTaste();
   private watchTimer?: ReturnType<typeof setInterval>;
   private watching?: { postId: string; seconds: number; duration?: number; info: ReturnType<PostType['getLearnInfo']> };
-  private forYou?: { key: string; types: SearchType[]; baseOffset: number; echoHits: SearchHit[]; pools: Pools<ContentItem>; shown: Set<string> };
+  private forYou?: { key: string; types: SearchType[]; baseHits: SearchHit[]; echoHits: SearchHit[]; pools: Pools<ContentItem>; shown: Set<string>; recent: RecentlyShown };
 
   private trackWatching(): void {
     if (this.settings.aiSearch !== true || document.hidden) return;
@@ -3649,25 +3651,27 @@ export class FeedContainer {
   private async loadForYouPage(filters: FilterOptions, key: string, types: SearchType[], append: boolean, signal: AbortSignal | undefined, reqId: number, page: number): Promise<void> {
     const hits = this.visualResults?.hits ?? [];
     if (!append || this.forYou?.key !== key) {
-      this.forYou = { key, types, baseOffset: 0, echoHits: [], pools: { base: [], echo: [], explore: [] }, shown: new Set() };
+      this.forYou = { key, types, baseHits: [...hits], echoHits: [], pools: { base: [], echo: [], explore: [] }, shown: new Set(), recent: new RecentlyShown() };
     }
     const state = this.forYou;
     const size = FeedContainer.CONTENT_LOAD_LIMIT;
     const exploreShare = (this.settings.forYouExplore ?? 20) / 100;
     const fills: Promise<void>[] = [];
-    if (state.pools.base.filter((c) => !c.seen).length < size * 2 && state.baseOffset < hits.length) {
-      const chunk = hits.slice(state.baseOffset, state.baseOffset + size * 2);
-      state.baseOffset += chunk.length;
+    if (state.pools.base.filter((c) => !c.seen).length < size * 2 && state.baseHits.length > 0) {
+      const chunk = state.baseHits.splice(0, size);
+      for (let i = 0; i < size && state.baseHits.length > 0; i++) {
+        chunk.push(...state.baseHits.splice(Math.floor(Math.random() * state.baseHits.length), 1));
+      }
       fills.push(this.fetchForYouHits(state, chunk, 'base', filters, signal));
     }
     if (state.echoHits.length > 0) fills.push(this.fetchForYouHits(state, state.echoHits.splice(0, size), 'echo', filters, signal));
     if (exploreShare > 0 && state.pools.explore.filter((c) => !c.seen).length < size) fills.push(this.fetchForYouExplore(state, filters, signal));
     await Promise.all(fills);
     if (reqId !== this.latestLoadId || this.checkAbortAndCleanup(signal) || this.forYou !== state) return;
-    const picked = pickPage(state.pools, size, exploreShare, this.learnedTaste);
+    const picked = pickPage(state.pools, size, exploreShare, this.learnedTaste, Math.random, state.recent);
     for (const candidate of picked) state.shown.add(candidate.key);
     this.currentFilters = filters;
-    this.hasMore = state.baseOffset < hits.length || state.pools.base.length > 0 || state.pools.echo.length > 0 || state.echoHits.length > 0;
+    this.hasMore = state.baseHits.length > 0 || state.pools.base.length > 0 || state.pools.echo.length > 0 || state.echoHits.length > 0;
     await this.renderVisualItems(picked.map((c) => c.item), hits.length > 0, filters, append, signal, reqId, page);
   }
 
@@ -3721,7 +3725,7 @@ export class FeedContainer {
 
   private feedTabs?: HTMLElement;
 
-  private defaultSnapshot?: string;
+  private onDefaultFeed = false;
 
   private createFeedTabs(): HTMLElement {
     const tabs = document.createElement('div');
@@ -3764,7 +3768,7 @@ export class FeedContainer {
   private activeFeedTab(): FeedTab | undefined {
     if (this.filterState.visual?.mode === 'foryou') return 'foryou';
     if (this.filterState.pillCount === 0) return 'feed';
-    if (this.defaultSnapshot && JSON.stringify(this.filterState.toSnapshot()) === this.defaultSnapshot) return 'default';
+    if (this.onDefaultFeed) return 'default';
     return undefined;
   }
 
@@ -4639,7 +4643,7 @@ export class FeedContainer {
       if (filter) next = { savedFilter: filter };
     }
     this.filterState.replace(next);
-    this.defaultSnapshot = next ? JSON.stringify(this.filterState.toSnapshot()) : undefined;
+    this.onDefaultFeed = !!next && key !== 'foryou';
     this.currentFilters = next ? this.buildCurrentFilterOptions() : undefined;
     this.updateQueryInputDisplay();
     this.updateActivePills();

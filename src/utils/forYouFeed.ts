@@ -29,6 +29,9 @@ const MAX_WEIGHT = 5;
 const ECHO_SHARE = 0.3;
 const DISLIKED = -1;
 const SEEN_PENALTY = 3;
+const REPEAT_PERFORMER = 1.2;
+const REPEAT_TAG = 0.15;
+const RECENT_FADE = 0.6;
 
 const fresh = (c: { seen?: boolean }): number => (c.seen ? -SEEN_PENALTY : 0);
 
@@ -94,13 +97,51 @@ export class LearnedTaste {
   }
 }
 
-function takeBest<T>(pool: Candidate<T>[], count: number, rank: (c: Candidate<T>, index: number) => number): Candidate<T>[] {
-  if (count <= 0 || pool.length === 0) return [];
-  const order = pool.map((c, i) => ({ c, s: rank(c, i) })).sort((a, b) => b.s - a.s).slice(0, count).map((e) => e.c);
-  const taken = new Set(order);
-  const rest = pool.filter((c) => !taken.has(c));
-  pool.splice(0, pool.length, ...rest);
-  return order;
+export class RecentlyShown {
+  private readonly counts = new Map<string, number>();
+
+  add(features: Features): void {
+    for (const id of features.performers) this.bump(`p:${id}`);
+    for (const id of features.tags) this.bump(`t:${id}`);
+  }
+
+  fade(): void {
+    for (const [key, value] of this.counts) {
+      if (value * RECENT_FADE < 0.05) this.counts.delete(key);
+      else this.counts.set(key, value * RECENT_FADE);
+    }
+  }
+
+  penalty(features: Features): number {
+    const performers = features.performers.reduce((sum, id) => sum + (this.counts.get(`p:${id}`) ?? 0), 0);
+    const tags = features.tags.reduce((sum, id) => sum + (this.counts.get(`t:${id}`) ?? 0), 0);
+    return performers * REPEAT_PERFORMER + (tags * REPEAT_TAG) / Math.sqrt(Math.max(features.tags.length, 1));
+  }
+
+  private bump(key: string): void {
+    this.counts.set(key, (this.counts.get(key) ?? 0) + 1);
+  }
+}
+
+function takeBest<T>(pool: Candidate<T>[], count: number, rank: (c: Candidate<T>, index: number) => number, recent: RecentlyShown, floor = -Infinity): Candidate<T>[] {
+  const out: Candidate<T>[] = [];
+  const positions = new Map(pool.map((c, i) => [c, i]));
+  while (out.length < count && pool.length > 0) {
+    let best = 0;
+    let bestScore = -Infinity;
+    pool.forEach((c, i) => {
+      const value = rank(c, positions.get(c) ?? i) - recent.penalty(c.features);
+      if (value > bestScore) {
+        best = i;
+        bestScore = value;
+      }
+    });
+    if (bestScore < floor) break;
+    const [chosen] = pool.splice(best, 1);
+    recent.add(chosen.features);
+    out.push(chosen);
+  }
+  return out;
 }
 
 export function spreadGroups<T>(items: Candidate<T>[]): Candidate<T>[] {
@@ -114,14 +155,16 @@ export function spreadGroups<T>(items: Candidate<T>[]): Candidate<T>[] {
   return out;
 }
 
-export function pickPage<T>(pools: Pools<T>, size: number, exploreShare: number, taste: LearnedTaste, random: () => number = Math.random): Candidate<T>[] {
+export function pickPage<T>(pools: Pools<T>, size: number, exploreShare: number, taste: LearnedTaste, random: () => number = Math.random, recent = new RecentlyShown()): Candidate<T>[] {
+  recent.fade();
   const share = Math.min(Math.max(exploreShare, 0), 0.5);
   const exploreCount = Math.min(pools.explore.length, Math.floor(size * share + random()));
   const echoCount = Math.min(pools.echo.length, Math.round(size * ECHO_SHARE));
-  const explore = takeBest(pools.explore, exploreCount, (c) => (taste.score(c.features) <= DISLIKED ? -1 : 0) + fresh(c) + random());
-  const echo = takeBest(pools.echo, echoCount, (c, i) => taste.score(c.features) + fresh(c) - i / 50);
+  const explore = takeBest(pools.explore, exploreCount, (c) => (taste.score(c.features) <= DISLIKED ? -1 : 0) + fresh(c) + random(), recent);
+  const echo = takeBest(pools.echo, echoCount, (c, i) => taste.score(c.features) + fresh(c) - i / 50, recent, -1);
   const baseCount = size - explore.length - echo.length;
-  const base = takeBest(pools.base, baseCount, (c, i) => taste.score(c.features) + fresh(c) + 1 - i / Math.max(pools.base.length, 1));
+  const baseLength = Math.max(pools.base.length, 1);
+  const base = takeBest(pools.base, baseCount, (c, i) => taste.score(c.features) + fresh(c) + 1 - i / baseLength, recent);
   const picked = [...base, ...echo, ...explore];
   for (let i = picked.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
