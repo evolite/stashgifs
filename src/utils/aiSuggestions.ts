@@ -18,8 +18,29 @@ let autoEnabled = false;
 let autoBusy = false;
 let autoMinScore = 0.4;
 
+let tagSuggestionsEnabled = false;
+let hideTagSearch = false;
+let hidePerformerSearch = false;
+
 function showAutoMode(): void {
-  globalThis.document?.documentElement?.classList.toggle('ai-auto', enabled && autoEnabled);
+  const root = globalThis.document?.documentElement;
+  root?.classList.toggle('ai-auto', enabled && autoEnabled);
+  root?.classList.toggle('ai-no-tag-search', aiTagSearchHidden());
+  root?.classList.toggle('ai-no-performer-search', aiPerformerSearchHidden());
+}
+
+export function setAiHideSearch(tags: boolean, performers: boolean): void {
+  hideTagSearch = tags;
+  hidePerformerSearch = performers;
+  showAutoMode();
+}
+
+export function aiTagSearchHidden(): boolean {
+  return tagSuggestionsEnabled && hideTagSearch;
+}
+
+export function aiPerformerSearchHidden(): boolean {
+  return enabled && hidePerformerSearch;
 }
 
 export function setAiAutoSuggestions(value: boolean, thresholdPercent?: number): void {
@@ -53,10 +74,10 @@ export async function autoSuggest(root: HTMLElement, excludeIds: string[], item?
   }
 }
 
-let tagSuggestionsEnabled = false;
 
 export function setAiTagSuggestions(value: boolean): void {
   tagSuggestionsEnabled = value;
+  showAutoMode();
 }
 
 export function aiTagSuggestionsActive(): boolean {

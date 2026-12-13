@@ -12,7 +12,7 @@ import type { PostButton } from './Hotkeys.js';
 import type { FaceItem, FaceMatch, SuggestedTag, TagSuggestions } from './api/FaceApi.js';
 import { pressWithFeedback } from './utils/pressFeedback.js';
 import { setTextWithStashNetLink } from './utils/stashNetLink.js';
-import { aiAutoSuggestionsActive, aiSuggestionsEnabled, aiTagSuggestionsActive, autoSuggest, currentFrameJpeg, resolveSuggestion, scoreColor, suggestPerformers, suggestionLabel, suggestionLinks, type FaceView, type Suggestions } from './utils/aiSuggestions.js';
+import { aiAutoSuggestionsActive, aiPerformerSearchHidden, aiSuggestionsEnabled, aiTagSuggestionsActive, autoSuggest, currentFrameJpeg, resolveSuggestion, scoreColor, suggestPerformers, suggestionLabel, suggestionLinks, type FaceView, type Suggestions } from './utils/aiSuggestions.js';
 import { PerformerExtended, StudioExtended } from './graphql/types.js';
 import { Performer, Tag, VideoPostData, ImageBasedPostData, Image, SearchedPerformer } from './types.js';
 
@@ -3274,11 +3274,13 @@ export abstract class BasePost {
       if (event.key === 'Escape') {
         event.preventDefault();
         this.closeAddPerformerDialog();
+      } else if (aiPerformerSearchHidden() && this.faceComparisonKeys?.(event.key.toLowerCase())) {
+        event.preventDefault();
       }
     };
     document.addEventListener('mousedown', this.onAddPerformerDialogOutsideClick);
     document.addEventListener('touchstart', this.onAddPerformerDialogOutsideClick);
-    document.addEventListener('keydown', this.onAddPerformerDialogKeydown);
+    document.addEventListener('keydown', this.onAddPerformerDialogKeydown, true);
     requestAnimationFrame(() => { this.addPerformerDialogInput?.focus({ preventScroll: true }); });
   }
 
@@ -3315,7 +3317,7 @@ export abstract class BasePost {
     if (this.addPerformerDialogSuggestions) this.addPerformerDialogSuggestions.style.display = 'none';
     document.removeEventListener('mousedown', this.onAddPerformerDialogOutsideClick);
     document.removeEventListener('touchstart', this.onAddPerformerDialogOutsideClick);
-    document.removeEventListener('keydown', this.onAddPerformerDialogKeydown);
+    document.removeEventListener('keydown', this.onAddPerformerDialogKeydown, true);
   }
 
   private handleAddPerformerInput(): void {

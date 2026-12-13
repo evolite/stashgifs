@@ -559,7 +559,9 @@ export class SettingsPage {
     const aiThreshold = addNumber(aiFaces, 'Pop-up confidence (%)', 'How sure a match must be: 25–95, default 40. Try 40–60; lower finds more but is wrong more often.',
       this.settings.aiAutoThreshold ?? 40, [25, 95], 'aiThresholdInput');
     aiThreshold.classList.add('sg-settings-sub');
-    showWhen([aiAuto.block], aiSuggest.input);
+    const aiHidePerformerSearch = addSubToggle(aiFaces, 'Hide performer search', 'Adding a performer shows only the ML suggestions, without a search box.',
+      this.settings.aiHidePerformerSearch === true, 'aiHidePerformerSearchToggle');
+    showWhen([aiAuto.block, aiHidePerformerSearch.block], aiSuggest.input);
     showWhen([aiThreshold], aiSuggest.input, aiAuto.input);
     const aiSearchGroup = addGroup(ai, 'Search');
     const aiSearch = addToggle(aiSearchGroup, 'Visual search', 'Search by what is in the picture, and show More like this on posts.',
@@ -568,7 +570,10 @@ export class SettingsPage {
     const aiTags = addSubToggle(aiSearchGroup, 'Suggest tags while playing', 'Once per post, shows tags from similar posts next to the real tags; click one to add it.',
       this.settings.aiTagSuggestions === true, 'aiTagSuggestionsToggle',
       'Every few seconds, the frame on screen is compared with your library and the tags of the closest matches are shown with an AI marker.');
+    const aiHideTagSearch = addSubToggle(aiSearchGroup, 'Hide tag search', 'Hides the + for adding tags; add tags from the suggestions instead.',
+      this.settings.aiHideTagSearch === true, 'aiHideTagSearchToggle');
     showWhen([aiTags.block], aiSearch.input);
+    showWhen([aiHideTagSearch.block], aiSearch.input, aiTags.input);
     const stashNetStatus = createStashNetStatusLine(
       () => ({ faces: aiSuggest.input.checked, search: aiSearch.input.checked }),
     );
@@ -1132,6 +1137,7 @@ export class SettingsPage {
       'excludedTagsInput', 'unratedOnlyToggle',
       'includeSubtagsToggle', 'trackWatchHistoryToggle',
       'aiPerformerSuggestionsToggle', 'aiAutoSuggestionsToggle', 'aiThresholdInput', 'aiSearchToggle', 'aiTagSuggestionsToggle',
+      'aiHideTagSearchToggle', 'aiHidePerformerSearchToggle',
     ];
     const inputs: Record<string, HTMLInputElement> = {};
     for (const name of inputNames) {
@@ -1201,6 +1207,8 @@ export class SettingsPage {
       aiAutoSuggestions: inputs.aiAutoSuggestionsToggle.checked,
       aiSearch: inputs.aiSearchToggle.checked,
       aiTagSuggestions: inputs.aiTagSuggestionsToggle.checked,
+      aiHideTagSearch: inputs.aiHideTagSearchToggle.checked,
+      aiHidePerformerSearch: inputs.aiHidePerformerSearchToggle.checked,
       aiAutoThreshold: validAiThreshold,
       showPerformerEmbellishment: inputs.showPerformerEmbellishmentToggle.checked,
       showMalePerformers: inputs.showMalePerformersToggle.checked,

@@ -243,6 +243,16 @@
   }
 }
 
+.ai-no-tag-search .tag-chip--add,
+.ai-no-performer-search .add-performer-dialog input {
+  display: none !important;
+}
+
+.ai-no-performer-search .add-performer-dialog__suggestions {
+  border-top: 1px solid var(--color-separator) !important;
+  border-radius: 8px !important;
+}
+
 .ai-auto .add-performer-chip {
   opacity: 1 !important;
   isolation: isolate;

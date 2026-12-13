@@ -33,7 +33,7 @@ import { RecentSaved } from './RecentSaved.js';
 import { buildEndOfFeedCard, END_CARD_POST_ID } from './EndOfFeedCard.js';
 import { handleHotkey, type HotkeyActions } from './Hotkeys.js';
 import { setTextWithStashNetLink } from './utils/stashNetLink.js';
-import { configureAiSuggestions, problemMessage, stashNetPageUrl, setAiAutoSuggestions, setAiSuggestionsEnabled, setAiTagSuggestions } from './utils/aiSuggestions.js';
+import { configureAiSuggestions, problemMessage, stashNetPageUrl, setAiAutoSuggestions, setAiHideSearch, setAiSuggestionsEnabled, setAiTagSuggestions } from './utils/aiSuggestions.js';
 
 const DEFAULT_SETTINGS: FeedSettings = {
   cardMaxWidth: 800,
@@ -59,6 +59,8 @@ const DEFAULT_SETTINGS: FeedSettings = {
   aiSearch: false,
   aiTagSuggestions: false,
   aiAutoSuggestions: false,
+  aiHideTagSearch: false,
+  aiHidePerformerSearch: false,
   aiAutoThreshold: 40,
   showPerformerEmbellishment: false,
   showMalePerformers: true,
@@ -165,6 +167,7 @@ export class FeedContainer {
     setAiSuggestionsEnabled(this.settings.aiPerformerSuggestions === true);
     setAiAutoSuggestions(this.settings.aiAutoSuggestions === true, this.settings.aiAutoThreshold);
     setAiTagSuggestions(this.settings.aiTagSuggestions === true);
+    setAiHideSearch(this.settings.aiHideTagSearch === true, this.settings.aiHidePerformerSearch === true);
     this.api.maxResolution = this.settings.maxResolution ?? 0;
     this.scrollContainer = null!;
     this.playback = null!;
@@ -451,6 +454,7 @@ export class FeedContainer {
     setAiSuggestionsEnabled(updatedSettings.aiPerformerSuggestions === true);
     setAiAutoSuggestions(updatedSettings.aiAutoSuggestions === true, updatedSettings.aiAutoThreshold);
     setAiTagSuggestions(updatedSettings.aiTagSuggestions === true);
+    setAiHideSearch(updatedSettings.aiHideTagSearch === true, updatedSettings.aiHidePerformerSearch === true);
     if (persist) this.saveSettingsToStorage(updatedSettings);
     this.applyThemeSettings(updatedSettings);
 
