@@ -244,11 +244,18 @@
 }
 
 .feed-header-bar {
-  background: rgba(10, 10, 14, 0.8) !important;
-  backdrop-filter: blur(18px) saturate(150%) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  top: max(8px, env(safe-area-inset-top, 0px)) !important;
+  left: max(8px, env(safe-area-inset-left, 0px)) !important;
+  right: max(8px, env(safe-area-inset-right, 0px)) !important;
+  width: auto !important;
+  max-width: none !important;
   min-height: 0;
+  background: rgba(12, 12, 18, 0.42) !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px !important;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
 }
 
 .feed-header-bar:has(.feed-tabs:not([hidden])) {
@@ -271,7 +278,7 @@
   height: 40px;
   padding-left: 16px !important;
   border-radius: 999px !important;
-  background: rgba(255, 255, 255, 0.09) !important;
+  background: rgba(255, 255, 255, 0.12) !important;
   border: 1px solid transparent !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
@@ -324,7 +331,8 @@
   padding: 0 2px;
   border: 0;
   background: none;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.68);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
   font: inherit;
   font-size: 15px;
   font-weight: 600;
