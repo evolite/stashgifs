@@ -55,6 +55,13 @@ describe('spreadGroups', () => {
 });
 
 describe('pickPage', () => {
+  it('shows posts you have seen before only when nothing new is left', () => {
+    const seen = (key) => ({ ...candidate(key, 'base'), seen: true });
+    const pools = { base: [seen('old1'), candidate('new1', 'base'), seen('old2'), candidate('new2', 'base')], echo: [], explore: [] };
+    const page = pickPage(pools, 2, 0, new LearnedTaste(memory()), sequence(0.5));
+    assert.deepEqual(page.map((c) => c.key).sort(), ['new1', 'new2']);
+  });
+
   it('mixes taste picks, more-like-this and random picks, and takes them out of the pools', () => {
     const pools = {
       base: Array.from({ length: 10 }, (_, i) => candidate(`b${i}`, 'base')),

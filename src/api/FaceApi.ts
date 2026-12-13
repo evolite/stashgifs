@@ -93,6 +93,7 @@ export interface IdentifyResult {
 const PLUGIN_ID = 'stashnet';
 const STASHGIFS_ID = 'stashgifs';
 export const MIN_STASHNET = '0.15.0';
+export const MIN_STASHNET_API = 1;
 const JOB_POLL_MS = 2000;
 const OPERATION_TIMEOUT_MS = 600_000;
 const JOB_TIMEOUT_MS = 3_600_000;
@@ -153,8 +154,9 @@ export class FaceApi {
   }
 
   async faceHealth(checks = false): Promise<FaceHealth> {
+    let plugin: Awaited<ReturnType<FaceApi['stashNetPlugin']>>;
     try {
-      const plugin = await this.stashNetPlugin();
+      plugin = await this.stashNetPlugin();
       if (!plugin) {
         const installable = await this.stashNetSource().then(Boolean, () => false);
         return { problem: 'plugin_missing', installable };
@@ -166,6 +168,7 @@ export class FaceApi {
     }
     try {
       const health = await this.runOperation<FaceHealth>({ mode: 'health', ...(checks && { checks }) });
+      if ((health.api ?? 0) < MIN_STASHNET_API) return { problem: 'plugin_outdated', version: plugin.version };
       this.known = Promise.resolve(health);
       return health;
     } catch (error) {

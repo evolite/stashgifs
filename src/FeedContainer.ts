@@ -3614,7 +3614,8 @@ export class FeedContainer {
   private addForYouCandidate(state: NonNullable<FeedContainer['forYou']>, source: Source, key: string, item: ContentItem): void {
     if (state.shown.has(key) || this.posts.has(item.data.id)) return;
     if ([state.pools.base, state.pools.echo, state.pools.explore].some((pool) => pool.some((c) => c.key === key))) return;
-    state.pools[source].push({ key, source, item, ...FeedContainer.contentFeatures(item) });
+    const seen = this.seenHistory.has(item.type, item.data.id);
+    state.pools[source].push({ key, source, item, seen, ...FeedContainer.contentFeatures(item) });
   }
 
   private async fetchForYouExplore(state: NonNullable<FeedContainer['forYou']>, filters: FilterOptions, signal?: AbortSignal): Promise<void> {
@@ -3647,13 +3648,13 @@ export class FeedContainer {
     const size = FeedContainer.CONTENT_LOAD_LIMIT;
     const exploreShare = (this.settings.forYouExplore ?? 20) / 100;
     const fills: Promise<void>[] = [];
-    if (state.pools.base.length < size * 2 && state.baseOffset < hits.length) {
+    if (state.pools.base.filter((c) => !c.seen).length < size * 2 && state.baseOffset < hits.length) {
       const chunk = hits.slice(state.baseOffset, state.baseOffset + size * 2);
       state.baseOffset += chunk.length;
       fills.push(this.fetchForYouHits(state, chunk, 'base', filters, signal));
     }
     if (state.echoHits.length > 0) fills.push(this.fetchForYouHits(state, state.echoHits.splice(0, size), 'echo', filters, signal));
-    if (exploreShare > 0 && state.pools.explore.length < size) fills.push(this.fetchForYouExplore(state, filters, signal));
+    if (exploreShare > 0 && state.pools.explore.filter((c) => !c.seen).length < size) fills.push(this.fetchForYouExplore(state, filters, signal));
     await Promise.all(fills);
     if (reqId !== this.latestLoadId || this.checkAbortAndCleanup(signal) || this.forYou !== state) return;
     const picked = pickPage(state.pools, size, exploreShare, this.learnedTaste);

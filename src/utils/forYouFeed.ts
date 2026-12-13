@@ -11,6 +11,7 @@ export interface Candidate<T> {
   source: Source;
   features: Features;
   item: T;
+  seen?: boolean;
 }
 
 export interface Pools<T> {
@@ -27,6 +28,9 @@ const MAX_WEIGHTS = 400;
 const MAX_WEIGHT = 5;
 const ECHO_SHARE = 0.3;
 const DISLIKED = -1;
+const SEEN_PENALTY = 3;
+
+const fresh = (c: { seen?: boolean }): number => (c.seen ? -SEEN_PENALTY : 0);
 
 export function engagementScore(seconds: number, duration?: number): number {
   if (seconds < 1) return 0;
@@ -114,10 +118,10 @@ export function pickPage<T>(pools: Pools<T>, size: number, exploreShare: number,
   const share = Math.min(Math.max(exploreShare, 0), 0.5);
   const exploreCount = Math.min(pools.explore.length, Math.floor(size * share + random()));
   const echoCount = Math.min(pools.echo.length, Math.round(size * ECHO_SHARE));
-  const explore = takeBest(pools.explore, exploreCount, (c) => (taste.score(c.features) <= DISLIKED ? -1 : 0) + random());
-  const echo = takeBest(pools.echo, echoCount, (c, i) => taste.score(c.features) - i / 50);
+  const explore = takeBest(pools.explore, exploreCount, (c) => (taste.score(c.features) <= DISLIKED ? -1 : 0) + fresh(c) + random());
+  const echo = takeBest(pools.echo, echoCount, (c, i) => taste.score(c.features) + fresh(c) - i / 50);
   const baseCount = size - explore.length - echo.length;
-  const base = takeBest(pools.base, baseCount, (c, i) => taste.score(c.features) + 1 - i / Math.max(pools.base.length, 1));
+  const base = takeBest(pools.base, baseCount, (c, i) => taste.score(c.features) + fresh(c) + 1 - i / Math.max(pools.base.length, 1));
   const picked = [...base, ...echo, ...explore];
   for (let i = picked.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));

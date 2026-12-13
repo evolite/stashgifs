@@ -45,8 +45,13 @@ describe('ML suggestions: checking for StashNet', () => {
   });
 
   it('asks StashNet itself once it is installed, enabled and new enough', async () => {
-    const api = await newStashApi(stash({ plugin: { enabled: true, version: '0.15.0' }, health: { faces: { problem: 'ml_unreachable' }, ml_url: 'http://x:3003' } }));
-    assert.deepEqual(await api.faceHealth(), { faces: { problem: 'ml_unreachable' }, ml_url: 'http://x:3003' });
+    const api = await newStashApi(stash({ plugin: { enabled: true, version: '0.15.0' }, health: { api: 1, faces: { problem: 'ml_unreachable' }, ml_url: 'http://x:3003' } }));
+    assert.deepEqual(await api.faceHealth(), { api: 1, faces: { problem: 'ml_unreachable' }, ml_url: 'http://x:3003' });
+  });
+
+  it('calls a StashNet without a plugin API version outdated', async () => {
+    const api = await newStashApi(stash({ plugin: { enabled: true, version: '0.15.0' }, health: { ml_url: 'http://x:3003' } }));
+    assert.deepEqual(await api.faceHealth(), { problem: 'plugin_outdated', version: '0.15.0' });
   });
 
   it('turns a failing StashNet call into plugin_unavailable', async () => {

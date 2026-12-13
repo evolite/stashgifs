@@ -47,6 +47,10 @@ export class SeenHistory {
     }, FLUSH_DELAY_MS);
   }
 
+  has(type: SeenType, id: string): boolean {
+    return this.getMax() > 0 && this.load().set.has(SeenHistory.key(type, id));
+  }
+
   filter<T extends { type: SeenType; data: { id: string } }>(content: T[], append: boolean, savedFilterActive: boolean): T[] {
     if (this.getMax() === 0 || savedFilterActive) return content;
     const { set } = this.load();
