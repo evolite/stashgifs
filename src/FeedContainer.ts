@@ -30,6 +30,7 @@ import { getStashBaseUrl } from './utils/baseUrl.js';
 import { SETTINGS_SVG, STASHGIFS_LOGO_SVG, IMAGE_SVG, MARKER_SVG, HEART_SVG_OUTLINE, BOOKMARK_SVG_OUTLINE, SIMILAR_SVG } from './icons.js';
 import { mixPicks, toKeywords, type Taste } from './utils/taste.js';
 import { chosenFeeds } from './utils/feeds.js';
+import { spreadPerformers } from './utils/variety.js';
 import { engagementScore, LearnedTaste, pickPage, RecentlyShown, type Features, type Pools, type Source } from './utils/forYouFeed.js';
 import { RecentSaved } from './RecentSaved.js';
 import { buildEndOfFeedCard, END_CARD_POST_ID } from './EndOfFeedCard.js';
@@ -3259,10 +3260,11 @@ export class FeedContainer {
     signal: AbortSignal | undefined,
     page: number
   ): Promise<void> {
-    if (mergedContent.length === 0) {
+    if (mergedContent.length === 0 && (!append || this.varietyHeld.length === 0)) {
       this.handleEmptyMarkers(append);
       return;
     }
+    mergedContent = this.spreadForVariety(mergedContent, append);
 
     this.hideError();
 
@@ -3276,6 +3278,22 @@ export class FeedContainer {
     }
 
     this.finalizeLoadState(append, page, firstCards);
+  }
+
+  private varietyHeld: ContentItem[] = [];
+  private varietyHistory: string[][] = [];
+
+  private spreadForVariety(content: ContentItem[], append: boolean): ContentItem[] {
+    if (!append) {
+      this.varietyHeld = [];
+      this.varietyHistory = [];
+    }
+    const filtered = new Set([...this.filterState.performers.keys()].map(String));
+    const performersOf = (item: ContentItem) => FeedContainer.contentFeatures(item).features.performers.filter((id) => !filtered.has(id));
+    const result = spreadPerformers(this.varietyHeld, content, performersOf, this.varietyHistory, !this.hasMore);
+    this.varietyHeld = result.held;
+    this.varietyHistory = result.history;
+    return result.show;
   }
 
   private holdForSceneScan(contentCount: number, hasMoreScenes: boolean, page: number): boolean {
