@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [9.0.0] - 2026-12-13
+
+### Bug Fixes
+
+- For you mixes performers; default tab hides its pills after a reload
+- Open with the tab header instead of flashing the search bar
+- For you tab only while ML can do it; default and Feed tabs without ML
+- Same header with ML on or off; the tab row always shows
+- Performer spacing copes with partly built feeds (tests)
+
+### Features
+
+- For you learns from what you watch and mixes in random picks
+- For you puts posts you've seen last; require StashNet plugin API 1
+- Feed and For you tabs under the search bar
+- For you, your default and Feed tabs; For you can be the default
+- TikTok-style header: centred feed tabs, search behind an icon
+- Original header back, feed tabs as a segmented control below it
+- One unified header: logo, search pill, settings, and text tabs below
+- See-through, rounded floating header
+- Feed tabs in line with the search bar (under it on phones)
+- Compact header, centred and no wider than the feed
+- With ML on, the search bar says Search anything in ML colours
+- Pick up to three feeds as tabs; header only as wide as its content
+- Drop the For you chip from search suggestions; it's a tab now
+- Space out performers in every feed
+- Searching from For you switches to the normal feed with that search
+
 ## [8.2.0] - 2026-12-13
 
 ### Bug Fixes
