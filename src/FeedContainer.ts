@@ -2074,8 +2074,14 @@ export class FeedContainer {
     this.onFiltersChanged();
   }
 
+  private leaveForYouForSearch(): void {
+    const searching = this.filterState.savableCount > 0 || this.filterState.savedFilter !== undefined;
+    if (searching && this.filterState.visual?.mode === 'foryou') this.filterState.visual = undefined;
+  }
+
   private onFiltersChanged(): void {
     this.openFeedKey = undefined;
+    this.leaveForYouForSearch();
     this.updateActivePills();
     this.debouncedApplyFilters();
   }
@@ -2097,6 +2103,7 @@ export class FeedContainer {
 
   private applyFilters(): void {
     this.openFeedKey = undefined;
+    this.leaveForYouForSearch();
     this.updateQueryInputDisplay();
     this.currentFilters = this.buildCurrentFilterOptions();
     this.filterHistory.push();
