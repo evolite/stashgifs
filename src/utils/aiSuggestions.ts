@@ -29,6 +29,10 @@ function showAutoMode(): void {
   root?.classList.toggle('ai-no-performer-search', aiPerformerSearchHidden());
 }
 
+export function setAiSearchMode(value: boolean): void {
+  globalThis.document?.documentElement?.classList.toggle('ai-search', value);
+}
+
 export function setAiHideSearch(tags: boolean, performers: boolean): void {
   hideTagSearch = tags;
   hidePerformerSearch = performers;

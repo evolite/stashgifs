@@ -34,7 +34,7 @@ import { RecentSaved } from './RecentSaved.js';
 import { buildEndOfFeedCard, END_CARD_POST_ID } from './EndOfFeedCard.js';
 import { handleHotkey, type HotkeyActions } from './Hotkeys.js';
 import { setTextWithStashNetLink } from './utils/stashNetLink.js';
-import { configureAiSuggestions, problemMessage, stashNetPageUrl, setAiAutoSuggestions, setAiHideSearch, setAiSuggestionsEnabled, setAiTagSuggestions } from './utils/aiSuggestions.js';
+import { configureAiSuggestions, problemMessage, stashNetPageUrl, setAiAutoSuggestions, setAiHideSearch, setAiSearchMode, setAiSuggestionsEnabled, setAiTagSuggestions } from './utils/aiSuggestions.js';
 
 type FeedTab = 'foryou' | 'default' | 'feed';
 
@@ -176,6 +176,7 @@ export class FeedContainer {
     setAiAutoSuggestions(this.settings.aiAutoSuggestions === true, this.settings.aiAutoThreshold);
     setAiTagSuggestions(this.settings.aiTagSuggestions === true);
     setAiHideSearch(this.settings.aiHideTagSearch === true, this.settings.aiHidePerformerSearch === true);
+    setAiSearchMode(this.settings.aiSearch === true);
     this.api.maxResolution = this.settings.maxResolution ?? 0;
     this.scrollContainer = null!;
     this.playback = null!;
@@ -464,6 +465,7 @@ export class FeedContainer {
     setAiAutoSuggestions(updatedSettings.aiAutoSuggestions === true, updatedSettings.aiAutoThreshold);
     setAiTagSuggestions(updatedSettings.aiTagSuggestions === true);
     setAiHideSearch(updatedSettings.aiHideTagSearch === true, updatedSettings.aiHidePerformerSearch === true);
+    setAiSearchMode(updatedSettings.aiSearch === true);
     void this.refreshFeedTabs();
     if (persist) this.saveSettingsToStorage(updatedSettings);
     this.applyThemeSettings(updatedSettings);
@@ -1544,7 +1546,12 @@ export class FeedContainer {
     staticText.style.display = 'inline-block';
     staticText.style.marginRight = '4px';
     
+    const mlText = document.createElement('span');
+    mlText.className = 'feed-placeholder-ml';
+    mlText.textContent = 'anything';
+
     const dynamicContainer = document.createElement('span');
+    dynamicContainer.className = 'feed-placeholder-dynamic';
     dynamicContainer.style.display = 'inline-block';
     dynamicContainer.style.position = 'relative';
     dynamicContainer.style.overflow = 'hidden';
@@ -1574,6 +1581,7 @@ export class FeedContainer {
     
     placeholderWrapper.appendChild(staticText);
     placeholderWrapper.appendChild(dynamicContainer);
+    placeholderWrapper.appendChild(mlText);
     
     const updatePlaceholderVisibility = () => {
       if (queryInput.value || document.activeElement === queryInput) {
