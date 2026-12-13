@@ -462,6 +462,7 @@ export class FeedContainer {
     setAiAutoSuggestions(updatedSettings.aiAutoSuggestions === true, updatedSettings.aiAutoThreshold);
     setAiTagSuggestions(updatedSettings.aiTagSuggestions === true);
     setAiHideSearch(updatedSettings.aiHideTagSearch === true, updatedSettings.aiHidePerformerSearch === true);
+    void this.refreshFeedTabs();
     if (persist) this.saveSettingsToStorage(updatedSettings);
     this.applyThemeSettings(updatedSettings);
 
@@ -1754,6 +1755,8 @@ export class FeedContainer {
     
     headerInner.appendChild(searchAndSettingsContainer);
     header.appendChild(headerInner);
+    header.appendChild(this.createFeedTabs());
+    void this.refreshFeedTabs();
 
     const activePillsBar = document.createElement('div');
     activePillsBar.className = 'feed-filters__active-pills';
@@ -2170,7 +2173,8 @@ export class FeedContainer {
       this.activePillsBar.firstChild.remove();
     }
 
-    const total = this.filterState.pillCount;
+    this.updateFeedTabs();
+    const total = this.filterState.pillCount - (this.filterState.visual?.mode === 'foryou' ? 1 : 0);
     if (total === 0) {
       this.activePillsBar.style.display = 'none';
       return;
@@ -3712,9 +3716,59 @@ export class FeedContainer {
     return `✨ Like ${visual.label}`;
   }
 
+  private feedTabs?: HTMLElement;
+
+  private createFeedTabs(): HTMLElement {
+    const tabs = document.createElement('div');
+    tabs.className = 'feed-tabs';
+    tabs.setAttribute('role', 'tablist');
+    tabs.hidden = true;
+    const tab = (label: string, forYou: boolean): HTMLButtonElement => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'feed-tab';
+      button.setAttribute('role', 'tab');
+      button.textContent = label;
+      button.dataset.forYou = String(forYou);
+      button.addEventListener('click', () => this.switchFeed(forYou));
+      return button;
+    };
+    tabs.append(tab('Feed', false), tab('For you', true));
+    this.feedTabs = tabs;
+    this.updateFeedTabs();
+    return tabs;
+  }
+
+  private switchFeed(forYou: boolean): void {
+    if (forYou) {
+      void this.applyVisualQuery({ mode: 'foryou', seed: Math.floor(Math.random() * 2 ** 31) });
+      return;
+    }
+    if (this.filterState.visual?.mode !== 'foryou') {
+      this.scrollToTop();
+      return;
+    }
+    this.filterState.visual = undefined;
+    this.hideError();
+    this.onFiltersChanged();
+  }
+
+  private updateFeedTabs(): void {
+    const onForYou = this.filterState.visual?.mode === 'foryou';
+    for (const button of this.feedTabs?.querySelectorAll<HTMLElement>('.feed-tab') ?? []) {
+      button.setAttribute('aria-selected', String((button.dataset.forYou === 'true') === onForYou));
+    }
+  }
+
+  private async refreshFeedTabs(): Promise<void> {
+    if (!this.feedTabs) return;
+    const available = this.settings.aiSearch === true && await this.api.stashNetCan('for_you').catch(() => false);
+    this.feedTabs.hidden = !available;
+  }
+
   private appendVisualPill(): void {
     const visual = this.filterState.visual;
-    if (!visual) return;
+    if (!visual || visual.mode === 'foryou') return;
     const label = this.visualPillLabel(visual);
     this.activePillsBar!.appendChild(this.createActivePill(label, () => {
       this.filterState.visual = undefined;
