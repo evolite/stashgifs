@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.2.0] - 2026-12-13
+
+### Bug Fixes
+
+- No suggested tags in the Add tag dialog when they show inline
+- Hide the ghost tag once suggested tags are shown
+- Count a post that fills most of the screen as visible for suggestions
+- Cap tag and performer dropdowns at 40% of the screen and scroll
+- Keep the StashNet hover hints inside the post
+
+### Features
+
+- Suggest tags inline while a post plays
+- "StashNet" in shown text links to the StashNet page
+- AI # on suggested tags and an animated ghost tag while suggesting
+- Exact tag matches first and more results in tag search
+- Show an added tag right away and save it in the background
+- Remove tags right away and save in the background; fix missing ghost tag
+- Hover hints on the ghost tag and the auto-searching performer chip
+- Options to hide tag and performer search while ML suggests them
+- Options to leave tags and performers out of the search bar
+- Options to leave studios and saved filters out of the search bar
+
 ## [8.1.0] - 2026-12-12
 
 ### Features
