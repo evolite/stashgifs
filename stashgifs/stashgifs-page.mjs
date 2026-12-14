@@ -1446,7 +1446,8 @@
     } catch {
       software = true;
     }
-    liteDevice = software || cores <= 2 || memory <= 2 || navigator.connection?.saveData === true;
+    const asked = ["(prefers-reduced-motion: reduce)", "(prefers-reduced-data: reduce)", "(prefers-reduced-transparency: reduce)"].some((query) => window.matchMedia?.(query).matches);
+    liteDevice = software || cores <= 2 || memory <= 2 || navigator.connection?.saveData === true || asked;
     return liteDevice;
   }
 
@@ -1578,7 +1579,7 @@
       variant: "link", className: "sg-faces-undo", onClick: undo,
       title: `Undo No on ${matchName(declined.at(-1).match)} (U)`, "aria-label": `Undo No on ${matchName(declined.at(-1).match)} (U)`,
     }, h(Icon, { icon: Solid.faRotateLeft }), " Undo");
-    return h(Modal, { show: true, onHide: onClose, centered: true, keyboard: false, restoreFocus: false, className: `sg-faces${isLiteDevice() ? " sg-lite" : ""}`, "aria-label": "Is this performer" },
+    return h(Modal, { show: true, onHide: onClose, centered: true, keyboard: false, restoreFocus: false, className: "sg-faces", "aria-label": "Is this performer" },
       h(Modal.Body, { "aria-busy": String(loading) },
         !hideSearch && PerformerSelect && h("div", { className: "sg-faces-search" },
           h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => items[0] && onAdd({ ...items[0], local: true }), noSelectionString: "Search performers…" })),
@@ -2067,7 +2068,7 @@
 
     const move = useCallback((direction) => {
       const page = scroller.current?.clientHeight ?? 0;
-      scroller.current?.scrollBy({ top: direction * page, behavior: "smooth" });
+      scroller.current?.scrollBy({ top: direction * page, behavior: isLiteDevice() ? "instant" : "smooth" });
     }, []);
     const goNext = useCallback(() => move(1), [move]);
     const toggleMute = useCallback(() => setMuted((value) => !value), []);
@@ -2781,6 +2782,11 @@
       key, type: "button", role: "tab", className: "sg-tab", "aria-selected": String(!special && feed?.key === key), onClick: () => openFeed(key),
     }, name);
 
+    useEffect(() => {
+      if (!isLiteDevice()) return undefined;
+      document.documentElement.classList.add("sg-lite");
+      return () => document.documentElement.classList.remove("sg-lite");
+    }, []);
     return h("div", { className: `sg-reel${full ? " sg-reel--full" : ""}`, ref: root },
       h("div", { className: `sg-reel-bar${barHidden && !filtersOpen && !settingsOpen ? " sg-bar-hidden" : ""}` },
         h("div", { className: "sg-panel" },
