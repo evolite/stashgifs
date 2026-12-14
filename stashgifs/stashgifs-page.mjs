@@ -1744,6 +1744,51 @@
       .filter((tag) => tag.share >= TAG_MIN_SHARE).sort((a, b) => b.share - a.share);
   }
 
+  const GUESS_TAGS = gql(`query StashGifsGuessTags { findTags(filter: { per_page: 30, sort: "scenes_count", direction: DESC }) { tags { name } } }`);
+  let guessWords = null;
+  const loadGuessWords = (client) => (guessWords ??= client.query({ query: GUESS_TAGS })
+    .then(({ data }) => data.findTags.tags.map((tag) => tag.name).filter((name) => name.length <= 16))
+    .catch(() => []));
+  const stillMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("sg-lite");
+
+  function TypingGuess() {
+    const client = useApolloClient();
+    const [text, setText] = useState("");
+    useEffect(() => {
+      if (stillMotion()) {
+        setText("…");
+        return undefined;
+      }
+      let live = true;
+      let timer = null;
+      const wait = (ms) => new Promise((resolve) => { timer = setTimeout(resolve, ms); });
+      (async () => {
+        const words = await loadGuessWords(client);
+        const pool = words.length > 0 ? words : ["looking"];
+        for (let last = null; live;) {
+          const word = pool.length > 1 ? pool.filter((entry) => entry !== last)[Math.floor(Math.random() * (pool.length - 1))] : pool[0];
+          last = word;
+          for (let i = 1; i <= word.length && live; i++) {
+            setText(word.slice(0, i));
+            await wait(70 + Math.random() * 60);
+          }
+          await wait(700);
+          for (let i = word.length - 1; i >= 0 && live; i--) {
+            setText(word.slice(0, i));
+            await wait(35);
+          }
+          await wait(250);
+        }
+      })();
+      return () => {
+        live = false;
+        clearTimeout(timer);
+      };
+    }, [client]);
+    return h("span", { className: "sg-tag-suggested sg-tag-guess", title: "StashNet is looking for tags in what is on screen", "aria-label": "Looking for tags" },
+      h("span", { className: "sg-ml-text" }, "#"), h("span", { "aria-hidden": "true" }, text), h("span", { className: "sg-tag-caret", "aria-hidden": "true" }));
+  }
+
   function faceItemOf(post, element, playback) {
     if (post.kind === "image") return { type: "image", id: post.image.id };
     if (!post.scene) return undefined;
@@ -2141,8 +2186,7 @@
             key: `suggested:${tag.id}`, type: "button", className: "sg-tag-suggested", onClick: () => saveTags([...tags, { id: tag.id, name: tag.name }]),
             title: `Suggested from similar posts (${Math.round(tag.share * 100)}% of them have it). Click to add.`, "aria-label": `Add suggested tag ${tag.name}`,
           }, h("span", { className: "sg-ml-text" }, "#"), tag.name)),
-          tagsLooking && h("span", { className: "sg-tag-suggested sg-tag-ghost", title: "StashNet is suggesting tags from what is on screen" },
-            h("span", { className: "sg-ml-text" }, "#"), h("span", { className: "sg-tag-ghost-bar" }))),
+          tagsLooking && h(TypingGuess)),
         editing && h("div", { className: "sg-edit" },
           TagSelect && !(display.tagSuggest && display.hideTagSearch && canSimilar) && h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" }),
           PerformerSelect && h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),

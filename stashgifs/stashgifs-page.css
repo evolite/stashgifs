@@ -1178,32 +1178,31 @@ body.sg-reel-full {
 .sg-tag-suggested {
   display: inline-flex;
   align-items: center;
-  gap: 0.1rem;
-  border: 1px dashed rgba(255, 255, 255, 0.45);
-  border-radius: var(--sg-radius, 0.5rem);
-  padding: 0.05rem 0.45rem;
-  background: rgba(0, 0, 0, 0.25);
-  color: #fff;
+  border: 0;
+  padding: 4px 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.62);
   font: inherit;
-  font-size: 0.85em;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  font-size: 14px;
+  font-weight: 500;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
   cursor: pointer;
 }
 
-.sg-tag-suggested:hover { border-style: solid; }
+.sg-tag-suggested:hover,
+.sg-tag-suggested:focus-visible { color: #fff; }
 
-.sg-tag-ghost { cursor: default; }
+.sg-tag-guess { cursor: default; }
 
-.sg-tag-ghost-bar {
-  width: 3rem;
-  height: 0.55rem;
-  border-radius: 0.3rem;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.15));
-  background-size: 200% 100%;
-  animation: sg-ghost 1.2s linear infinite;
+.sg-tag-caret {
+  width: 2px;
+  height: 1em;
+  margin-left: 1px;
+  background: #ff6ec7;
+  animation: sg-caret 1s steps(1) infinite;
 }
 
-@keyframes sg-ghost { to { background-position: -200% 0; } }
+@keyframes sg-caret { 50% { opacity: 0; } }
 
-@media (prefers-reduced-motion: reduce) { .sg-tag-ghost-bar { animation: none; } }
-.sg-lite .sg-tag-ghost-bar { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sg-tag-caret { animation: none; } }
+.sg-lite .sg-tag-caret { animation: none; }
