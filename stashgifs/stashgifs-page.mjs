@@ -1655,6 +1655,10 @@
     const [allTags, setAllTags] = useState(false);
     const [allPeople, setAllPeople] = useState(false);
     const [people, setPeople] = useState(post.performers);
+    useEffect(() => {
+      Object.assign(post, { rating100: rating, oCount, ownTags: tags, performers: people });
+      if (post.scene) post.scene.tags = post.target.type === "scene" ? tags : sceneTags;
+    }, [post, rating, oCount, tags, sceneTags, people]);
     const [editing, setEditing] = useState(false);
     useEffect(() => { if (!active) setEditing(false); }, [active]);
     const [asking, setAsking] = useState(null);
