@@ -1374,3 +1374,65 @@ body.sg-reel-full {
   .sg-dropped .sg-face::before { display: none; }
   .sg-dropped .sg-performer-image, .sg-dropped .sg-face-initial { animation: none; }
 }
+
+.sg-edit .react-select__control {
+  min-height: 40px;
+  padding: 0.15rem 0.3rem 0.15rem 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.5);
+  background: color-mix(in srgb, var(--sg-surface, #141418) 70%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: none;
+}
+.sg-edit .react-select__control--is-focused,
+.sg-edit .react-select__control:hover { border-color: var(--sg-accent, var(--primary, #137cbd)); box-shadow: none; }
+.sg-edit .react-select__value-container { gap: 2px 0.6rem; padding: 0.1rem 0.25rem; }
+.sg-edit .react-select__placeholder { color: rgba(255, 255, 255, 0.55); }
+.sg-edit .react-select__input-container,
+.sg-edit .react-select__input { color: #fff !important; }
+.sg-edit .react-select__multi-value {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  border-radius: 0;
+  background: none;
+}
+.sg-edit .react-select__multi-value__label {
+  padding: 0;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+}
+.sg-edit .react-select__multi-value__label::before { content: "#"; color: var(--sg-accent, var(--primary, #137cbd)); }
+.sg-edit .sg-edit-people .react-select__multi-value__label::before { content: none; }
+.sg-edit .react-select__multi-value__remove {
+  padding: 0 0 0 2px;
+  border-radius: 50%;
+  background: none;
+  color: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+}
+.sg-edit .react-select__multi-value__remove:hover { background: none; color: #fff; }
+.sg-edit .react-select__indicator-separator { display: none; }
+.sg-edit .react-select__indicator { padding: 6px; color: rgba(255, 255, 255, 0.55); }
+.sg-edit .react-select__indicator:hover { color: #fff; }
+.sg-edit .react-select__menu {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.72);
+  background: color-mix(in srgb, var(--sg-surface, #141418) 88%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+.sg-edit .react-select__menu-list { padding: 0.35rem; scrollbar-width: thin; }
+.sg-edit .react-select__option {
+  border-radius: 12px;
+  padding: 0.4rem 0.65rem;
+  background: none;
+  color: #fff;
+  font-size: 0.9rem;
+}
+.sg-edit .react-select__option--is-focused { background: rgba(255, 255, 255, 0.1); }
+.sg-edit .react-select__option--is-selected { background: none; color: var(--sg-accent, var(--primary, #137cbd)); }
