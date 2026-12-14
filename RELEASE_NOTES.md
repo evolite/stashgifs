@@ -11,6 +11,11 @@ A version without a section gets a one-line "maintenance release" note.
 
 ## [9.5.1] - 2026-12-14
 
+### Features
+
+- GIFs page inside Stash: a pencil button (or E) edits a post's tags and performers with Stash's own pickers
+- GIFs page inside Stash: the HD quality cap is shared with the app's max resolution, so scenes taller than the cap play at that resolution
+
 ### Bug Fixes
 
 - Leaving File types blank now shows every image, the same as typing "all", instead of falling back to the default list
