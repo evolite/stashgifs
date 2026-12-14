@@ -128,6 +128,7 @@ export interface FeedSettings {
   shortFormFolder?: string;
   randomSnippetDuration?: number;
   includeScenePreviews?: boolean;
+  contentMix?: import('./content/mixWeights.js').ContentMix;
   reelAutoScroll?: boolean;
   reelAutoScrollMode?: 'loop' | 'interval';
   reelAutoScrollInterval?: number;

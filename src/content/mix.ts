@@ -2,8 +2,6 @@ import type { SceneMarker, Image } from '../types.js';
 
 export type ContentItem = { type: 'marker' | 'image'; data: SceneMarker | Image; date?: string };
 
-type ContentType = 'marker' | 'shortform' | 'image';
-
 export function shuffle<T>(arr: T[], random: () => number = Math.random): T[] {
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -69,133 +67,14 @@ function unifiedMixContent(
   scenePreviewMarkers: SceneMarker[] = [],
   random: () => number = Math.random
 ): ContentItem[] {
-  const content: ContentItem[] = [];
-
-  const allVideos = [...markers.map(m => ({ type: 'marker' as const, data: m })), ...shortFormMarkers.map(m => ({ type: 'marker' as const, data: m }))];
-
-  const state = {
-    videoIdx: 0,
-    imageIdx: 0,
-    scenePreviewIdx: 0,
-    consecutiveCount: 0,
-    lastType: null as ContentType | null,
-    maxConsecutive: 3,
-  };
-
-  while (state.videoIdx < allVideos.length || state.imageIdx < images.length || state.scenePreviewIdx < scenePreviewMarkers.length) {
-    const videoChunkSize = 3 + Math.floor(random() * 3);
-    const imageChunkSize = 1 + Math.floor(random() * 2);
-
-    addVideoChunk(content, allVideos, videoChunkSize, state);
-
-    addScenePreviewChunk(content, scenePreviewMarkers, 1, state);
-
-    addImageChunk(content, images, imageChunkSize, state);
-
-    addRemainingItems(content, allVideos, images, state);
-  }
-
-  return content;
+  const videos: ContentItem[] = [...markers, ...shortFormMarkers].map((marker) => ({ type: 'marker', data: marker, date: marker.scene.date }));
+  const previews: ContentItem[] = scenePreviewMarkers.map((marker) => ({ type: 'marker', data: marker, date: marker.scene.date }));
+  return spreadEvenly([videos, previews, createImageContentArray(images)], random);
 }
 
-function addVideoChunk(
-  content: ContentItem[],
-  allVideos: Array<{ type: 'marker'; data: SceneMarker }>,
-  chunkSize: number,
-  state: { videoIdx: number; consecutiveCount: number; lastType: ContentType | null; maxConsecutive: number }
-): void {
-  for (let i = 0; i < chunkSize && state.videoIdx < allVideos.length; i++) {
-    const video = allVideos[state.videoIdx++];
-    if (!video) continue;
-
-    content.push({
-      type: 'marker',
-      data: video.data,
-      date: video.data.scene.date,
-    });
-    
-    if (state.lastType === 'marker') {
-      state.consecutiveCount++;
-      if (state.consecutiveCount >= state.maxConsecutive) {
-        break;
-      }
-    } else {
-      state.consecutiveCount = 1;
-      state.lastType = 'marker';
-    }
-  }
-}
-
-function addImageChunk(
-  content: ContentItem[],
-  images: Image[],
-  chunkSize: number,
-  state: { imageIdx: number; consecutiveCount: number; lastType: ContentType | null }
-): void {
-  for (let i = 0; i < chunkSize && state.imageIdx < images.length; i++) {
-    const image = images[state.imageIdx++];
-    if (!image) continue;
-
-    content.push({
-      type: 'image',
-      data: image,
-      date: image.date,
-    });
-    
-    if (state.lastType === 'image') {
-      state.consecutiveCount++;
-    } else {
-      state.consecutiveCount = 1;
-      state.lastType = 'image';
-    }
-  }
-}
-
-function addScenePreviewChunk(
-  content: ContentItem[],
-  scenePreviewMarkers: SceneMarker[],
-  chunkSize: number,
-  state: { scenePreviewIdx: number }
-): void {
-  for (let i = 0; i < chunkSize && state.scenePreviewIdx < scenePreviewMarkers.length; i++) {
-    const marker = scenePreviewMarkers[state.scenePreviewIdx++];
-    if (!marker) continue;
-
-    content.push({
-      type: 'marker',
-      data: marker,
-      date: marker.scene.date,
-    });
-  }
-}
-
-function addRemainingItems(
-  content: ContentItem[],
-  allVideos: Array<{ type: 'marker'; data: SceneMarker }>,
-  images: Image[],
-  state: { videoIdx: number; imageIdx: number }
-): void {
-  if (state.videoIdx >= allVideos.length && state.imageIdx < images.length) {
-    while (state.imageIdx < images.length) {
-      const image = images[state.imageIdx++];
-      if (image) {
-        content.push({
-          type: 'image',
-          data: image,
-          date: image.date,
-        });
-      }
-    }
-  } else if (state.imageIdx >= images.length && state.videoIdx < allVideos.length) {
-    while (state.videoIdx < allVideos.length) {
-      const video = allVideos[state.videoIdx++];
-      if (video) {
-        content.push({
-          type: 'marker',
-          data: video.data,
-          date: video.data.scene.date,
-        });
-      }
-    }
-  }
+export function spreadEvenly<T>(groups: T[][], random: () => number = Math.random): T[] {
+  return groups
+    .flatMap((group) => group.map((item, index) => ({ item, key: (index + random()) / group.length })))
+    .sort((a, b) => a.key - b.key)
+    .map((entry) => entry.item);
 }

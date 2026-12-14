@@ -91,3 +91,28 @@ describe('shuffle', () => {
     assert.deepEqual([...out].sort(), [1, 2, 3, 4, 5, 6]);
   });
 });
+
+describe('content mix', async () => {
+  const { mixLimit, mixWeight } = await loadTs('src/content/mixWeights.ts');
+  const { spreadEvenly } = await loadTs('src/content/mix.ts');
+
+  it('scales each kind from the base page size and falls back to Normal', () => {
+    assert.equal(mixLimit(8, { images: 2 }, 'images'), 16);
+    assert.equal(mixLimit(8, { images: 0.5 }, 'images'), 4);
+    assert.equal(mixLimit(8, undefined, 'markers'), 8);
+    assert.equal(mixWeight({ markers: 'lots' }, 'markers'), 1);
+    assert.equal(mixWeight({ markers: 9 }, 'markers'), 1);
+  });
+
+  it('spreads every kind across the page in proportion instead of bunching the rest at the end', () => {
+    const videos = Array.from({ length: 16 }, (_, i) => `v${i}`);
+    const images = Array.from({ length: 8 }, (_, i) => `i${i}`);
+    let seed = 3;
+    const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const mixed = spreadEvenly([videos, [], images], random);
+    assert.equal(mixed.length, 24);
+    const firstHalfImages = mixed.slice(0, 12).filter((id) => id.startsWith('i')).length;
+    assert.ok(firstHalfImages >= 3 && firstHalfImages <= 5, `images in the first half: ${firstHalfImages}`);
+    assert.deepEqual(mixed.filter((id) => id.startsWith('v')), videos);
+  });
+});

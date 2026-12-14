@@ -279,6 +279,12 @@
   }
 
   const PER_SOURCE = 8;
+  const MIX_CHOICES = [[0.5, "Fewer"], [1, "Normal"], [2, "More"], [3, "Lots"]];
+  const mixWeight = (mix, type) => {
+    const value = Number(mix?.[type]);
+    return Number.isFinite(value) && value > 0 && value <= 3 ? value : 1;
+  };
+  const perSource = (mix, type) => Math.max(1, Math.round(PER_SOURCE * mixWeight(mix, type)));
   const DEFAULT_SHORT_MAX = 120;
   const DEFAULT_FILE_TYPES = [".jpg", ".png", ".gif", ".mp4", ".m4v"];
 
@@ -297,6 +303,7 @@
       withMarkers: settings.randomIncludeScenesWithMarkers === true,
       fileTypes: fileTypes.length > 0 ? fileTypes : DEFAULT_FILE_TYPES,
       galleryOnly: settings.imagesInGalleryOnly === true,
+      mix: settings.contentMix || {},
       galleryIds: (settings.galleryIds || []).map(String),
       shortTags: (settings.shortFormTags || []).map((tag) => String(tag.id)),
       shortFolder: settings.shortFormFolder || "",
@@ -466,22 +473,10 @@
   }
 
   function mixContent(videos, previews, images) {
-    if (videos.length + previews.length === 0) return images;
-    if (images.length === 0 && previews.length === 0) return videos;
-    const out = [];
-    let v = 0;
-    let p = 0;
-    let i = 0;
-    while (v < videos.length || p < previews.length || i < images.length) {
-      const videoChunk = 3 + Math.floor(Math.random() * 3);
-      for (let n = 0; n < videoChunk && v < videos.length; n++) out.push(videos[v++]);
-      if (p < previews.length) out.push(previews[p++]);
-      const imageChunk = 1 + Math.floor(Math.random() * 2);
-      for (let n = 0; n < imageChunk && i < images.length; n++) out.push(images[i++]);
-      if (v >= videos.length && p >= previews.length) while (i < images.length) out.push(images[i++]);
-      if (i >= images.length && p >= previews.length) while (v < videos.length) out.push(videos[v++]);
-    }
-    return out;
+    return [videos, previews, images]
+      .flatMap((group) => group.map((item, index) => ({ item, key: (index + Math.random()) / group.length })))
+      .sort((a, b) => a.key - b.key)
+      .map((entry) => entry.item);
   }
 
   function mixIn(base, extra) {
@@ -560,33 +555,33 @@
       const status = current.sources[name] ?? (current.sources[name] = { page: 0, done: !enabled });
       if (status.done) return [];
       status.page += 1;
-      const { list, count } = await fetchPage(status.page);
-      status.done = status.page * PER_SOURCE >= count || list.length === 0;
+      const size = perSource(content.mix, name === "snippets" ? "random" : name);
+      const { list, count } = await fetchPage({ page: status.page, per_page: size, sort: `random_${seed}`, direction: "ASC" });
+      status.done = status.page * size >= count || list.length === 0;
       return list;
-    }, []);
+    }, [content, seed]);
 
     const loadPlain = useCallback(async (current) => {
       const want = wanted(tags, performers, studios, feed.search);
-      const page = (number) => ({ page: number, per_page: PER_SOURCE, sort: `random_${seed}`, direction: "ASC" });
       const [markers, shortform, snippets, previews, images] = await Promise.all([
-        source(current, "markers", content.markers, (number) => query(MARKERS, { filter: page(number), markerFilter: markerFilter(want, content) })
+        source(current, "markers", content.markers, (page) => query(MARKERS, { filter: page, markerFilter: markerFilter(want, content) })
           .then((data) => ({ list: data.findSceneMarkers.scene_markers.map(fromMarker), count: data.findSceneMarkers.count }))),
-        source(current, "shortform", content.shortform, (number) => query(SCENES, { filter: page(number), sceneFilter: shortFormFilter(want, content) })
+        source(current, "shortform", content.shortform, (page) => query(SCENES, { filter: page, sceneFilter: shortFormFilter(want, content) })
           .then((data) => ({
             list: data.findScenes.scenes.filter((scene) => sceneDuration(scene) > 0).map((scene) => fromScene(scene, "shortform", 0, 0)),
             count: data.findScenes.count,
           }))),
-        source(current, "snippets", content.snippets, (number) => query(SCENES, { filter: page(number), sceneFilter: longSceneFilter(want, content, true) })
+        source(current, "snippets", content.snippets, (page) => query(SCENES, { filter: page, sceneFilter: longSceneFilter(want, content, true) })
           .then((data) => ({
             list: data.findScenes.scenes.map((scene) => fromScene(scene, "snippet", randomStart(scene), content.snippetLength)),
             count: data.findScenes.count,
           }))),
-        source(current, "previews", content.previews, (number) => query(SCENES, { filter: page(number), sceneFilter: longSceneFilter(want, content, false) })
+        source(current, "previews", content.previews, (page) => query(SCENES, { filter: page, sceneFilter: longSceneFilter(want, content, false) })
           .then((data) => ({
             list: data.findScenes.scenes.filter((scene) => scene.paths.preview).map((scene) => fromScene(scene, "preview", 0, 0)),
             count: data.findScenes.count,
           }))),
-        source(current, "images", content.images, (number) => query(IMAGES, { filter: page(number), imageFilter: imageFilter(want, content) })
+        source(current, "images", content.images, (page) => query(IMAGES, { filter: page, imageFilter: imageFilter(want, content) })
           .then((data) => ({ list: data.findImages.images.map(fromImage), count: data.findImages.count }))),
       ]);
       const next = mixContent(shuffled([...markers, ...shortform, ...snippets]), previews, images);
@@ -1331,6 +1326,14 @@
     ]],
   ];
 
+  const MIX_KINDS = [
+    ["markers", "Markers", "includeMarkersInFeed", true],
+    ["shortform", "Short-form scenes", "includeShortForm", true],
+    ["random", "Random snippets", "includeRandomInFeed", false],
+    ["previews", "Scene previews", "includeScenePreviews", false],
+    ["images", "Images", "includeImagesInFeed", true],
+  ];
+
   function SettingsDialog({ settings, onSave, onClose }) {
     const [excludedText, setExcludedText] = useState(() => (Array.isArray(settings.excludedTagNames) ? settings.excludedTagNames : ["VR"]).join(", "));
     const saveExcluded = () => {
@@ -1355,6 +1358,15 @@
               onChange: (event) => onSave({ [key]: event.target.checked }),
             }))),
           hint && h("p", { className: "sg-settings-hint" }, hint))),
+        h("fieldset", { className: "sg-settings-group" },
+          h("legend", null, "Mix"),
+          MIX_KINDS.filter(([, , enabledKey, fallback]) => (settings[enabledKey] ?? fallback) === true).map(([kind, label]) =>
+            h("label", { key: kind, className: "sg-settings-row" }, h("span", null, label),
+              h(Form.Control, {
+                as: "select", className: "sg-number", value: String(mixWeight(settings.contentMix, kind)),
+                onChange: (event) => onSave({ contentMix: { ...(settings.contentMix || {}), [kind]: Number(event.target.value) } }),
+              }, MIX_CHOICES.map(([value, name]) => h("option", { key: value, value: String(value) }, name))))),
+          h("p", { className: "sg-settings-hint" }, "How many of each kind a page brings. Normal gives every kind the same share.")),
         h("fieldset", { className: "sg-settings-group" },
           h("legend", null, "Feed"),
           h("label", { className: "sg-settings-row" }, h("span", null, "Auto-scroll"),

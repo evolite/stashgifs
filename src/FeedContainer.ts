@@ -8,6 +8,7 @@ import { mixContent, shuffle, type ContentItem } from './content/mix.js';
 import { isUnrated } from './content/ratings.js';
 import { computeHasMore } from './content/hasMore.js';
 import { DEFAULT_SHORT_FORM_MAX_DURATION, getShortFormMaxDuration } from './content/sceneDuration.js';
+import { mixLimit } from './content/mixWeights.js';
 import { FilterHistory } from './FilterHistory.js';
 import { SavedSearches } from './SavedSearches.js';
 
@@ -612,6 +613,7 @@ export class FeedContainer {
       changed('shortFormFolder') ||
       shortFormTagsChanged ||
       changed('includeScenePreviews') ||
+      JSON.stringify(newSettings.contentMix ?? previousSettings.contentMix) !== JSON.stringify(previousSettings.contentMix) ||
       changed('imagesInGalleryOnly') ||
       changed('unratedOnly') ||
       galleryIdsChanged ||
@@ -3022,7 +3024,8 @@ export class FeedContainer {
 
     this.ensureSortSeed(currentFilters);
 
-    const { markerPageSize, imagePageSize } = this.calculatePaginationForContent(append, markerLimit, limit);
+    const mix = this.settings.contentMix;
+    const { markerPageSize, imagePageSize } = this.calculatePaginationForContent(append, markerLimit, mixLimit(limit, mix, 'images'));
     const { markerOffset, imageOffset, shortFormOffset, scenePreviewOffset } = this.getLoadOffsets(append);
 
     const fetchStart = performance.now();
@@ -3030,8 +3033,8 @@ export class FeedContainer {
       this.fetchMarkersIfNeeded({ currentFilters, markerPageSize, markerOffset, signal, shouldLoadMarkers }),
       this.fetchImagesIfNeeded({ currentFilters, imagePageSize, imageOffset, signal, shouldLoadImages }),
       this.fetchShortFormIfNeeded({ currentFilters, shortFormLimit, shortFormOffset, signal, shouldLoadShortForm }),
-      this.fetchRandomIfNeeded({ currentFilters, limit, signal, shouldLoadRandom }),
-      this.fetchScenePreviewsIfNeeded({ currentFilters, scenePreviewLimit: limit, scenePreviewOffset, signal, shouldLoadScenePreviews })
+      this.fetchRandomIfNeeded({ currentFilters, limit: mixLimit(limit, mix, 'random'), signal, shouldLoadRandom }),
+      this.fetchScenePreviewsIfNeeded({ currentFilters, scenePreviewLimit: mixLimit(limit, mix, 'previews'), scenePreviewOffset, signal, shouldLoadScenePreviews })
     ]);
     const fetchDuration = performance.now() - fetchStart;
 
@@ -3397,8 +3400,9 @@ export class FeedContainer {
 
       const { shouldLoadMarkers, shouldLoadImages, shouldLoadShortForm, shouldLoadRandom, shouldLoadScenePreviews } = this.determineContentLoadingFlags(currentFilters);
 
-      const markerLimit = shouldLoadMarkers ? limit : 0;
-      const shortFormLimit = shouldLoadShortForm ? limit : 0;
+      const mix = this.settings.contentMix;
+      const markerLimit = shouldLoadMarkers ? mixLimit(limit, mix, 'markers') : 0;
+      const shortFormLimit = shouldLoadShortForm ? mixLimit(limit, mix, 'shortform') : 0;
 
       const {
         markers,

@@ -1,4 +1,5 @@
 import { chosenFeeds, MAX_FEEDS } from './utils/feeds.js';
+import { MIX_CHOICES, mixWeight, type MixType } from './content/mixWeights.js';
 import { FeedSettings, Tag } from './types.js';
 import { createStashNetStatusLine } from './utils/aiSuggestions.js';
 import { setTextWithStashNetLink } from './utils/stashNetLink.js';
@@ -746,11 +747,22 @@ export class SettingsPage {
     randomSnippet.classList.add('sg-settings-sub');
     showWhen([randomMarkers.block, randomSnippet], random.input);
 
-    addToggle(contentGroup, 'Scene previews', 'Hover-preview clips from long scenes.', this.settings.includeScenePreviews === true, 'includeScenePreviewsToggle');
+    const previews = addToggle(contentGroup, 'Scene previews', 'Hover-preview clips from long scenes.', this.settings.includeScenePreviews === true, 'includeScenePreviewsToggle');
 
     const maxDurationInput = numberInput(getShortFormMaxDuration(this.settings.shortFormMaxDuration), 1, 600, 'maxDurationInput');
     maxDurationInput.addEventListener('change', () => this.saveSettings());
     addRow(contentGroup, 'Short video cutoff (seconds)', 'Shorter videos count as Shorts; longer ones go to Random and Scene previews.', maxDurationInput);
+
+    const mixGroup = addGroup(feed, 'Mix');
+    const mixKinds: Array<[MixType, string, HTMLInputElement]> = [
+      ['markers', 'Markers', markers.input], ['shortform', 'Shorts', shorts.input], ['random', 'Random', random.input],
+      ['previews', 'Scene previews', previews.input], ['images', 'Images', images.input],
+    ];
+    for (const [kind, label, enabled] of mixKinds) {
+      const select = selectInput(MIX_CHOICES.map(([value, name]) => [String(value), name] as const), String(mixWeight(this.settings.contentMix, kind)), `mixSelect_${kind}`);
+      select.addEventListener('change', () => this.saveSettings());
+      showWhen([addRow(mixGroup, label, `How many ${label.toLowerCase()} each page brings.`, select)], enabled);
+    }
 
     const playback = addSection('Playback');
     const playbackGroup = addGroup(playback, 'Video');
@@ -1253,6 +1265,8 @@ export class SettingsPage {
       shortFormTags: this.shortFormTags,
       shortFormFolder: inputs.shortFormFolderInput.value.trim(),
       includeScenePreviews: inputs.includeScenePreviewsToggle.checked,
+      contentMix: Object.fromEntries((['markers', 'shortform', 'random', 'previews', 'images'] as MixType[])
+        .map((kind) => [kind, Number(((this as any)[`mixSelect_${kind}`] as HTMLSelectElement | undefined)?.value ?? 1) || 1])),
       reelAutoScroll: inputs.reelAutoScrollToggle.checked,
       reelAutoScrollMode: ((this as any).reelAutoScrollModeSelect as HTMLSelectElement | undefined)?.value === 'interval' ? 'interval' : 'loop',
       reelAutoScrollInterval: normalizeReelInterval(Number.parseInt(((this as any).reelAutoScrollIntervalInput as HTMLInputElement | undefined)?.value ?? '', 10)),
