@@ -1219,7 +1219,8 @@ body.sg-reel-full {
 .sg-studio-suggested:focus-visible { color: #fff; }
 
 .sg-handle {
-  align-self: center;
+  align-self: flex-start;
+  height: 40px;
   margin: 0 1rem 0.3rem 0;
   border: 0;
   padding: 0;
@@ -1249,7 +1250,7 @@ body.sg-reel-full {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  align-self: center;
+  align-self: flex-start;
   margin: 0 1rem 0.3rem 0;
   padding: 0;
   border: 0;
