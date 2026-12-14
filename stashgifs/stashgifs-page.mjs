@@ -985,7 +985,7 @@
     return h(React.Fragment, null,
       h(Button, {
         ref: target, variant: "secondary", className: `sg-round sg-rate${stars > 0 ? " sg-on" : ""}`,
-        onClick: () => setOpen((was) => !was), title: "Rate (1–9, 0)", "aria-expanded": String(open),
+        onClick: () => setOpen((was) => !was), title: "Rate (R then a number)", "aria-expanded": String(open),
       }, h(AppIcon, { svg: stars > 0 ? APP_ICONS.STAR_SVG : APP_ICONS.STAR_SVG_OUTLINE }), h("span", { className: "sg-count" }, stars > 0 ? String(stars) : "")),
       h(Overlay, { target: target.current, show: open, placement: "left", rootClose: true, onHide: () => setOpen(false) },
         (props) => h(Popover, { ...props, id: "sg-rating-popover", className: "sg-rating-popover" },
@@ -1346,7 +1346,17 @@
     const toggleEdit = () => setEditing((was) => !was);
     const similar = () => canSimilar && onSimilar(post);
 
-    actions.current.set(post.key, { addO, toggleFavorite, similar, rate, toggleEdit, toggleBookmark: bookmarkable ? toggleBookmark : null });
+    const seekBy = (seconds) => {
+      const element = video.current;
+      if (!element || !Number.isFinite(element.duration)) return;
+      element.currentTime = Math.min(element.duration, Math.max(0, element.currentTime + seconds));
+    };
+    const seekTo = (share) => {
+      const element = video.current;
+      const { from, length } = span();
+      if (element && length > 0) element.currentTime = from + share * length;
+    };
+    actions.current.set(post.key, { addO, toggleFavorite, similar, rate, toggleEdit, seekBy, seekTo, toggleBookmark: bookmarkable ? toggleBookmark : null });
     useEffect(() => () => actions.current.delete(post.key), [actions, post.key]);
 
     const TagLink = component("TagLink");
@@ -1414,11 +1424,11 @@
       h("div", { className: "sg-reel-actions" },
         h(Button, {
           variant: "secondary", className: `sg-round sg-favorite${favorite ? " sg-on" : ""}`, onClick: toggleFavorite,
-          title: favorite ? "Remove from favorites (L)" : "Favorite (L)", "aria-pressed": String(favorite),
+          title: favorite ? "Remove from favorites (F)" : "Favorite (F)", "aria-pressed": String(favorite),
         }, h(AppIcon, { svg: favorite ? APP_ICONS.HEART_SVG_FILLED : APP_ICONS.HEART_SVG_OUTLINE })),
         bookmarkable && h(Button, {
           variant: "secondary", className: `sg-round sg-bookmark${bookmarked ? " sg-on" : ""}`, onClick: toggleBookmark,
-          title: bookmarked ? "Remove from bookmarks" : "Add to bookmarks", "aria-pressed": String(bookmarked),
+          title: bookmarked ? "Remove from bookmarks (B)" : "Add to bookmarks (B)", "aria-pressed": String(bookmarked),
         }, h(AppIcon, { svg: bookmarked ? APP_ICONS.BOOKMARK_SVG_FILLED : APP_ICONS.BOOKMARK_SVG_OUTLINE })),
         h(Button, {
           variant: "secondary", className: `sg-round sg-edit-button${editing ? " sg-on" : ""}`, onClick: toggleEdit,
@@ -1495,26 +1505,73 @@
     activeRef.current = active;
     const togglePause = useCallback(() => setPausedId((id) => (id === activeRef.current ? null : activeRef.current)), []);
 
+    const ratingType = useStashConfiguration().data?.configuration?.ui?.ratingSystemOptions?.type ?? "stars";
+    const sequence = useRef({ key: null, digits: "", timer: null });
     useEffect(() => {
+      const seq = sequence.current;
+      const finish = () => {
+        clearTimeout(seq.timer);
+        seq.key = null;
+        seq.digits = "";
+      };
+      const rateKey = (current, key) => {
+        if (key === "`") return current?.rate(null) ?? true;
+        if (ratingType !== "decimal") {
+          const stars = Number(key);
+          if (stars <= 5) current?.rate(stars === 0 ? null : stars * 20);
+          return true;
+        }
+        seq.digits += key;
+        if (seq.digits.length < 2) return false;
+        const value = seq.digits === "00" ? 100 : Number(seq.digits);
+        current?.rate(value === 0 ? null : value);
+        return true;
+      };
       const onKey = (event) => {
-        if (typing(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (held || typing(event.target) || event.metaKey) return;
         const current = actions.current.get(active);
-        if (event.key === " " || event.key === "k") togglePause();
+        if (seq.key === "r" && /^[0-9`]$/.test(event.key)) {
+          event.preventDefault();
+          if (rateKey(current, event.key)) finish();
+          return;
+        }
+        if (seq.key === "p" && (event.key === "n" || event.key === "p")) {
+          event.preventDefault();
+          finish();
+          move(event.key === "n" ? 1 : -1);
+          return;
+        }
+        finish();
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          const step = event.shiftKey ? 5 : event.ctrlKey || event.altKey ? 60 : 10;
+          current?.seekBy(event.key === "ArrowLeft" ? -step : step);
+          event.preventDefault();
+          return;
+        }
+        if (event.ctrlKey || event.altKey) return;
+        if (event.key === "Enter" && event.target.closest?.("button, a")) return;
+        if (event.key === "r" || event.key === "p") {
+          seq.key = event.key;
+          seq.timer = setTimeout(finish, 1500);
+        } else if (event.key === " " || event.key === "Enter" || event.key === "k") togglePause();
         else if (event.key === "m") toggleMute();
         else if (event.key === "ArrowDown" || event.key === "j") move(1);
         else if (event.key === "ArrowUp") move(-1);
         else if (event.key === "o" && current) current.addO();
-        else if (event.key === "l" && current) current.toggleFavorite();
+        else if (event.key === "f" && current) current.toggleFavorite();
         else if (event.key === "e" && current) current.toggleEdit();
         else if (event.key === "b" && current?.toggleBookmark) current.toggleBookmark();
         else if (event.key === "s" && current && canSimilar) current.similar();
-        else if (/^[0-9]$/.test(event.key) && current) current.rate(event.key === "0" ? 100 : Number(event.key) * 10);
+        else if (/^[1-9]$/.test(event.key) && current) current.seekTo(Number(event.key) / 10);
         else return;
         event.preventDefault();
       };
       window.addEventListener("keydown", onKey);
-      return () => window.removeEventListener("keydown", onKey);
-    }, [active, togglePause, toggleMute, move, canSimilar]);
+      return () => {
+        window.removeEventListener("keydown", onKey);
+        finish();
+      };
+    }, [active, togglePause, toggleMute, move, canSimilar, held, ratingType]);
 
     const activeIndex = items.findIndex((post) => post.key === active);
     const centre = activeIndex < 0 ? 0 : activeIndex;
@@ -1711,10 +1768,10 @@
   ];
 
   const SHORTCUTS = [
-    ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"]]],
-    ["Play", [["Space / K", "Play / pause"], ["M", "Mute / unmute"]]],
-    ["Post", [["L", "Favorite"], ["B", "Bookmark"], ["O", "Add to o-count"], ["1-9, 0", "Rate (0 = 10)"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
-    ["Page", [["A", "Auto-scroll"], ["H", "HD"], ["F", "Full screen"], ["Esc", "Leave full screen"], ["/", "Search"]]],
+    ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"], ["P N / P P", "Next / previous post"]]],
+    ["Play", [["Space / Enter", "Play / pause"], ["M", "Mute / unmute"], ["← / →", "Seek 10 seconds"], ["Shift + ← / →", "Seek 5 seconds"], ["Ctrl + ← / →", "Seek 1 minute"], ["1-9", "Jump to 10–90%"]]],
+    ["Post", [["F", "Favorite"], ["B", "Bookmark"], ["O", "Add to o-count"], ["R 1-5", "Rate (stars)"], ["R 0-9 0-9", "Rate (decimal, R 0 0 = 10)"], ["R 0 / R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
+    ["Page", [["A", "Auto-scroll"], ["H", "HD"], [",", "Full screen"], ["Esc", "Leave full screen"], ["/", "Search"]]],
   ];
 
   let lastSection = null;
@@ -1774,6 +1831,9 @@
       ["ML", [
         ["ML", [
           sw("mlEnabled", "ML features", "For you, visual search, More like this and suggestions. Turn off to hide them all.", true),
+          number("forYouExplore", "For you: random (%)", "How much of For you is picked at random, so it learns what else you like: 0–50, default 20.", 20, 0, 50, { sub: true, when: on("mlEnabled", true) }),
+          number("forYouNew", "For you: never watched (%)", "How much of For you is kept for posts you have never watched, here or in Stash: 0–50, default 20. The rest follows your taste.", 20, 0, 50,
+            { sub: true, when: on("mlEnabled", true) }),
         ]],
         ["Performers", [
           sw("aiPerformerSuggestions", "Suggest performers", "Suggests who is in the frame when you add a performer.", false, { when: on("mlEnabled", true) }),
@@ -1790,9 +1850,6 @@
           sw("aiHideSearchBarPerformers", "No performers in the search bar", "The search bar leaves out performers.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
           sw("aiHideSearchBarStudios", "No studios in the search bar", "The search bar leaves out studios.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
           sw("aiHideSearchBarSaved", "No saved filters in the search bar", "The search bar leaves out Favorites and your saved filters.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
-          number("forYouExplore", "For you: random (%)", "How much of For you is picked at random, so it learns what else you like: 0–50, default 20.", 20, 0, 50, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
-          number("forYouNew", "For you: never watched (%)", "How much of For you is kept for posts you have never watched, here or in Stash: 0–50, default 20. The rest follows your taste.", 20, 0, 50,
-            { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
         ]],
       ], `StashNet ${forYou ? "is installed" : "isn't installed"}. Suggestions and the search bar options apply in the full app; the GIFs page doesn't have them yet.`],
       ["Content", [
@@ -1844,7 +1901,7 @@
       ]],
       ["Filters & search", [
         ["Start", [
-          row("feeds", "Feeds", "Up to three feeds, shown as tabs at the top. The first one opens when the page starts. For you shows while StashNet is installed.",
+          row("feeds", "Feeds", "Up to three feeds, shown as tabs at the top. The first one opens when the page starts. For you shows while ML is on.",
             () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
               select(value, feedChoices(index), (next) => pickFeed(index, next), index === 0 ? "First feed, opens at start" : `Feed ${index + 1}`))))),
         ]],
@@ -2005,9 +2062,9 @@
 
     useEffect(() => {
       const onKey = (event) => {
-        if (typing(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (settingsOpen || typing(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
         if (event.key === "/") searchInput.current?.focus();
-        else if (event.key === "f" || (event.key === "Escape" && full)) toggleFull();
+        else if (event.key === "," || (event.key === "Escape" && full)) toggleFull();
         else if (event.key === "h") toggleHd();
         else if (event.key === "a") toggleAuto();
         else return;
@@ -2015,7 +2072,7 @@
       };
       window.addEventListener("keydown", onKey);
       return () => window.removeEventListener("keydown", onKey);
-    }, [full, toggleFull, toggleHd, toggleAuto]);
+    }, [full, toggleFull, toggleHd, toggleAuto, settingsOpen]);
 
     const savedFilters = useSavedFilters();
     const mlOn = settings.mlEnabled !== false;
@@ -2170,7 +2227,7 @@
             }, h(Icon, { icon: Solid.faFilter }), filtering > 0 && h("span", { className: "sg-count" }, filtering)),
             h(Button, {
               variant: "secondary", className: "sg-icon-button", active: full, onClick: toggleFull,
-              title: full ? "Show Stash around the feed (F)" : "Full screen (F)", "aria-pressed": String(full),
+              title: full ? "Show Stash around the feed (,)" : "Full screen (,)", "aria-pressed": String(full),
             }, h(Icon, { icon: full ? Solid.faCompress : Solid.faExpand })),
             h(Button, {
               variant: "secondary", className: "sg-icon-button", active: autoScroll, onClick: toggleAuto,

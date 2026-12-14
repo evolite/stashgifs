@@ -581,6 +581,10 @@ export class SettingsPage {
     const mlGroup = addGroup(ai);
     const mlEnabled = addToggle(mlGroup, 'ML features', 'For you, visual search, More like this and suggestions. Turn off to hide them all.',
       this.settings.mlEnabled !== false, 'mlEnabledToggle', 'Needs the StashNet plugin. Off hides every ML feature without changing the settings below.');
+    const forYouExplore = addNumber(mlGroup, 'For you: random (%)', 'How much of For you is picked at random, so it learns what else you like: 0–50, default 20.',
+      this.settings.forYouExplore ?? 20, [0, 50], 'forYouExploreInput');
+    const forYouNew = addNumber(mlGroup, 'For you: never watched (%)', 'How much of For you is kept for posts you have never watched, here or in Stash: 0–50, default 20. The rest follows your taste.',
+      this.settings.forYouNew ?? 20, [0, 50], 'forYouNewInput');
     const aiFaces = addGroup(ai, 'Performers');
     const aiSuggest = addToggle(aiFaces, 'Suggest performers', 'Suggests who is in the frame when you add a performer.',
       this.settings.aiPerformerSuggestions === true, 'aiPerformerSuggestionsToggle',
@@ -612,15 +616,11 @@ export class SettingsPage {
       this.settings.aiHideSearchBarStudios === true, 'aiHideSearchBarStudiosToggle');
     const aiHideBarSaved = addSubToggle(aiSearchGroup, 'No saved filters in the search bar', 'The search bar leaves out Favorites and your saved filters.',
       this.settings.aiHideSearchBarSaved === true, 'aiHideSearchBarSavedToggle');
-    const forYouExplore = addNumber(aiSearchGroup, 'For you: random (%)', 'How much of For you is picked at random, so it learns what else you like: 0–50, default 20.',
-      this.settings.forYouExplore ?? 20, [0, 50], 'forYouExploreInput');
-    forYouExplore.classList.add('sg-settings-sub');
-    const forYouNew = addNumber(aiSearchGroup, 'For you: never watched (%)', 'How much of For you is kept for posts you have never watched, here or in Stash: 0–50, default 20. The rest follows your taste.',
-      this.settings.forYouNew ?? 20, [0, 50], 'forYouNewInput');
-    forYouNew.classList.add('sg-settings-sub');
-    showWhen([forYouExplore, forYouNew, aiTags.block, aiHideBarTags.block, aiHideBarPerformers.block, aiHideBarStudios.block, aiHideBarSaved.block], aiSearch.input);
+    showWhen([aiTags.block, aiHideBarTags.block, aiHideBarPerformers.block, aiHideBarStudios.block, aiHideBarSaved.block], aiSearch.input);
     showWhen([aiHideTagSearch.block], aiSearch.input, aiTags.input);
-    showWhen([aiFaces.el, aiSearchGroup.el], mlEnabled.input);
+    forYouExplore.classList.add('sg-settings-sub');
+    forYouNew.classList.add('sg-settings-sub');
+    showWhen([forYouExplore, forYouNew, aiFaces.el, aiSearchGroup.el], mlEnabled.input);
     const stashNetStatus = createStashNetStatusLine(
       () => ({ faces: aiSuggest.input.checked, search: aiSearch.input.checked }),
     );
@@ -815,7 +815,7 @@ export class SettingsPage {
       const current = currentFeeds[index] ?? '';
       const option = (value: string, name: string) => new Option(name, value, false, value === current);
       if (index > 0) select.appendChild(option('', 'None'));
-      if (this.settings.aiSearch === true || current === 'foryou') select.appendChild(option('foryou', 'For you'));
+      if (this.settings.mlEnabled !== false || current === 'foryou') select.appendChild(option('foryou', 'For you'));
       select.appendChild(option('all', 'Everything'));
       const searches = this.settings.savedSearches ?? [];
       if (searches.length > 0) {

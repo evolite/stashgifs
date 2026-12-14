@@ -1247,7 +1247,7 @@ export class FeedContainer {
     let freshPerformers: Array<{ id: string; name: string; image_path?: string }> = [];
     let taste: Taste | null = null;
     try {
-      taste = this.aiSearchOn() ? await this.getTaste() : null;
+      taste = this.mlOn() ? await this.getTaste() : null;
       if (this.preloadedTags.length > 0 && this.preloadedPerformers.length > 0) {
         freshTags = this.preloadedTags;
         freshPerformers = this.preloadedPerformers;
@@ -2074,8 +2074,12 @@ export class FeedContainer {
     }
   }
 
+  private mlOn(): boolean {
+    return this.settings.mlEnabled !== false;
+  }
+
   private aiSearchOn(): boolean {
-    return this.settings.mlEnabled !== false && this.settings.aiSearch === true;
+    return this.mlOn() && this.settings.aiSearch === true;
   }
 
   private applyMlSettings(settings: FeedSettings): void {
@@ -3616,7 +3620,7 @@ export class FeedContainer {
   private forYou?: { key: string; types: SearchType[]; baseHits: SearchHit[]; echoHits: SearchHit[]; pools: Pools<ContentItem>; shown: Set<string>; recent: RecentlyShown };
 
   private trackWatching(): void {
-    if (!this.aiSearchOn() || document.hidden) return;
+    if (!this.mlOn() || document.hidden) return;
     const postId = this.reelScroller?.getCurrentPostId() ?? this.getTopMostCardPostId();
     const post = postId ? this.posts.get(postId) : undefined;
     if (this.watching?.postId !== postId) {
@@ -3891,7 +3895,7 @@ export class FeedContainer {
 
   private async refreshFeedTabs(): Promise<void> {
     if (!this.feedTabs) return;
-    this.forYouTab = this.aiSearchOn();
+    this.forYouTab = this.mlOn();
     this.renderFeedTabs();
     const available = await this.forYouAvailable();
     if (chosenFeeds(this.settings.feeds, this.settings.defaultFilter).some((key) => key.startsWith('filter:'))) {
@@ -3903,7 +3907,7 @@ export class FeedContainer {
   }
 
   private async forYouAvailable(): Promise<boolean> {
-    return this.aiSearchOn() && await this.api.stashNetCan('for_you').catch(() => false);
+    return this.mlOn() && await this.api.stashNetCan('for_you').catch(() => false);
   }
 
   private appendVisualPill(): void {
