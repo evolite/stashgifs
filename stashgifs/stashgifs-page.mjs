@@ -626,20 +626,33 @@
     return ids;
   }
 
+  const KEEP_MS = 30 * 60 * 1000;
+  const kept = { page: null, feed: null };
+  const keptFresh = (entry) => entry && Date.now() - entry.at < KEEP_MS;
+
   function useFeed(client, feed, tags, performers, studios, seed, settings, excluded) {
-    const [items, setItems] = useState([]);
-    const [loading, setLoading] = useState(false);
-    const [done, setDone] = useState(false);
-    const [error, setError] = useState(null);
-    const state = useRef(null);
     const content = useMemo(() => contentOf(settings, excluded), [settings, excluded]);
+    const signature = useMemo(() => JSON.stringify([feed, idsOf(tags.map((t) => [t.id])), idsOf(performers.map((p) => [p.id])), idsOf(studios.map((s) => [s.id])), seed, content]),
+      [feed, tags, performers, studios, seed, content]);
+    const restored = keptFresh(kept.feed) && kept.feed.signature === signature ? kept.feed : null;
+    const [items, setItems] = useState(() => restored?.items ?? []);
+    const [loading, setLoading] = useState(false);
+    const [done, setDone] = useState(() => restored?.done ?? false);
+    const [error, setError] = useState(null);
+    const state = useRef(restored ? restored.current : null);
 
     useEffect(() => {
-      state.current = { page: 0, hits: null, busy: false, held: [], history: [], shown: new Set(), sources: {} };
+      if (state.current?.signature === signature) return;
+      state.current = { signature, page: 0, hits: null, busy: false, held: [], history: [], shown: new Set(), sources: {} };
       setItems([]);
       setDone(false);
       setError(null);
-    }, [client, feed, tags, performers, studios, seed, content]);
+    }, [client, signature]);
+
+    useEffect(() => {
+      if (state.current?.signature !== signature) return;
+      kept.feed = { signature, items, done, current: state.current, scrollTop: kept.feed?.signature === signature ? kept.feed.scrollTop : 0, at: Date.now() };
+    }, [signature, items, done]);
 
     const query = useCallback((doc, variables) => client.query({ query: doc, variables, fetchPolicy: "network-only" }).then((result) => result.data), [client]);
 
@@ -830,7 +843,7 @@
       }
     }, [feed, done, loadMl, loadPlain, loadSaved, performers, excluded]);
 
-    return { items, loading, done, error, loadMore };
+    return { items, loading, done, error, loadMore, signature, restored: Boolean(restored) };
   }
 
   function useActivePost(rootRef) {
@@ -1278,7 +1291,7 @@
 
   function Feed({ feed, tags, performers, studios, seed, hd, autoScroll, settings, display, excluded, canSimilar, onSimilar }) {
     const client = useApolloClient();
-    const { items, loading, done, error, loadMore } = useFeed(client, feed, tags, performers, studios, seed, settings, excluded);
+    const { items, loading, done, error, loadMore, signature, restored } = useFeed(client, feed, tags, performers, studios, seed, settings, excluded);
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
     const scroller = useRef(null);
     const { active, register } = useActivePost(scroller);
@@ -1292,7 +1305,19 @@
     useEffect(() => setPausedId(null), [active]);
     const activePost = items.find((post) => post.key === active);
     useEffect(() => { if (activePost?.seenKey && tracking) markSeen(activePost.seenKey); }, [activePost, tracking]);
-    useEffect(() => { if (scroller.current) scroller.current.scrollTop = 0; }, [feed, tags, performers, studios, seed]);
+    const restoredScroll = useRef(restored ? kept.feed.scrollTop : 0);
+    useEffect(() => {
+      if (!scroller.current) return;
+      scroller.current.scrollTop = restoredScroll.current;
+      restoredScroll.current = 0;
+    }, [signature]);
+    useEffect(() => {
+      const element = scroller.current;
+      if (!element) return undefined;
+      const onScroll = () => { if (kept.feed?.signature === signature) kept.feed.scrollTop = element.scrollTop; };
+      element.addEventListener("scroll", onScroll, { passive: true });
+      return () => element.removeEventListener("scroll", onScroll);
+    }, [signature]);
 
     useEffect(() => {
       const element = sentinel.current;
@@ -1610,17 +1635,26 @@
     const display = useMemo(() => displayOf(settings), [settings]);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const excluded = useExcludedTags(client, feedSettings);
-    const [chosen, setChosen] = useState(null);
-    const [special, setSpecial] = useState(null);
+    const back = useRef(keptFresh(kept.page) ? kept.page : null).current;
+    const [chosen, setChosen] = useState(back?.chosen ?? null);
+    const [special, setSpecial] = useState(back?.special ?? null);
     const searchInput = useRef(null);
-    const [tags, setTags] = useState([]);
-    const [performers, setPerformers] = useState([]);
-    const [studios, setStudios] = useState([]);
-    const [seed, setSeed] = useState(newSeed);
+    const [tags, setTags] = useState(back?.tags ?? []);
+    const [performers, setPerformers] = useState(back?.performers ?? []);
+    const [studios, setStudios] = useState(back?.studios ?? []);
+    const [seed, setSeed] = useState(() => back?.seed ?? newSeed());
     const [filtersOpen, setFiltersOpen] = useState(false);
     const [hd, setHd] = useState(() => localStorage.getItem(HD_KEY) !== "false");
-    const [autoScroll, setAutoScroll] = useState(() => settings.reelAutoScroll === true);
-    useEffect(() => { if (settingsLoaded) setAutoScroll(settings.reelAutoScroll === true); }, [settingsLoaded]);
+    const [autoScroll, setAutoScroll] = useState(() => back?.autoScroll ?? settings.reelAutoScroll === true);
+    useEffect(() => { if (settingsLoaded && !back) setAutoScroll(settings.reelAutoScroll === true); }, [settingsLoaded]);
+    useEffect(() => {
+      kept.page = { chosen, special, tags, performers, studios, seed, autoScroll, at: Date.now() };
+    }, [chosen, special, tags, performers, studios, seed, autoScroll]);
+    useEffect(() => () => {
+      const left = Date.now();
+      if (kept.page) kept.page.at = left;
+      if (kept.feed) kept.feed.at = left;
+    }, []);
     const autoScrollSetting = useMemo(() => (autoScroll ? autoScrollOf(feedSettings) : null), [autoScroll, feedSettings]);
     const [full, toggleFull] = useFullScreen();
     const root = useRef(null);
