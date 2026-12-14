@@ -334,7 +334,7 @@ body.sg-reel-full {
 .sg-progress-fill {
   width: 100%;
   height: 3px;
-  background: var(--primary, #137cbd));
+  background: var(--primary, #137cbd);
   transform: scaleX(0);
   transform-origin: left;
 }
