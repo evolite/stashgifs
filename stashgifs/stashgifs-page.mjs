@@ -555,69 +555,67 @@
     return caps;
   }
 
-  const RESOLUTION_NAMES = {
+  const SAVED_RESOLUTIONS = {
     "144p": "VERY_LOW", "240p": "LOW", "360p": "R360P", "480p": "STANDARD", "540p": "WEB_HD", "720p": "STANDARD_HD",
     "1080p": "FULL_HD", "1440p": "QUAD_HD", "4k": "FOUR_K", "5k": "FIVE_K", "6k": "SIX_K", "7k": "SEVEN_K", "8k": "EIGHT_K", "8k+": "HUGE",
   };
-  const TEXT_FIELDS = new Set(["title", "details", "path", "url", "code", "photographer", "checksum", "name"]);
-  const ID_FIELDS = new Set(["tags", "scene_tags", "performer_tags", "studios", "galleries", "parent_folder", "scene_performers", "performers"]);
-  const NUMBER_ID_FIELDS = new Set(["scene_performers", "performers"]);
+  const TEXT_CRITERIA = new Set(["title", "details", "path", "url", "code", "photographer", "checksum", "name"]);
+  const ID_CRITERIA = new Set(["tags", "scene_tags", "performer_tags", "studios", "galleries", "parent_folder", "scene_performers", "performers"]);
+  const NUMBER_ID_CRITERIA = new Set(["scene_performers", "performers"]);
+  const isPlainObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  const isNestedFilter = (key) => key === "AND" || key === "OR" || key === "NOT" || key.endsWith("_filter");
 
-  function savedIds(raw) {
-    const list = Array.isArray(raw?.items) ? raw.items : Array.isArray(raw) ? raw : raw == null ? [] : [raw];
+  function idsIn(saved) {
+    const list = Array.isArray(saved?.items) ? saved.items : Array.isArray(saved) ? saved : saved == null ? [] : [saved];
     return list.map((item) => Number.parseInt(String(item?.id ?? item?.value ?? item), 10)).filter((id) => !Number.isNaN(id));
   }
 
-  function savedIdField(key, field) {
-    const asType = (ids) => (NUMBER_ID_FIELDS.has(key) ? ids : ids.map(String));
-    if (Array.isArray(field)) {
-      const ids = savedIds(field);
-      return ids.length ? { value: asType(ids), modifier: "INCLUDES" } : undefined;
+  function idCriterion(key, saved) {
+    const typed = (ids) => (NUMBER_ID_CRITERIA.has(key) ? ids : ids.map(String));
+    if (Array.isArray(saved)) {
+      const ids = idsIn(saved);
+      return ids.length > 0 ? { value: typed(ids), modifier: "INCLUDES" } : undefined;
     }
-    if (!field || typeof field !== "object") return undefined;
-    const inner = field.value && typeof field.value === "object" && !Array.isArray(field.value) ? field.value : {};
-    const ids = savedIds(field.value);
-    if (!ids.length) return undefined;
-    const excludes = savedIds(field.excludes ?? inner.excludes ?? inner.excluded);
-    const depthRaw = field.depth ?? inner.depth ?? field.include_subtags ?? inner.include_subtags;
-    const depth = depthRaw === true ? 1 : Number.parseInt(String(depthRaw), 10);
+    if (!isPlainObject(saved)) return undefined;
+    const ids = idsIn(saved.value);
+    if (ids.length === 0) return undefined;
+    const inner = isPlainObject(saved.value) ? saved.value : {};
+    const excludes = idsIn(saved.excludes ?? inner.excludes ?? inner.excluded);
+    const rawDepth = saved.depth ?? inner.depth ?? saved.include_subtags ?? inner.include_subtags;
+    const depth = rawDepth === true ? 1 : Number.parseInt(String(rawDepth), 10);
     return {
-      value: asType(ids), modifier: field.modifier ?? inner.modifier ?? "INCLUDES",
-      ...(excludes.length ? { excludes: asType(excludes) } : {}), ...(Number.isFinite(depth) ? { depth } : {}),
+      value: typed(ids), modifier: saved.modifier ?? inner.modifier ?? "INCLUDES",
+      ...(excludes.length > 0 && { excludes: typed(excludes) }),
+      ...(Number.isFinite(depth) && { depth }),
     };
   }
 
-  function savedCriterion(key, raw) {
-    if (raw == null) return undefined;
-    if (raw === "true" || raw === "false") return raw === "true";
-    if (typeof raw !== "object" || Array.isArray(raw) || !("modifier" in raw || "value" in raw)) return raw;
-    const { modifier, value } = raw;
-    const withModifier = modifier ? { modifier } : {};
-    if (value && typeof value === "object" && !Array.isArray(value)) {
+  function valueCriterion(key, saved) {
+    if (saved == null) return undefined;
+    if (saved === "true" || saved === "false") return saved === "true";
+    if (!isPlainObject(saved) || !("modifier" in saved || "value" in saved)) return saved;
+    const { modifier, value } = saved;
+    const base = modifier ? { modifier } : {};
+    if (isPlainObject(value)) {
       if (!("value" in value)) return undefined;
-      const empty = value.value == null;
-      if (empty && modifier !== "IS_NULL" && modifier !== "NOT_NULL") return undefined;
-      return { ...withModifier, value: empty ? (TEXT_FIELDS.has(key) ? "" : 0) : value.value, ...(value.value2 != null ? { value2: value.value2 } : {}) };
+      const blank = value.value == null;
+      if (blank && modifier !== "IS_NULL" && modifier !== "NOT_NULL") return undefined;
+      return { ...base, value: blank ? (TEXT_CRITERIA.has(key) ? "" : 0) : value.value, ...(value.value2 != null && { value2: value.value2 }) };
     }
-    const resolved = key === "resolution" && typeof value === "string" ? (RESOLUTION_NAMES[value.toLowerCase()] ?? value) : value;
-    return { ...withModifier, value: resolved };
+    if (key === "resolution" && typeof value === "string") return { ...base, value: SAVED_RESOLUTIONS[value.toLowerCase()] ?? value };
+    return { ...base, value };
   }
 
-  function savedObjectFilter(input) {
-    if (!input || typeof input !== "object") return {};
-    const out = { ...input };
-    if (out.folder) {
-      out.files_filter = { ...out.files_filter, parent_folder: out.folder };
-      delete out.folder;
-    }
-    for (const key of Object.keys(out)) {
-      const value = out[key];
-      let next;
-      if (ID_FIELDS.has(key)) next = savedIdField(key, value);
-      else if (key === "AND" || key === "OR" || key === "NOT" || key.endsWith("_filter")) next = value && typeof value === "object" ? savedObjectFilter(value) : undefined;
-      else next = savedCriterion(key, value);
-      if (next === undefined) delete out[key];
-      else out[key] = next;
+  function savedObjectFilter(saved) {
+    if (!isPlainObject(saved)) return {};
+    const { folder, ...rest } = saved;
+    const input = folder ? { ...rest, files_filter: { ...rest.files_filter, parent_folder: folder } } : rest;
+    const out = {};
+    for (const [key, value] of Object.entries(input)) {
+      const next = ID_CRITERIA.has(key) ? idCriterion(key, value)
+        : isNestedFilter(key) ? (isPlainObject(value) ? savedObjectFilter(value) : undefined)
+          : valueCriterion(key, value);
+      if (next !== undefined) out[key] = next;
     }
     return out;
   }
@@ -1271,7 +1269,7 @@
       h("span", { className: "sg-stars-number" }, shown > 0 ? String(shown) : ""));
   }
 
-  const APP_ICONS = {
+  const ICONS = {
     HEART_SVG_OUTLINE: "<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" class=\"icon-svg\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" preserveAspectRatio=\"xMidYMid meet\"><path d=\"M4.45067 13.9082L11.4033 20.4395C11.6428 20.6644 11.7625 20.7769 11.9037 20.8046C11.9673 20.8171 12.0327 20.8171 12.0963 20.8046C12.2375 20.7769 12.3572 20.6644 12.5967 20.4395L19.5493 13.9082C21.5055 12.0706 21.743 9.0466 20.0978 6.92607L19.7885 6.52734C17.8203 3.99058 13.8696 4.41601 12.4867 7.31365C12.2913 7.72296 11.7087 7.72296 11.5133 7.31365C10.1304 4.41601 6.17972 3.99058 4.21154 6.52735L3.90219 6.92607C2.25695 9.0466 2.4945 12.0706 4.45067 13.9082Z\"/></svg>",
     HEART_SVG_FILLED: "<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" class=\"icon-svg\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" preserveAspectRatio=\"xMidYMid meet\"><path d=\"M4.45067 13.9082L11.4033 20.4395C11.6428 20.6644 11.7625 20.7769 11.9037 20.8046C11.9673 20.8171 12.0327 20.8171 12.0963 20.8046C12.2375 20.7769 12.3572 20.6644 12.5967 20.4395L19.5493 13.9082C21.5055 12.0706 21.743 9.0466 20.0978 6.92607L19.7885 6.52734C17.8203 3.99058 13.8696 4.41601 12.4867 7.31365C12.2913 7.72296 11.7087 7.72296 11.5133 7.31365C10.1304 4.41601 6.17972 3.99058 4.21154 6.52735L3.90219 6.92607C2.25695 9.0466 2.4945 12.0706 4.45067 13.9082Z\"/></svg>",
     BOOKMARK_SVG_OUTLINE: "<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" class=\"icon-svg\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" preserveAspectRatio=\"xMidYMid meet\"><path d=\"M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z\"/></svg>",
@@ -1301,7 +1299,7 @@
       h(Button, {
         ref: target, variant: "secondary", className: `sg-round sg-rate${stars > 0 ? " sg-on" : ""}`,
         onClick: () => setOpen((was) => !was), title: "Rate (1–9, 0)", "aria-expanded": String(open),
-      }, h(AppIcon, { svg: stars > 0 ? APP_ICONS.STAR_SVG : APP_ICONS.STAR_SVG_OUTLINE }), h("span", { className: "sg-count" }, stars > 0 ? String(stars) : "")),
+      }, h(AppIcon, { svg: stars > 0 ? ICONS.STAR_SVG : ICONS.STAR_SVG_OUTLINE }), h("span", { className: "sg-count" }, stars > 0 ? String(stars) : "")),
       h(Overlay, { target: target.current, show: open, placement: "left", rootClose: true, onHide: () => setOpen(false) },
         (props) => h(Popover, { ...props, id: "sg-rating-popover", className: "sg-rating-popover" },
           h(Popover.Content, null, h(StarRating, { value100, onChange: choose })))));
@@ -2151,21 +2149,21 @@
         h(Button, {
           variant: "secondary", className: `sg-round sg-favorite${favorite ? " sg-on" : ""}`, onClick: toggleFavorite,
           title: favorite ? "Remove from favorites (F)" : "Favorite (F)", "aria-pressed": String(favorite),
-        }, h(AppIcon, { svg: favorite ? APP_ICONS.HEART_SVG_FILLED : APP_ICONS.HEART_SVG_OUTLINE })),
+        }, h(AppIcon, { svg: favorite ? ICONS.HEART_SVG_FILLED : ICONS.HEART_SVG_OUTLINE })),
         bookmarkable && h(Button, {
           variant: "secondary", className: `sg-round sg-bookmark${bookmarked ? " sg-on" : ""}`, onClick: toggleBookmark,
           title: bookmarked ? "Remove from bookmarks (B)" : "Add to bookmarks (B)", "aria-pressed": String(bookmarked),
-        }, h(AppIcon, { svg: bookmarked ? APP_ICONS.BOOKMARK_SVG_FILLED : APP_ICONS.BOOKMARK_SVG_OUTLINE })),
+        }, h(AppIcon, { svg: bookmarked ? ICONS.BOOKMARK_SVG_FILLED : ICONS.BOOKMARK_SVG_OUTLINE })),
         h(Button, {
           variant: "secondary", className: `sg-round sg-edit-button${editing ? " sg-on" : ""}`, onClick: toggleEdit,
           title: editing ? "Done editing (E)" : "Edit tags and performers (E)", "aria-pressed": String(editing),
         }, h(Icon, { icon: Solid.faPen })),
         canSimilar && h(Button, { variant: "secondary", className: "sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)" },
-          h(AppIcon, { svg: APP_ICONS.SIMILAR_SVG })),
+          h(AppIcon, { svg: ICONS.SIMILAR_SVG })),
         display.views && views != null && h(Button, { variant: "secondary", className: "sg-round sg-views", tabIndex: -1, title: `Played ${views} times` },
-          h(AppIcon, { svg: APP_ICONS.EYE_SVG }), h("span", { className: "sg-count" }, views)),
+          h(AppIcon, { svg: ICONS.EYE_SVG }), h("span", { className: "sg-count" }, views)),
         display.oCount && h(Button, { variant: "secondary", className: "sg-round sg-o", onClick: addO, title: "Add O (O)" },
-          h(AppIcon, { svg: APP_ICONS.OCOUNT_SVG }), h("span", { className: "sg-count" }, oCount)),
+          h(AppIcon, { svg: ICONS.OCOUNT_SVG }), h("span", { className: "sg-count" }, oCount)),
         display.rating && h(RatingButton, { value100: rating, onChange: rate }),
         playback && h("div", { className: "sg-volume" },
           h("div", { className: "sg-volume-pop" },
@@ -2174,9 +2172,9 @@
               onChange: (event) => onVolume(Number(event.target.value)),
             })),
           h(Button, { variant: "secondary", className: "sg-round sg-mute", onClick: onToggleMute, title: muted ? "Sound on (M)" : "Sound off (M)" },
-            h(AppIcon, { svg: muted ? APP_ICONS.VOLUME_MUTED_SVG : APP_ICONS.VOLUME_UNMUTED_SVG }))),
+            h(AppIcon, { svg: muted ? ICONS.VOLUME_MUTED_SVG : ICONS.VOLUME_UNMUTED_SVG }))),
         h(Link, { className: "btn btn-secondary sg-round sg-open", to: post.link, title: isImage ? "Open the image" : "Open the scene" },
-          h(AppIcon, { svg: APP_ICONS.EXTERNAL_LINK_SVG }))),
+          h(AppIcon, { svg: ICONS.EXTERNAL_LINK_SVG }))),
       playback && h("div", { className: "sg-progress", onClick: seek, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
         h("div", { className: "sg-progress-fill", ref: fill })),
       asking && h(FaceDialog, {
@@ -3114,7 +3112,7 @@
             h(Button, {
               variant: "secondary", className: "sg-icon-button", active: settingsOpen, title: "Settings",
               onClick: () => setSettingsOpen(true),
-            }, h(AppIcon, { svg: APP_ICONS.SETTINGS_SVG })),
+            }, h(AppIcon, { svg: ICONS.SETTINGS_SVG })),
             h(UpdateHint, { data: packages.data }))),
         chips.length > 0 && h("div", { className: "sg-chips" },
           chips.map(({ item, kind, remove }) => h(Badge, { key: `${kind}:${item.id}`, variant: "secondary", className: "tag-item sg-chip" },
