@@ -897,7 +897,10 @@ body.sg-reel-full {
 .sg-faces-waiting { opacity: 0.35; }
 .sg-faces-close { min-height: 44px; padding: 0 1.75rem; border-radius: 22px; }
 @media (prefers-reduced-motion: reduce) { .sg-faces-ring { animation: none; } }
-@media (prefers-reduced-motion: reduce), (prefers-color-scheme: light), (prefers-reduced-data: reduce), (prefers-reduced-transparency: reduce) { .sg-faces-sweep { display: none; } }
+@media (prefers-reduced-motion: reduce), (prefers-reduced-data: reduce) { .sg-faces-sweep { display: none; } }
+.sg-lite .sg-faces-sweep { display: none; }
+.sg-lite .sg-faces-ring { animation: none; }
+.sg-lite .sg-faces-details { backdrop-filter: none; background: #10161a; }
 .sg-faces-face { position: relative; flex-shrink: 0; pointer-events: auto; }
 .sg-faces-score {
   position: absolute;

@@ -1431,6 +1431,25 @@
 
   const wrapStep = (length, step) => (index) => (length < 2 ? index : (index + step + length) % length);
 
+  let liteDevice;
+  function isLiteDevice() {
+    if (liteDevice !== undefined) return liteDevice;
+    const cores = navigator.hardwareConcurrency || 8;
+    const memory = navigator.deviceMemory || 8;
+    let software = false;
+    try {
+      const gl = document.createElement("canvas").getContext("webgl");
+      const info = gl?.getExtension("WEBGL_debug_renderer_info");
+      const renderer = gl ? String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : "";
+      software = !gl || /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    } catch {
+      software = true;
+    }
+    liteDevice = software || cores <= 2 || memory <= 2 || navigator.connection?.saveData === true;
+    return liteDevice;
+  }
+
   function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onUnreject, onClose }) {
     const client = useApolloClient();
     const [state, setState] = useState({ matches: null, error: null });
@@ -1559,7 +1578,7 @@
       variant: "link", className: "sg-faces-undo", onClick: undo,
       title: `Undo No on ${matchName(declined.at(-1).match)} (U)`, "aria-label": `Undo No on ${matchName(declined.at(-1).match)} (U)`,
     }, h(Icon, { icon: Solid.faRotateLeft }), " Undo");
-    return h(Modal, { show: true, onHide: onClose, centered: true, keyboard: false, restoreFocus: false, className: "sg-faces", "aria-label": "Is this performer" },
+    return h(Modal, { show: true, onHide: onClose, centered: true, keyboard: false, restoreFocus: false, className: `sg-faces${isLiteDevice() ? " sg-lite" : ""}`, "aria-label": "Is this performer" },
       h(Modal.Body, { "aria-busy": String(loading) },
         !hideSearch && PerformerSelect && h("div", { className: "sg-faces-search" },
           h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => items[0] && onAdd({ ...items[0], local: true }), noSelectionString: "Search performers…" })),
