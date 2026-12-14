@@ -985,7 +985,7 @@
     return h(React.Fragment, null,
       h(Button, {
         ref: target, variant: "secondary", className: `sg-round sg-rate${stars > 0 ? " sg-on" : ""}`,
-        onClick: () => setOpen((was) => !was), title: "Rate (R then a number)", "aria-expanded": String(open),
+        onClick: () => setOpen((was) => !was), title: "Rate (1–9, 0)", "aria-expanded": String(open),
       }, h(AppIcon, { svg: stars > 0 ? APP_ICONS.STAR_SVG : APP_ICONS.STAR_SVG_OUTLINE }), h("span", { className: "sg-count" }, stars > 0 ? String(stars) : "")),
       h(Overlay, { target: target.current, show: open, placement: "left", rootClose: true, onHide: () => setOpen(false) },
         (props) => h(Popover, { ...props, id: "sg-rating-popover", className: "sg-rating-popover" },
@@ -1351,12 +1351,7 @@
       if (!element || !Number.isFinite(element.duration)) return;
       element.currentTime = Math.min(element.duration, Math.max(0, element.currentTime + seconds));
     };
-    const seekTo = (share) => {
-      const element = video.current;
-      const { from, length } = span();
-      if (element && length > 0) element.currentTime = from + share * length;
-    };
-    actions.current.set(post.key, { addO, toggleFavorite, similar, rate, toggleEdit, seekBy, seekTo, toggleBookmark: bookmarkable ? toggleBookmark : null });
+    actions.current.set(post.key, { addO, toggleFavorite, similar, rate, toggleEdit, seekBy, toggleBookmark: bookmarkable ? toggleBookmark : null });
     useEffect(() => () => actions.current.delete(post.key), [actions, post.key]);
 
     const TagLink = component("TagLink");
@@ -1562,7 +1557,7 @@
         else if (event.key === "e" && current) current.toggleEdit();
         else if (event.key === "b" && current?.toggleBookmark) current.toggleBookmark();
         else if (event.key === "s" && current && canSimilar) current.similar();
-        else if (/^[1-9]$/.test(event.key) && current) current.seekTo(Number(event.key) / 10);
+        else if (/^[0-9]$/.test(event.key) && current) current.rate(event.key === "0" ? 100 : Number(event.key) * 10);
         else return;
         event.preventDefault();
       };
@@ -1769,8 +1764,8 @@
 
   const SHORTCUTS = [
     ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"], ["P N / P P", "Next / previous post"]]],
-    ["Play", [["Space / Enter", "Play / pause"], ["M", "Mute / unmute"], ["← / →", "Seek 10 seconds"], ["Shift + ← / →", "Seek 5 seconds"], ["Ctrl + ← / →", "Seek 1 minute"], ["1-9", "Jump to 10–90%"]]],
-    ["Post", [["F", "Favorite"], ["B", "Bookmark"], ["O", "Add to o-count"], ["R 1-5", "Rate (stars)"], ["R 0-9 0-9", "Rate (decimal, R 0 0 = 10)"], ["R 0 / R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
+    ["Play", [["Space / Enter", "Play / pause"], ["M", "Mute / unmute"], ["← / →", "Seek 10 seconds"], ["Shift + ← / →", "Seek 5 seconds"], ["Ctrl + ← / →", "Seek 1 minute"]]],
+    ["Post", [["F", "Favorite"], ["B", "Bookmark"], ["O", "Add to o-count"], ["1-9, 0", "Rate (0 = 10)"], ["R + rating", "Rate the Stash way (R 7 5 = 7.5)"], ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
     ["Page", [["A", "Auto-scroll"], ["H", "HD"], [",", "Full screen"], ["Esc", "Leave full screen"], ["/", "Search"]]],
   ];
 
