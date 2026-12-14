@@ -1069,3 +1069,27 @@ body.sg-reel-full {
 .sg-lite .sg-faces-sweep { display: none; }
 .sg-lite .sg-faces-details { background: var(--sg-surface, #10161a); }
 .sg-lite .sg-reel-info .tag-item.badge { background: rgba(0, 0, 0, 0.55); }
+
+.sg-volume { position: relative; display: flex; justify-content: center; }
+.sg-volume-pop {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 0.85rem;
+  border-radius: var(--sg-radius, 999px);
+  background: color-mix(in srgb, var(--sg-surface, #141418) 85%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(0.5rem, -50%);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.sg-volume:hover .sg-volume-pop,
+.sg-volume:focus-within .sg-volume-pop {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(0, -50%);
+}
+.sg-volume-pop input { width: 8rem; accent-color: var(--sg-accent, var(--primary, #137cbd)); cursor: pointer; }

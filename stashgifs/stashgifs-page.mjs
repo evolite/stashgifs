@@ -336,6 +336,12 @@
     };
   }
 
+  const VOLUME_KEY = "stashgifs-page-volume";
+  const storedVolume = () => {
+    const value = Number(localStorage.getItem(VOLUME_KEY));
+    return Number.isFinite(value) && value > 0 && value <= 1 ? value : 1;
+  };
+
   const readJSON = (key, fallback) => {
     try {
       const raw = localStorage.getItem(key);
@@ -1631,8 +1637,8 @@
     return { ...item, at: playback.clip ? post.start + element.currentTime : element.currentTime + playback.offset };
   }
 
-  function Post({ post, active, upNext, near, far, paused, muted, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar,
-    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onToggleMute, onSimilar, onDone, register, actions }) {
+  function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar,
+    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onToggleMute, onVolume, onSimilar, onDone, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const [rating, setRating] = useState(post.rating100);
@@ -1685,9 +1691,10 @@
       const element = video.current;
       if (!element) return;
       element.muted = muted;
+      element.volume = volume;
       if (active && !paused) element.play().catch(() => {});
       else element.pause();
-    }, [active, paused, muted, playback?.src, near]);
+    }, [active, paused, muted, volume, playback?.src, near]);
 
     const still = !playback && !failed;
     const askingRef = useRef(asking);
@@ -2008,8 +2015,14 @@
         display.oCount && h(Button, { variant: "secondary", className: "sg-round sg-o", onClick: addO, title: "Add O (O)" },
           h(AppIcon, { svg: APP_ICONS.OCOUNT_SVG }), h("span", { className: "sg-count" }, oCount)),
         display.rating && h(RatingButton, { value100: rating, onChange: rate }),
-        playback && h(Button, { variant: "secondary", className: "sg-round sg-mute", onClick: onToggleMute, title: muted ? "Sound on (M)" : "Sound off (M)" },
-          h(AppIcon, { svg: muted ? APP_ICONS.VOLUME_MUTED_SVG : APP_ICONS.VOLUME_UNMUTED_SVG })),
+        playback && h("div", { className: "sg-volume" },
+          h("div", { className: "sg-volume-pop" },
+            h("input", {
+              type: "range", min: 0, max: 1, step: 0.05, value: muted ? 0 : volume, "aria-label": "Volume",
+              onChange: (event) => onVolume(Number(event.target.value)),
+            })),
+          h(Button, { variant: "secondary", className: "sg-round sg-mute", onClick: onToggleMute, title: muted ? "Sound on (M)" : "Sound off (M)" },
+            h(AppIcon, { svg: muted ? APP_ICONS.VOLUME_MUTED_SVG : APP_ICONS.VOLUME_UNMUTED_SVG }))),
         h(Link, { className: "btn btn-secondary sg-round sg-open", to: post.link, title: isImage ? "Open the image" : "Open the scene" },
           h(AppIcon, { svg: APP_ICONS.EXTERNAL_LINK_SVG }))),
       playback && h("div", { className: "sg-progress", onClick: seek, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
@@ -2063,6 +2076,13 @@
     const scroller = useRef(null);
     const { active, register } = useActivePost(scroller);
     const [muted, setMuted] = useState(true);
+    const [volume, setVolume] = useState(storedVolume);
+    const changeVolume = useCallback((value) => {
+      setMuted(value === 0);
+      if (value === 0) return;
+      setVolume(value);
+      localStorage.setItem(VOLUME_KEY, String(value));
+    }, []);
     const [pausedId, setPausedId] = useState(null);
     const sentinel = useRef(null);
     const actions = useRef(new Map());
@@ -2180,10 +2200,10 @@
 
     return h("div", { className: "sg-reel-scroller", ref: scroller },
       items.map((post, index) => h(MemoPost, {
-        key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted,
+        key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
         hd, maxRes: Number(settings.maxResolution) || 0, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
         favoriteId, ensureFavorite, canSimilar, bookmarkId, ensureBookmark, onFilter, held, faces,
-        onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onSimilar, onDone: goNext, register, actions,
+        onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
         error ? h("span", { className: "text-danger" }, error)
