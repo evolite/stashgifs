@@ -32,7 +32,7 @@ interface GraphQLClientConfig {
   baseUrl?: string;
   apiKey?: string;
   pluginApi?: StashPluginApi;
-  timeout?: number; // Request timeout in milliseconds (default: 30000, 0 = none)
+  timeout?: number; // Request timeout in milliseconds (default: 300000, 0 = none)
 }
 
 type Result<TData> = { data?: TData; errors?: GraphQLError[] };
@@ -63,7 +63,7 @@ export class GraphQLClient {
     this.pluginApi = config.pluginApi || windowWithStash.PluginApi || windowWithStash.stash;
     this.baseUrl = config.baseUrl || this.pluginApi?.baseURL || getStashBaseUrl();
     this.apiKey = config.apiKey || this.pluginApi?.apiKey;
-    this.timeout = config.timeout ?? 30000;
+    this.timeout = config.timeout ?? 300000;
   }
 
   async query<TData = unknown, TVariables extends Record<string, unknown> | undefined = Record<string, unknown>>(

@@ -677,7 +677,7 @@ export class SettingsPage {
     const images = addToggle(contentGroup, 'Images', 'Images, GIFs and image videos.', this.settings.includeImagesInFeed !== false, 'includeImagesToggle');
     const fileTypesSubRow = document.createElement('div');
     fileTypesSubRow.style.cssText = subRowStyle;
-    fileTypesSubRow.appendChild(buildInfoLabel('File types', 'Image and video formats to include.\nComma-separated, e.g. jpg, png, gif, mp4, m4v, webm.\n"all" shows every image and is fastest on big libraries.\nLeaving blank uses the default set.'));
+    fileTypesSubRow.appendChild(buildInfoLabel('File types', 'Image and video formats to include.\nComma-separated, e.g. jpg, png, gif, mp4, m4v, webm.\nBlank or "all" shows every image and is fastest on big libraries.'));
     const fileTypesInput = document.createElement('input');
     fileTypesInput.type = 'text';
     fileTypesInput.value = formatFileTypes(this.settings.enabledFileTypes);

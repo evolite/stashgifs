@@ -7,9 +7,8 @@ export function allowsAllFileTypes(fileTypes: string[] | undefined): boolean {
 
 export function parseFileTypes(text: string): string[] {
   const tokens = text.split(',').map((ext) => ext.trim()).filter((ext) => ext.length > 0);
-  if (tokens.some((ext) => ext === ALL_FILE_TYPES || ext.toLowerCase() === 'all')) return [ALL_FILE_TYPES];
-  const extensions = tokens.map((ext) => ext.startsWith('.') ? ext : `.${ext}`);
-  return extensions.length > 0 ? extensions : DEFAULT_FILE_TYPES;
+  if (tokens.length === 0 || tokens.some((ext) => ext === ALL_FILE_TYPES || ext.toLowerCase() === 'all')) return [ALL_FILE_TYPES];
+  return tokens.map((ext) => ext.startsWith('.') ? ext : `.${ext}`);
 }
 
 export function formatFileTypes(fileTypes: string[] | undefined): string {

@@ -997,12 +997,6 @@
   ],
   "images/none": [
     {
-      "op": "CountImagesByPath",
-      "variables": {
-        "regex": "(?i)\\.(gif|mp4)$"
-      }
-    },
-    {
       "op": "FindImages",
       "variables": {
         "filter": {
@@ -1023,12 +1017,6 @@
     }
   ],
   "images/tags": [
-    {
-      "op": "CountImagesByPath",
-      "variables": {
-        "regex": "(?i)\\.(gif|mp4)$"
-      }
-    },
     {
       "op": "FindImages",
       "variables": {
@@ -1056,12 +1044,6 @@
     }
   ],
   "images/performerTags": [
-    {
-      "op": "CountImagesByPath",
-      "variables": {
-        "regex": "(?i)\\.(gif|mp4)$"
-      }
-    },
     {
       "op": "FindImages",
       "variables": {
@@ -1097,12 +1079,6 @@
     }
   ],
   "images/excluded": [
-    {
-      "op": "CountImagesByPath",
-      "variables": {
-        "regex": "(?i)\\.(gif|mp4)$"
-      }
-    },
     {
       "op": "FindImages",
       "variables": {
@@ -1142,12 +1118,6 @@
     }
   ],
   "images/misc": [
-    {
-      "op": "CountImagesByPath",
-      "variables": {
-        "regex": "(?i)\\.(gif|mp4)$"
-      }
-    },
     {
       "op": "FindImages",
       "variables": {
@@ -1193,12 +1163,6 @@
     }
   ],
   "images/saved": [
-    {
-      "op": "CountImagesByPath",
-      "variables": {
-        "regex": "(?i)\\.(gif|mp4)$"
-      }
-    },
     {
       "op": "GetSavedFilter",
       "variables": {

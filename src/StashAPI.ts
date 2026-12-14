@@ -67,8 +67,6 @@ export class StashAPI {
   private static readonly MAX_SCENE_PAGES_PER_LOAD = 5;
   private readonly _maxContentLimit = 5000;
   private readonly counts = new CountCache();
-  private readonly pathFilterMatters = new Map<string, boolean>();
-  private readonly pathFilterChecks = new Set<string>();
 
   private async queryWithCount<T>(
     query: string,
@@ -83,20 +81,6 @@ export class StashAPI {
     const count = countOf(result.data) ?? 0;
     if (!this.io.isAborted(signal)) this.counts.set(key, count);
     return { data: result.data, count };
-  }
-
-  private imagePathRegex(regex: string): string | null {
-    if (!this.pathFilterChecks.has(regex)) {
-      this.pathFilterChecks.add(regex);
-      this.gqlClient.query<{ all?: { count: number }; matching?: { count: number } }>({ query: queries.COUNT_IMAGES_BY_PATH, variables: { regex } })
-        .then((result) => {
-          const all = result.data?.all?.count;
-          const matching = result.data?.matching?.count;
-          if (all !== undefined && matching !== undefined) this.pathFilterMatters.set(regex, matching < all);
-        })
-        .catch(() => this.pathFilterChecks.delete(regex));
-    }
-    return this.pathFilterMatters.get(regex) === false ? null : regex;
   }
 
   private _maxResolution = 0;
@@ -433,7 +417,7 @@ export class StashAPI {
       throw new TypeError('findImages: offset must be a non-negative number');
     }
 
-    const regexPattern = allowsAllFileTypes(fileExtensions) ? null : this.imagePathRegex(this.filters.buildPathRegex(fileExtensions));
+    const regexPattern = allowsAllFileTypes(fileExtensions) ? null : this.filters.buildPathRegex(fileExtensions);
     const savedFilterCriteria = await this.getSavedFilterCriteria(filters, signal);
     if (this.io.isAborted(signal)) return { images: [], totalCount: 0, sortSeed: generateRandomSortSeed() };
     const imageFilter = this.filters.buildImageFilter(regexPattern, filters, savedFilterCriteria);

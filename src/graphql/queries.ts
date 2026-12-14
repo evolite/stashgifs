@@ -258,17 +258,6 @@ export const FIND_GALLERIES = `
 /**
  * Find images with filtering
  */
-export const COUNT_IMAGES_BY_PATH = `
-  query CountImagesByPath($regex: String!) {
-    all: findImages(filter: { per_page: 0 }) {
-      count
-    }
-    matching: findImages(filter: { per_page: 0 }, image_filter: { path: { value: $regex, modifier: MATCHES_REGEX } }) {
-      count
-    }
-  }
-`;
-
 export const FIND_IMAGES = `
   ${SlimImageData}
   ${VisualFileData}
