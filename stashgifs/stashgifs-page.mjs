@@ -4,7 +4,7 @@
   const React = api.React;
   const h = React.createElement;
   const { useState, useEffect, useRef, useCallback, useMemo } = React;
-  const { Link } = api.libraries.ReactRouterDOM;
+  const { Link, useLocation } = api.libraries.ReactRouterDOM;
   const { Button, Nav, Badge, Overlay, Popover, Modal, Form, Card } = api.libraries.Bootstrap;
   const { gql, useApolloClient } = api.libraries.Apollo;
   const Solid = api.libraries.FontAwesomeSolid;
@@ -2640,7 +2640,13 @@
     const [settingsOpen, setSettingsOpen] = useState(false);
     const interacting = useInteracting();
     const excluded = useExcludedTags(client, feedSettings);
-    const back = useRef(keptFresh(kept.page) ? kept.page : null).current;
+    const location = useLocation();
+    const [back] = useState(() => {
+      if (keptFresh(kept.page) && kept.page.entry === location.key) return kept.page;
+      kept.page = null;
+      kept.feed = null;
+      return null;
+    });
     const [chosen, setChosen] = useState(back?.chosen ?? null);
     const [special, setSpecial] = useState(back?.special ?? null);
     const searchInput = useRef(null);
@@ -2657,7 +2663,7 @@
     }, [chosen, special, tags, performers, studios, seed, autoScroll]);
     useEffect(() => () => {
       const left = Date.now();
-      if (kept.page) kept.page.at = left;
+      if (kept.page) Object.assign(kept.page, { at: left, entry: location.key });
       if (kept.feed) kept.feed.at = left;
     }, []);
     const autoScrollSetting = useMemo(() => (autoScroll ? autoScrollOf(feedSettings) : null), [autoScroll, feedSettings]);
