@@ -2838,7 +2838,7 @@
     const filtering = tags.length + performers.length + studios.length;
     const tabButton = ({ key, name }) => h("button", {
       key, type: "button", role: "tab", className: "sg-tab", "aria-selected": String(!special && feed?.key === key), onClick: () => openFeed(key),
-    }, key === "foryou" ? h("span", { className: "sg-ml-glow" }, name) : name);
+    }, name);
 
     useEffect(() => {
       const look = themeLook();

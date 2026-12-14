@@ -1142,13 +1142,6 @@ body.sg-reel-full {
   0%, 35% { background-position: 150% 0, 0 0; }
   100% { background-position: -50% 0, 0 0; }
 }
-.sg-ml-glow {
-  text-shadow:
-    0 0 4px color-mix(in srgb, var(--sg-accent, var(--primary, #137cbd)) 90%, transparent),
-    0 0 12px color-mix(in srgb, var(--sg-accent, var(--primary, #137cbd)) 75%, transparent),
-    0 0 22px rgba(255, 110, 199, 0.4);
-}
-.sg-lite .sg-ml-glow { text-shadow: none; }
 .sg-search-hint {
   position: absolute;
   left: 2.25rem;
