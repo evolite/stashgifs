@@ -1370,6 +1370,19 @@
         h("circle", { r: RING_RADIUS, className: "sg-rating-fill", strokeDasharray: `${filled.toFixed(2)} ${RING_LENGTH.toFixed(2)}` })));
   }
 
+  function MoreToggle({ count, noun, onClick }) {
+    const label = `Show ${count} more ${noun}`;
+    return h(Button, { variant: "link", className: "sg-more", onClick, title: label, "aria-label": label }, "• • •");
+  }
+
+  const plainClick = (event) => event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+  const filterOnClick = (onFilter, kind, item) => onFilter && ((event) => {
+    if (!plainClick(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onFilter(kind, item);
+  });
+
   function PerformerBadge({ performer, date, showAge, tiers, onFilter }) {
     const age = showAge ? ageOf(performer.birthdate, date) : null;
     const rated = tiers && performer.rating100 > 0;
