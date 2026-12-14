@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1110 300" width="1110" height="300" role="img" aria-label="Optional ML features through StashNet and Immich ML. Performers: the frame on screen is matched to faces, giving suggested performers, and it can pop up by itself when it finds someone new. Search: typing what you want to see, or More like this on a post, gives the closest markers, clips and scene moments. Tags: the frame on screen gives the tags of posts that look like it.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1110 300" width="1110" height="300" role="img" aria-label="Optional ML features through StashNet. Performers: suggestions learned from your library, likeliest first. Search: typing what you want to see, or More like this on a post, gives the closest markers, clips and scene moments. Tags: the frame on screen gives the tags of posts that look like it.">
   <style>
     text{font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'DejaVu Sans',sans-serif}
     .n{font-size:17px;font-weight:800;fill:#f5f8fa}.s{font-size:13px;fill:#a7b6c2}.k{font-size:13px;font-weight:800;letter-spacing:.5px}
@@ -22,15 +22,15 @@
     <rect x="820" y="86" width="250" height="52" rx="8"/><rect x="820" y="150" width="250" height="52" rx="8"/><rect x="820" y="214" width="250" height="52" rx="8"/>
   </g>
 
-  <text x="58" y="109" class="n">Add performer</text><text x="58" y="128" class="s">or found by itself while you watch</text>
+  <text x="58" y="109" class="n">Add performer</text><text x="58" y="128" class="s">or suggested while you watch</text>
   <text x="58" y="173" class="n">Search by look</text><text x="58" y="192" class="s">"red dress", or More like this</text>
   <text x="58" y="237" class="n">Add tag</text><text x="58" y="256" class="s">on a video post</text>
 
-  <text x="458" y="109" class="n">Face matching</text><text x="458" y="128" class="s">your performers, StashDB, FansDB</text>
+  <text x="458" y="109" class="n">Suggestions</text><text x="458" y="128" class="s">learned from your library</text>
   <text x="458" y="173" class="n">Visual search</text><text x="458" y="192" class="s">markers, clips, scene moments</text>
   <text x="458" y="237" class="n">Look-alike posts</text><text x="458" y="256" class="s">and their tags</text>
 
-  <text x="838" y="109" class="n">Who's in the frame</text><text x="838" y="128" class="s">with a match score; pick to add</text>
+  <text x="838" y="109" class="n">Suggested performers</text><text x="838" y="128" class="s">likeliest first; pick to add</text>
   <text x="838" y="173" class="n">Matching posts</text><text x="838" y="192" class="s">as a feed</text>
   <text x="838" y="237" class="n">Suggested tags</text><text x="838" y="256" class="s">likeliest first; pick to add</text>
 

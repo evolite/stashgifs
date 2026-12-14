@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1110 380" width="1110" height="380" role="img" aria-label="How StashGifs works. Your Stash library (markers, short videos, images, random scene clips, scene previews) is filtered (by performer, tag, studio or a saved Stash filter) into one endless, looping feed. On each post you can favorite, rate, add to the o-count, bookmark, tag and add performers, and it is saved back to Stash. StashNet can optionally add ML suggestions.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1110 380" width="1110" height="380" role="img" aria-label="How StashGifs works. Your Stash library (markers, short videos, images, random scene clips, scene previews) is filtered (by performer, tag, studio or a saved Stash filter) into one endless, looping feed. On each post you can favorite, rate, count, bookmark, tag and add performers, and it is saved back to Stash. StashNet can optionally add ML suggestions.">
   <style>
     text{font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'DejaVu Sans',sans-serif}
     .k{font-size:13px;font-weight:800;letter-spacing:.5px}.l{font-size:13px;fill:#a7b6c2;text-anchor:middle}
@@ -68,7 +68,7 @@
     <rect width="250" height="232" rx="12" fill="#30404d"/>
     <g transform="translate(22 24)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#heart" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Favorite</text></g>
     <g transform="translate(101 24)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#star" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Rate</text></g>
-    <g transform="translate(180 24)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#drop" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">O-count</text></g>
+    <g transform="translate(180 24)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#drop" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Count</text></g>
     <g transform="translate(22 128)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#bookmark" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Bookmark</text></g>
     <g transform="translate(101 128)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#tag" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Tag</text></g>
     <g transform="translate(180 128)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#person" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Performer</text></g>
