@@ -946,19 +946,24 @@ body.sg-reel-full {
 .sg-faces-card .sg-gallery-count { left: 3.75rem; }
 .sg-faces-details {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 4rem;
-  bottom: 0;
+  left: 0.6rem;
+  right: 0.6rem;
+  top: 3.6rem;
+  max-height: calc(100% - 4.2rem);
   z-index: 3;
   padding: 1rem;
   overflow-y: auto;
-  border-radius: var(--sg-radius, 12px) var(--sg-radius, 12px) 0 0;
+  border-radius: var(--sg-radius, 12px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  transform-origin: 1.1rem 0;
+  animation: sg-drop 0.18s ease-out;
   background: rgba(16, 22, 26, 0.92);
   background: color-mix(in srgb, var(--sg-surface, #10161a) 92%, transparent);
   backdrop-filter: blur(6px);
   color: #f5f8fa;
 }
+@keyframes sg-drop { from { opacity: 0; transform: translateY(-8px) scale(0.97); } }
+@media (prefers-reduced-motion: reduce) { .sg-faces-details { animation: none; } }
 .sg-faces-details h3 { margin: 0 0 0.1rem; font-size: 1rem; font-weight: 600; }
 .sg-faces-details p { margin: 0 0 0.6rem; font-size: 0.75rem; color: var(--sg-muted, #a7b6c2); }
 .sg-faces-details dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 0.75rem; font-size: 0.8rem; line-height: 1.35; }
