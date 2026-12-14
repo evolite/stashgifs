@@ -9,6 +9,14 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [9.5.1] - 2026-12-14
+
+### Bug Fixes
+
+- Leaving File types blank now shows every image, the same as typing "all", instead of falling back to the default list
+- StashGifs no longer runs a background count over every image path, which took about 30 seconds on very large libraries and slowed Stash down meanwhile
+- Feeds on very large libraries load instead of giving up: StashGifs now waits up to 5 minutes for Stash, instead of 30 seconds
+
 ## [9.5.0] - 2026-12-14
 
 ### Features
