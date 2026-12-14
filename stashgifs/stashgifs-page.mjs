@@ -1751,32 +1751,64 @@
     .catch(() => []));
   const stillMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("sg-lite");
 
-  function TypingGuess() {
+  const pickOther = (pool, last) => {
+    const options = pool.length > 1 ? pool.filter((entry) => entry !== last) : pool;
+    return options[Math.floor(Math.random() * options.length)];
+  };
+
+  function SuggestedTags({ looking, tags, onAdd }) {
     const client = useApolloClient();
-    const [text, setText] = useState("");
+    const [typed, setTyped] = useState("");
+    const [revealed, setRevealed] = useState(() => new Set());
+    const revealedRef = useRef(revealed);
+    const typedRef = useRef("");
+    const tagsRef = useRef(tags);
+    tagsRef.current = tags;
+    const still = stillMotion();
+    const tagsKey = tags.map((tag) => tag.id).join(",");
     useEffect(() => {
-      if (stillMotion()) {
-        setText("…");
-        return undefined;
-      }
+      if (still) return undefined;
       let live = true;
       let timer = null;
       const wait = (ms) => new Promise((resolve) => { timer = setTimeout(resolve, ms); });
+      const show = (text) => {
+        typedRef.current = text;
+        setTyped(text);
+      };
+      const type = async (word) => {
+        for (let i = 1; i <= word.length && live; i++) {
+          show(word.slice(0, i));
+          await wait(60 + Math.random() * 60);
+        }
+      };
+      const erase = async () => {
+        for (let i = typedRef.current.length - 1; i >= 0 && live; i--) {
+          show(typedRef.current.slice(0, i));
+          await wait(30);
+        }
+      };
       (async () => {
-        const words = await loadGuessWords(client);
-        const pool = words.length > 0 ? words : ["looking"];
-        for (let last = null; live;) {
-          const word = pool.length > 1 ? pool.filter((entry) => entry !== last)[Math.floor(Math.random() * (pool.length - 1))] : pool[0];
-          last = word;
-          for (let i = 1; i <= word.length && live; i++) {
-            setText(word.slice(0, i));
-            await wait(70 + Math.random() * 60);
+        await erase();
+        if (looking) {
+          const words = await loadGuessWords(client);
+          const pool = words.length > 0 ? words : ["looking"];
+          for (let last = null; live;) {
+            last = pickOther(pool, last);
+            await type(last);
+            await wait(700);
+            await erase();
+            await wait(250);
           }
-          await wait(700);
-          for (let i = word.length - 1; i >= 0 && live; i--) {
-            setText(word.slice(0, i));
-            await wait(35);
-          }
+          return;
+        }
+        for (const tag of tagsRef.current) {
+          if (!live) return;
+          if (revealedRef.current.has(tag.id)) continue;
+          await type(tag.name);
+          if (!live) return;
+          revealedRef.current = new Set([...revealedRef.current, tag.id]);
+          setRevealed(revealedRef.current);
+          show("");
           await wait(250);
         }
       })();
@@ -1784,9 +1816,19 @@
         live = false;
         clearTimeout(timer);
       };
-    }, [client]);
-    return h("span", { className: "sg-tag-suggested sg-tag-guess", title: "StashNet is looking for tags in what is on screen", "aria-label": "Looking for tags" },
-      h("span", { className: "sg-ml-text" }, "#"), h("span", { "aria-hidden": "true" }, text), h("span", { className: "sg-tag-caret", "aria-hidden": "true" }));
+    }, [client, looking, tagsKey, still]);
+    const wrap = (key, child) => h("span", { key, className: "sg-tag" }, h(Badge, { className: "tag-item", variant: "secondary" }, child));
+    const shown = still && !looking ? tags : tags.filter((tag) => revealed.has(tag.id));
+    const typing = still ? looking : looking || typed.length > 0;
+    return h(React.Fragment, null,
+      shown.map((tag) => wrap(`suggested:${tag.id}`, h("button", {
+        type: "button", className: "sg-tag-suggested", onClick: () => onAdd(tag),
+        title: `Suggested from similar posts (${Math.round(tag.share * 100)}% of them have it). Click to add.`, "aria-label": `Add suggested tag ${tag.name}`,
+      }, h("span", { className: "sg-ml-text" }, "#"), tag.name))),
+      typing && wrap("typing", h("span", {
+        className: "sg-tag-suggested sg-tag-guess", title: looking ? "StashNet is looking for tags in what is on screen" : undefined,
+        "aria-label": looking ? "Looking for tags" : undefined,
+      }, h("span", { className: "sg-ml-text" }, "#"), h("span", { "aria-hidden": "true" }, still ? "…" : typed), h("span", { className: "sg-tag-caret", "aria-hidden": "true" }))));
   }
 
   function faceItemOf(post, element, playback) {
@@ -1840,23 +1882,24 @@
     const box = useRef(null);
     const [suggestedTags, setSuggestedTags] = useState(null);
     const tagSuggest = display.tagSuggest && canSimilar && Boolean(post.similar);
+    const mounted = useRef(true);
+    useEffect(() => {
+      mounted.current = true;
+      return () => { mounted.current = false; };
+    }, []);
     useEffect(() => {
       if (!tagSuggest || !active || paused || suggestedTags !== null) return undefined;
-      let live = true;
       const timer = setTimeout(() => {
         setSuggestedTags("busy");
         suggestTags(client, post.similar, box.current)
-          .then((found) => live && setSuggestedTags(found))
+          .then((found) => mounted.current && setSuggestedTags(found))
           .catch((error) => {
             console.debug("Tag suggestions failed", error);
-            if (live) setSuggestedTags([]);
+            if (mounted.current) setSuggestedTags([]);
           });
       }, 2000);
-      return () => {
-        live = false;
-        clearTimeout(timer);
-      };
-    }, [tagSuggest, active, paused, suggestedTags === null]);
+      return () => clearTimeout(timer);
+    }, [tagSuggest, active, paused, suggestedTags]);
     const fill = useRef(null);
     const lastTime = useRef(0);
     const resolved = playbackOf(post, hd || broken, toEnd, sourceIndex, maxRes);
@@ -2182,13 +2225,9 @@
             TagLink ? h(TagLink, { tag, linkType: post.tagLinkType })
               : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name))),
           !allTags && shownTags.length > TAG_LIMIT && h(MoreToggle, { count: shownTags.length - TAG_LIMIT, noun: "tags", onClick: () => setAllTags(true) }),
-          newTags.map((tag) => h("span", { key: `suggested:${tag.id}`, className: "sg-tag" },
-            h(Badge, { className: "tag-item", variant: "secondary" },
-              h("button", {
-                type: "button", className: "sg-tag-suggested", onClick: () => saveTags([...tags, { id: tag.id, name: tag.name }]),
-                title: `Suggested from similar posts (${Math.round(tag.share * 100)}% of them have it). Click to add.`, "aria-label": `Add suggested tag ${tag.name}`,
-              }, h("span", { className: "sg-ml-text" }, "#"), tag.name)))),
-          tagsLooking && h("span", { className: "sg-tag" }, h(Badge, { className: "tag-item", variant: "secondary" }, h(TypingGuess)))),
+          (tagsLooking || newTags.length > 0) && h(SuggestedTags, {
+            looking: tagsLooking, tags: newTags, onAdd: (tag) => saveTags([...tags, { id: tag.id, name: tag.name }]),
+          })),
         editing && h("div", { className: "sg-edit" },
           TagSelect && !(display.tagSuggest && display.hideTagSearch && canSimilar) && h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" }),
           PerformerSelect && h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),
