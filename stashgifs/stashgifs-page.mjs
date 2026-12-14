@@ -2486,7 +2486,8 @@
       const check = () => {
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(() => {
-          setOn(editingText(document.activeElement) || document.body.classList.contains("modal-open") || Boolean(document.querySelector("body > .popover")));
+          const focused = document.activeElement;
+          setOn((editingText(focused) && !focused.closest(".sg-search")) || document.body.classList.contains("modal-open") || Boolean(document.querySelector("body > .popover")));
         });
       };
       document.addEventListener("focusin", check);
