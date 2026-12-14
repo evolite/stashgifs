@@ -9,6 +9,13 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [9.3.0] - 2026-12-14
+
+### Features
+
+- GIFs page inside Stash (beta): turn on "GIFs page inside Stash" in Stash → Settings → Plugins → StashGifs to get a GIFs item in Stash's menu. It shows the feed as a page inside Stash, with Stash's own menu, login and data, and shares its settings with the full StashGifs app, which stays available
+- Feeds load faster, especially with images: each page no longer recounts everything, and the image file type filter is skipped when it wouldn't change anything
+
 ## [9.2.0] - 2026-12-14
 
 ### Features
