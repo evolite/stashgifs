@@ -1734,8 +1734,8 @@
 
     return h("div", { className: `sg-reel${full ? " sg-reel--full" : ""}`, ref: root },
       h("div", { className: "sg-reel-bar" },
-        h("button", {
-          type: "button", className: `btn btn-secondary sg-icon-button${full ? " active" : ""}`, onClick: toggleFull,
+        h(Button, {
+          variant: "secondary", className: "sg-icon-button", active: full, onClick: toggleFull,
           title: full ? "Show Stash around the feed (F)" : "Full screen (F)", "aria-pressed": String(full),
         }, h(Icon, { icon: full ? Solid.faCompress : Solid.faExpand })),
         h("div", { className: "sg-panel" },
@@ -1753,24 +1753,24 @@
             h("button", { type: "button", className: "sg-chip-remove", onClick: remove, "aria-label": `Remove ${item.name}` },
               h(Icon, { icon: Solid.faXmark })))))),
         h("div", { className: "sg-bar-end" },
-          h("button", {
-            type: "button", className: `btn btn-secondary sg-icon-button sg-text-button${hd ? " active" : ""}`, onClick: toggleHd,
+          h(Button, {
+            variant: "secondary", className: "sg-icon-button sg-text-button", active: hd, onClick: toggleHd,
             title: hd ? "HD on: plays the scene (H)" : "HD off: plays the marker preview (H)", "aria-pressed": String(hd),
           }, "HD"),
-          h("button", {
-            type: "button", className: `btn btn-secondary sg-icon-button${autoScroll ? " active" : ""}`, onClick: toggleAuto,
+          h(Button, {
+            variant: "secondary", className: "sg-icon-button", active: autoScroll, onClick: toggleAuto,
             title: autoScroll ? "Auto-scroll on (A)" : "Auto-scroll off (A)", "aria-pressed": String(autoScroll),
           }, h(Icon, { icon: Solid.faForward })),
-          h("button", {
-            type: "button", className: `btn btn-secondary sg-icon-button${filtersOpen ? " active" : ""}`, title: "Filter by tags, performers and studios",
+          h(Button, {
+            variant: "secondary", className: "sg-icon-button", active: filtersOpen, title: "Filter by tags, performers and studios",
             "aria-expanded": String(filtersOpen), onClick: () => setFiltersOpen((open) => !open),
           }, h(Icon, { icon: Solid.faFilter }), filtering > 0 && h("span", { className: "sg-count" }, filtering)),
-          h("button", {
-            type: "button", className: `btn btn-secondary sg-icon-button${settingsOpen ? " active" : ""}`, title: "Settings", disabled: !settingsLoaded,
+          h(Button, {
+            variant: "secondary", className: "sg-icon-button", active: settingsOpen, title: "Settings", disabled: !settingsLoaded,
             onClick: () => setSettingsOpen(true),
           }, h(Icon, { icon: Solid.faEllipsis })),
           h(UpdateHint),
-          h("a", { className: "btn btn-secondary sg-icon-button", href: appUrl(), target: "_blank", rel: "noopener", title: "Open the full StashGifs" },
+          h(Button, { variant: "secondary", className: "sg-icon-button", href: appUrl(), target: "_blank", rel: "noopener", title: "Open the full StashGifs" },
             h(Icon, { icon: Solid.faArrowUpRightFromSquare })))),
       filtersOpen && ready && h("div", { className: "sg-reel-filters" },
         TagSelect && h(TagSelect, { isMulti: true, values: tags, onSelect: filter(setTags), noSelectionString: "Tags", className: "sg-select" }),
