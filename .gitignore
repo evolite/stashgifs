@@ -46,3 +46,13 @@ stashgifs/app/index.html
 
 # Copied from @fontsource-variable packages by scripts/copy-fonts.js
 stashgifs/app/assets/fonts/
+
+# AI agent instructions (local only)
+CLAUDE.local.md
+GEMINI.md
+.gemini/
+.cursorrules
+.windsurfrules
+.clinerules
+.github/copilot-instructions.md
+.aider*
