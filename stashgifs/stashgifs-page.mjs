@@ -23,6 +23,7 @@
   const SNIPPET = 20;
   const SETTINGS_KEY = "stashgifs-settings";
   const HD_KEY = "stashgifs-useHDMode";
+  const LAST_FEED_KEY = "stashgifs-page-last-feed";
   const MUTE_KEY = "stashgifs-globalMuteState";
   const SEEN_KEY = "stashgifs-seen-ids";
   const SEEN_MAX = 500;
@@ -3089,7 +3090,8 @@
       kept.feed = null;
       return null;
     });
-    const [chosen, setChosen] = useState(back?.chosen ?? null);
+    const [chosen, setChosen] = useState(() => back?.chosen ?? localStorage.getItem(LAST_FEED_KEY));
+    useEffect(() => { if (chosen) localStorage.setItem(LAST_FEED_KEY, chosen); }, [chosen]);
     const [special, setSpecial] = useState(back?.special ?? null);
     const searchInput = useRef(null);
     const [tags, setTags] = useState(back?.tags ?? []);
