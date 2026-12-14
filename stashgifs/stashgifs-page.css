@@ -904,13 +904,13 @@ body.sg-reel-full {
 .sg-faces-face { position: relative; flex-shrink: 0; pointer-events: auto; }
 .sg-faces-score {
   position: absolute;
-  right: -10px;
-  bottom: -30px;
+  right: -8px;
+  bottom: -38px;
   z-index: 2;
   width: 44px;
   height: 44px;
   box-sizing: border-box;
-  border: 3px solid var(--card, #30404d);
+  border: 3px solid #fff;
   border-radius: 50%;
   color: #fff;
   font-size: 0.8rem;
@@ -936,7 +936,7 @@ body.sg-reel-full {
   cursor: pointer;
 }
 .sg-faces-info.sg-on { background: var(--primary, #137cbd); }
-.sg-faces-card .sg-gallery-count { left: 3.25rem; }
+.sg-faces-card .sg-gallery-count { left: 3.75rem; }
 .sg-faces-details {
   position: absolute;
   left: 0;
