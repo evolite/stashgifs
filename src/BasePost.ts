@@ -173,6 +173,7 @@ export abstract class BasePost {
   private isAddingPerformer = false;
   private addPerformerChip?: HTMLElement;
   private autoTimer?: ReturnType<typeof setInterval>;
+  private autoFirstCheck: ReturnType<typeof setTimeout> | undefined;
   private autoObserver?: IntersectionObserver;
   private autoPaused = false;
   private autoCheckedImage = false;
@@ -4077,6 +4078,7 @@ export abstract class BasePost {
       const visible = !!entry && (entry.intersectionRatio >= 0.6 || entry.intersectionRect.height >= screen * 0.6);
       if (visible && !this.autoTimer) {
         void this.checkTagSuggestions();
+        this.scheduleFirstAutoCheck(0);
         this.autoTimer = setInterval(() => {
           void this.autoCheck();
           void this.checkTagSuggestions();
@@ -4088,9 +4090,25 @@ export abstract class BasePost {
     this.autoObserver.observe(this.container);
   }
 
+  private scheduleFirstAutoCheck(playedMs: number): void {
+    const step = 100;
+    this.autoFirstCheck = setTimeout(() => {
+      const player = this.getAutoAdvancePlayer();
+      const played = !player || player.isPlaying() ? playedMs + step : playedMs;
+      if (played >= 500) {
+        this.autoFirstCheck = undefined;
+        void this.autoCheck();
+      } else {
+        this.scheduleFirstAutoCheck(played);
+      }
+    }, step);
+  }
+
   private stopAutoWatch(): void {
     if (this.autoTimer) clearInterval(this.autoTimer);
+    if (this.autoFirstCheck) clearTimeout(this.autoFirstCheck);
     this.autoTimer = undefined;
+    this.autoFirstCheck = undefined;
     this.autoCheckedImage = false;
   }
 
