@@ -1200,7 +1200,9 @@
           next = page.next.filter((post) => !current.shown.has(post.key));
         }
         const pinned = new Set([...performers.map((performer) => performer.id), ...idsOf(feed.search?.performers)]);
-        next = spreadPerformers(current, next, finished, pinned);
+        const savedSort = current.saved?.find_filter?.sort;
+        const ownOrder = feed.savedFilter && savedSort && !savedSort.startsWith("random");
+        if (!ownOrder) next = spreadPerformers(current, next, finished, pinned);
         for (const post of next) current.shown.add(post.key);
         setItems((previous) => [...previous, ...next]);
         setDone(finished);
