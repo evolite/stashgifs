@@ -1655,6 +1655,7 @@
       if (special?.kind === "similar") return { key: `similar:${special.post.key}`, ml: true, item: special.post.similar };
       if (special?.kind === "find") return { key: `find:${special.text}`, ml: true, text: special.text };
       const tab = tabs.find((candidate) => candidate.key === tabKey) ?? tabs[0];
+      if (!tab) return null;
       if (tab.key === "foryou") return { key: "foryou", ml: true, explore };
       return { key: tab.key, ml: false, search: tab.search, savedFilter: tab.savedFilter };
     }, [caps, special, tabKey, explore, tabs]);
