@@ -1359,11 +1359,13 @@
 
   const RING_RADIUS = 22.5;
   const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+  const RING_CURVE = 3;
 
   function RatingRing({ rating100 }) {
     const label = `Rated ${rating100}`;
     if (rating100 >= 100) return h("span", { className: "sg-rating-ring sg-rating-full", role: "img", "aria-label": label });
-    const filled = (RING_LENGTH * rating100) / 100;
+    const step = Math.max(1, Math.round(rating100 / 5)) / 20;
+    const filled = RING_LENGTH * Math.max(0.03, Math.expm1(RING_CURVE * step) / Math.expm1(RING_CURVE));
     return h("svg", { className: "sg-rating-ring", width: 52, height: 52, viewBox: "0 0 52 52", role: "img", "aria-label": label },
       h("g", { transform: "translate(26 26) rotate(90)" },
         h("circle", { r: RING_RADIUS, className: "sg-rating-track" }),
