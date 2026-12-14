@@ -29,6 +29,8 @@
   const FULL_KEY = "stashgifs-page-full";
   const FAVORITE_TAG = "StashGifs Favorite";
   const BOOKMARK_TAG = "Stashgifs bookmark";
+  const TAG_LIMIT = 10;
+  const PERFORMER_LIMIT = 3;
   const newSeed = () => Math.floor(Math.random() * 2 ** 31);
   const appUrl = () => new URL("plugin/stashgifs/assets/app/", document.baseURI).href;
 
@@ -1017,6 +1019,11 @@
           h("path", { d: "M10 13.6 L12.4 16 L17 11.2", fill: "none", stroke: "#fff", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" }))));
   }
 
+  function MoreToggle({ count, noun, onClick }) {
+    const label = `Show ${count} more ${noun}`;
+    return h(Button, { variant: "link", className: "sg-more", onClick, title: label, "aria-label": label }, "• • •");
+  }
+
   const plainClick = (event) => event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
   const filterOnClick = (onFilter, kind, item) => onFilter && ((event) => {
     if (!plainClick(event)) return;
@@ -1129,6 +1136,8 @@
     const [oCount, setOCount] = useState(post.oCount);
     const [tags, setTags] = useState(post.ownTags);
     const [sceneTags, setSceneTags] = useState(post.scene?.tags || []);
+    const [allTags, setAllTags] = useState(false);
+    const [allPeople, setAllPeople] = useState(false);
     const [people, setPeople] = useState(post.performers);
     const [editing, setEditing] = useState(false);
     useEffect(() => { if (!active) setEditing(false); }, [active]);
@@ -1366,11 +1375,13 @@
             title: `Filter by ${post.studio.name} (Ctrl+click opens the studio)`,
           }, post.studio.name)),
         performers.length > 0 && h("div", { className: "sg-post-row" },
-          performers.map((performer) => h(PerformerBadge, { key: performer.id, performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter }))),
+          (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(PerformerBadge, { key: performer.id, performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter })),
+          !allPeople && performers.length > PERFORMER_LIMIT && h(MoreToggle, { count: performers.length - PERFORMER_LIMIT, noun: "performers", onClick: () => setAllPeople(true) })),
         shownTags.length > 0 && h("div", { className: "sg-post-row" },
-          shownTags.map((tag) => h("span", { key: tag.id, className: "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag), title: `Filter by ${tag.name} (Ctrl+click opens the tag)` },
+          (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map((tag) => h("span", { key: tag.id, className: "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag), title: `Filter by ${tag.name} (Ctrl+click opens the tag)` },
             TagLink ? h(TagLink, { tag, linkType: post.tagLinkType })
-              : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name)))),
+              : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name))),
+          !allTags && shownTags.length > TAG_LIMIT && h(MoreToggle, { count: shownTags.length - TAG_LIMIT, noun: "tags", onClick: () => setAllTags(true) })),
         editing && h("div", { className: "sg-edit" },
           TagSelect && h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" }),
           PerformerSelect && h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),
