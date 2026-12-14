@@ -131,7 +131,7 @@ body.sg-reel-full {
 
 .sg-tab[aria-selected="true"] {
   color: #fff;
-  border-bottom-color: var(--sg-accent, #fff);
+  border-bottom-color: var(--primary, #137cbd);
 }
 
 .sg-panel-actions {
@@ -334,7 +334,7 @@ body.sg-reel-full {
 .sg-progress-fill {
   width: 100%;
   height: 3px;
-  background: var(--sg-accent, rgba(255, 255, 255, 0.85));
+  background: var(--primary, #137cbd));
   transform: scaleX(0);
   transform-origin: left;
 }
@@ -585,8 +585,6 @@ body.sg-reel-full {
 .sg-settings-stack { display: grid; gap: 0.5rem; }
 .sg-settings-inline { display: flex; align-items: center; gap: 0.6rem; }
 .sg-settings-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem 1.2rem; }
-.sg-settings-hex { opacity: 0.7; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-.sg-settings-colour { width: 44px; height: 32px; padding: 0; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 0.25rem; background: none; cursor: pointer; }
 .sg-settings-hint { font-size: 0.8rem; opacity: 0.65; margin: 0; }
 .sg-settings .modal-footer .sg-settings-hint { margin: 0 auto 0 0; }
 .sg-kbd { padding: 0.05rem 0.4rem; border-radius: 0.25rem; background: rgba(255, 255, 255, 0.1); color: inherit; font-family: inherit; font-size: 0.75rem; }
@@ -651,7 +649,7 @@ body.sg-reel-full {
 
 .sg-reel-info .tag-item.badge:not(.sg-performer) a > div::before {
   content: "#";
-  color: var(--sg-accent, #4fa3d1);
+  color: var(--primary, #137cbd);
 }
 
 .sg-reel-info .tag-item.badge.sg-performer {
@@ -731,14 +729,14 @@ body.sg-reel-full {
 .sg-bookmark.sg-on,
 .sg-bookmark.sg-on:hover,
 .sg-bookmark.sg-on:focus {
-  color: var(--sg-accent, #4fa3d1);
+  color: var(--primary, #137cbd);
 }
 
 .sg-reel-info .btn.sg-more {
   padding: 0;
   margin: 0 0 0.1rem;
   border: 0;
-  color: var(--sg-accent, #4fa3d1);
+  color: var(--primary, #137cbd);
   font-size: 18px;
   line-height: 1.2;
   letter-spacing: 2px;

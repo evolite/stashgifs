@@ -399,7 +399,7 @@
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
     "showOCountButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
-    "showPerformerEmbellishment", "autoHideSearchBar", "themeAccent"];
+    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
 
   function displayOf(settings) {
     return {
@@ -2275,18 +2275,6 @@
           })))));
   }
 
-  const THEME_PRESETS = [
-    ["default", "Stash Default", ["#1F2A33", "#2C3B46", "#24323C", "#4FA3D1"]],
-    ["rounded-yellow", "Rounded Yellow", ["#101118", "#1F282C", "#30404D", "#CFAD0B"]],
-    ["slashdir", "slashdir", ["#110F1A", "#181525", "#221E33", "#B49BFF"]],
-    ["amoled", "AMOLED", ["#000000", "#000000", "#000000", "#4FA3D1"]],
-    ["onyx", "ONYX", ["#121212", "#2A2A2A", "#343B41", "#ED6492"]],
-    ["refract-lite", "Refract Lite", ["#0A0A0A", "#111111", "#1C1C1C", "#F97316"]],
-  ];
-  const THEME_KEYS = ["themeBackground", "themePrimary", "themeSecondary", "themeAccent"];
-  const THEME_LABELS = [["Background", "Behind everything."], ["Primary", "Card surfaces."], ["Secondary", "Inputs and panels."], ["Accent", "Highlights and icons."]];
-  const themeColours = (settings) => THEME_KEYS.map((key, index) => (/^#[0-9a-f]{6}$/i.test(settings[key] || "") ? settings[key] : THEME_PRESETS[0][2][index]).toUpperCase());
-  const presetOf = (colours) => THEME_PRESETS.find(([, , preset]) => preset.every((colour, index) => colour === colours[index]))?.[0] ?? "custom";
 
   const formatFileTypes = (types) => (!Array.isArray(types) ? DEFAULT_FILE_TYPES : types).includes("*") ? "all"
     : (Array.isArray(types) ? types : DEFAULT_FILE_TYPES).map((ext) => ext.replace(/^\./, "")).join(", ");
@@ -2360,9 +2348,6 @@
       ["Stash filters", (savedFilters || []).map((saved) => [`filter:${saved.id}`, saved.name])],
     ];
     const pickFeed = (index, value) => onSave({ feeds: [...new Set(feedSlots.map((slot, slotIndex) => (slotIndex === index ? value : slot)).filter(Boolean))] });
-    const colours = themeColours(settings);
-    const preset = presetOf(colours);
-    const setColours = (next, presetId) => onSave({ ...Object.fromEntries(THEME_KEYS.map((key, index) => [key, next[index]])), themePreset: presetId });
 
     return [
       ["ML", [
@@ -2467,19 +2452,6 @@
             [["showProductionAge", "Age", false], ["showStudioChips", "Studio", true], ["showPerformerEmbellishment", "Tier badges", false]]),
           chips("showPerformers", "Show performers", "Other covers trans, intersex and non-binary. Performers without a gender set are always shown.",
             [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
-        ]],
-        ["Theme", [
-          row("themePreset", "Preset", "A ready-made palette.", () => select(preset,
-            [...THEME_PRESETS.map(([id, label]) => [id, label]), ["custom", "Custom"]],
-            (id) => { const found = THEME_PRESETS.find(([presetId]) => presetId === id); if (found) setColours(found[2], id); }, "Theme preset")),
-          ...THEME_LABELS.map(([label, hint], index) => row(THEME_KEYS[index], label, hint, () => h("div", { className: "sg-settings-inline" },
-            h("span", { className: "sg-settings-hex" }, colours[index]),
-            h("input", {
-              type: "color", className: "sg-settings-colour", value: colours[index].toLowerCase(), "aria-label": label,
-              onChange: (event) => { const next = colours.slice(); next[index] = event.target.value.toUpperCase(); setColours(next, presetOf(next) === "custom" ? settings.themePreset : presetOf(next)); },
-            })), { sub: true, when: preset === "custom" })),
-          row("themeReset", "Reset theme", "Back to the default colours.", () => h(Button, { variant: "secondary", onClick: () => setColours(THEME_PRESETS[0][2], "default") }, "Reset"),
-            { sub: true, when: preset === "custom" }),
         ]],
       ]],
       ["Shortcuts", SHORTCUTS.map(([group, keys]) => [group, keys.map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
@@ -2775,7 +2747,7 @@
       key, type: "button", role: "tab", className: "sg-tab", "aria-selected": String(!special && feed?.key === key), onClick: () => openFeed(key),
     }, name);
 
-    return h("div", { className: `sg-reel${full ? " sg-reel--full" : ""}`, ref: root, style: { "--sg-accent": settings.themeAccent || "#4fa3d1" } },
+    return h("div", { className: `sg-reel${full ? " sg-reel--full" : ""}`, ref: root },
       h("div", { className: `sg-reel-bar${barHidden && !filtersOpen && !settingsOpen ? " sg-bar-hidden" : ""}` },
         h("div", { className: "sg-panel" },
         h("div", { className: "sg-panel-row" },
