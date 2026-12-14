@@ -1794,6 +1794,32 @@
   const loadGuessWords = (client) => (guessWords ??= client.query({ query: GUESS_TAGS })
     .then(({ data }) => data.findTags.tags.map((tag) => tag.name).filter((name) => name.length <= 16))
     .catch(() => []));
+  function TypedText({ text, active }) {
+    const [shown, setShown] = useState(() => (stillMotion() ? text : ""));
+    const [caret, setCaret] = useState(false);
+    useEffect(() => {
+      if (!active || stillMotion()) {
+        setShown(text);
+        setCaret(false);
+        return undefined;
+      }
+      let at = 0;
+      let timer;
+      setShown("");
+      setCaret(true);
+      const step = () => {
+        at += 1;
+        setShown(text.slice(0, at));
+        timer = at < text.length ? setTimeout(step, 60 + Math.random() * 60) : setTimeout(() => setCaret(false), 1400);
+      };
+      timer = setTimeout(step, 400);
+      return () => clearTimeout(timer);
+    }, [text, active]);
+    return h("span", { "aria-label": text },
+      h("span", { "aria-hidden": "true" }, shown),
+      caret && h("span", { className: "sg-tag-caret", "aria-hidden": "true" }));
+  }
+
   const stillMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("sg-lite");
 
   const pickOther = (pool, last) => {
@@ -2378,7 +2404,7 @@
             title: faces ? "Who's this?" : "Add performer", "aria-label": faces ? "Suggest performers" : "Add performer",
           },
             h("span", { className: "sg-placeholder-circle", "aria-hidden": "true" }, h("span", { className: faces ? "sg-ml-text" : "" }, faces ? "?" : "+")),
-            display.placeholderText && h("span", { className: "sg-placeholder-text" }, faces ? "Who's this?" : "Add performer"))),
+            display.placeholderText && h("span", { className: "sg-placeholder-text" }, faces ? h(TypedText, { text: "Who's this?", active }) : "Add performer"))),
         (shownTags.length > 0 || suggesting) && h("div", { className: "sg-post-row" },
           (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map(tagChip),
           !allTags && shownTags.length > TAG_LIMIT && h("button", {
