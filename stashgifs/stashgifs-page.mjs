@@ -2182,11 +2182,13 @@
             TagLink ? h(TagLink, { tag, linkType: post.tagLinkType })
               : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name))),
           !allTags && shownTags.length > TAG_LIMIT && h(MoreToggle, { count: shownTags.length - TAG_LIMIT, noun: "tags", onClick: () => setAllTags(true) }),
-          newTags.map((tag) => h("button", {
-            key: `suggested:${tag.id}`, type: "button", className: "sg-tag-suggested", onClick: () => saveTags([...tags, { id: tag.id, name: tag.name }]),
-            title: `Suggested from similar posts (${Math.round(tag.share * 100)}% of them have it). Click to add.`, "aria-label": `Add suggested tag ${tag.name}`,
-          }, h("span", { className: "sg-ml-text" }, "#"), tag.name)),
-          tagsLooking && h(TypingGuess)),
+          newTags.map((tag) => h("span", { key: `suggested:${tag.id}`, className: "sg-tag" },
+            h(Badge, { className: "tag-item", variant: "secondary" },
+              h("button", {
+                type: "button", className: "sg-tag-suggested", onClick: () => saveTags([...tags, { id: tag.id, name: tag.name }]),
+                title: `Suggested from similar posts (${Math.round(tag.share * 100)}% of them have it). Click to add.`, "aria-label": `Add suggested tag ${tag.name}`,
+              }, h("span", { className: "sg-ml-text" }, "#"), tag.name)))),
+          tagsLooking && h("span", { className: "sg-tag" }, h(Badge, { className: "tag-item", variant: "secondary" }, h(TypingGuess)))),
         editing && h("div", { className: "sg-edit" },
           TagSelect && !(display.tagSuggest && display.hideTagSearch && canSimilar) && h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" }),
           PerformerSelect && h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),

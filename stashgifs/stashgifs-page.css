@@ -1176,17 +1176,13 @@ body.sg-reel-full {
 .sg-lite .sg-faces-ring:not(.sg-faces-unknown) { background: none; -webkit-mask: none; mask: none; border-color: #fff; }
 
 .sg-tag-suggested {
-  display: inline-block;
-  line-height: 1;
-  white-space: nowrap;
   border: 0;
-  padding: 4px 0;
+  padding: 0;
   background: none;
   color: rgba(255, 255, 255, 0.62);
   font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+  line-height: inherit;
+  white-space: nowrap;
   cursor: pointer;
 }
 
