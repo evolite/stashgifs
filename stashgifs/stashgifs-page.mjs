@@ -1431,14 +1431,28 @@
 
   const wrapStep = (length, step) => (index) => (length < 2 ? index : (index + step + length) % length);
 
-  function themeAccent() {
-    const probe = document.createElement("button");
-    probe.className = "btn btn-primary";
-    probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none";
-    document.body.append(probe);
-    const colour = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return /^rgba?\(/.test(colour) && !/,\s*0\)$/.test(colour) ? colour : null;
+  const visible = (colour) => /^rgba?\(/.test(colour) && !/,\s*0\)$/.test(colour);
+  function themeLook() {
+    const probe = (tag, className) => {
+      const element = document.createElement(tag);
+      element.className = className;
+      element.style.cssText = "position:absolute;visibility:hidden;pointer-events:none";
+      document.body.append(element);
+      const style = getComputedStyle(element);
+      const read = { background: style.backgroundColor, color: style.color, radius: style.borderTopLeftRadius };
+      element.remove();
+      return read;
+    };
+    const button = probe("button", "btn btn-primary");
+    const card = probe("div", "card");
+    const muted = probe("span", "text-muted");
+    return Object.fromEntries(Object.entries({
+      "--sg-accent": visible(button.background) && button.background,
+      "--sg-on-accent": visible(button.color) && button.color,
+      "--sg-surface": visible(card.background) && card.background,
+      "--sg-muted": visible(muted.color) && muted.color,
+      "--sg-radius": parseFloat(card.radius) > 0 && card.radius,
+    }).filter(([, value]) => value));
   }
 
   let liteDevice;
@@ -2793,10 +2807,10 @@
     }, name);
 
     useEffect(() => {
-      const accent = themeAccent();
-      if (!accent) return undefined;
-      document.documentElement.style.setProperty("--sg-accent", accent);
-      return () => document.documentElement.style.removeProperty("--sg-accent");
+      const look = themeLook();
+      const root = document.documentElement.style;
+      Object.entries(look).forEach(([name, value]) => root.setProperty(name, value));
+      return () => Object.keys(look).forEach((name) => root.removeProperty(name));
     }, []);
     useEffect(() => {
       if (!isLiteDevice()) return undefined;
