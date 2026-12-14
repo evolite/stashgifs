@@ -1371,7 +1371,7 @@
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
         error ? h("span", { className: "text-danger" }, error)
-          : loading ? (LoadingIndicator ? h(LoadingIndicator, { inline: true, small: true, message: "" }) : null)
+          : loading ? (LoadingIndicator ? h(LoadingIndicator, { message: "" }) : null)
             : items.length === 0 ? "Nothing here yet." : "You've seen everything here."),
       !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));
   }
