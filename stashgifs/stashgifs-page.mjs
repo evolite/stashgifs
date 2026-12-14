@@ -245,6 +245,29 @@
   const textKey = (text) => String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
   const NOTHING_WRITTEN = { people: [], text: "" };
 
+  function editDistance(a, b) {
+    let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      row = next;
+    }
+    return row[b.length];
+  }
+
+  function nearlyIn(word, text) {
+    if (!word) return false;
+    if (text.includes(word)) return true;
+    const slack = Math.floor(word.length / 5);
+    if (slack === 0) return false;
+    for (let size = word.length - slack; size <= word.length + slack; size++) {
+      for (let at = 0; at + size <= text.length; at++) {
+        if (editDistance(word, text.slice(at, at + size)) <= slack) return true;
+      }
+    }
+    return false;
+  }
+
   async function writtenPerformers(client, item) {
     if (item?.type !== "scene" && item?.type !== "image") return NOTHING_WRITTEN;
     const answer = await askStashNet(client, { mode: "text", item: { type: item.type, id: item.id }, names: ["performer"] }).catch(() => null);
@@ -2256,7 +2279,7 @@
     const suggestedName = suggested?.name ?? null;
     const explained = textKey(suggested ? `${suggested.name} ${suggested.disambiguation || ""}` : "");
     const handles = (faces && Array.isArray(readOut?.handles) ? readOut.handles : [])
-      .filter((entry) => !explained || !explained.includes(textKey(entry.handle)));
+      .filter((entry) => !explained || !nearlyIn(textKey(entry.handle), explained));
     const addingFrom = useRef(null);
     const [placeholderKey, setPlaceholderKey] = useState(0);
     const [droppedId, setDroppedId] = useState(null);
