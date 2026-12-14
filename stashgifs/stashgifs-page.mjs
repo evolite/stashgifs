@@ -1908,6 +1908,35 @@
 
   const typing = (target) => target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
+  const NOT_TEXT = /^(checkbox|radio|range|button|submit|reset|color|file|image)$/;
+  const editingText = (element) => element instanceof HTMLElement
+    && (element.isContentEditable || element.tagName === "TEXTAREA" || element.tagName === "SELECT" || (element.tagName === "INPUT" && !NOT_TEXT.test(element.type)));
+
+  function useInteracting() {
+    const [on, setOn] = useState(false);
+    useEffect(() => {
+      let frame = 0;
+      const check = () => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          setOn(editingText(document.activeElement) || document.body.classList.contains("modal-open") || Boolean(document.querySelector("body > .popover")));
+        });
+      };
+      document.addEventListener("focusin", check);
+      document.addEventListener("focusout", check);
+      const observer = new MutationObserver(check);
+      observer.observe(document.body, { childList: true, attributes: true, attributeFilter: ["class"] });
+      check();
+      return () => {
+        cancelAnimationFrame(frame);
+        document.removeEventListener("focusin", check);
+        document.removeEventListener("focusout", check);
+        observer.disconnect();
+      };
+    }, []);
+    return on;
+  }
+
   const MemoPost = React.memo(Post);
   const MemoFeed = React.memo(Feed);
 
@@ -2490,6 +2519,7 @@
     const feedSettings = useFeedSettings(settings);
     const display = useMemo(() => displayOf(settings), [settings]);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const interacting = useInteracting();
     const excluded = useExcludedTags(client, feedSettings);
     const back = useRef(keptFresh(kept.page) ? kept.page : null).current;
     const [chosen, setChosen] = useState(back?.chosen ?? null);
@@ -2731,7 +2761,7 @@
       ready ? h(MemoFeed, {
         feed, tags, performers, studios, seed, hd, settings: feedSettings, display, excluded,
         autoScroll: autoScrollSetting,
-        canSimilar: Boolean(caps?.similar), onSimilar: showSimilar, onFilter, held: settingsOpen, faces,
+        canSimilar: Boolean(caps?.similar), onSimilar: showSimilar, onFilter, held: settingsOpen || interacting, faces,
       })
         : h("div", { className: "sg-reel-note" }, LoadingIndicator ? h(LoadingIndicator) : null),
       settingsOpen && h(SettingsDialog, { settings, onSave: saveSettings, onClose: () => setSettingsOpen(false), hd, onHd: changeHd, forYou: Boolean(stashNet?.forYou), savedFilters: savedFilters || [] }));
