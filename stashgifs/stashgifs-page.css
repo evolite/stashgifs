@@ -1323,3 +1323,24 @@ body.sg-reel-full {
 .sg-placeholder.sg-appear { animation: sg-appear 0.35s ease-out 0.5s both; }
 @keyframes sg-appear { from { opacity: 0; transform: translateX(-6px); } }
 @media (prefers-reduced-motion: reduce) { .sg-placeholder.sg-appear { animation: none; } }
+
+.sg-dropped .sg-face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 50%;
+  background: conic-gradient(from var(--sg-ring-turn, 0deg), var(--sg-accent, var(--primary, #137cbd)), #ff6ec7, #ffb86b, #7ad7ff, #a78bfa, var(--sg-accent, var(--primary, #137cbd)));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+  pointer-events: none;
+  animation: sg-ring-turn 6s linear infinite, sg-ring-out 0.5s ease-in 0.55s forwards;
+}
+.sg-dropped .sg-performer-image,
+.sg-dropped .sg-face-initial { animation: sg-drop-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes sg-drop-in { from { opacity: 0; transform: translateY(-16px) scale(0.55); } }
+@keyframes sg-ring-out { to { opacity: 0; transform: scale(1.2); } }
+@media (prefers-reduced-motion: reduce) {
+  .sg-dropped .sg-face::before { display: none; }
+  .sg-dropped .sg-performer-image, .sg-dropped .sg-face-initial { animation: none; }
+}

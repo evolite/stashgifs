@@ -1390,13 +1390,13 @@
     onFilter(kind, item);
   });
 
-  function PerformerBadge({ performer, date, showAge, tiers, onFilter }) {
+  function PerformerBadge({ performer, date, showAge, tiers, onFilter, dropped = false }) {
     const age = showAge ? ageOf(performer.birthdate, date) : null;
     const rated = tiers && performer.rating100 > 0;
-    return h(Badge, { className: "tag-item tag-link sg-performer", variant: "secondary", "data-sort-name": performer.name },
+    return h(Badge, { className: `tag-item tag-link sg-performer${dropped ? " sg-dropped" : ""}`, variant: "secondary", "data-sort-name": performer.name },
       h(Link, { to: `/performers/${performer.id}`, onClickCapture: filterOnClick(onFilter, "performers", performer), title: onFilter ? `Filter by ${performer.name} (Ctrl+click opens the performer)` : undefined },
         h("div", null,
-          (rated || performer.image_path) && h("span", { className: "sg-face" },
+          (rated || performer.image_path || dropped) && h("span", { className: "sg-face" },
             performer.image_path
               ? h("img", { className: "sg-performer-image", src: performer.image_path, alt: "", loading: "lazy" })
               : h("span", { className: "sg-face-initial", "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
@@ -2245,9 +2245,11 @@
     const [suggestedName, setSuggestedName] = useState(null);
     const addingFrom = useRef(null);
     const [placeholderKey, setPlaceholderKey] = useState(0);
+    const [droppedId, setDroppedId] = useState(null);
     useEffect(() => {
       if (addingFrom.current === null || people.length <= addingFrom.current) return;
       addingFrom.current = null;
+      setDroppedId(people.at(-1)?.id ?? null);
       setSuggestedName(null);
       setPlaceholderKey((was) => was + 1);
     }, [people.length]);
@@ -2408,7 +2410,7 @@
             "aria-label": `Set studio to ${studioGuess.name}`,
           }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"), " ", studioGuess.name)),
         h("div", { className: "sg-post-row" },
-          (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(PerformerBadge, { key: performer.id, performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter })),
+          (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(PerformerBadge, { key: performer.id, performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, dropped: performer.id === droppedId })),
           !allPeople && performers.length > PERFORMER_LIMIT && h(MoreToggle, { count: performers.length - PERFORMER_LIMIT, noun: "performers", onClick: () => setAllPeople(true) }),
           handles.map((entry) => h(HandleChip, { key: `handle:${entry.handle}`, entry })),
           h(Badge, { key: `placeholder:${placeholderKey}`, className: `tag-item tag-link sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}${faces ? " sg-placeholder-ml" : ""}${people.length > 0 && !suggestedName ? " sg-subtle" : ""}`, variant: "secondary" },
