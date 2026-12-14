@@ -754,14 +754,14 @@ export class SettingsPage {
     addRow(contentGroup, 'Short video cutoff (seconds)', 'Shorter videos count as Shorts; longer ones go to Random and Scene previews.', maxDurationInput);
 
     const mixGroup = addGroup(feed, 'Mix');
-    const mixKinds: Array<[MixType, string, HTMLInputElement]> = [
-      ['markers', 'Markers', markers.input], ['shortform', 'Shorts', shorts.input], ['random', 'Random', random.input],
-      ['previews', 'Scene previews', previews.input], ['images', 'Images', images.input],
+    const mixKinds: Array<[MixType, string, string, HTMLInputElement]> = [
+      ['markers', 'Markers', 'markers', markers.input], ['shortform', 'Shorts', 'shorts', shorts.input], ['random', 'Random', 'random clips', random.input],
+      ['previews', 'Scene previews', 'scene previews', previews.input], ['images', 'Images', 'images', images.input],
     ];
-    for (const [kind, label, enabled] of mixKinds) {
+    for (const [kind, label, noun, enabled] of mixKinds) {
       const select = selectInput(MIX_CHOICES.map(([value, name]) => [String(value), name] as const), String(mixWeight(this.settings.contentMix, kind)), `mixSelect_${kind}`);
       select.addEventListener('change', () => this.saveSettings());
-      showWhen([addRow(mixGroup, label, `How many ${label.toLowerCase()} each page brings.`, select)], enabled);
+      showWhen([addRow(mixGroup, label, `How many ${noun} each page brings.`, select)], enabled);
     }
 
     const playback = addSection('Playback');
