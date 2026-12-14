@@ -35,6 +35,7 @@ export class SettingsPage {
     private readonly findShortFormTags?: (query: string, signal: AbortSignal) => Promise<Tag[]>,
     private readonly initialSection?: string,
     private readonly listSavedFilters?: () => Promise<Array<{ id: string; name: string; mode: string }>>,
+    private readonly update?: { version: string; install: () => Promise<void> },
   ) {
     this.container = container;
     this.settings = settings;
@@ -47,6 +48,29 @@ export class SettingsPage {
 
   static mount(...args: ConstructorParameters<typeof SettingsPage>): SettingsPage {
     return new SettingsPage(...args);
+  }
+
+  private createUpdateBanner(update: { version: string; install: () => Promise<void> }): HTMLElement {
+    const colors = THEME.colors;
+    const banner = document.createElement('div');
+    banner.style.cssText = `display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 10px 14px; border-radius: ${THEME.radius.button}; background: ${colors.accentWeak}; color: ${colors.textPrimary}; font-size: ${THEME.typography.sizeBody};`;
+    const text = document.createElement('span');
+    text.style.flex = '1';
+    text.textContent = `StashGifs ${update.version} is out.`;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Update';
+    button.style.cssText = `padding: 6px 14px; border: none; border-radius: ${THEME.radius.button}; background: ${colors.accentPrimary}; color: ${colors.backgroundPrimary}; font-family: inherit; font-weight: ${THEME.typography.weightBodyStrong}; cursor: pointer;`;
+    button.addEventListener('click', () => {
+      button.disabled = true;
+      text.textContent = `Updating StashGifs to ${update.version}…`;
+      update.install().then(() => globalThis.location.reload(), (error: unknown) => {
+        text.textContent = `Couldn't update: ${(error as Error).message}`;
+        button.disabled = false;
+      });
+    });
+    banner.append(text, button);
+    return banner;
   }
 
   private attachTooltip(trigger: HTMLElement, tooltipText: string): void {
@@ -281,7 +305,9 @@ export class SettingsPage {
     emptyResult.className = 'sg-settings-empty';
     emptyResult.hidden = true;
     body.append(nav, content);
-    modal.append(header, body);
+    modal.append(header);
+    if (this.update) modal.append(this.createUpdateBanner(this.update));
+    modal.append(body);
 
     type Group = { el: HTMLElement; rows: Array<{ el: HTMLElement; text: string }> };
     type Section = { label: string; pane: HTMLElement; nav: HTMLButtonElement; groups: Group[] };

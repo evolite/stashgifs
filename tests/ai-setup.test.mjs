@@ -5,13 +5,14 @@ import { newStashApi, loadTs } from './helpers.mjs';
 const SOURCE = 'https://plugins.test/index.yml';
 const ops = (api) => api.calls.map((c) => c.op);
 
-function stash({ plugin, health = { api: 2, faces: { problem: null }, search: { problem: null } }, installedFrom = SOURCE, offers = true, job = 'FINISHED', after = { enabled: true, version: '0.15.0' } } = {}) {
+function stash({ plugin, health = { api: 2, faces: { problem: null }, search: { problem: null } }, installedFrom = SOURCE, offers = true, job = 'FINISHED', after = { enabled: true, version: '0.15.0' }, latest = '1.0.0' } = {}) {
   let reloaded = false;
   return (op, variables) => {
     const current = reloaded ? after : plugin;
     switch (op) {
       case 'Plugins': return { plugins: [{ id: 'stashgifs', enabled: true, version: '7.31.0' }, ...(current ? [{ id: 'stashnet', ...current }] : [])] };
       case 'InstalledPluginPackages': return { installedPackages: installedFrom ? [{ package_id: 'stashgifs', sourceURL: installedFrom }] : [] };
+      case 'PluginPackageUpdates': return { installedPackages: installedFrom ? [{ package_id: 'stashgifs', sourceURL: installedFrom, source_package: latest ? { version: latest } : null }] : [] };
       case 'AvailablePluginPackages': return { availablePackages: offers ? [{ package_id: 'stashgifs' }, { package_id: 'stashnet' }] : [{ package_id: 'stashgifs' }] };
       case 'RunPluginOperation': return { runPluginOperation: health };
       case 'InstallPluginPackages': return { installPackages: '7' };
@@ -23,6 +24,37 @@ function stash({ plugin, health = { api: 2, faces: { problem: null }, search: { 
     }
   };
 }
+
+describe('StashGifs updates', () => {
+  it('offers a newer version from the source StashGifs came from', async () => {
+    const api = await newStashApi(stash({ latest: '999.0.0' }));
+    assert.deepEqual(await api.stashGifsUpdate(), { version: '999.0.0', sourceURL: SOURCE });
+  });
+
+  it('offers nothing when up to date, installed by hand or the source is unreachable', async () => {
+    assert.equal(await (await newStashApi(stash({ latest: '1.0.0' }))).stashGifsUpdate(), undefined);
+    assert.equal(await (await newStashApi(stash({ installedFrom: null }))).stashGifsUpdate(), undefined);
+    assert.equal(await (await newStashApi(stash({ latest: null }))).stashGifsUpdate(), undefined);
+  });
+
+  it('updates itself from that source, then reloads plugins', async () => {
+    const api = await newStashApi(stash());
+    await api.updateStashGifs(SOURCE);
+    assert.deepEqual(api.calls.find((c) => c.op === 'UpdatePluginPackages').variables.packages, [{ id: 'stashgifs', sourceURL: SOURCE }]);
+    assert.equal(ops(api).at(-1), 'ReloadPlugins');
+  });
+});
+
+describe('StashNet search pages', () => {
+  it('asks for a page by offset', async () => {
+    const api = await newStashApi(stash({ plugin: { enabled: true, version: '0.20.0' }, health: { problem: null, results: [], total: 0 } }));
+    await api.searchByLook('red', ['marker'], 100, 200);
+    await api.forYou(['marker'], 100, 7, 100);
+    await api.findSimilar({ type: 'scene', id: '1' }, ['marker'], 100, 300);
+    const args = api.calls.filter((c) => c.op === 'RunPluginOperation').map((c) => JSON.stringify(c.variables)).join(' ');
+    for (const offset of [200, 100, 300]) assert.ok(args.includes(`"offset":${offset}`), `offset ${offset} sent`);
+  });
+});
 
 describe('ML suggestions: checking for StashNet', () => {
   it('reports a missing StashNet as installable when StashGifs\' own source offers it', async () => {

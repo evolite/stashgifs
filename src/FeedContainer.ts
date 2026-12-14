@@ -1,5 +1,5 @@
 import { SceneMarker, FilterOptions, FeedSettings, VideoPostData, ImagePostData, ImageVideoPostData, Image, DateRangeFilter, type VisualQuery } from './types.js';
-import type { FaceProblem, SearchHit, SearchType } from './api/FaceApi.js';
+import type { FaceProblem, SearchHit, SearchResult, SearchType } from './api/FaceApi.js';
 import type { SimilarItem } from './BasePost.js';
 import { FilterState, type FilterSnapshot, type SavedFilter } from './FilterState.js';
 import { SeenHistory } from './SeenHistory.js';
@@ -1691,6 +1691,20 @@ export class FeedContainer {
     return button;
   }
 
+  private static readonly UPDATE_CHECK_DELAY_MS = 15_000;
+  private stashGifsUpdate?: { version: string; sourceURL: string };
+
+  private async checkForUpdate(settingsButton: HTMLButtonElement): Promise<void> {
+    this.stashGifsUpdate = await this.api.stashGifsUpdate().catch(() => undefined);
+    if (!this.stashGifsUpdate) return;
+    const dot = document.createElement('span');
+    dot.setAttribute('aria-hidden', 'true');
+    dot.style.cssText = `position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: ${THEME.colors.accentPrimary};`;
+    settingsButton.style.position = 'relative';
+    settingsButton.appendChild(dot);
+    settingsButton.title = `Settings · StashGifs ${this.stashGifsUpdate.version} is available`;
+  }
+
   private async openSettings(section?: string): Promise<void> {
     if (this.isOpeningSettings || this.settingsContainer) return;
     this.isOpeningSettings = true;
@@ -1723,6 +1737,7 @@ export class FeedContainer {
       (query, signal) => this.api.findTagsForSelect(query, 30, signal),
       section,
       () => this.loadSavedFiltersIfNeeded().then(() => this.savedFiltersCache),
+      this.stashGifsUpdate && { version: this.stashGifsUpdate.version, install: () => this.api.updateStashGifs(this.stashGifsUpdate!.sourceURL) },
     );
   }
 
@@ -1744,9 +1759,9 @@ export class FeedContainer {
     
     searchAndSettingsContainer.appendChild(searchArea);
 
-    searchAndSettingsContainer.appendChild(
-      this.createHeaderIconButton(SETTINGS_SVG, 'Settings', 'Open settings', () => void this.openSettings())
-    );
+    const settingsButton = this.createHeaderIconButton(SETTINGS_SVG, 'Settings', 'Open settings', () => void this.openSettings());
+    searchAndSettingsContainer.appendChild(settingsButton);
+    setTimeout(() => void this.checkForUpdate(settingsButton), FeedContainer.UPDATE_CHECK_DELAY_MS);
     
     headerInner.appendChild(searchAndSettingsContainer);
     searchAndSettingsContainer.classList.add('feed-header-main');
@@ -3472,8 +3487,8 @@ export class FeedContainer {
     }
   }
 
-  private static readonly VISUAL_RESULTS = 600;
-  private visualResults?: { key: string; hits: SearchHit[]; problem: FaceProblem | null };
+  private static readonly VISUAL_PAGE = 100;
+  private visualResults?: { key: string; visual: VisualQuery; types: SearchType[]; hits: SearchHit[]; total?: number; problem: FaceProblem | null };
   private visualOffset = 0;
 
   private visualTypes(filters: FilterOptions): SearchType[] {
@@ -3524,14 +3539,16 @@ export class FeedContainer {
     }
     const pageSize = FeedContainer.CONTENT_LOAD_LIMIT;
     const items: ContentItem[] = [];
-    for (let rounds = 0; items.length < pageSize && this.visualOffset < hits.length && rounds < 5; rounds++) {
+    for (let rounds = 0; items.length < pageSize && rounds < 5; rounds++) {
+      if (this.visualOffset >= hits.length && !await this.fetchMoreVisual()) break;
+      if (reqId !== this.latestLoadId || this.checkAbortAndCleanup(signal)) return;
       const chunk = hits.slice(this.visualOffset, this.visualOffset + pageSize * 2);
       this.visualOffset += chunk.length;
       items.push(...await this.fetchVisualChunk(chunk, filters, signal));
       if (reqId !== this.latestLoadId || this.checkAbortAndCleanup(signal)) return;
     }
     this.currentFilters = filters;
-    this.hasMore = this.visualOffset < hits.length;
+    this.hasMore = this.visualOffset < hits.length || this.moreVisual();
     await this.renderVisualItems(items, hits.length > 0, filters, append, signal, reqId, page);
   }
 
@@ -3680,6 +3697,11 @@ export class FeedContainer {
     const state = this.forYou;
     const size = FeedContainer.CONTENT_LOAD_LIMIT;
     const exploreShare = (this.settings.forYouExplore ?? 20) / 100;
+    if (state.baseHits.length < size * 2) {
+      const before = hits.length;
+      if (await this.fetchMoreVisual()) state.baseHits.push(...hits.slice(before));
+      if (reqId !== this.latestLoadId || this.checkAbortAndCleanup(signal) || this.forYou !== state) return;
+    }
     const fills: Promise<void>[] = [];
     if (state.pools.base.filter((c) => !c.seen).length < size * 2 && state.baseHits.length > 0) {
       const chunk = state.baseHits.splice(0, size);
@@ -3696,17 +3718,38 @@ export class FeedContainer {
     const picked = pickPage(state.pools, size, exploreShare, this.learnedTaste, Math.random, state.recent, newShare);
     for (const candidate of picked) state.shown.add(candidate.key);
     this.currentFilters = filters;
-    this.hasMore = state.baseHits.length > 0 || state.pools.base.length > 0 || state.pools.echo.length > 0 || state.echoHits.length > 0;
+    this.hasMore = this.moreVisual() || state.baseHits.length > 0 || state.pools.base.length > 0 || state.pools.echo.length > 0 || state.echoHits.length > 0;
     await this.renderVisualItems(picked.map((c) => c.item), hits.length > 0, filters, append, signal, reqId, page);
   }
 
+  private searchVisual(visual: VisualQuery, types: SearchType[], offset: number): Promise<SearchResult> {
+    const limit = FeedContainer.VISUAL_PAGE;
+    if (visual.mode === 'search') return this.api.searchByLook(visual.text, types, limit, offset);
+    if (visual.mode === 'foryou') return this.api.forYou(types, limit, visual.seed, offset);
+    return this.api.findSimilar({ type: visual.type, id: visual.id, at: visual.at }, types, limit, offset);
+  }
+
   private async fetchVisualResults(visual: VisualQuery, types: SearchType[], key: string): Promise<void> {
-    const limit = FeedContainer.VISUAL_RESULTS;
-    let result;
-    if (visual.mode === 'search') result = await this.api.searchByLook(visual.text, types, limit);
-    else if (visual.mode === 'foryou') result = await this.api.forYou(types, limit, visual.seed);
-    else result = await this.api.findSimilar({ type: visual.type, id: visual.id, at: visual.at }, types, limit);
-    this.visualResults = { key, hits: result?.results ?? [], problem: result?.problem ?? null };
+    const result = await this.searchVisual(visual, types, 0);
+    this.visualResults = { key, visual, types, hits: result?.results ?? [], total: result?.total, problem: result?.problem ?? null };
+  }
+
+  private moreVisual(): boolean {
+    const results = this.visualResults;
+    return results?.total !== undefined && results.hits.length < results.total;
+  }
+
+  private async fetchMoreVisual(): Promise<boolean> {
+    const results = this.visualResults;
+    if (!results || !this.moreVisual()) return false;
+    const next = await this.searchVisual(results.visual, results.types, results.hits.length).catch(() => undefined);
+    if (this.visualResults !== results) return false;
+    if (!next?.results.length) {
+      results.total = results.hits.length;
+      return false;
+    }
+    results.hits.push(...next.results);
+    return true;
   }
 
   private visualPending?: string;

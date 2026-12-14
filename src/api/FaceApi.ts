@@ -1,6 +1,7 @@
 import * as mutations from '../graphql/mutations.js';
 import * as queries from '../graphql/queries.js';
 import type { ApiIO } from './ApiIO.js';
+import { VERSION } from '../version.js';
 
 export type FaceProblem =
   | 'plugin_missing'
@@ -57,6 +58,7 @@ export interface SearchHit {
 export interface SearchResult {
   problem: FaceProblem | null;
   results: SearchHit[];
+  total?: number;
 }
 
 
@@ -195,12 +197,16 @@ export class FaceApi {
     throw new Error('Stash is still working on it; check Settings → Tasks');
   }
 
-  private async packageJob(mutation: string, field: 'installPackages' | 'updatePackages'): Promise<void> {
-    const sourceURL = await this.stashNetSource();
-    if (!sourceURL) throw new Error('StashNet isn\'t in the plugin source StashGifs came from');
-    const data = await this.mutate<Record<string, string>>(mutation, { packages: [{ id: PLUGIN_ID, sourceURL }] });
+  private async packageJob(mutation: string, field: 'installPackages' | 'updatePackages', id: string, sourceURL: string): Promise<void> {
+    const data = await this.mutate<Record<string, string>>(mutation, { packages: [{ id, sourceURL }] });
     await this.waitForJob(data[field]);
     await this.mutate(mutations.RELOAD_PLUGINS);
+  }
+
+  private async stashNetJob(mutation: string, field: 'installPackages' | 'updatePackages'): Promise<void> {
+    const sourceURL = await this.stashNetSource();
+    if (!sourceURL) throw new Error('StashNet isn\'t in the plugin source StashGifs came from');
+    await this.packageJob(mutation, field, PLUGIN_ID, sourceURL);
     const plugin = await this.stashNetPlugin();
     if (!plugin || !versionAtLeast(plugin.version, MIN_STASHNET)) {
       throw new Error('Stash couldn\'t download StashNet; its log (Settings → Logs) says why');
@@ -209,12 +215,23 @@ export class FaceApi {
 
   installStashNet(): Promise<void> {
     this.known = undefined;
-    return this.packageJob(mutations.INSTALL_PLUGIN_PACKAGES, 'installPackages');
+    return this.stashNetJob(mutations.INSTALL_PLUGIN_PACKAGES, 'installPackages');
   }
 
   updateStashNet(): Promise<void> {
     this.known = undefined;
-    return this.packageJob(mutations.UPDATE_PLUGIN_PACKAGES, 'updatePackages');
+    return this.stashNetJob(mutations.UPDATE_PLUGIN_PACKAGES, 'updatePackages');
+  }
+
+  async stashGifsUpdate(): Promise<{ version: string; sourceURL: string } | undefined> {
+    const { installedPackages } = await this.query<{ installedPackages: Array<{ package_id: string; sourceURL: string; source_package?: { version?: string } | null }> }>(queries.PLUGIN_PACKAGE_UPDATES);
+    const own = installedPackages.find(p => p.package_id === STASHGIFS_ID);
+    const version = own?.source_package?.version;
+    return own && version && !versionAtLeast(VERSION, version) ? { version, sourceURL: own.sourceURL } : undefined;
+  }
+
+  updateStashGifs(sourceURL: string): Promise<void> {
+    return this.packageJob(mutations.UPDATE_PLUGIN_PACKAGES, 'updatePackages', STASHGIFS_ID, sourceURL);
   }
 
   async enableStashNet(): Promise<void> {
@@ -284,20 +301,20 @@ export class FaceApi {
     return [...new Set(urls.filter((u): u is string => !!u && u !== match.image_url))];
   }
 
-  forYou(types: SearchType[], limit: number, seed: number): Promise<SearchResult> {
-    return this.runOperation<SearchResult>({ mode: 'for_you', types, limit, seed });
+  forYou(types: SearchType[], limit: number, seed: number, offset = 0): Promise<SearchResult> {
+    return this.runOperation<SearchResult>({ mode: 'for_you', types, limit, offset, seed });
   }
 
   async can(capability: string): Promise<boolean> {
     return stashNetCan(await this.knownHealth(), capability);
   }
 
-  searchByLook(text: string, types: SearchType[], limit: number): Promise<SearchResult> {
-    return this.runOperation<SearchResult>({ mode: 'search', text, types, limit });
+  searchByLook(text: string, types: SearchType[], limit: number, offset = 0): Promise<SearchResult> {
+    return this.runOperation<SearchResult>({ mode: 'search', text, types, limit, offset });
   }
 
-  findSimilar(item: { type: SearchType; id: string; at?: number }, types: SearchType[], limit: number, image?: string): Promise<SearchResult> {
-    return this.runOperation<SearchResult>({ mode: 'similar', item, types, limit, ...(image ? { image } : {}) });
+  findSimilar(item: { type: SearchType; id: string; at?: number }, types: SearchType[], limit: number, image?: string, offset = 0): Promise<SearchResult> {
+    return this.runOperation<SearchResult>({ mode: 'similar', item, types, limit, offset, ...(image ? { image } : {}) });
   }
 
   async suggestTags(item: { type: SearchType; id: string; at?: number }, exclude: string[], limit: number, image?: string): Promise<TagSuggestions> {

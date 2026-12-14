@@ -472,20 +472,20 @@ export class StashAPI {
     return this.faces.faceHealth(checks);
   }
 
-  forYou(types: SearchType[], limit: number, seed: number): Promise<SearchResult> {
-    return this.faces.forYou(types, limit, seed);
+  forYou(types: SearchType[], limit: number, seed: number, offset = 0): Promise<SearchResult> {
+    return this.faces.forYou(types, limit, seed, offset);
   }
 
   stashNetCan(capability: string): Promise<boolean> {
     return this.faces.can(capability);
   }
 
-  searchByLook(text: string, types: SearchType[], limit: number): Promise<SearchResult> {
-    return this.faces.searchByLook(text, types, limit);
+  searchByLook(text: string, types: SearchType[], limit: number, offset = 0): Promise<SearchResult> {
+    return this.faces.searchByLook(text, types, limit, offset);
   }
 
-  findSimilar(item: { type: SearchType; id: string; at?: number }, types: SearchType[], limit: number): Promise<SearchResult> {
-    return this.faces.findSimilar(item, types, limit);
+  findSimilar(item: { type: SearchType; id: string; at?: number }, types: SearchType[], limit: number, offset = 0): Promise<SearchResult> {
+    return this.faces.findSimilar(item, types, limit, undefined, offset);
   }
 
   suggestTags(item: { type: SearchType; id: string; at?: number }, exclude: string[], limit: number, image?: string): Promise<TagSuggestions> {
@@ -527,6 +527,14 @@ export class StashAPI {
 
   updateStashNet(): Promise<void> {
     return this.faces.updateStashNet();
+  }
+
+  stashGifsUpdate(): Promise<{ version: string; sourceURL: string } | undefined> {
+    return this.faces.stashGifsUpdate();
+  }
+
+  updateStashGifs(sourceURL: string): Promise<void> {
+    return this.faces.updateStashGifs(sourceURL);
   }
 
   enableStashNet(): Promise<void> {

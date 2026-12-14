@@ -369,6 +369,18 @@ export const INSTALLED_PLUGIN_PACKAGES = `
   }
 `;
 
+export const PLUGIN_PACKAGE_UPDATES = `
+  query PluginPackageUpdates {
+    installedPackages(type: Plugin) {
+      package_id
+      sourceURL
+      source_package {
+        version
+      }
+    }
+  }
+`;
+
 export const AVAILABLE_PLUGIN_PACKAGES = `
   query AvailablePluginPackages($source: String!) {
     availablePackages(type: Plugin, source: $source) {
