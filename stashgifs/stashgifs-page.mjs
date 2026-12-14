@@ -1806,7 +1806,7 @@
             console.debug("Tag suggestions failed", error);
             if (live) setSuggestedTags([]);
           });
-      }, 500);
+      }, 2000);
       return () => {
         live = false;
         clearTimeout(timer);
