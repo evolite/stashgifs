@@ -278,18 +278,18 @@
       throw new Error(faceProblem(health?.problem ?? health?.faces?.problem ?? "plugin_unavailable"));
     }
     if (result?.problem) throw new Error(faceProblem(result.problem));
-    const matches = bestMatches(result?.faces || [], frame, exclude, people);
-    return withWritten(matches, await written, frame, exclude, people, reading?.threshold ?? 1);
+    const threshold = reading?.threshold ?? 0;
+    const matches = bestMatches(result?.faces || [], frame, exclude, people).filter((match) => match.score >= threshold);
+    return withWritten(matches, await written, frame, exclude, people, threshold);
   }
 
-  async function autoFaces(client, root, exclude, item, minScore, people = [], reading = null) {
+  async function autoFaces(client, root, exclude, item, people = [], reading = null) {
     const frame = captureFrame(root);
     if (!frame) return null;
     const skip = new Set(exclude);
     const quick = await askStashNet(client, { mode: "identify", image: jpegOf(frame, 0.85), exclude_ids: exclude, limit: FACE_LIMIT });
     if (!(quick?.faces || []).some((face) => (face.matches || []).some((match) => !skip.has(match.id) && !onPost(match, people)))) return null;
-    const found = await identifyFaces(client, root, exclude, item, people, reading);
-    return found.filter((match) => match.score >= minScore || match.written);
+    return identifyFaces(client, root, exclude, item, people, reading);
   }
 
   const SITE_LABELS = { "stashdb.org": "StashDB", "fansdb.cc": "FansDB" };
@@ -2081,7 +2081,7 @@
         if (!hasPlayback) checkedStill = true;
         busy = true;
         try {
-          const found = await autoFaces(client, box.current, excludedFaces(), faceItemOf(post, element, playbackRef.current), faces.threshold, peopleRef.current, faces);
+          const found = await autoFaces(client, box.current, excludedFaces(), faceItemOf(post, element, playbackRef.current), peopleRef.current, faces);
           if (!live || !found || askingRef.current) return;
           if (found.length === 0) {
             quietUntil.current = Date.now() + QUIET_AFTER_NONE;
@@ -2905,8 +2905,8 @@
         ["Performers", [
           sw("aiPerformerSuggestions", "Suggest performers", "Suggests who is in the frame when you add a performer.", false, { when: on("mlEnabled", true) }),
           sw("aiAutoSuggestions", "Find faces automatically", "Pauses and suggests when someone new is recognised.", false, { sub: true, when: on("mlEnabled", true) && on("aiPerformerSuggestions") }),
-          number("aiAutoThreshold", "Pop-up confidence (%)", "How sure a match must be: 25–95, default 40. Try 40–60; lower finds more but is wrong more often.", 40, 25, 95,
-            { sub: true, when: on("mlEnabled", true) && on("aiPerformerSuggestions") && on("aiAutoSuggestions") }),
+          number("aiAutoThreshold", "Match confidence (%)", "How sure a face match must be to be suggested, in the pop-up and when you ask: 25–95, default 40. Try 40–60; lower finds more but is wrong more often.", 40, 25, 95,
+            { sub: true, when: on("mlEnabled", true) && on("aiPerformerSuggestions") }),
           sw("aiHidePerformerSearch", "Hide performer search", "Adding a performer shows only the ML suggestions, without a search box.", false, { sub: true, when: on("mlEnabled", true) && on("aiPerformerSuggestions") }),
         ]],
         ["Search", [
