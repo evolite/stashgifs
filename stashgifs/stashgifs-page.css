@@ -592,7 +592,6 @@ body.sg-reel-full {
 
 .sg-reel-info .tag-item.badge {
   border-radius: 999px;
-  padding: 0.2rem 0.65rem;
   margin: 0 0.3rem 0.3rem 0;
   font-size: 13px;
   border: 0;
@@ -604,8 +603,29 @@ body.sg-reel-full {
   color: #fff;
 }
 
+.sg-reel-info .tag-item.badge:not(.sg-performer) {
+  padding: 0;
+  margin: 0 0.75rem 0.1rem 0;
+  font-size: 14px;
+  font-weight: 500;
+  background: none;
+  backdrop-filter: none;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+
+.sg-reel-info .tag-item.badge:not(.sg-performer) a > div::before {
+  content: "#";
+  color: var(--sg-accent, #4fa3d1);
+}
+
 .sg-reel-info .tag-item.badge.sg-performer {
-  padding: 2px 0.7rem 2px 2px;
+  padding: 0;
+  margin: 0 1rem 0.3rem 0;
+  font-size: 15px;
+  font-weight: 500;
+  background: none;
+  backdrop-filter: none;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
 }
 
 .sg-reel-info .sg-performer > a > div {
@@ -614,9 +634,9 @@ body.sg-reel-full {
 }
 
 .sg-performer-image {
-  width: 24px;
-  height: 24px;
-  margin-right: 0.4rem;
+  width: 40px;
+  height: 40px;
+  margin-right: 0.5rem;
   border-radius: 50%;
   object-fit: cover;
   object-position: top;

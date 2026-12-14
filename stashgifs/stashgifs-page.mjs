@@ -1830,7 +1830,7 @@
       key, type: "button", role: "tab", className: "sg-tab", "aria-selected": String(!special && feed?.key === key), onClick: () => openFeed(key),
     }, name);
 
-    return h("div", { className: `sg-reel${full ? " sg-reel--full" : ""}`, ref: root },
+    return h("div", { className: `sg-reel${full ? " sg-reel--full" : ""}`, ref: root, style: { "--sg-accent": settings.themeAccent || "#4fa3d1" } },
       h("div", { className: "sg-reel-bar" },
         h("div", { className: "sg-panel" },
         h("div", { className: "sg-panel-row" },
