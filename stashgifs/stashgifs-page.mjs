@@ -193,7 +193,14 @@
     return { src: out.toDataURL("image/jpeg", 0.85), whole: true };
   }
 
-  function bestMatches(found, frame, exclude) {
+  const sameName = (a, b) => Boolean(a && b) && a.trim().toLowerCase() === b.trim().toLowerCase();
+  function onPost(match, people) {
+    const ids = new Set((match.stash_ids || []).map((id) => id.stash_id));
+    return people.some((person) => person.id === match.id || sameName(person.name, match.name)
+      || (person.stash_ids || []).some((id) => ids.has(id.stash_id)));
+  }
+
+  function bestMatches(found, frame, exclude, people = []) {
     const skip = new Set(exclude);
     const whole = smallFrame(frame);
     const crops = found.map((face) => cropFace(frame, face.box || []));
@@ -203,7 +210,7 @@
       const own = crops[index];
       const frames = own ? [own, ...others.filter((crop) => crop !== own), whole] : [whole, ...others];
       for (const match of face.matches || []) {
-        if (skip.has(match.id) || (best.get(match.id)?.score ?? -1) >= match.score) continue;
+        if (skip.has(match.id) || onPost(match, people) || (best.get(match.id)?.score ?? -1) >= match.score) continue;
         best.set(match.id, { ...match, frames });
       }
     });
@@ -212,13 +219,13 @@
 
   const NO_FRAME = "Wait for the media to load, then try again.";
 
-  async function identifyFaces(client, root, exclude, item) {
+  async function identifyFaces(client, root, exclude, item, people) {
     const frame = captureFrame(root);
     if (!frame) throw new Error(NO_FRAME);
-    return identifyFrame(client, frame, exclude, item);
+    return identifyFrame(client, frame, exclude, item, people);
   }
 
-  async function identifyFrame(client, frame, exclude, item) {
+  async function identifyFrame(client, frame, exclude, item, people) {
     let result;
     try {
       result = await askStashNet(client, { mode: "identify", image: jpegOf(frame, 0.9), exclude_ids: exclude, limit: FACE_LIMIT, ...(item && { item }) });
@@ -228,16 +235,16 @@
       throw new Error(faceProblem(health?.problem ?? health?.faces?.problem ?? "plugin_unavailable"));
     }
     if (result?.problem) throw new Error(faceProblem(result.problem));
-    return bestMatches(result?.faces || [], frame, exclude);
+    return bestMatches(result?.faces || [], frame, exclude, people);
   }
 
-  async function autoFaces(client, root, exclude, item, minScore) {
+  async function autoFaces(client, root, exclude, item, minScore, people = []) {
     const frame = captureFrame(root);
     if (!frame) return null;
     const skip = new Set(exclude);
     const quick = await askStashNet(client, { mode: "identify", image: jpegOf(frame, 0.85), exclude_ids: exclude, limit: FACE_LIMIT });
-    if (!(quick?.faces || []).some((face) => (face.matches || []).some((match) => !skip.has(match.id)))) return null;
-    const found = await identifyFaces(client, root, exclude, item);
+    if (!(quick?.faces || []).some((face) => (face.matches || []).some((match) => !skip.has(match.id) && !onPost(match, people)))) return null;
+    const found = await identifyFaces(client, root, exclude, item, people);
     return found.filter((match) => match.score >= minScore);
   }
 
@@ -1721,7 +1728,7 @@
         if (!hasPlayback) checkedStill = true;
         busy = true;
         try {
-          const found = await autoFaces(client, box.current, excludedFaces(), faceItemOf(post, element, playbackRef.current), faces.threshold);
+          const found = await autoFaces(client, box.current, excludedFaces(), faceItemOf(post, element, playbackRef.current), faces.threshold, peopleRef.current);
           if (!live || !found || askingRef.current) return;
           if (found.length === 0) {
             quietUntil.current = Date.now() + QUIET_AFTER_NONE;
@@ -1854,7 +1861,7 @@
       const item = faceItemOf(post, video.current, playback);
       setAsking({
         preview: frame ? frame.toDataURL("image/jpeg", 0.8) : null,
-        load: () => (frame ? identifyFrame(client, frame, exclude, item) : Promise.reject(new Error(NO_FRAME))),
+        load: () => (frame ? identifyFrame(client, frame, exclude, item, peopleRef.current) : Promise.reject(new Error(NO_FRAME))),
       });
     };
     const closeFaces = () => {
