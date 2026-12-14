@@ -277,7 +277,7 @@
     let result;
     const written = reading?.text ? writtenPerformers(client, item) : Promise.resolve(NOTHING_WRITTEN);
     try {
-      result = await askStashNet(client, { mode: "identify", image: jpegOf(frame, 0.9), exclude_ids: exclude, limit: FACE_LIMIT, ...(item && { item }) });
+      result = await askStashNet(client, { mode: "identify", image: jpegOf(frame, 0.9), exclude_ids: exclude, limit: FACE_LIMIT, ...(item && { item }), ...(reading?.genders && { genders: reading.genders }) });
     } catch (error) {
       console.warn("ML performer suggestions failed", error);
       const health = await askStashNet(client, { mode: "health" }).catch(() => null);
@@ -293,7 +293,7 @@
     const frame = captureFrame(root);
     if (!frame) return null;
     const skip = new Set(exclude);
-    const quick = await askStashNet(client, { mode: "identify", image: jpegOf(frame, 0.85), exclude_ids: exclude, limit: FACE_LIMIT });
+    const quick = await askStashNet(client, { mode: "identify", image: jpegOf(frame, 0.85), exclude_ids: exclude, limit: FACE_LIMIT, ...(reading?.genders && { genders: reading.genders }) });
     if (!(quick?.faces || []).some((face) => (face.matches || []).some((match) => !skip.has(match.id) && !onPost(match, people)))) return null;
     return identifyFaces(client, root, exclude, item, people, reading);
   }
@@ -1617,7 +1617,7 @@
       return () => { live = false; };
     }, [client, shown]);
     useEffect(() => setFrameAt(0), [shown?.frames]);
-    useEffect(() => { onShown?.(shown ? matchName(shown) : null); }, [shown]);
+    useEffect(() => { onShown?.(shown ?? null); }, [shown]);
 
     const yes = () => shown && onAdd(shown);
     const no = () => {
@@ -1930,13 +1930,10 @@
       answer = await askStashNet(client, { mode: "text", item }).catch(() => null);
       read = answer && !answer.problem ? answer.items?.[0] : null;
     }
-    const seen = new Set();
-    const handles = (read?.handles || []).filter((entry) => {
-      const key = textKey(entry.handle);
-      if (entry.performer || key.length < 5 || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    }).slice(0, 2);
+    const open = (read?.handles || []).filter((entry) => !entry.performer && textKey(entry.handle).length >= 5);
+    const keys = open.map((entry) => textKey(entry.handle));
+    const handles = open.filter((entry, index) => !keys.some((other, at) => other.length > keys[index].length && other.startsWith(keys[index]))
+      && keys.indexOf(keys[index]) === index).slice(0, 2);
     let guess = read?.guess?.sure && read.guess.id !== studio?.id ? read.guess : null;
     if (guess && studio && !read.studio?.host) {
       const family = await client.query({ query: STUDIO_FAMILY, variables: { id: guess.id } }).catch(() => null);
@@ -2049,7 +2046,6 @@
       return () => clearTimeout(timer);
     }, [reading, active, paused, readOut]);
     const studioGuess = display.studioSuggest && readOut?.studio && readOut.studio.id !== studio?.id ? readOut.studio : null;
-    const handles = faces && Array.isArray(readOut?.handles) ? readOut.handles : [];
     const takeStudio = async () => {
       const before = studio;
       const next = { id: studioGuess.id, name: studioGuess.name };
@@ -2252,7 +2248,11 @@
         load: () => (frame ? identifyFrame(client, frame, exclude, item, peopleRef.current, faces) : Promise.reject(new Error(NO_FRAME))),
       });
     };
-    const [suggestedName, setSuggestedName] = useState(null);
+    const [suggested, setSuggested] = useState(null);
+    const suggestedName = suggested?.name ?? null;
+    const explained = textKey(suggested ? `${suggested.name} ${suggested.disambiguation || ""}` : "");
+    const handles = (faces && Array.isArray(readOut?.handles) ? readOut.handles : [])
+      .filter((entry) => !explained || !explained.includes(textKey(entry.handle)));
     const addingFrom = useRef(null);
     const [placeholderKey, setPlaceholderKey] = useState(0);
     const [droppedId, setDroppedId] = useState(null);
@@ -2260,7 +2260,7 @@
       if (addingFrom.current === null || people.length <= addingFrom.current) return;
       addingFrom.current = null;
       setDroppedId(people.at(-1)?.id ?? null);
-      setSuggestedName(null);
+      setSuggested(null);
       setPlaceholderKey((was) => was + 1);
     }, [people.length]);
     const closedAt = useRef(0);
@@ -2269,7 +2269,7 @@
     };
     const closeFaces = (keepName = false) => {
       closedAt.current = Date.now();
-      if (!keepName) setSuggestedName(null);
+      if (!keepName) setSuggested(null);
       setAsking((was) => {
         if (was?.auto) quietUntil.current = Date.now() + QUIET_AFTER_CLOSE;
         return null;
@@ -2280,7 +2280,7 @@
       }
     };
     const addMatch = async (match) => {
-      setSuggestedName(matchName(match));
+      setSuggested(match);
       addingFrom.current = peopleRef.current.length;
       closeFaces(true);
       try {
@@ -2295,7 +2295,7 @@
         toast.error(`Couldn't add ${match.name}: ${e.message}`);
       } finally {
         addingFrom.current = null;
-        setSuggestedName(null);
+        setSuggested(null);
       }
     };
     const toggleFavorite = async () => {
@@ -2483,7 +2483,7 @@
       playback && h("div", { className: "sg-progress", onClick: seek, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
         h("div", { className: "sg-progress-fill", ref: fill })),
       asking && h(FaceDialog, {
-        load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: () => closeFaces(), tagged: people.length, onShown: setSuggestedName,
+        load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: () => closeFaces(), tagged: people.length, onShown: setSuggested,
         onReject: (id) => rejected.current.add(id),
         onUnreject: (id) => rejected.current.delete(id),
       }));
@@ -3102,6 +3102,15 @@
 
   const matches = (item, query) => `${item.label} ${item.hint || ""} ${(item.items || []).map(([, label]) => label).join(" ")}`.toLowerCase().includes(query);
 
+  const OTHER_GENDERS = ["TRANSGENDER_FEMALE", "TRANSGENDER_MALE", "INTERSEX", "NON_BINARY"];
+  function shownGenders(settings) {
+    const male = settings.showMalePerformers !== false;
+    const female = settings.showFemalePerformers !== false;
+    const other = settings.showOtherGenderPerformers !== false;
+    if (male && female && other) return null;
+    return [...(female ? ["FEMALE"] : []), ...(male ? ["MALE"] : []), ...(other ? OTHER_GENDERS : [])];
+  }
+
   function facesOf(settings, caps) {
     if (!caps?.identify || settings.aiPerformerSuggestions !== true) return null;
     const threshold = Number(settings.aiAutoThreshold);
@@ -3110,6 +3119,7 @@
       threshold: Math.min(95, Math.max(25, Number.isFinite(threshold) && threshold > 0 ? threshold : 40)) / 100,
       hideSearch: settings.aiHidePerformerSearch === true,
       text: Boolean(caps.text),
+      genders: shownGenders(settings),
     };
   }
 
