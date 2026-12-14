@@ -1757,6 +1757,7 @@
   function SuggestedTags({ looking, tags, onAdd, renderAdded }) {
     const client = useApolloClient();
     const [typed, setTyped] = useState("");
+    const [cursor, setCursor] = useState(looking ? "hash" : null);
     const [revealed, setRevealed] = useState(() => new Set());
     const revealedRef = useRef(revealed);
     const typedRef = useRef("");
@@ -1788,6 +1789,7 @@
       (async () => {
         await erase();
         if (looking) {
+          setCursor("hash");
           const words = await loadGuessWords(client);
           const pool = words.length > 0 ? words : ["looking"];
           for (let last = null; live;) {
@@ -1802,6 +1804,7 @@
         for (const tag of tagsRef.current) {
           if (!live) return;
           if (revealedRef.current.has(tag.id)) continue;
+          setCursor("hash");
           await type(tag.name);
           if (!live) return;
           revealedRef.current = new Set([...revealedRef.current, tag.id]);
@@ -1809,6 +1812,12 @@
           show("");
           await wait(250);
         }
+        if (!live) return;
+        await wait(200);
+        if (!live) return;
+        setCursor((was) => (was ? "caret" : null));
+        await wait(450);
+        if (live) setCursor(null);
       })();
       return () => {
         live = false;
@@ -1817,7 +1826,7 @@
     }, [client, looking, tagsKey, still]);
     const wrap = (key, child) => h("span", { key, className: "sg-tag" }, h(Badge, { className: "tag-item", variant: "secondary" }, child));
     const shown = still && !looking ? tags : tags.filter((tag) => revealed.has(tag.id));
-    const typing = still ? looking : looking || typed.length > 0;
+    const typing = still ? looking : Boolean(cursor);
     if (shown.length === 0 && !typing) return null;
     return h(React.Fragment, null,
       shown.map((tag) => (tag.added ? renderAdded(tag) : wrap(`suggested:${tag.id}`, h("button", {
@@ -1827,7 +1836,7 @@
       typing && wrap("typing", h("span", {
         className: "sg-tag-suggested sg-tag-guess", title: looking ? "StashNet is looking for tags in what is on screen" : undefined,
         "aria-label": looking ? "Looking for tags" : undefined,
-      }, h("span", { className: "sg-ml-text" }, "#"), h("span", { "aria-hidden": "true" }, still ? "…" : typed), h("span", { className: "sg-tag-caret", "aria-hidden": "true" }))));
+      }, cursor !== "caret" && h("span", { className: "sg-ml-text" }, "#"), h("span", { "aria-hidden": "true" }, still ? "…" : typed), h("span", { className: "sg-tag-caret", "aria-hidden": "true" }))));
   }
 
   function faceItemOf(post, element, playback) {
