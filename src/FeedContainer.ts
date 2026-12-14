@@ -1,4 +1,5 @@
 import { SceneMarker, FilterOptions, FeedSettings, VideoPostData, ImagePostData, ImageVideoPostData, Image, DateRangeFilter, type VisualQuery } from './types.js';
+import { DEFAULT_FILE_TYPES } from './utils/fileTypes.js';
 import type { FaceProblem, SearchHit, SearchResult, SearchType } from './api/FaceApi.js';
 import type { SimilarItem } from './BasePost.js';
 import { FilterState, type FilterSnapshot, type SavedFilter } from './FilterState.js';
@@ -4022,7 +4023,7 @@ export class FeedContainer {
     }
 
     try {
-      const fileExtensions = this.settings.enabledFileTypes || ['.jpg', '.png', '.gif', '.mp4', '.m4v', '.webm'];
+      const fileExtensions = this.settings.enabledFileTypes || DEFAULT_FILE_TYPES;
       const imageFiltersWithOrientation = this.buildImageFilters(filters);
 
       const { images: graphQLImages, totalCount, sortSeed } = await this.api.findImages(

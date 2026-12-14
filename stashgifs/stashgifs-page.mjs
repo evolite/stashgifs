@@ -432,7 +432,7 @@
   }
 
   function imageFilter(want, content) {
-    const filter = { path: { value: pathRegex(content.fileTypes), modifier: "MATCHES_REGEX" } };
+    const filter = content.fileTypes.includes("*") ? {} : { path: { value: pathRegex(content.fileTypes), modifier: "MATCHES_REGEX" } };
     const tags = tagCriterion(want.tagIds, content);
     if (tags) filter.tags = tags;
     if (content.performerTags && content.excluded.length > 0) filter.performer_tags = excludeOnly(content);

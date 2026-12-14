@@ -35,6 +35,19 @@ describe('saved-filter criteria', () => {
   });
 });
 
+describe('fileTypes', () => {
+  it('reads all or * as every file type and shows it as all', async () => {
+    const { parseFileTypes, formatFileTypes, allowsAllFileTypes, DEFAULT_FILE_TYPES } = await loadTs('src/utils/fileTypes.ts');
+    assert.deepEqual(parseFileTypes('All'), ['*']);
+    assert.deepEqual(parseFileTypes('jpg, *'), ['*']);
+    assert.equal(allowsAllFileTypes(parseFileTypes('all')), true);
+    assert.equal(formatFileTypes(['*']), 'all');
+    assert.deepEqual(parseFileTypes('jpg, .mp4'), ['.jpg', '.mp4']);
+    assert.deepEqual(parseFileTypes(' '), DEFAULT_FILE_TYPES);
+    assert.equal(formatFileTypes(undefined), 'jpg, png, gif, mp4, m4v, webm');
+  });
+});
+
 describe('MediaUrls', () => {
   async function media(maxResolution = 0) {
     const { MediaUrls } = await loadTs('src/api/MediaUrls.ts');

@@ -257,6 +257,13 @@ describe('unrated feed content', () => {
     assert.deepEqual(api.calls.filter(({ op }) => op === 'FindImages').map(({ variables }) => [variables.filter.page, variables.filter.per_page]), [[1, 2], [1, 2]]);
   });
 
+  it('sends no file type filter and no path count when all file types are allowed', async () => {
+    const api = await newStashApi(() => ({ findImages: { count: 0, images: [] } }));
+    await api.findImages(['*'], {});
+    assert.equal('path' in ops(api, 'FindImages')[0].variables.image_filter, false);
+    assert.equal(ops(api, 'CountImagesByPath').length, 0);
+  });
+
   it('retains a saved image disjunction under the file type filter', async () => {
     const saved = { organized: true, OR: { rating100: { modifier: 'GREATER_THAN', value: 40 } } };
     const api = await newStashApi((op) => op === 'GetSavedFilter'

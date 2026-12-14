@@ -1,6 +1,7 @@
 import { Scene, SceneMarker, FilterOptions, VideoSource, SavedFilterMode, SearchedPerformer } from './types.js';
 import type { Taste } from './utils/taste.js';
 import { getStashBaseUrl } from './utils/baseUrl.js';
+import { allowsAllFileTypes } from './utils/fileTypes.js';
 import * as queries from './graphql/queries.js';
 import {
   FindFilterInput,
@@ -432,7 +433,7 @@ export class StashAPI {
       throw new TypeError('findImages: offset must be a non-negative number');
     }
 
-    const regexPattern = this.imagePathRegex(this.filters.buildPathRegex(fileExtensions));
+    const regexPattern = allowsAllFileTypes(fileExtensions) ? null : this.imagePathRegex(this.filters.buildPathRegex(fileExtensions));
     const savedFilterCriteria = await this.getSavedFilterCriteria(filters, signal);
     if (this.io.isAborted(signal)) return { images: [], totalCount: 0, sortSeed: generateRandomSortSeed() };
     const imageFilter = this.filters.buildImageFilter(regexPattern, filters, savedFilterCriteria);

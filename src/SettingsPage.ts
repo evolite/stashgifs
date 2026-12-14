@@ -4,6 +4,7 @@ import { FeedSettings, Tag } from './types.js';
 import { createStashNetStatusLine } from './utils/aiSuggestions.js';
 import { setTextWithStashNetLink } from './utils/stashNetLink.js';
 import * as version from './version.js';
+import { allowsAllFileTypes, formatFileTypes, parseFileTypes } from './utils/fileTypes.js';
 import { THEME, THEME_DEFAULTS, isMobileDevice, normalizeHexColor, normalizeReelInterval } from './utils.js';
 import { THEME_PRESETS, findPresetByColors, findThemePreset, resolveThemePresetId } from './theme.js';
 import type { ThemePreset } from './theme.js';
@@ -676,11 +677,10 @@ export class SettingsPage {
     const images = addToggle(contentGroup, 'Images', 'Images, GIFs and image videos.', this.settings.includeImagesInFeed !== false, 'includeImagesToggle');
     const fileTypesSubRow = document.createElement('div');
     fileTypesSubRow.style.cssText = subRowStyle;
-    fileTypesSubRow.appendChild(buildInfoLabel('File types', 'Image and video formats to include.\nComma-separated, e.g. jpg, png, gif, mp4, m4v, webm.\nLeaving blank uses the default set.'));
+    fileTypesSubRow.appendChild(buildInfoLabel('File types', 'Image and video formats to include.\nComma-separated, e.g. jpg, png, gif, mp4, m4v, webm.\n"all" shows every image and is fastest on big libraries.\nLeaving blank uses the default set.'));
     const fileTypesInput = document.createElement('input');
     fileTypesInput.type = 'text';
-    fileTypesInput.value = (this.settings.enabledFileTypes || ['.jpg', '.png', '.gif', '.mp4', '.m4v', '.webm'])
-      .map(ext => ext.replace(/^\./, '')).join(', ');
+    fileTypesInput.value = formatFileTypes(this.settings.enabledFileTypes);
     fileTypesInput.placeholder = 'jpg, png, gif, mp4';
     fileTypesInput.setAttribute('aria-label', 'File types');
     this.applyFieldStyle(fileTypesInput, FIELD_WIDTH);
@@ -734,7 +734,7 @@ export class SettingsPage {
     }));
     images.block.appendChild(buildOptionsGroup('Image options', this.settings.imagesInGalleryOnly === true,
       () => summaryOf(
-        plural(fileTypesInput.value.split(',').filter((ext) => ext.trim()).length, 'type'),
+        (allowsAllFileTypes(parseFileTypes(fileTypesInput.value)) ? 'all types' : plural(fileTypesInput.value.split(',').filter((ext) => ext.trim()).length, 'type')),
         galleryOnlyToggle.checked && (plural(selectedGalleryIds.size, 'gallery', 'galleries') || 'gallery only'),
       ),
       fileTypesSubRow, galleryOnlySubRow, gallerySelectorWrapper));
@@ -1223,11 +1223,7 @@ export class SettingsPage {
     const inputs = this.collectFormInputs();
     if (!inputs) return;
 
-    const extensions = inputs.fileTypesInput.value
-      .split(',')
-      .map(ext => ext.trim())
-      .filter(ext => ext.length > 0)
-      .map(ext => ext.startsWith('.') ? ext : `.${ext}`);
+    const extensions = parseFileTypes(inputs.fileTypesInput.value);
 
     const maxDuration = Math.trunc(inputs.maxDurationInput.valueAsNumber);
     const validMaxDuration = getShortFormMaxDuration(maxDuration);
@@ -1259,7 +1255,7 @@ export class SettingsPage {
       randomSnippetDuration: validRandomSnippetDuration,
       includeImagesInFeed: inputs.includeImagesToggle.checked,
       searchMarkersByName: inputs.searchMarkersByNameToggle.checked,
-      enabledFileTypes: extensions.length > 0 ? extensions : ['.jpg', '.png', '.gif', '.mp4', '.m4v', '.webm'],
+      enabledFileTypes: extensions,
       includeShortForm: inputs.shortFormIncludeToggle.checked,
       shortFormMaxDuration: validMaxDuration,
       shortFormTags: this.shortFormTags,
