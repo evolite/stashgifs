@@ -60,6 +60,7 @@ const DEFAULT_SETTINGS: FeedSettings = {
   themeAccent: THEME_DEFAULTS.accentPrimary,
   showProductionAge: false,
   showStudioChips: true,
+  mlEnabled: true,
   aiPerformerSuggestions: false,
   aiSearch: false,
   aiTagSuggestions: false,
@@ -175,11 +176,7 @@ export class FeedContainer {
     const loadedSettings = settings && Object.keys(settings).length > 0 ? settings : this.loadSettingsFromStorage();
     this.settings = { ...DEFAULT_SETTINGS, ...loadedSettings };
     configureAiSuggestions(this.api);
-    setAiSuggestionsEnabled(this.settings.aiPerformerSuggestions === true);
-    setAiAutoSuggestions(this.settings.aiAutoSuggestions === true, this.settings.aiAutoThreshold);
-    setAiTagSuggestions(this.settings.aiTagSuggestions === true);
-    setAiHideSearch(this.settings.aiHideTagSearch === true, this.settings.aiHidePerformerSearch === true);
-    setAiSearchMode(this.settings.aiSearch === true);
+    this.applyMlSettings(this.settings);
     this.api.maxResolution = this.settings.maxResolution ?? 0;
     this.scrollContainer = null!;
     this.playback = null!;
@@ -464,11 +461,7 @@ export class FeedContainer {
     const updatedSettings = { ...this.settings, ...newSettings };
     this.settings = updatedSettings;
     this.api.maxResolution = updatedSettings.maxResolution ?? 0;
-    setAiSuggestionsEnabled(updatedSettings.aiPerformerSuggestions === true);
-    setAiAutoSuggestions(updatedSettings.aiAutoSuggestions === true, updatedSettings.aiAutoThreshold);
-    setAiTagSuggestions(updatedSettings.aiTagSuggestions === true);
-    setAiHideSearch(updatedSettings.aiHideTagSearch === true, updatedSettings.aiHidePerformerSearch === true);
-    setAiSearchMode(updatedSettings.aiSearch === true);
+    this.applyMlSettings(updatedSettings);
     void this.refreshFeedTabs();
     if (persist) this.saveSettingsToStorage(updatedSettings);
     this.applyThemeSettings(updatedSettings);
@@ -1254,7 +1247,7 @@ export class FeedContainer {
     let freshPerformers: Array<{ id: string; name: string; image_path?: string }> = [];
     let taste: Taste | null = null;
     try {
-      taste = this.settings.aiSearch === true ? await this.getTaste() : null;
+      taste = this.aiSearchOn() ? await this.getTaste() : null;
       if (this.preloadedTags.length > 0 && this.preloadedPerformers.length > 0) {
         freshTags = this.preloadedTags;
         freshPerformers = this.preloadedPerformers;
@@ -1319,7 +1312,7 @@ export class FeedContainer {
 
     this.createMatchingDateRangeSection(container, trimmedText);
 
-    if (this.settings.aiSearch === true) {
+    if (this.aiSearchOn()) {
       this.createSuggestionSection(container, 'Visual search').appendChild(this.createListButton(
         `Find “${trimmedText}”`,
         () => { void this.applyVisualQuery({ mode: 'search', text: trimmedText }); },
@@ -1364,7 +1357,7 @@ export class FeedContainer {
   }
 
   private searchBarHides(kind: 'tags' | 'performers' | 'studios' | 'saved'): boolean {
-    if (this.settings.aiSearch !== true) return false;
+    if (!this.aiSearchOn()) return false;
     const setting = {
       tags: this.settings.aiHideSearchBarTags,
       performers: this.settings.aiHideSearchBarPerformers,
@@ -2081,6 +2074,19 @@ export class FeedContainer {
     }
   }
 
+  private aiSearchOn(): boolean {
+    return this.settings.mlEnabled !== false && this.settings.aiSearch === true;
+  }
+
+  private applyMlSettings(settings: FeedSettings): void {
+    const ml = settings.mlEnabled !== false;
+    setAiSuggestionsEnabled(ml && settings.aiPerformerSuggestions === true);
+    setAiAutoSuggestions(ml && settings.aiAutoSuggestions === true, settings.aiAutoThreshold);
+    setAiTagSuggestions(ml && settings.aiTagSuggestions === true);
+    setAiHideSearch(ml && settings.aiHideTagSearch === true, ml && settings.aiHidePerformerSearch === true);
+    setAiSearchMode(ml && settings.aiSearch === true);
+  }
+
   private toggleFilter(kind: FilterKind, id: number, name: string): void {
     this.filterState.savedFilter = undefined;
     const selected = this.filterState[kind];
@@ -2634,7 +2640,7 @@ export class FeedContainer {
       onPerformerChipClick: (performerId: number, performerName: string) => this.toggleFilter('performers', performerId, performerName),
       onTagChipClick: (tagId: number, tagName: string) => this.toggleFilter('tags', tagId, tagName),
       onStudioChipClick: (studioId: number, studioName: string) => this.toggleFilter('studios', studioId, studioName),
-      onFindSimilar: this.settings.aiSearch === true
+      onFindSimilar: this.aiSearchOn()
         ? (item: SimilarItem) => { void this.applyVisualQuery({ mode: 'similar', ...item }); }
         : undefined,
       showProductionAge: this.settings.showProductionAge === true,
@@ -3610,7 +3616,7 @@ export class FeedContainer {
   private forYou?: { key: string; types: SearchType[]; baseHits: SearchHit[]; echoHits: SearchHit[]; pools: Pools<ContentItem>; shown: Set<string>; recent: RecentlyShown };
 
   private trackWatching(): void {
-    if (this.settings.aiSearch !== true || document.hidden) return;
+    if (!this.aiSearchOn() || document.hidden) return;
     const postId = this.reelScroller?.getCurrentPostId() ?? this.getTopMostCardPostId();
     const post = postId ? this.posts.get(postId) : undefined;
     if (this.watching?.postId !== postId) {
@@ -3885,7 +3891,7 @@ export class FeedContainer {
 
   private async refreshFeedTabs(): Promise<void> {
     if (!this.feedTabs) return;
-    this.forYouTab = this.settings.aiSearch === true;
+    this.forYouTab = this.aiSearchOn();
     this.renderFeedTabs();
     const available = await this.forYouAvailable();
     if (chosenFeeds(this.settings.feeds, this.settings.defaultFilter).some((key) => key.startsWith('filter:'))) {
@@ -3897,7 +3903,7 @@ export class FeedContainer {
   }
 
   private async forYouAvailable(): Promise<boolean> {
-    return this.settings.aiSearch === true && await this.api.stashNetCan('for_you').catch(() => false);
+    return this.aiSearchOn() && await this.api.stashNetCan('for_you').catch(() => false);
   }
 
   private appendVisualPill(): void {

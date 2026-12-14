@@ -148,6 +148,7 @@ export interface FeedSettings {
   showPerformerTags?: boolean;
   showSceneTags?: boolean;
   showStudioChips?: boolean;
+  mlEnabled?: boolean;
   aiPerformerSuggestions?: boolean;
   aiAutoSuggestions?: boolean;
   aiAutoThreshold?: number;

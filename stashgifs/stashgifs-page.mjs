@@ -5,7 +5,7 @@
   const h = React.createElement;
   const { useState, useEffect, useRef, useCallback, useMemo } = React;
   const { Link } = api.libraries.ReactRouterDOM;
-  const { Button, Nav, Badge, Overlay, Popover, Modal, Form } = api.libraries.Bootstrap;
+  const { Button, Nav, Badge, Overlay, Popover, Modal, Form, Card } = api.libraries.Bootstrap;
   const { gql, useApolloClient } = api.libraries.Apollo;
   const Solid = api.libraries.FontAwesomeSolid;
   const FontAwesomeIcon = api.libraries.ReactFontAwesome.FontAwesomeIcon;
@@ -408,6 +408,7 @@
       sceneTags: settings.showSceneTags === true,
       performerTags: settings.showPerformerTags === true,
       excluded: excluded || [],
+      unrated: settings.unratedOnly === true,
     };
   }
 
@@ -476,6 +477,9 @@
     return criterion;
   }
 
+  const UNRATED = { rating100: { value: 0, modifier: "IS_NULL" }, OR: { rating100: { value: 0, modifier: "EQUALS" } } };
+  const unrated = (filter, on) => (!on || filter.OR || filter.NOT ? filter : { ...filter, AND: filter.AND ? unrated(filter.AND, true) : UNRATED });
+
   const excludeOnly = (content) => (content.excluded.length > 0 ? tagCriterion([], content) : null);
 
   function sceneFilter(want, content) {
@@ -497,7 +501,8 @@
     const scene = {};
     if (want.studioIds.length > 0) scene.studios = { value: want.studioIds, modifier: "INCLUDES", depth: content.depth };
     if (content.performerTags && content.excluded.length > 0) scene.performer_tags = excludeOnly(content);
-    if (Object.keys(scene).length > 0) filter.scene_filter = scene;
+    const sceneOnly = unrated(scene, content.unrated);
+    if (Object.keys(sceneOnly).length > 0) filter.scene_filter = sceneOnly;
     return filter;
   }
 
@@ -509,6 +514,10 @@
   }
 
   function shortFormFilter(want, content) {
+    return unrated(shortFormBase(want, content), content.unrated);
+  }
+
+  function shortFormBase(want, content) {
     const filter = { ...sceneFilter(want, content), file_count: { value: 0, modifier: "GREATER_THAN" }, duration: { value: content.shortMax, modifier: "LESS_THAN" } };
     if (content.shortTags.length > 0 && filter.tags) return filter;
     const folder = folderPattern(content.shortFolder);
@@ -525,7 +534,7 @@
   function longSceneFilter(want, content, snippets) {
     const filter = { ...sceneFilter(want, content), duration: { value: Math.ceil(content.shortMax) - 1, modifier: "GREATER_THAN" } };
     if (snippets && !content.withMarkers) filter.has_markers = "false";
-    return filter;
+    return unrated(filter, content.unrated);
   }
 
   function imageFilter(want, content) {
@@ -536,7 +545,7 @@
     if (want.performerIds.length > 0) filter.performers = { value: want.performerIds, modifier: "INCLUDES_ALL" };
     if (want.studioIds.length > 0) filter.studios = { value: want.studioIds, modifier: "INCLUDES", depth: content.depth };
     if (content.galleryOnly) filter.galleries = { value: content.galleryIds, modifier: content.galleryIds.length > 0 ? "INCLUDES" : "NOT_NULL" };
-    return filter;
+    return unrated(filter, content.unrated);
   }
 
   const sceneLink = (scene, start) => `/scenes/${scene.id}?t=${Math.floor(start)}`;
@@ -711,9 +720,9 @@
       });
       const isImages = mode === "IMAGES";
       const list = await source(current, isImages ? "images" : "markers", true, (page) => isImages
-        ? query(IMAGES, { filter: sorted(page), imageFilter: withFileTypes(objectFilterInput, content) })
+        ? query(IMAGES, { filter: sorted(page), imageFilter: unrated(withFileTypes(objectFilterInput, content), content.unrated) })
           .then((data) => ({ list: data.findImages.images.map(fromImage), count: data.findImages.count }))
-        : query(MARKERS, { filter: sorted(page), markerFilter: objectFilterInput })
+        : query(MARKERS, { filter: sorted(page), markerFilter: content.unrated ? { ...objectFilterInput, scene_filter: unrated(objectFilterInput.scene_filter || {}, true) } : objectFilterInput })
           .then((data) => ({ list: data.findSceneMarkers.scene_markers.map(fromMarker), count: data.findSceneMarkers.count })));
       return { next: list, finished: Object.values(current.sources).every((status) => status.done) };
     }, [source, query, content, feed]);
@@ -1319,7 +1328,7 @@
     const toggleEdit = () => setEditing((was) => !was);
     const similar = () => canSimilar && onSimilar(post);
 
-    actions.current.set(post.key, { addO, toggleFavorite, similar, rate, toggleEdit });
+    actions.current.set(post.key, { addO, toggleFavorite, similar, rate, toggleEdit, toggleBookmark: bookmarkable ? toggleBookmark : null });
     useEffect(() => () => actions.current.delete(post.key), [actions, post.key]);
 
     const SweatDrops = component("SweatDrops");
@@ -1480,6 +1489,7 @@
         else if (event.key === "o" && current) current.addO();
         else if (event.key === "l" && current) current.toggleFavorite();
         else if (event.key === "e" && current) current.toggleEdit();
+        else if (event.key === "b" && current?.toggleBookmark) current.toggleBookmark();
         else if (event.key === "s" && current && canSimilar) current.similar();
         else if (/^[0-9]$/.test(event.key) && current) current.rate(event.key === "0" ? 100 : Number(event.key) * 10);
         else return;
@@ -1654,130 +1664,272 @@
           })))));
   }
 
-  const SETTING_GROUPS = [
-    ["Show on posts", [
-      ["showStudioChips", "Studio", true],
-      ["showOCountButton", "O-count", true],
-      ["showViewCountBadge", "View count", true],
-      ["showRatingButton", "Rating", true],
-      ["showSceneTitle", "Title", false],
-      ["showBookmarkButton", "Bookmark", false],
-    ], "Bookmark adds the scene to your “Stashgifs bookmark” tag. Clicking a tag, performer or studio filters the feed; Ctrl+click opens its Stash page."],
-    ["Show performers", [
-      ["showMalePerformers", "Male", true],
-      ["showFemalePerformers", "Female", true],
-      ["showOtherGenderPerformers", "Other", true],
-      ["showProductionAge", "Age", false],
-      ["showPerformerEmbellishment", "Tier badges", false],
-    ], "Tier badges ring rated performers by their rating. Other covers trans, intersex and non-binary. Performers without a gender set are always shown. Age is at the time of the scene or image when it has a date (marked *)."],
-    ["Browsing", [
-      ["autoHideSearchBar", "Auto-hide search bar", true],
-    ], "Hides the bar while you scroll down; it comes back when you scroll up."],
-    ["Tags", [
-      ["showSceneTags", "Scene / image tags", false],
-      ["showPerformerTags", "Performer tags", false],
-      ["includeSubtags", "Include sub-hierarchy", false],
-    ], "Scene and performer tags are shown on posts and matched by tag filters."],
-    ["In the feed", [
-      ["includeMarkersInFeed", "Markers", true],
-      ["includeImagesInFeed", "Images", true],
-      ["includeShortForm", "Short-form scenes", true],
-      ["includeRandomInFeed", "Random snippets", false],
-      ["includeScenePreviews", "Scene previews", false],
-    ]],
-    ["Playback", [
-      ["playMarkersToEnd", "Play markers to the end (HD)", false],
-      ["reelAutoScroll", "Auto-scroll on at start", false],
-      ["trackWatchHistory", "Watch history", true],
-    ]],
+  const THEME_PRESETS = [
+    ["default", "Stash Default", ["#1F2A33", "#2C3B46", "#24323C", "#4FA3D1"]],
+    ["rounded-yellow", "Rounded Yellow", ["#101118", "#1F282C", "#30404D", "#CFAD0B"]],
+    ["slashdir", "slashdir", ["#110F1A", "#181525", "#221E33", "#B49BFF"]],
+    ["amoled", "AMOLED", ["#000000", "#000000", "#000000", "#4FA3D1"]],
+    ["onyx", "ONYX", ["#121212", "#2A2A2A", "#343B41", "#ED6492"]],
+    ["refract-lite", "Refract Lite", ["#0A0A0A", "#111111", "#1C1C1C", "#F97316"]],
   ];
+  const THEME_KEYS = ["themeBackground", "themePrimary", "themeSecondary", "themeAccent"];
+  const THEME_LABELS = [["Background", "Behind everything."], ["Primary", "Card surfaces."], ["Secondary", "Inputs and panels."], ["Accent", "Highlights and icons."]];
+  const themeColours = (settings) => THEME_KEYS.map((key, index) => (/^#[0-9a-f]{6}$/i.test(settings[key] || "") ? settings[key] : THEME_PRESETS[0][2][index]).toUpperCase());
+  const presetOf = (colours) => THEME_PRESETS.find(([, , preset]) => preset.every((colour, index) => colour === colours[index]))?.[0] ?? "custom";
+
+  const formatFileTypes = (types) => (!Array.isArray(types) ? DEFAULT_FILE_TYPES : types).includes("*") ? "all"
+    : (Array.isArray(types) ? types : DEFAULT_FILE_TYPES).map((ext) => ext.replace(/^\./, "")).join(", ");
+  const parseFileTypes = (text) => {
+    const tokens = text.split(",").map((ext) => ext.trim()).filter(Boolean);
+    if (tokens.length === 0 || tokens.some((ext) => ext === "*" || ext.toLowerCase() === "all")) return ["*"];
+    return tokens.map((ext) => (ext.startsWith(".") ? ext : `.${ext}`));
+  };
 
   const MIX_KINDS = [
-    ["markers", "Markers", "includeMarkersInFeed", true],
-    ["shortform", "Short-form scenes", "includeShortForm", true],
-    ["random", "Random snippets", "includeRandomInFeed", false],
-    ["previews", "Scene previews", "includeScenePreviews", false],
-    ["images", "Images", "includeImagesInFeed", true],
+    ["markers", "Markers", "markers", "includeMarkersInFeed", true],
+    ["shortform", "Shorts", "shorts", "includeShortForm", true],
+    ["random", "Random", "random clips", "includeRandomInFeed", false],
+    ["previews", "Scene previews", "scene previews", "includeScenePreviews", false],
+    ["images", "Images", "images", "includeImagesInFeed", true],
   ];
 
-  function SettingsDialog({ settings, onSave, onClose, hd, onHd, forYou, savedFilters }) {
-    const feedSlots = [0, 1, 2].map((index) => chosenFeeds(settings)[index] ?? "");
-    const pickFeed = (index, value) => {
-      const next = feedSlots.map((slot, slotIndex) => (slotIndex === index ? value : slot));
-      onSave({ feeds: [...new Set(next.filter(Boolean))] });
-    };
-    const feedOptions = (index) => [
-      index > 0 && h("option", { key: "none", value: "" }, "None"),
-      (forYou || feedSlots[index] === "foryou") && h("option", { key: "foryou", value: "foryou" }, "For you"),
-      h("option", { key: "all", value: "all" }, "Everything"),
-      (settings.savedSearches || []).length > 0 && h("optgroup", { key: "searches", label: "My searches" },
-        settings.savedSearches.map((search) => h("option", { key: search.id, value: `search:${search.id}` }, search.name))),
-      (savedFilters || []).length > 0 && h("optgroup", { key: "filters", label: "Stash filters" },
-        savedFilters.map((saved) => h("option", { key: saved.id, value: `filter:${saved.id}` }, saved.name))),
-    ];
-    const [excludedText, setExcludedText] = useState(() => (Array.isArray(settings.excludedTagNames) ? settings.excludedTagNames : ["VR"]).join(", "));
-    const saveExcluded = () => {
-      const names = excludedText.split(",").map((name) => name.trim()).filter(Boolean);
-      if (!sameJSON(names, settings.excludedTagNames ?? ["VR"])) onSave({ excludedTagNames: names });
-    };
-    const number = (key, fallback, min, max) => h(Form.Control, {
-      type: "number", min, max, className: "sg-number", defaultValue: settings[key] ?? fallback,
+  const SHORTCUTS = [
+    ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"]]],
+    ["Play", [["Space / K", "Play / pause"], ["M", "Mute / unmute"]]],
+    ["Post", [["L", "Favorite"], ["B", "Bookmark"], ["O", "Add to o-count"], ["1-9, 0", "Rate (0 = 10)"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
+    ["Page", [["A", "Auto-scroll"], ["H", "HD"], ["F", "Full screen"], ["Esc", "Leave full screen"], ["/", "Search"]]],
+  ];
+
+  let lastSection = null;
+
+  function TextSetting({ value, placeholder, onCommit }) {
+    const [text, setText] = useState(value);
+    useEffect(() => setText(value), [value]);
+    return h(Form.Control, {
+      type: "text", className: "input-control sg-settings-field", value: text, placeholder, spellCheck: false,
+      onChange: (event) => setText(event.target.value),
+      onBlur: () => { if (text !== value) onCommit(text); },
+      onKeyDown: (event) => { if (event.key === "Enter") event.currentTarget.blur(); },
+    });
+  }
+
+  function NumberInput({ value, min, max, label, onCommit }) {
+    return h(Form.Control, {
+      key: value, type: "number", min, max, defaultValue: value, "aria-label": label, className: "input-control sg-settings-number",
       onBlur: (event) => {
-        const value = Math.min(max, Math.max(min, Number(event.target.value) || 0));
-        if (value !== (settings[key] ?? fallback)) onSave({ [key]: value });
+        const next = Math.min(max, Math.max(min, Number(event.target.value) || min));
+        event.target.value = next;
+        if (next !== value) onCommit(next);
       },
     });
-    return h(Modal, { show: true, onHide: onClose, className: "sg-settings" },
-      h(Modal.Header, { closeButton: true }, h(Modal.Title, null, "StashGifs settings")),
+  }
+
+  function settingsSections({ settings, onSave, hd, onHd, forYou, savedFilters }) {
+    const on = (key, fallback) => (settings[key] ?? fallback) === true;
+    const save = (key) => (value) => onSave({ [key]: value });
+    const sw = (key, label, hint, fallback = false, extra = {}) => ({ key, label, hint, kind: "switch", fallback, ...extra });
+    const row = (key, label, hint, render, extra = {}) => ({ key, label, hint, kind: "row", render, ...extra });
+    const chips = (key, label, hint, items) => ({ key, label, hint, kind: "chips", items });
+    const number = (key, label, hint, fallback, min, max, extra = {}) => row(key, label, hint,
+      () => h(NumberInput, { value: Number(settings[key] ?? fallback), min, max, label, onCommit: save(key) }), extra);
+    const select = (value, options, onChange, label) => h(Form.Control, {
+      as: "select", className: "input-control sg-settings-field", value, "aria-label": label, onChange: (event) => onChange(event.target.value),
+    }, options.map((option) => (Array.isArray(option[1])
+      ? option[1].length > 0 && h("optgroup", { key: option[0], label: option[0] }, option[1].map(([value, name]) => h("option", { key: value, value }, name)))
+      : h("option", { key: option[0], value: option[0] }, option[1]))));
+
+    const TagSelect = component("TagSelect");
+    const GalleryIDSelect = component("GalleryIDSelect");
+    const feedSlots = [0, 1, 2].map((index) => chosenFeeds(settings)[index] ?? "");
+    const feedChoices = (index) => [
+      ...(index > 0 ? [["", "None"]] : []),
+      ...(forYou || feedSlots[index] === "foryou" ? [["foryou", "For you"]] : []),
+      ["all", "Everything"],
+      ["My searches", (settings.savedSearches || []).map((search) => [`search:${search.id}`, search.name])],
+      ["Stash filters", (savedFilters || []).map((saved) => [`filter:${saved.id}`, saved.name])],
+    ];
+    const pickFeed = (index, value) => onSave({ feeds: [...new Set(feedSlots.map((slot, slotIndex) => (slotIndex === index ? value : slot)).filter(Boolean))] });
+    const colours = themeColours(settings);
+    const preset = presetOf(colours);
+    const setColours = (next, presetId) => onSave({ ...Object.fromEntries(THEME_KEYS.map((key, index) => [key, next[index]])), themePreset: presetId });
+
+    return [
+      ["ML", [
+        ["ML", [
+          sw("mlEnabled", "ML features", "For you, visual search, More like this and suggestions. Turn off to hide them all.", true),
+        ]],
+        ["Performers", [
+          sw("aiPerformerSuggestions", "Suggest performers", "Suggests who is in the frame when you add a performer.", false, { when: on("mlEnabled", true) }),
+          sw("aiAutoSuggestions", "Find faces automatically", "Pauses and suggests when someone new is recognised.", false, { sub: true, when: on("mlEnabled", true) && on("aiPerformerSuggestions") }),
+          number("aiAutoThreshold", "Pop-up confidence (%)", "How sure a match must be: 25–95, default 40. Try 40–60; lower finds more but is wrong more often.", 40, 25, 95,
+            { sub: true, when: on("mlEnabled", true) && on("aiPerformerSuggestions") && on("aiAutoSuggestions") }),
+          sw("aiHidePerformerSearch", "Hide performer search", "Adding a performer shows only the ML suggestions, without a search box.", false, { sub: true, when: on("mlEnabled", true) && on("aiPerformerSuggestions") }),
+        ]],
+        ["Search", [
+          sw("aiSearch", "Visual search", "Search by what is in the picture, and show More like this on posts.", false, { when: on("mlEnabled", true) }),
+          sw("aiTagSuggestions", "Suggest tags while playing", "Once per post, shows tags from similar posts next to the real tags; click one to add it.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
+          sw("aiHideTagSearch", "Hide tag search", "Hides the + for adding tags; add tags from the suggestions instead.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") && on("aiTagSuggestions") }),
+          sw("aiHideSearchBarTags", "No tags in the search bar", "The search bar leaves out tags, so you search by what is in the picture.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
+          sw("aiHideSearchBarPerformers", "No performers in the search bar", "The search bar leaves out performers.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
+          sw("aiHideSearchBarStudios", "No studios in the search bar", "The search bar leaves out studios.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
+          sw("aiHideSearchBarSaved", "No saved filters in the search bar", "The search bar leaves out Favorites and your saved filters.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
+          number("forYouExplore", "For you: random (%)", "How much of For you is picked at random, so it learns what else you like: 0–50, default 20.", 20, 0, 50, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
+          number("forYouNew", "For you: never watched (%)", "How much of For you is kept for posts you have never watched, here or in Stash: 0–50, default 20. The rest follows your taste.", 20, 0, 50,
+            { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
+        ]],
+      ], `StashNet ${forYou ? "is installed" : "isn't installed"}. Suggestions and the search bar options apply in the full app; the GIFs page doesn't have them yet.`],
+      ["Content", [
+        ["Content", [
+          sw("includeMarkersInFeed", "Markers", "Scene marker clips.", true),
+          sw("playMarkersToEnd", "Play to scene end", "Keep playing after the marker until the scene ends.", false, { sub: true, when: on("includeMarkersInFeed", true) }),
+          sw("includeShortForm", "Shorts", "Short videos, played in full.", true),
+          row("shortFormFolder", "Short video folder", "If you set a folder or pick tags, shorts must match the folder or at least one selected tag.",
+            () => h(TextSetting, { value: settings.shortFormFolder || "", placeholder: "/media/shorts", onCommit: (text) => onSave({ shortFormFolder: text.trim() }) }),
+            { sub: true, when: on("includeShortForm", true) }),
+          row("shortFormTags", "Short video tags", "", () => TagSelect && h(TagSelect, {
+            isMulti: true, values: settings.shortFormTags || [], noSelectionString: "None", className: "sg-settings-picker",
+            onSelect: (items) => onSave({ shortFormTags: items.map(({ id, name }) => ({ id, name })) }),
+          }), { sub: true, when: on("includeShortForm", true) }),
+          sw("includeImagesInFeed", "Images", "Images, GIFs and image videos.", true),
+          row("enabledFileTypes", "File types", "Comma-separated, e.g. jpg, png, gif, mp4, m4v, webm. Blank or “all” shows every image and is fastest on big libraries.",
+            () => h(TextSetting, { value: formatFileTypes(settings.enabledFileTypes), placeholder: "jpg, png, gif, mp4", onCommit: (text) => onSave({ enabledFileTypes: parseFileTypes(text) }) }),
+            { sub: true, when: on("includeImagesInFeed", true) }),
+          sw("imagesInGalleryOnly", "Gallery only", "Only show images that belong to a Stash gallery.", false, { sub: true, when: on("includeImagesInFeed", true) }),
+          row("galleryIds", "Galleries", "Leave empty for any gallery.", () => GalleryIDSelect && h(GalleryIDSelect, {
+            isMulti: true, ids: (settings.galleryIds || []).map(String), noSelectionString: "Any gallery", className: "sg-settings-picker",
+            onSelect: (items) => onSave({ galleryIds: items.map((item) => String(item.id)) }),
+          }), { sub: true, when: on("includeImagesInFeed", true) && on("imagesInGalleryOnly") }),
+          sw("includeRandomInFeed", "Random", "Long scenes from a random spot. Tag filters and search do not apply."),
+          sw("randomIncludeScenesWithMarkers", "Marked scenes too", "Also pick scenes that have markers.", false, { sub: true, when: on("includeRandomInFeed") }),
+          number("randomSnippetDuration", "Clip length (seconds)", "How long each random clip plays.", SNIPPET, 1, 600, { sub: true, when: on("includeRandomInFeed") }),
+          sw("includeScenePreviews", "Scene previews", "Hover-preview clips from long scenes."),
+          number("shortFormMaxDuration", "Short video cutoff (seconds)", "Shorter videos count as Shorts; longer ones go to Random and Scene previews.", DEFAULT_SHORT_MAX, 1, 600),
+        ]],
+        ["Mix", MIX_KINDS.filter(([, , , key, fallback]) => on(key, fallback)).map(([kind, label, noun]) => row(`mix-${kind}`, label, `How many ${noun} each page brings.`,
+          () => select(String(mixWeight(settings.contentMix, kind)), MIX_CHOICES.map(([value, name]) => [String(value), name]),
+            (value) => onSave({ contentMix: { ...(settings.contentMix || {}), [kind]: Number(value) } }), label)))],
+      ]],
+      ["Playback", [
+        ["Video", [
+          row("videoQuality", "Video quality", "HD plays full scenes from Stash; preview clips load fastest.", () => select(hd ? String(Number(settings.maxResolution) || 0) : "preview",
+            [["preview", "Preview clips"], ["0", "HD"], ["2160", "HD up to 4K"], ["1080", "HD up to 1080p"], ["720", "HD up to 720p"], ["480", "HD up to 480p"]],
+            (value) => { onHd(value !== "preview"); if (value !== "preview") onSave({ maxResolution: Number(value) }); }, "Video quality")),
+          sw("trackWatchHistory", "Watch history", "Update play count and resume time in Stash.", true),
+        ]],
+        ["Browsing", [
+          sw("reelAutoScroll", "Auto-scroll", "Move on to the next post by itself."),
+          row("reelAutoScrollMode", "Move on after", "Short clips loop until the seconds are up; longer ones play to the end.", () => h("div", { className: "sg-settings-inline" },
+            select(settings.reelAutoScrollMode === "interval" ? "interval" : "loop", [["loop", "Each loop"], ["interval", "Some seconds"]], save("reelAutoScrollMode"), "Move on after"),
+            settings.reelAutoScrollMode === "interval" && h(NumberInput, { value: Number(settings.reelAutoScrollInterval) || 10, min: 1, max: 600, label: "Minimum seconds", onCommit: save("reelAutoScrollInterval") })),
+          { sub: true, when: on("reelAutoScroll") }),
+          sw("autoHideSearchBar", "Auto-hide search bar", "Hides when you scroll down, comes back when you scroll up.", true),
+        ]],
+      ]],
+      ["Filters & search", [
+        ["Start", [
+          row("feeds", "Feeds", "Up to three feeds, shown as tabs at the top. The first one opens when the page starts. For you shows while StashNet is installed.",
+            () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
+              select(value, feedChoices(index), (next) => pickFeed(index, next), index === 0 ? "First feed, opens at start" : `Feed ${index + 1}`))))),
+        ]],
+        ["Show", [
+          sw("unratedOnly", "Unrated only", "Only content without a rating. Markers use their scene’s rating."),
+          row("excludedTagNames", "Excluded tags", "Hide posts with any of these tags.", () => h(TextSetting, {
+            value: (Array.isArray(settings.excludedTagNames) ? settings.excludedTagNames : ["VR"]).join(", "), placeholder: "VR, POV",
+            onCommit: (text) => onSave({ excludedTagNames: text.split(",").map((name) => name.trim()).filter(Boolean) }),
+          })),
+        ]],
+        ["Search", [
+          sw("searchMarkersByName", "Marker title search", "Find markers by title; marker posts show their title. In the full app only, for now."),
+          sw("includeSubtags", "Include sub-hierarchy", "Tag and studio searches include child tags and studios."),
+          sw("showSceneTags", "Scene / image tags", "Also match the scene’s tags, and show them on marker posts."),
+          sw("showPerformerTags", "Performer tags", "Also match performers’ tags, and show them on posts."),
+        ]],
+      ]],
+      ["Display", [
+        ["Posts", [
+          chips("showOnPosts", "Show on posts", "Title is the scene or image title above the performers. Bookmark adds the scene to your “Stashgifs bookmark” tag in Stash.",
+            [["showSceneTitle", "Title", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
+          chips("performerExtras", "Performer extras", "Age is the age at production (marked *) when the date is known. Tier badges are laurels on avatars, based on rating.",
+            [["showProductionAge", "Age", false], ["showStudioChips", "Studio", true], ["showPerformerEmbellishment", "Tier badges", false]]),
+          chips("showPerformers", "Show performers", "Other covers trans, intersex and non-binary. Performers without a gender set are always shown.",
+            [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
+        ]],
+        ["Theme", [
+          row("themePreset", "Preset", "A ready-made palette. Inside Stash only the accent is used; Stash's theme sets the rest.", () => select(preset,
+            [...THEME_PRESETS.map(([id, label]) => [id, label]), ["custom", "Custom"]],
+            (id) => { const found = THEME_PRESETS.find(([presetId]) => presetId === id); if (found) setColours(found[2], id); }, "Theme preset")),
+          ...THEME_LABELS.map(([label, hint], index) => row(THEME_KEYS[index], label, hint, () => h("div", { className: "sg-settings-inline" },
+            h("span", { className: "sg-settings-hex" }, colours[index]),
+            h("input", {
+              type: "color", className: "sg-settings-colour", value: colours[index].toLowerCase(), "aria-label": label,
+              onChange: (event) => { const next = colours.slice(); next[index] = event.target.value.toUpperCase(); setColours(next, presetOf(next) === "custom" ? settings.themePreset : presetOf(next)); },
+            })), { sub: true, when: preset === "custom" })),
+          row("themeReset", "Reset theme", "Back to the default colours.", () => h(Button, { variant: "secondary", onClick: () => setColours(THEME_PRESETS[0][2], "default") }, "Reset"),
+            { sub: true, when: preset === "custom" }),
+        ]],
+      ]],
+      ["Shortcuts", SHORTCUTS.map(([group, keys]) => [group, keys.map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
+    ];
+  }
+
+  function SettingsRow({ item, settings, onSave }) {
+    const Setting = component("Setting");
+    const BooleanSetting = component("BooleanSetting");
+    const className = item.sub ? "sg-settings-sub" : "";
+    if (item.kind === "switch" && BooleanSetting) {
+      return h(BooleanSetting, {
+        id: `sg-setting-${item.key}`, className, heading: item.label, subHeading: item.hint || undefined,
+        checked: (settings[item.key] ?? item.fallback) === true, onChange: (value) => onSave({ [item.key]: value }),
+      });
+    }
+    const control = item.kind === "chips"
+      ? h("div", { className: "sg-settings-chips" }, item.items.map(([key, label, fallback]) => h(Form.Check, {
+        key, id: `sg-setting-${key}`, type: "switch", label, checked: (settings[key] ?? fallback) === true, onChange: (event) => onSave({ [key]: event.target.checked }),
+      })))
+      : item.kind === "switch"
+        ? h(Form.Check, { id: `sg-setting-${item.key}`, type: "switch", checked: (settings[item.key] ?? item.fallback) === true, onChange: (event) => onSave({ [item.key]: event.target.checked }) })
+        : item.render();
+    return Setting
+      ? h(Setting, { id: `sg-row-${item.key}`, className, heading: item.label, subHeading: item.hint || undefined }, control)
+      : h("div", { className: `setting ${className}` }, h("div", null, h("h3", null, item.label), item.hint && h("div", { className: "sub-heading" }, item.hint)), h("div", null, control));
+  }
+
+  const matches = (item, query) => `${item.label} ${item.hint || ""} ${(item.items || []).map(([, label]) => label).join(" ")}`.toLowerCase().includes(query);
+
+  function SettingsDialog(props) {
+    const { settings, onSave, onClose } = props;
+    const sections = settingsSections(props);
+    const [current, setCurrent] = useState(() => (sections.some(([name]) => name === lastSection) ? lastSection : sections[0][0]));
+    const [search, setSearch] = useState("");
+    const query = search.trim().toLowerCase();
+    const open = (name) => { lastSection = name; setCurrent(name); setSearch(""); };
+    const visible = (item) => item.when !== false && (!query || matches(item, query));
+    const shown = (query ? sections : sections.filter(([name]) => name === current))
+      .map(([name, groups, note]) => [name, groups.map(([title, items]) => [title, items.filter(visible)]).filter(([, items]) => items.length > 0), note])
+      .filter(([, groups]) => groups.length > 0);
+    return h(Modal, { show: true, onHide: onClose, size: "xl", scrollable: true, className: "sg-settings" },
+      h(Modal.Header, { closeButton: true },
+        h(Modal.Title, null, "StashGifs settings"),
+        h(Form.Control, {
+          type: "search", className: "sg-settings-search", placeholder: "Search settings", value: search, "aria-label": "Search settings",
+          onChange: (event) => setSearch(event.target.value),
+        })),
       h(Modal.Body, null,
-        SETTING_GROUPS.map(([title, rows, hint]) => h("fieldset", { key: title, className: "sg-settings-group" },
-          h("legend", null, title),
-          h("div", { className: "sg-settings-chips" },
-            rows.map(([key, label, fallback]) => h(Form.Check, {
-              key, id: `sg-setting-${key}`, type: "switch", label, checked: (settings[key] ?? fallback) === true,
-              onChange: (event) => onSave({ [key]: event.target.checked }),
-            }))),
-          hint && h("p", { className: "sg-settings-hint" }, hint))),
-        h("fieldset", { className: "sg-settings-group" },
-          h("legend", null, "Feeds"),
-          feedSlots.map((value, index) => h("label", { key: index, className: "sg-settings-row" },
-            h("span", null, index === 0 ? "First tab" : `Tab ${index + 1}`),
-            h(Form.Control, { as: "select", className: "sg-feed-select", value, onChange: (event) => pickFeed(index, event.target.value) }, feedOptions(index)))),
-          h("p", { className: "sg-settings-hint" }, "Up to three feeds, shown as tabs. The first one opens when the page starts.")),
-        h("fieldset", { className: "sg-settings-group" },
-          h("legend", null, "Mix"),
-          MIX_KINDS.filter(([, , enabledKey, fallback]) => (settings[enabledKey] ?? fallback) === true).map(([kind, label]) =>
-            h("label", { key: kind, className: "sg-settings-row" }, h("span", null, label),
-              h(Form.Control, {
-                as: "select", className: "sg-number", value: String(mixWeight(settings.contentMix, kind)),
-                onChange: (event) => onSave({ contentMix: { ...(settings.contentMix || {}), [kind]: Number(event.target.value) } }),
-              }, MIX_CHOICES.map(([value, name]) => h("option", { key: value, value: String(value) }, name))))),
-          h("p", { className: "sg-settings-hint" }, "How many of each kind a page brings. Normal gives every kind the same share.")),
-        h("fieldset", { className: "sg-settings-group" },
-          h("legend", null, "Feed"),
-          h("label", { className: "sg-settings-row" }, h("span", null, "Auto-scroll"),
-            h(Form.Control, {
-              as: "select", className: "sg-number", value: settings.reelAutoScrollMode === "interval" ? "interval" : "loop",
-              onChange: (event) => onSave({ reelAutoScrollMode: event.target.value }),
-            }, h("option", { value: "loop" }, "after each loop"), h("option", { value: "interval" }, "after at least N seconds")),
-            settings.reelAutoScrollMode === "interval" && number("reelAutoScrollInterval", 10, 1, 600)),
-          h("label", { className: "sg-settings-row" }, h("span", null, "Video quality"),
-            h(Form.Control, {
-              as: "select", className: "sg-number", value: hd ? String(Number(settings.maxResolution) || 0) : "preview",
-              onChange: (event) => {
-                const value = event.target.value;
-                onHd(value !== "preview");
-                onSave(value === "preview" ? {} : { maxResolution: Number(value) });
-              },
-            }, [["preview", "Preview clips"], ["0", "HD"], ["2160", "HD up to 4K"], ["1080", "HD up to 1080p"], ["720", "HD up to 720p"], ["480", "HD up to 480p"]]
-              .map(([value, name]) => h("option", { key: value, value }, name)))),
-          h("label", { className: "sg-settings-row" }, h("span", null, "Snippet length (s)"), number("randomSnippetDuration", SNIPPET, 1, 600)),
-          h("label", { className: "sg-settings-row" }, h("span", null, "For you: explore %"), number("forYouExplore", 20, 0, 50)),
-          h("label", { className: "sg-settings-row" }, h("span", null, "For you: new things %"), number("forYouNew", 20, 0, 50)),
-          h("label", { className: "sg-settings-row" }, h("span", null, "Excluded tags"),
-            h(Form.Control, { type: "text", value: excludedText, placeholder: "VR, POV", onChange: (event) => setExcludedText(event.target.value), onBlur: saveExcluded })))),
+        h("div", { className: "sg-settings-layout" },
+          h(Nav, { variant: "pills", className: "flex-column sg-settings-nav" }, sections.map(([name]) => h(Nav.Item, { key: name },
+            h(Nav.Link, { active: !query && name === current, onClick: () => open(name) }, name)))),
+          h("div", { className: "sg-settings-content" },
+            shown.length === 0 && h("p", { className: "sg-settings-empty" }, `No settings match “${search.trim()}”`),
+            shown.map(([name, groups, note]) => h(React.Fragment, { key: name },
+              query && h("h4", { className: "sg-settings-section" }, name),
+              !query && note && h("p", { className: "sg-settings-note" }, note),
+              groups.map(([title, items]) => h("div", { key: title, className: "setting-section" },
+                h("h1", null, title),
+                h(Card, null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave })))))))))),
       h(Modal.Footer, null,
         h("span", { className: "sg-settings-hint" }, "Shared with the full app and saved in Stash."),
+        h("a", { className: "btn btn-link", href: "https://discourse.stashapp.cc/t/stashgifs-social-media-style-browsing-experience", target: "_blank", rel: "noreferrer" }, "Discourse"),
+        h("a", { className: "btn btn-link", href: "https://github.com/evolite/stashgifs", target: "_blank", rel: "noreferrer" }, "GitHub"),
         h("a", { className: "btn btn-link", href: appUrl(), target: "_blank", rel: "noopener" }, "Open the full app"),
         h(Button, { variant: "primary", onClick: onClose }, "Done")));
   }
@@ -1786,7 +1938,7 @@
     const loadable = api.loadableComponents;
     const loadingComponents = api.hooks.useLoadComponents(NEEDED.map((name) => loadable[name]).filter(Boolean));
     const client = useApolloClient();
-    const caps = useStashNet(client);
+    const stashNet = useStashNet(client);
     const [settings, saveSettings, settingsLoaded] = useAppSettings(client);
     const feedSettings = useFeedSettings(settings);
     const display = useMemo(() => displayOf(settings), [settings]);
@@ -1847,8 +1999,13 @@
     }, [full, toggleFull, toggleHd, toggleAuto]);
 
     const savedFilters = useSavedFilters();
+    const mlOn = settings.mlEnabled !== false;
+    const caps = useMemo(() => (stashNet && !mlOn ? { ...stashNet, forYou: false, similar: false, search: false } : stashNet), [stashNet, mlOn]);
     const tabs = useMemo(() => (caps === undefined || savedFilters === undefined ? [] : feedTabs(feedSettings, caps.forYou, savedFilters)), [caps, feedSettings, savedFilters]);
     const tabKey = chosen ?? tabs[0]?.key ?? null;
+    useEffect(() => {
+      if (!mlOn && (special?.kind === "similar" || special?.kind === "find")) setSpecial(null);
+    }, [mlOn, special]);
     const explore = Math.min(50, Math.max(0, settings.forYouExplore ?? 20)) / 100;
     const feed = useMemo(() => {
       if (caps === undefined) return null;
@@ -2029,7 +2186,7 @@
         canSimilar: Boolean(caps?.similar), onSimilar: showSimilar, onFilter,
       })
         : h("div", { className: "sg-reel-note" }, LoadingIndicator ? h(LoadingIndicator) : null),
-      settingsOpen && h(SettingsDialog, { settings, onSave: saveSettings, onClose: () => setSettingsOpen(false), hd, onHd: changeHd, forYou: Boolean(caps?.forYou), savedFilters: savedFilters || [] }));
+      settingsOpen && h(SettingsDialog, { settings, onSave: saveSettings, onClose: () => setSettingsOpen(false), hd, onHd: changeHd, forYou: Boolean(stashNet?.forYou), savedFilters: savedFilters || [] }));
   }
 
   const useFindSavedFilters = api.utils?.StashService?.useFindSavedFilters ?? (() => ({ data: { findSavedFilters: [] } }));

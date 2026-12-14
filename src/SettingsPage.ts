@@ -578,6 +578,9 @@ export class SettingsPage {
     };
 
     const ai = addSection('ML', true);
+    const mlGroup = addGroup(ai);
+    const mlEnabled = addToggle(mlGroup, 'ML features', 'For you, visual search, More like this and suggestions. Turn off to hide them all.',
+      this.settings.mlEnabled !== false, 'mlEnabledToggle', 'Needs the StashNet plugin. Off hides every ML feature without changing the settings below.');
     const aiFaces = addGroup(ai, 'Performers');
     const aiSuggest = addToggle(aiFaces, 'Suggest performers', 'Suggests who is in the frame when you add a performer.',
       this.settings.aiPerformerSuggestions === true, 'aiPerformerSuggestionsToggle',
@@ -617,6 +620,7 @@ export class SettingsPage {
     forYouNew.classList.add('sg-settings-sub');
     showWhen([forYouExplore, forYouNew, aiTags.block, aiHideBarTags.block, aiHideBarPerformers.block, aiHideBarStudios.block, aiHideBarSaved.block], aiSearch.input);
     showWhen([aiHideTagSearch.block], aiSearch.input, aiTags.input);
+    showWhen([aiFaces.el, aiSearchGroup.el], mlEnabled.input);
     const stashNetStatus = createStashNetStatusLine(
       () => ({ faces: aiSuggest.input.checked, search: aiSearch.input.checked }),
     );
@@ -1206,7 +1210,7 @@ export class SettingsPage {
       'showBookmarkToggle', 'showOCountToggle', 'showRatingToggle', 'showViewCountToggle',
       'excludedTagsInput', 'unratedOnlyToggle',
       'includeSubtagsToggle', 'trackWatchHistoryToggle',
-      'aiPerformerSuggestionsToggle', 'aiAutoSuggestionsToggle', 'aiThresholdInput', 'aiSearchToggle', 'aiTagSuggestionsToggle',
+      'mlEnabledToggle', 'aiPerformerSuggestionsToggle', 'aiAutoSuggestionsToggle', 'aiThresholdInput', 'aiSearchToggle', 'aiTagSuggestionsToggle',
       'aiHideTagSearchToggle', 'aiHidePerformerSearchToggle', 'aiHideSearchBarTagsToggle', 'aiHideSearchBarPerformersToggle',
       'aiHideSearchBarStudiosToggle', 'aiHideSearchBarSavedToggle', 'forYouExploreInput', 'forYouNewInput',
     ];
@@ -1274,6 +1278,7 @@ export class SettingsPage {
       themePreset: this.themeBasePreset,
       showProductionAge: inputs.showProductionAgeToggle.checked,
       showStudioChips: inputs.showStudioChipsToggle.checked,
+      mlEnabled: inputs.mlEnabledToggle.checked,
       aiPerformerSuggestions: inputs.aiPerformerSuggestionsToggle.checked,
       aiAutoSuggestions: inputs.aiAutoSuggestionsToggle.checked,
       aiSearch: inputs.aiSearchToggle.checked,
