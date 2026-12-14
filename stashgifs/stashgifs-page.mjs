@@ -2378,6 +2378,7 @@
           !allTags && shownTags.length > TAG_LIMIT && h("button", {
             type: "button", className: "sg-show-all", onClick: () => setAllTags(true), title: `Show all ${shownTags.length} tags`,
           }, `${shownTags.length - TAG_LIMIT} more`),
+          suggesting && shownTags.length > 0 && h("span", { className: "sg-tag-divider", "aria-hidden": "true" }, "|"),
           suggesting && suggestions),
         editing && h("div", { className: "sg-edit" },
           TagSelect && !(display.tagSuggest && display.hideTagSearch && canSimilar) && h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" }),

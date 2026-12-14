@@ -1260,3 +1260,11 @@ body.sg-reel-full {
 
 .sg-handle-popover .popover-body { padding: 0.35rem 0; }
 .sg-handle-popover .dropdown-item { display: flex; align-items: center; gap: 0.5rem; }
+
+.sg-tag-divider {
+  align-self: center;
+  margin: 0 1rem 0.3rem 0;
+  color: rgba(255, 255, 255, 0.35);
+  font-size: 15px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+}
