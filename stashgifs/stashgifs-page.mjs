@@ -3,7 +3,7 @@
   if (!api) return;
   const React = api.React;
   const h = React.createElement;
-  const { useState, useEffect, useRef, useCallback, useMemo } = React;
+  const { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } = React;
   const { Link, useLocation } = api.libraries.ReactRouterDOM;
   const { Button, Nav, Badge, Overlay, Popover, Modal, Form, Card } = api.libraries.Bootstrap;
   const { gql, useApolloClient } = api.libraries.Apollo;
@@ -29,7 +29,6 @@
   const FULL_KEY = "stashgifs-page-full";
   const FAVORITE_TAG = "StashGifs Favorite";
   const BOOKMARK_TAG = "Stashgifs bookmark";
-  const TAG_LIMIT = 10;
   const PERFORMER_LIMIT = 3;
   const newSeed = () => Math.floor(Math.random() * 2 ** 31);
   const appUrl = () => new URL("plugin/stashgifs/assets/app/", document.baseURI).href;
@@ -1848,6 +1847,8 @@
     const [tags, setTags] = useState(post.ownTags);
     const [sceneTags, setSceneTags] = useState(post.scene?.tags || []);
     const [allTags, setAllTags] = useState(false);
+    const tagBox = useRef(null);
+    const [tagsCut, setTagsCut] = useState(false);
     const [allPeople, setAllPeople] = useState(false);
     const [people, setPeople] = useState(post.performers);
     useEffect(() => {
@@ -2157,6 +2158,10 @@
 
     const TagLink = component("TagLink");
     const shownTags = postTags(post, tags, display, favoriteId);
+    useLayoutEffect(() => {
+      const element = tagBox.current;
+      setTagsCut(Boolean(element) && !allTags && element.scrollHeight > element.clientHeight + 2);
+    }, [shownTags.length, allTags]);
     const haveTags = new Set([...tags, ...shownTags].map((tag) => String(tag.id)));
     const tagsLooking = tagSuggest && (suggestedTags === "busy" || (suggestedTags === null && active));
     const newTags = Array.isArray(suggestedTags)
@@ -2221,14 +2226,14 @@
             type: "button", className: `sg-face-chip sg-ml${people.length > 0 ? " sg-subtle" : ""}`, onClick: askFaces,
             title: "Who's this?", "aria-label": "Suggest performers",
           }, "?")),
-        (shownTags.length > 0 || newTags.length > 0 || tagsLooking) && h("div", { className: "sg-post-row" },
-          (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map((tag) => h("span", { key: tag.id, className: "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag), title: `Filter by ${tag.name} (Ctrl+click opens the tag)` },
+        shownTags.length > 0 && h("div", { ref: tagBox, className: `sg-post-row${allTags ? "" : " sg-tags-clamp"}${tagsCut ? " sg-tags-cut" : ""}` },
+          shownTags.map((tag) => h("span", { key: tag.id, className: "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag), title: `Filter by ${tag.name} (Ctrl+click opens the tag)` },
             TagLink ? h(TagLink, { tag, linkType: post.tagLinkType })
-              : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name))),
-          !allTags && shownTags.length > TAG_LIMIT && h(MoreToggle, { count: shownTags.length - TAG_LIMIT, noun: "tags", onClick: () => setAllTags(true) }),
-          (tagsLooking || Array.isArray(suggestedTags)) && h(SuggestedTags, {
-            looking: tagsLooking, tags: newTags, onAdd: (tag) => saveTags([...tags, { id: tag.id, name: tag.name }]),
-          })),
+              : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name)))),
+        tagsCut && h("button", { type: "button", className: "sg-show-all", onClick: () => setAllTags(true) }, `Show all ${shownTags.length}`),
+        (tagsLooking || Array.isArray(suggestedTags)) && h("div", { className: "sg-post-row sg-suggest-row" }, h(SuggestedTags, {
+          looking: tagsLooking, tags: newTags, onAdd: (tag) => saveTags([...tags, { id: tag.id, name: tag.name }]),
+        })),
         editing && h("div", { className: "sg-edit" },
           TagSelect && !(display.tagSuggest && display.hideTagSearch && canSimilar) && h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" }),
           PerformerSelect && h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),
