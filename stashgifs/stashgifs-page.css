@@ -560,3 +560,49 @@ body.sg-reel-full {
   max-width: 36rem;
   text-shadow: none;
 }
+
+.sg-bar-end,
+.sg-reel-bar > .btn.sg-icon-button:first-child {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(10px);
+  box-shadow: none;
+}
+
+.sg-bar-end {
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.3rem;
+  border-radius: 22px;
+}
+
+.sg-reel-bar > .btn.sg-icon-button:first-child {
+  width: 44px;
+  height: 44px;
+}
+
+.sg-bar-end .btn.sg-icon-button,
+.sg-reel-bar > .btn.sg-icon-button:first-child {
+  color: rgba(255, 255, 255, 0.65);
+  box-shadow: none;
+}
+
+.sg-bar-end .btn.sg-icon-button {
+  width: 36px;
+  height: 36px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.sg-bar-end .btn.sg-icon-button:hover,
+.sg-bar-end .btn.sg-icon-button:focus-visible,
+.sg-reel-bar > .btn.sg-icon-button:first-child:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.sg-bar-end .btn.sg-icon-button.active,
+.sg-reel-bar > .btn.sg-icon-button.active:first-child {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+}
