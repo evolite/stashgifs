@@ -967,7 +967,6 @@ export class SettingsPage {
     for (const [label, href] of [
       ['Discourse', 'https://discourse.stashapp.cc/t/stashgifs-social-media-style-browsing-experience'],
       ['GitHub', 'https://github.com/evolite/stashgifs'],
-      ['Buy me a coffee', 'https://buymeacoffee.com/evolite'],
     ] as const) {
       const link = document.createElement('a');
       link.textContent = label;
