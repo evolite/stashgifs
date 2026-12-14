@@ -965,11 +965,12 @@
 
   function PerformerBadge({ performer, date, showAge }) {
     const age = showAge ? ageOf(performer.birthdate, date) : null;
-    return h(Badge, { className: "tag-item sg-performer", variant: "secondary" },
+    return h(Badge, { className: "tag-item tag-link sg-performer", variant: "secondary", "data-sort-name": performer.name },
       h(Link, { to: `/performers/${performer.id}` },
-        performer.image_path && h("img", { className: "sg-performer-image", src: performer.image_path, alt: "", loading: "lazy" }),
-        performer.name,
-        age && h("span", { className: "sg-performer-age" }, ` (${age})`)));
+        h("div", null,
+          performer.image_path && h("img", { className: "sg-performer-image", src: performer.image_path, alt: "", loading: "lazy" }),
+          performer.name,
+          age && h("span", { className: "sg-performer-age" }, ` (${age})`))));
   }
 
   const canPlay = (mime) => {

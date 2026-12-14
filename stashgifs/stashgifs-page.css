@@ -590,24 +590,18 @@ body.sg-reel-full {
   height: 3rem;
 }
 
-.sg-performer a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
 .sg-performer-image {
-  width: 1.6rem;
-  height: 1.6rem;
-  margin-left: -0.3rem;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.3em;
   border-radius: 50%;
   object-fit: cover;
   object-position: top;
+  vertical-align: -0.25em;
 }
 
 .sg-performer-age {
   opacity: 0.6;
-  margin-left: -0.25rem;
 }
 
 .sg-reel-filters .sg-saved-select {
