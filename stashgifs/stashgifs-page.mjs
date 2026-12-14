@@ -1460,17 +1460,16 @@
     let caption;
     if (loading) {
       matchSide = h("div", { className: "sg-faces-still sg-faces-wait" }, h("div", { className: "sg-faces-ring", "aria-hidden": "true" }));
-      caption = [h("span", { key: "lead", className: "sg-faces-lead" }, "Is this"), h("h2", { key: "name", className: "sg-faces-name" }, "Looking…")];
+      caption = [h("span", { key: "ask", className: "sg-faces-name" }, "Is this"), h("h2", { key: "name", className: "sg-faces-name" }, "Looking…")];
     } else if (!shown) {
       matchSide = h("div", { className: "sg-faces-still sg-faces-wait" }, h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?"));
-      caption = [
-        h("h2", { key: "name", className: "sg-faces-name" }, state.error ? "Can't check faces" : "No one recognised"),
-        h("span", { key: "why", className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error) : "Nobody you know is in this frame."),
-      ];
+      caption = [h("div", { key: "why", className: "sg-faces-wide" },
+        h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : "No one recognised"),
+        h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error) : "Nobody you know is in this frame."))];
     } else {
       matchSide = h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, sources: h(MatchSources, { match: shown }) });
       caption = [
-        h("span", { key: "lead", className: "sg-faces-lead" }, "Is this"),
+        h("span", { key: "ask", className: "sg-faces-name" }, "Is this"),
         h("h2", { key: "name", className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}?`),
       ];
     }
@@ -1485,7 +1484,7 @@
           key: match.id, type: "button", className: match === shown ? "sg-on" : "", onClick: () => setCurrent(index),
           "aria-label": `${matchName(match)}, ${Math.round(match.score * 100)}%`, title: matchName(match),
         }))),
-      h("div", { className: "sg-faces-caption" }, h("div", { className: "sg-faces-who", role: "status" }, caption)));
+      h("div", { className: "sg-faces-caption", role: "status" }, caption));
 
     const answering = loading || shown;
     return h(Modal, { show: true, onHide: onClose, centered: true, keyboard: false, restoreFocus: false, className: "sg-faces", "aria-label": "Is this performer" },
