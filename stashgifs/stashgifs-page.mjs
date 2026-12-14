@@ -226,14 +226,42 @@
 
   const NO_FRAME = "Wait for the media to load, then try again.";
 
-  async function identifyFaces(client, root, exclude, item, people) {
+  async function identifyFaces(client, root, exclude, item, people, reading) {
     const frame = captureFrame(root);
     if (!frame) throw new Error(NO_FRAME);
-    return identifyFrame(client, frame, exclude, item, people);
+    return identifyFrame(client, frame, exclude, item, people, reading);
   }
 
-  async function identifyFrame(client, frame, exclude, item, people) {
+  async function writtenPerformers(client, item) {
+    if (item?.type !== "scene" && item?.type !== "image") return [];
+    const answer = await askStashNet(client, { mode: "text", item: { type: item.type, id: item.id }, names: ["performer"] }).catch(() => null);
+    const read = answer?.problem ? null : answer?.items?.[0];
+    if (!read) return [];
+    const people = new Map();
+    const found = (read.found || []).filter((entry) => entry.kind === "performer");
+    const keyOf = (text) => String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+    const fullName = (entry) => entry.key === keyOf(entry.name);
+    const insideLonger = (entry) => found.some((other) => other !== entry && other.key.length > entry.key.length && other.key.includes(entry.key));
+    for (const entry of found) {
+      if (fullName(entry) || (entry.key.length >= 8 && !insideLonger(entry))) people.set(String(entry.id), entry.name);
+    }
+    for (const handle of read.handles || []) if (handle.performer) people.set(String(handle.performer.id), handle.performer.name);
+    return [...people].map(([id, name]) => ({ id, name }));
+  }
+
+  function withWritten(matches, written, frame, exclude, people, sureScore) {
+    const named = new Set(written.map((person) => person.id));
+    const flagged = matches.map((match) => (match.local && named.has(String(match.id)) ? { ...match, written: true } : match));
+    const sure = flagged.some((match) => match.score >= sureScore);
+    const skip = new Set([...exclude.map(String), ...flagged.filter((match) => match.local).map((match) => String(match.id))]);
+    const extra = sure ? [] : written.filter((person) => !skip.has(person.id) && !onPost({ ...person, stash_ids: [] }, people))
+      .map((person) => ({ ...person, local: true, score: null, written: true, frames: [smallFrame(frame)] }));
+    return [...flagged.filter((match) => match.written), ...extra, ...flagged.filter((match) => !match.written)].slice(0, FACE_LIMIT);
+  }
+
+  async function identifyFrame(client, frame, exclude, item, people, reading) {
     let result;
+    const written = reading?.text ? writtenPerformers(client, item) : Promise.resolve([]);
     try {
       result = await askStashNet(client, { mode: "identify", image: jpegOf(frame, 0.9), exclude_ids: exclude, limit: FACE_LIMIT, ...(item && { item }) });
     } catch (error) {
@@ -242,17 +270,18 @@
       throw new Error(faceProblem(health?.problem ?? health?.faces?.problem ?? "plugin_unavailable"));
     }
     if (result?.problem) throw new Error(faceProblem(result.problem));
-    return bestMatches(result?.faces || [], frame, exclude, people);
+    const matches = bestMatches(result?.faces || [], frame, exclude, people);
+    return withWritten(matches, await written, frame, exclude, people, reading?.threshold ?? 1);
   }
 
-  async function autoFaces(client, root, exclude, item, minScore, people = []) {
+  async function autoFaces(client, root, exclude, item, minScore, people = [], reading = null) {
     const frame = captureFrame(root);
     if (!frame) return null;
     const skip = new Set(exclude);
     const quick = await askStashNet(client, { mode: "identify", image: jpegOf(frame, 0.85), exclude_ids: exclude, limit: FACE_LIMIT });
     if (!(quick?.faces || []).some((face) => (face.matches || []).some((match) => !skip.has(match.id) && !onPost(match, people)))) return null;
-    const found = await identifyFaces(client, root, exclude, item, people);
-    return found.filter((match) => match.score >= minScore);
+    const found = await identifyFaces(client, root, exclude, item, people, reading);
+    return found.filter((match) => match.score >= minScore || match.written);
   }
 
   const SITE_LABELS = { "stashdb.org": "StashDB", "fansdb.cc": "FansDB" };
@@ -543,9 +572,12 @@
       askStashNet(client, { mode: "health" })
         .then((health) => {
           const list = health && (health.api ?? 0) >= MIN_STASHNET_API ? (health.capabilities || []) : [];
-          return { forYou: list.includes("for_you"), similar: list.includes("similar"), search: list.includes("search"), identify: list.includes("identify") };
+          return {
+            forYou: list.includes("for_you"), similar: list.includes("similar"), search: list.includes("search"), identify: list.includes("identify"),
+            text: list.includes("text") && health?.search?.ocr?.on === true,
+          };
         })
-        .catch(() => ({ forYou: false, similar: false, search: false, identify: false }))
+        .catch(() => ({ forYou: false, similar: false, search: false, identify: false, text: false }))
         .then((found) => {
           localStorage.setItem(CAPS_KEY, JSON.stringify(found));
           if (live) setCaps((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
@@ -1655,13 +1687,16 @@
           h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error) : declined.length > 0 ? "Said No by mistake? Undo brings them back." : "Nobody you know is in this frame."))));
     } else {
       const frame = shown.frames[frameAt] ?? shown.frames[0];
-      const score = Math.round(shown.score * 100);
+      const scored = shown.score != null;
+      const score = scored ? Math.round(shown.score * 100) : 100;
+      const ring = scored ? scoreColor(shown.score) : "var(--sg-accent, var(--primary, #137cbd))";
+      const why = [scored && `${score}% match`, shown.written && "name on screen"].filter(Boolean).join(" · ");
       body = h("div", { className: "sg-faces-card" },
         h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, sources: h(MatchSources, { match: shown }) }),
         matches.length > 1 && h("div", { className: "sg-faces-dots" },
           matches.map((match, index) => h("button", {
             key: match.id, type: "button", className: match === shown ? "sg-on" : "", onClick: () => setCurrent(index),
-            "aria-label": `${matchName(match)}, ${Math.round(match.score * 100)}%`, title: matchName(match),
+            "aria-label": `${matchName(match)}, ${match.score != null ? `${Math.round(match.score * 100)}%` : "name on screen"}`, title: matchName(match),
           }))),
         details.length > 0 && h("button", {
           type: "button", className: `sg-faces-info${info ? " sg-on" : ""}`, onClick: () => setInfo((was) => !was),
@@ -1669,8 +1704,8 @@
         }, "i"),
         h("div", { className: "sg-faces-caption" },
           frame && h("div", {
-            className: "sg-faces-face", title: `${score}% match`,
-            style: { background: `conic-gradient(${scoreColor(shown.score)} ${score * 3.6}deg, rgba(255, 255, 255, 0.25) 0)` },
+            className: "sg-faces-face", title: why,
+            style: { background: `conic-gradient(${ring} ${score * 3.6}deg, rgba(255, 255, 255, 0.25) 0)` },
           },
             h("button", {
               type: "button", className: "sg-faces-inset", onClick: () => actions.current.frame(1),
@@ -1678,7 +1713,7 @@
               "aria-label": "The face in this frame",
             }, h("img", { src: frame.src, alt: "", className: frame.whole ? "sg-contain" : "", draggable: false }))),
           h("div", { className: "sg-faces-who" },
-            h("span", { className: "sg-faces-lead" }, "Is this ", h("strong", { style: { color: scoreText(shown.score) } }, `· ${score}% match`)),
+            h("span", { className: "sg-faces-lead" }, "Is this ", h("strong", { style: { color: scored ? scoreText(shown.score) : undefined } }, `· ${why}`)),
             h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}?`))),
         info && details.length > 0 && h("div", { className: "sg-faces-details" },
           h("h3", null, matchName(shown)),
@@ -1959,7 +1994,7 @@
         if (!hasPlayback) checkedStill = true;
         busy = true;
         try {
-          const found = await autoFaces(client, box.current, excludedFaces(), faceItemOf(post, element, playbackRef.current), faces.threshold, peopleRef.current);
+          const found = await autoFaces(client, box.current, excludedFaces(), faceItemOf(post, element, playbackRef.current), faces.threshold, peopleRef.current, faces);
           if (!live || !found || askingRef.current) return;
           if (found.length === 0) {
             quietUntil.current = Date.now() + QUIET_AFTER_NONE;
@@ -2092,7 +2127,7 @@
       const item = faceItemOf(post, video.current, playback);
       setAsking({
         preview: frame ? frame.toDataURL("image/jpeg", 0.8) : null,
-        load: () => (frame ? identifyFrame(client, frame, exclude, item, peopleRef.current) : Promise.reject(new Error(NO_FRAME))),
+        load: () => (frame ? identifyFrame(client, frame, exclude, item, peopleRef.current, faces) : Promise.reject(new Error(NO_FRAME))),
       });
     };
     const closeFaces = () => {
@@ -2900,6 +2935,7 @@
       auto: settings.aiAutoSuggestions === true,
       threshold: Math.min(95, Math.max(25, Number.isFinite(threshold) && threshold > 0 ? threshold : 40)) / 100,
       hideSearch: settings.aiHidePerformerSearch === true,
+      text: Boolean(caps.text),
     };
   }
 
