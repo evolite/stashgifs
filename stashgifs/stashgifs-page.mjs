@@ -1488,7 +1488,7 @@
       h("div", { className: "sg-faces-caption" }, h("div", { className: "sg-faces-who", role: "status" }, caption)));
 
     const answering = loading || shown;
-    return h(Modal, { show: true, onHide: onClose, centered: true, keyboard: false, className: "sg-faces", "aria-label": "Is this performer" },
+    return h(Modal, { show: true, onHide: onClose, centered: true, keyboard: false, restoreFocus: false, className: "sg-faces", "aria-label": "Is this performer" },
       h(Modal.Body, { "aria-busy": String(loading) },
         !hideSearch && PerformerSelect && h("div", { className: "sg-faces-search" },
           h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => items[0] && onAdd({ ...items[0], local: true }), noSelectionString: "Search performers…" })),
@@ -2472,7 +2472,7 @@
     const shown = (query ? sections : sections.filter(([name]) => name === current))
       .map(([name, groups, note]) => [name, groups.map(([title, items]) => [title, items.filter(visible)]).filter(([, items]) => items.length > 0), note])
       .filter(([, groups]) => groups.length > 0);
-    return h(Modal, { show: true, onHide: onClose, size: "xl", scrollable: true, className: "sg-settings" },
+    return h(Modal, { show: true, onHide: onClose, size: "xl", scrollable: true, restoreFocusOptions: { preventScroll: true }, className: "sg-settings" },
       h(Modal.Header, { closeButton: true },
         h(Modal.Title, null, "StashGifs settings"),
         h(Form.Control, {
