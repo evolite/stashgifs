@@ -1537,7 +1537,7 @@
     ["images", "Images", "includeImagesInFeed", true],
   ];
 
-  function SettingsDialog({ settings, onSave, onClose }) {
+  function SettingsDialog({ settings, onSave, onClose, hd, onHd }) {
     const [excludedText, setExcludedText] = useState(() => (Array.isArray(settings.excludedTagNames) ? settings.excludedTagNames : ["VR"]).join(", "));
     const saveExcluded = () => {
       const names = excludedText.split(",").map((name) => name.trim()).filter(Boolean);
@@ -1578,11 +1578,15 @@
               onChange: (event) => onSave({ reelAutoScrollMode: event.target.value }),
             }, h("option", { value: "loop" }, "after each loop"), h("option", { value: "interval" }, "after at least N seconds")),
             settings.reelAutoScrollMode === "interval" && number("reelAutoScrollInterval", 10, 1, 600)),
-          h("label", { className: "sg-settings-row" }, h("span", null, "HD quality"),
+          h("label", { className: "sg-settings-row" }, h("span", null, "Video quality"),
             h(Form.Control, {
-              as: "select", className: "sg-number", value: String(Number(settings.maxResolution) || 0),
-              onChange: (event) => onSave({ maxResolution: Number(event.target.value) }),
-            }, [["0", "Original"], ["2160", "Up to 4K"], ["1080", "Up to 1080p"], ["720", "Up to 720p"], ["480", "Up to 480p"]]
+              as: "select", className: "sg-number", value: hd ? String(Number(settings.maxResolution) || 0) : "preview",
+              onChange: (event) => {
+                const value = event.target.value;
+                onHd(value !== "preview");
+                onSave(value === "preview" ? {} : { maxResolution: Number(value) });
+              },
+            }, [["preview", "Preview clips"], ["0", "HD"], ["2160", "HD up to 4K"], ["1080", "HD up to 1080p"], ["720", "HD up to 720p"], ["480", "HD up to 480p"]]
               .map(([value, name]) => h("option", { key: value, value }, name)))),
           h("label", { className: "sg-settings-row" }, h("span", null, "Snippet length (s)"), number("randomSnippetDuration", SNIPPET, 1, 600)),
           h("label", { className: "sg-settings-row" }, h("span", null, "For you: explore %"), number("forYouExplore", 20, 0, 50)),
@@ -1591,7 +1595,7 @@
             h(Form.Control, { type: "text", value: excludedText, placeholder: "VR, POV", onChange: (event) => setExcludedText(event.target.value), onBlur: saveExcluded })))),
       h(Modal.Footer, null,
         h("span", { className: "sg-settings-hint" }, "Shared with the full app and saved in Stash."),
-        h("a", { className: "btn btn-link", href: appUrl(), target: "_blank", rel: "noopener" }, "All settings"),
+        h("a", { className: "btn btn-link", href: appUrl(), target: "_blank", rel: "noopener" }, "Open the full app"),
         h(Button, { variant: "primary", onClick: onClose }, "Done")));
   }
 
@@ -1626,6 +1630,10 @@
       return () => document.body.classList.remove("sg-reel-open");
     }, []);
 
+    const changeHd = useCallback((next) => {
+      localStorage.setItem(HD_KEY, String(next));
+      setHd(next);
+    }, []);
     const toggleHd = useCallback(() => setHd((was) => {
       localStorage.setItem(HD_KEY, String(!was));
       return !was;
@@ -1734,10 +1742,6 @@
 
     return h("div", { className: `sg-reel${full ? " sg-reel--full" : ""}`, ref: root },
       h("div", { className: "sg-reel-bar" },
-        h(Button, {
-          variant: "secondary", className: "sg-icon-button", active: full, onClick: toggleFull,
-          title: full ? "Show Stash around the feed (F)" : "Full screen (F)", "aria-pressed": String(full),
-        }, h(Icon, { icon: full ? Solid.faCompress : Solid.faExpand })),
         h("div", { className: "sg-panel" },
         h("div", { className: "sg-panel-row" },
         h("div", { className: "sg-tabs", role: "tablist" },
@@ -1746,32 +1750,30 @@
             type: "button", role: "tab", className: "sg-tab sg-tab-similar", "aria-selected": "true", onClick: () => setSpecial(null),
             title: special.kind === "find" ? "Leave the visual search" : "Leave More like this",
           }, special.kind === "find" ? `“${special.text}” ` : "More like this ", h(Icon, { icon: Solid.faXmark }))),
-        ready && h(SearchBox, { inputRef: searchInput, visual: Boolean(caps?.search), savedSearches: settings.savedSearches || [], onPick: pickSearch })),
+        ready && h(SearchBox, { inputRef: searchInput, visual: Boolean(caps?.search), savedSearches: settings.savedSearches || [], onPick: pickSearch }),
+        h("div", { className: "sg-panel-actions" },
+            h(Button, {
+              variant: "secondary", className: "sg-icon-button", active: filtersOpen, title: "Filter by tags, performers and studios",
+              "aria-expanded": String(filtersOpen), onClick: () => setFiltersOpen((open) => !open),
+            }, h(Icon, { icon: Solid.faFilter }), filtering > 0 && h("span", { className: "sg-count" }, filtering)),
+            h(Button, {
+              variant: "secondary", className: "sg-icon-button", active: full, onClick: toggleFull,
+              title: full ? "Show Stash around the feed (F)" : "Full screen (F)", "aria-pressed": String(full),
+            }, h(Icon, { icon: full ? Solid.faCompress : Solid.faExpand })),
+            h(Button, {
+              variant: "secondary", className: "sg-icon-button", active: autoScroll, onClick: toggleAuto,
+              title: autoScroll ? "Auto-scroll on (A)" : "Auto-scroll off (A)", "aria-pressed": String(autoScroll),
+            }, h(Icon, { icon: Solid.faForward })),
+            h(Button, {
+              variant: "secondary", className: "sg-icon-button", active: settingsOpen, title: "Settings", disabled: !settingsLoaded,
+              onClick: () => setSettingsOpen(true),
+            }, h(Icon, { icon: Solid.faEllipsis })),
+            h(UpdateHint))),
         chips.length > 0 && h("div", { className: "sg-chips" },
           chips.map(({ item, kind, remove }) => h(Badge, { key: `${kind}:${item.id}`, variant: "secondary", className: "tag-item sg-chip" },
             item.name,
             h("button", { type: "button", className: "sg-chip-remove", onClick: remove, "aria-label": `Remove ${item.name}` },
-              h(Icon, { icon: Solid.faXmark })))))),
-        h("div", { className: "sg-bar-end" },
-          h(Button, {
-            variant: "secondary", className: "sg-icon-button sg-text-button", active: hd, onClick: toggleHd,
-            title: hd ? "HD on: plays the scene (H)" : "HD off: plays the marker preview (H)", "aria-pressed": String(hd),
-          }, "HD"),
-          h(Button, {
-            variant: "secondary", className: "sg-icon-button", active: autoScroll, onClick: toggleAuto,
-            title: autoScroll ? "Auto-scroll on (A)" : "Auto-scroll off (A)", "aria-pressed": String(autoScroll),
-          }, h(Icon, { icon: Solid.faForward })),
-          h(Button, {
-            variant: "secondary", className: "sg-icon-button", active: filtersOpen, title: "Filter by tags, performers and studios",
-            "aria-expanded": String(filtersOpen), onClick: () => setFiltersOpen((open) => !open),
-          }, h(Icon, { icon: Solid.faFilter }), filtering > 0 && h("span", { className: "sg-count" }, filtering)),
-          h(Button, {
-            variant: "secondary", className: "sg-icon-button", active: settingsOpen, title: "Settings", disabled: !settingsLoaded,
-            onClick: () => setSettingsOpen(true),
-          }, h(Icon, { icon: Solid.faEllipsis })),
-          h(UpdateHint),
-          h(Button, { variant: "secondary", className: "sg-icon-button", href: appUrl(), target: "_blank", rel: "noopener", title: "Open the full StashGifs" },
-            h(Icon, { icon: Solid.faArrowUpRightFromSquare })))),
+              h(Icon, { icon: Solid.faXmark }))))))),
       filtersOpen && ready && h("div", { className: "sg-reel-filters" },
         TagSelect && h(TagSelect, { isMulti: true, values: tags, onSelect: filter(setTags), noSelectionString: "Tags", className: "sg-select" }),
         PerformerSelect && h(PerformerSelect, { isMulti: true, values: performers, onSelect: filter(setPerformers), noSelectionString: "Performers", className: "sg-select" }),
@@ -1782,7 +1784,7 @@
         canSimilar: Boolean(caps?.similar), onSimilar: showSimilar,
       })
         : h("div", { className: "sg-reel-note" }, LoadingIndicator ? h(LoadingIndicator) : null),
-      settingsOpen && h(SettingsDialog, { settings, onSave: saveSettings, onClose: () => setSettingsOpen(false) }));
+      settingsOpen && h(SettingsDialog, { settings, onSave: saveSettings, onClose: () => setSettingsOpen(false), hd, onHd: changeHd }));
   }
 
   const useFindSavedFilters = api.utils?.StashService?.useFindSavedFilters ?? (() => ({ data: { findSavedFilters: [] } }));
