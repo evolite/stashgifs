@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [9.1.0] - 2026-12-14
+
+### Features
+
+- Require StashNet plugin API 2 (StashNet 0.19.1 and later)
+- For you counts scenes played in Stash as watched
+- For you keeps a fifth of each page for never-watched posts
+- Setting for For you's never-watched share
+- ML results load a page at a time, and a quiet hint when a StashGifs update is out
+- End card without the Buy me a coffee link
+
 ## [9.0.0] - 2026-12-13
 
 ### Bug Fixes
