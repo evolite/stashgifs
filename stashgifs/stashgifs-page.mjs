@@ -245,28 +245,6 @@
   const textKey = (text) => String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
   const NOTHING_WRITTEN = { people: [], text: "" };
 
-  function editDistance(a, b) {
-    let row = Array.from({ length: b.length + 1 }, (_, i) => i);
-    for (let i = 1; i <= a.length; i++) {
-      const next = [i];
-      for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-      row = next;
-    }
-    return row[b.length];
-  }
-
-  function nearlyIn(word, text) {
-    if (!word) return false;
-    if (text.includes(word)) return true;
-    const slack = Math.floor(word.length / 5);
-    if (slack === 0) return false;
-    for (let size = word.length - slack; size <= word.length + slack; size++) {
-      for (let at = 0; at + size <= text.length; at++) {
-        if (editDistance(word, text.slice(at, at + size)) <= slack) return true;
-      }
-    }
-    return false;
-  }
 
   async function writtenPerformers(client, item) {
     if (item?.type !== "scene" && item?.type !== "image") return NOTHING_WRITTEN;
@@ -1943,11 +1921,6 @@
       }, cursor !== "caret" && h("span", { className: "sg-ml-text" }, "#"), h("span", { "aria-hidden": "true" }, still ? "…" : typed), h("span", { className: "sg-tag-caret", "aria-hidden": "true" }))));
   }
 
-  const HANDLE_SITES = {
-    instagram: "https://instagram.com/", twitter: "https://x.com/", x: "https://x.com/", tiktok: "https://tiktok.com/@",
-    onlyfans: "https://onlyfans.com/", fansly: "https://fansly.com/", reddit: "https://reddit.com/u/", chaturbate: "https://chaturbate.com/",
-    snapchat: "https://snapchat.com/add/", telegram: "https://t.me/",
-  };
   const readItemOf = (post) => (post.kind === "image" ? { type: "image", id: post.image.id } : post.scene ? { type: "scene", id: post.scene.id } : null);
 
   async function readPost(client, item, studio) {
@@ -1957,10 +1930,6 @@
       answer = await askStashNet(client, { mode: "text", item }).catch(() => null);
       read = answer && !answer.problem ? answer.items?.[0] : null;
     }
-    const open = (read?.handles || []).filter((entry) => !entry.performer && textKey(entry.handle).length >= 5);
-    const keys = open.map((entry) => textKey(entry.handle));
-    const handles = open.filter((entry, index) => !keys.some((other, at) => other.length > keys[index].length && other.startsWith(keys[index]))
-      && keys.indexOf(keys[index]) === index).slice(0, 2);
     let guess = read?.guess?.sure && read.guess.id !== studio?.id ? read.guess : null;
     if (guess && studio && !read.studio?.host) {
       const family = await client.query({ query: STUDIO_FAMILY, variables: { id: guess.id } }).catch(() => null);
@@ -1968,24 +1937,7 @@
       const related = found && (found.parent_studio?.id === studio.id || found.child_studios.some((child) => child.id === studio.id));
       if (related || guess.how !== "watermark") guess = null;
     }
-    return { studio: guess, replaces: guess && read.studio && !read.studio.host ? read.studio : null, handles };
-  }
-
-  function HandleChip({ entry }) {
-    const [open, setOpen] = useState(false);
-    const target = useRef(null);
-    const site = HANDLE_SITES[String(entry.host || "").toLowerCase()];
-    return h(React.Fragment, null,
-      h("button", {
-        ref: target, type: "button", className: "sg-handle", onClick: () => setOpen((was) => !was), "aria-expanded": String(open),
-        title: `@${entry.handle} is written on screen`,
-      }, h("span", { className: "sg-ml-text" }, "@"), entry.handle),
-      h(Overlay, { target: target.current, show: open, placement: "bottom-start", rootClose: true, onHide: () => setOpen(false) },
-        (props) => h(Popover, { ...props, id: "sg-handle-popover", className: "sg-handle-popover" },
-          h(Popover.Content, null,
-            h(Link, { className: "dropdown-item", to: `/performers?q=${encodeURIComponent(entry.handle)}` }, h(Icon, { icon: Solid.faMagnifyingGlass }), ` Find ${entry.handle} in Stash`),
-            site && h("a", { className: "dropdown-item", href: `${site}${encodeURIComponent(entry.handle)}`, target: "_blank", rel: "noopener noreferrer" },
-              h(Icon, { icon: Solid.faArrowUpRightFromSquare }), ` Open on ${entry.host}`)))));
+    return { studio: guess, replaces: guess && read.studio && !read.studio.host ? read.studio : null };
   }
 
   function faceItemOf(post, element, playback) {
@@ -2061,14 +2013,14 @@
     const [studio, setStudio] = useState(post.studio);
     const [readOut, setReadOut] = useState(null);
     const readItem = readItemOf(post);
-    const reading = canRead && readItem && (display.studioSuggest || Boolean(faces));
+    const reading = canRead && readItem && display.studioSuggest;
     useEffect(() => {
       if (!reading || !active || paused || readOut !== null) return undefined;
       const timer = setTimeout(() => {
         setReadOut("busy");
         readPost(client, readItem, studio)
           .then((found) => mounted.current && setReadOut(found))
-          .catch(() => mounted.current && setReadOut({ studio: null, handles: [] }));
+          .catch(() => mounted.current && setReadOut({ studio: null }));
       }, 2000);
       return () => clearTimeout(timer);
     }, [reading, active, paused, readOut]);
@@ -2277,9 +2229,6 @@
     };
     const [suggested, setSuggested] = useState(null);
     const suggestedName = suggested?.name ?? null;
-    const explained = textKey(suggested ? `${suggested.name} ${suggested.disambiguation || ""}` : "");
-    const handles = (faces && Array.isArray(readOut?.handles) ? readOut.handles : [])
-      .filter((entry) => !explained || !nearlyIn(textKey(entry.handle), explained));
     const addingFrom = useRef(null);
     const [placeholderKey, setPlaceholderKey] = useState(0);
     const [droppedId, setDroppedId] = useState(null);
@@ -2455,7 +2404,6 @@
         h("div", { className: "sg-post-row" },
           (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(PerformerBadge, { key: performer.id, performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, dropped: performer.id === droppedId })),
           !allPeople && performers.length > PERFORMER_LIMIT && h(MoreToggle, { count: performers.length - PERFORMER_LIMIT, noun: "performers", onClick: () => setAllPeople(true) }),
-          handles.map((entry) => h(HandleChip, { key: `handle:${entry.handle}`, entry })),
           h(Badge, { key: `placeholder:${placeholderKey}`, className: `tag-item tag-link sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}${faces ? " sg-placeholder-ml" : ""}${people.length > 0 && !suggestedName ? " sg-subtle" : ""}`, variant: "secondary" },
             h("button", {
               type: "button", onClick: faces ? askFaces : toggleEdit,
