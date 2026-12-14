@@ -1799,7 +1799,7 @@
     return options[Math.floor(Math.random() * options.length)];
   };
 
-  function SuggestedTags({ looking, tags, onAdd, renderAdded }) {
+  function SuggestedTags({ looking, tags, onAdd, renderAdded, divided }) {
     const client = useApolloClient();
     const [typed, setTyped] = useState("");
     const [cursor, setCursor] = useState(looking ? "hash" : null);
@@ -1874,6 +1874,7 @@
     const typing = still ? looking : Boolean(cursor);
     if (shown.length === 0 && !typing) return null;
     return h(React.Fragment, null,
+      divided && h("span", { className: "sg-tag-divider", "aria-hidden": "true" }, "|"),
       shown.map((tag) => (tag.added ? renderAdded(tag) : wrap(`suggested:${tag.id}`, h("button", {
         type: "button", className: "sg-tag-suggested", onClick: () => onAdd(tag),
         title: `Suggested from similar posts (${Math.round(tag.share * 100)}% of them have it). Click to add.`, "aria-label": `Add suggested tag ${tag.name}`,
@@ -2301,7 +2302,7 @@
       TagLink ? h(TagLink, { tag, linkType: post.tagLinkType })
         : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name));
     const suggestions = h(SuggestedTags, {
-      looking: tagsLooking, tags: newTags, renderAdded: tagChip,
+      looking: tagsLooking, tags: newTags, renderAdded: tagChip, divided: shownTags.length > 0,
       onAdd: (tag) => {
         setAdopted((was) => new Set([...was, String(tag.id)]));
         saveTags([...tags, { id: tag.id, name: tag.name }]);
@@ -2378,7 +2379,6 @@
           !allTags && shownTags.length > TAG_LIMIT && h("button", {
             type: "button", className: "sg-show-all", onClick: () => setAllTags(true), title: `Show all ${shownTags.length} tags`,
           }, `${shownTags.length - TAG_LIMIT} more`),
-          suggesting && shownTags.length > 0 && h("span", { className: "sg-tag-divider", "aria-hidden": "true" }, "|"),
           suggesting && suggestions),
         editing && h("div", { className: "sg-edit" },
           TagSelect && !(display.tagSuggest && display.hideTagSearch && canSimilar) && h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" }),
