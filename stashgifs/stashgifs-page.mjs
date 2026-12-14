@@ -1709,7 +1709,7 @@
 
   const TAG_LOOKALIKES = 25;
   const TAG_SPREAD = 0.02;
-  const TAG_MIN_SHARE = 0.25;
+  const TAG_MIN_SHARE = 0.15;
   const TAG_SHOWN = 5;
 
   async function suggestTags(client, item, root) {
@@ -1740,8 +1740,7 @@
         totals.set(tag.id, entry);
       }
     }
-    return [...totals.values()].map((tag) => ({ ...tag, share: tag.share / weight }))
-      .filter((tag) => tag.share >= TAG_MIN_SHARE).sort((a, b) => b.share - a.share);
+    return [...totals.values()].map((tag) => ({ ...tag, share: tag.share / weight })).sort((a, b) => b.share - a.share);
   }
 
   const GUESS_TAGS = gql(`query StashGifsGuessTags { findTags(filter: { per_page: 30, sort: "scenes_count", direction: DESC }) { tags { name } } }`);
@@ -1820,6 +1819,7 @@
     const wrap = (key, child) => h("span", { key, className: "sg-tag" }, h(Badge, { className: "tag-item", variant: "secondary" }, child));
     const shown = still && !looking ? tags : tags.filter((tag) => revealed.has(tag.id));
     const typing = still ? looking : looking || typed.length > 0;
+    if (shown.length === 0 && !typing) return null;
     return h(React.Fragment, null,
       shown.map((tag) => wrap(`suggested:${tag.id}`, h("button", {
         type: "button", className: "sg-tag-suggested", onClick: () => onAdd(tag),
@@ -2159,7 +2159,8 @@
     const shownTags = postTags(post, tags, display, favoriteId);
     const haveTags = new Set([...tags, ...shownTags].map((tag) => String(tag.id)));
     const tagsLooking = tagSuggest && (suggestedTags === "busy" || (suggestedTags === null && active));
-    const newTags = Array.isArray(suggestedTags) ? suggestedTags.filter((tag) => !haveTags.has(String(tag.id))).slice(0, TAG_SHOWN) : [];
+    const newTags = Array.isArray(suggestedTags)
+      ? suggestedTags.filter((tag) => !haveTags.has(String(tag.id)) && tag.share >= TAG_MIN_SHARE).slice(0, TAG_SHOWN) : [];
     const performers = shownPerformers(people, display);
     const TagSelect = component("TagSelect");
     const PerformerSelect = component("PerformerSelect");
@@ -2225,7 +2226,7 @@
             TagLink ? h(TagLink, { tag, linkType: post.tagLinkType })
               : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name))),
           !allTags && shownTags.length > TAG_LIMIT && h(MoreToggle, { count: shownTags.length - TAG_LIMIT, noun: "tags", onClick: () => setAllTags(true) }),
-          (tagsLooking || newTags.length > 0) && h(SuggestedTags, {
+          (tagsLooking || Array.isArray(suggestedTags)) && h(SuggestedTags, {
             looking: tagsLooking, tags: newTags, onAdd: (tag) => saveTags([...tags, { id: tag.id, name: tag.name }]),
           })),
         editing && h("div", { className: "sg-edit" },
