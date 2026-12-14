@@ -1431,7 +1431,7 @@
 
   const wrapStep = (length, step) => (index) => (length < 2 ? index : (index + step + length) % length);
 
-  function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onClose }) {
+  function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onUnreject, onClose }) {
     const client = useApolloClient();
     const [state, setState] = useState({ matches: null, error: null });
     const [current, setCurrent] = useState(0);
@@ -1440,6 +1440,7 @@
     const [looks, setLooks] = useState([]);
     const [details, setDetails] = useState([]);
     const [info, setInfo] = useState(false);
+    const [declined, setDeclined] = useState([]);
     const PerformerSelect = component("PerformerSelect");
 
     useEffect(() => {
@@ -1467,24 +1468,30 @@
 
     const yes = () => shown && onAdd(shown);
     const no = () => {
-      if (!shown) return;
+      if (!shown) return declined.length > 0 && onClose();
       onReject(shown.id);
-      const rest = matches.filter((match) => match !== shown);
-      if (rest.length === 0) onClose();
-      else {
-        setState({ matches: rest, error: null });
-        setCurrent(0);
-      }
+      setDeclined([...declined, { match: shown, at: matches.indexOf(shown) }]);
+      setState({ matches: matches.filter((match) => match !== shown), error: null });
+      setCurrent(0);
+    };
+    const undo = () => {
+      const last = declined.at(-1);
+      if (!last) return;
+      onUnreject(last.match.id);
+      setDeclined(declined.slice(0, -1));
+      const at = Math.min(last.at, matches.length);
+      setState({ matches: [...matches.slice(0, at), last.match, ...matches.slice(at)], error: null });
+      setCurrent(at);
     };
     const actions = useRef({});
-    actions.current = { yes, no, maybe: onClose, close: () => (info ? setInfo(false) : onClose()), info: () => details.length > 0 && setInfo((was) => !was), look: (step) => setLookAt(wrapStep(looks.length, step)), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
+    actions.current = { yes, no, undo, maybe: onClose, close: () => (info ? setInfo(false) : onClose()), info: () => details.length > 0 && setInfo((was) => !was), look: (step) => setLookAt(wrapStep(looks.length, step)), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
 
     useEffect(() => {
       const onKey = (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey) return;
         if (typing(event.target) && (event.target.value || event.key !== "Escape")) return;
         const run = actions.current;
-        const handlers = { y: run.yes, n: run.no, m: run.maybe, i: run.info, Escape: run.close, ArrowLeft: () => run.look(-1), ArrowRight: () => run.look(1), ",": () => run.frame(-1), ".": () => run.frame(1) };
+        const handlers = { y: run.yes, n: run.no, u: run.undo, m: run.maybe, i: run.info, Escape: run.close, ArrowLeft: () => run.look(-1), ArrowRight: () => run.look(1), ",": () => run.frame(-1), ".": () => run.frame(1) };
         const handler = handlers[event.key.length === 1 ? event.key.toLowerCase() : event.key];
         event.stopPropagation();
         if (!handler) return;
@@ -1513,8 +1520,8 @@
       body = still(h("div", { className: "sg-faces-caption" },
         h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?"),
         h("div", { className: "sg-faces-who", role: "status" },
-          h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : "No one recognised"),
-          h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error) : "Nobody you know is in this frame."))));
+          h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : declined.length > 0 ? "That was everyone" : "No one recognised"),
+          h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error) : declined.length > 0 ? "Said No by mistake? Undo brings them back." : "Nobody you know is in this frame."))));
     } else {
       const frame = shown.frames[frameAt] ?? shown.frames[0];
       const score = Math.round(shown.score * 100);
@@ -1547,6 +1554,10 @@
     }
 
     const answering = loading || shown;
+    const undoButton = declined.length > 0 && h(Button, {
+      variant: "link", className: "sg-faces-undo", onClick: undo,
+      title: `Undo No on ${matchName(declined.at(-1).match)} (U)`, "aria-label": `Undo No on ${matchName(declined.at(-1).match)} (U)`,
+    }, h(Icon, { icon: Solid.faRotateLeft }), " Undo");
     return h(Modal, { show: true, onHide: onClose, centered: true, keyboard: false, restoreFocus: false, className: "sg-faces", "aria-label": "Is this performer" },
       h(Modal.Body, { "aria-busy": String(loading) },
         !hideSearch && PerformerSelect && h("div", { className: "sg-faces-search" },
@@ -1554,10 +1565,11 @@
         body),
       answering
         ? h("div", { className: `sg-faces-actions${loading ? " sg-faces-waiting" : ""}` },
+          undoButton,
           h(Button, { variant: "secondary", className: "sg-faces-round", onClick: no, disabled: loading, title: "No (N)", "aria-label": "No (N)" }, h(Icon, { icon: Solid.faXmark })),
           h(Button, { variant: "link", className: "sg-faces-maybe", onClick: onClose, disabled: loading, title: "Maybe (M)" }, "Maybe"),
           h(Button, { variant: "primary", className: "sg-faces-round", onClick: yes, disabled: loading, title: "Yes (Y)", "aria-label": "Yes (Y)" }, h(Icon, { icon: Solid.faCheck })))
-        : h("div", { className: "sg-faces-actions" }, h(Button, { variant: "secondary", className: "sg-faces-close", onClick: onClose }, "Close")));
+        : h("div", { className: "sg-faces-actions" }, undoButton, h(Button, { variant: "secondary", className: "sg-faces-close", onClick: onClose }, "Close")));
   }
 
   function faceItemOf(post, element, playback) {
@@ -1953,6 +1965,7 @@
       asking && h(FaceDialog, {
         load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: closeFaces,
         onReject: (id) => rejected.current.add(id),
+        onUnreject: (id) => rejected.current.delete(id),
       }));
   }
 

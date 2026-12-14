@@ -952,7 +952,9 @@ body.sg-reel-full {
 .sg-faces-details dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 0.75rem; font-size: 0.8rem; line-height: 1.35; }
 .sg-faces-details dt { color: #a7b6c2; font-weight: 600; }
 .sg-faces-details dd { margin: 0; }
-.sg-faces-actions { display: flex; align-items: center; justify-content: center; gap: 1.5rem; padding: 1rem; }
+.sg-faces-actions { position: relative; display: flex; align-items: center; justify-content: center; gap: 1.5rem; padding: 1rem; }
+.sg-faces-undo { position: absolute; left: 0.5rem; min-height: 44px; padding: 0 0.5rem; color: inherit; opacity: 0.7; font-size: 0.85rem; }
+.sg-faces-undo:hover { color: inherit; opacity: 1; }
 .sg-faces-round {
   width: 56px;
   height: 56px;
