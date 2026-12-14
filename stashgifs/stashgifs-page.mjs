@@ -1613,11 +1613,13 @@
           h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => items[0] && onAdd({ ...items[0], local: true }), noSelectionString: "Search performers…" })),
         body),
       answering
-        ? h("div", { className: `sg-faces-actions${loading ? " sg-faces-waiting" : ""}` },
-          undoButton,
-          h(Button, { variant: "secondary", className: "sg-faces-round", onClick: no, disabled: loading, title: "No (N)", "aria-label": "No (N)" }, h(Icon, { icon: Solid.faXmark })),
-          h(Button, { variant: "link", className: "sg-faces-maybe", onClick: onClose, disabled: loading, title: "Maybe (M)" }, "Maybe"),
-          h(Button, { variant: "primary", className: "sg-faces-round", onClick: yes, disabled: loading, title: "Yes (Y)", "aria-label": "Yes (Y)" }, h(Icon, { icon: Solid.faCheck })))
+        ? h("div", { className: `sg-faces-answer${loading ? " sg-faces-waiting" : ""}` },
+          h("div", { className: "sg-faces-later" },
+            undoButton,
+            h(Button, { variant: "link", className: "sg-faces-maybe", onClick: onClose, disabled: loading, title: "Maybe (M)" }, "Not sure, ask me later")),
+          h("div", { className: "sg-faces-split" },
+            h("button", { type: "button", className: "sg-faces-no", onClick: no, disabled: loading, title: "No (N)" }, h(Icon, { icon: Solid.faXmark }), " No"),
+            h("button", { type: "button", className: "sg-faces-yes", onClick: yes, disabled: loading, title: "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }), " Yes")))
         : h("div", { className: "sg-faces-actions" }, undoButton, h(Button, { variant: "secondary", className: "sg-faces-close", onClick: onClose }, "Close")));
   }
 
