@@ -209,7 +209,8 @@
   function bestMatches(found, frame, exclude, people = []) {
     const skip = new Set(exclude);
     const whole = smallFrame(frame);
-    const crops = found.map((face) => cropFace(frame, face.box || []));
+    const crops = found.map((face) => cropFace(frame, face.box || [])
+      || (face.picture ? { src: `data:image/jpeg;base64,${face.picture}`, whole: false } : null));
     const others = crops.filter(Boolean);
     const best = new Map();
     found.forEach((face, index) => {
