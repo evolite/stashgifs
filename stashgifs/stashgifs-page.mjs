@@ -113,9 +113,9 @@
     findSceneMarkers(filter: { q: $q, per_page: 20 }) { scene_markers { id title } }
   }`);
   const SUGGEST = gql(`query StashGifsSuggest($q: String, $sort: String, $direction: SortDirectionEnum) {
-    findTags(filter: { q: $q, per_page: 8, sort: $sort, direction: $direction }) { tags { id name } }
-    findPerformers(filter: { q: $q, per_page: 8, sort: $sort, direction: $direction }) { performers { id name image_path } }
-    findStudios(filter: { q: $q, per_page: 6, sort: $sort, direction: $direction }) { studios { id name } }
+    findTags(filter: { q: $q, per_page: 25, sort: $sort, direction: $direction }) { tags { id name } }
+    findPerformers(filter: { q: $q, per_page: 25, sort: $sort, direction: $direction }) { performers { id name image_path } }
+    findStudios(filter: { q: $q, per_page: 25, sort: $sort, direction: $direction }) { studios { id name } }
   }`);
 
   const askStashNet = (client, args) => client.mutate({ mutation: ASK_STASHNET, variables: { args } })
@@ -2709,16 +2709,29 @@
 
   const pickRandom = (list, count) => [...list].sort(() => Math.random() - 0.5).slice(0, count);
 
+  function bestFirst(list, text, count) {
+    const wanted = text.toLowerCase();
+    const rank = (name) => {
+      const lower = name.toLowerCase();
+      if (lower === wanted) return 0;
+      if (lower.startsWith(wanted)) return 1;
+      if (lower.split(/[^\p{L}\p{N}]+/u).some((word) => word.startsWith(wanted))) return 2;
+      return 3;
+    };
+    return list.map((entry, order) => ({ entry, order, rank: rank(entry.name) }))
+      .sort((a, b) => a.rank - b.rank || a.order - b.order).slice(0, count).map(({ entry }) => entry);
+  }
+
   function useSuggestions(client, text) {
     const [found, setFound] = useState({ text: null, tags: [], performers: [], studios: [] });
     useEffect(() => {
       const q = text.trim();
-      const variables = q ? { q } : { sort: "scenes_count", direction: "DESC" };
+      const variables = { ...(q && { q }), sort: "scenes_count", direction: "DESC" };
       let live = true;
       const timer = setTimeout(() => {
         client.query({ query: SUGGEST, variables })
           .then(({ data }) => live && setFound(q ? {
-            text: q, tags: data.findTags.tags, performers: data.findPerformers.performers, studios: data.findStudios.studios,
+            text: q, tags: bestFirst(data.findTags.tags, q, 6), performers: bestFirst(data.findPerformers.performers, q, 6), studios: bestFirst(data.findStudios.studios, q, 4),
           } : {
             text: q, tags: pickRandom(data.findTags.tags, 3), performers: pickRandom(data.findPerformers.performers, 3), studios: [],
           }))

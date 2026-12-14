@@ -477,12 +477,42 @@ body.sg-reel-full {
   margin: 0;
 }
 
-.sg-search-menu {
-  top: calc(100% + 4px);
+.sg-search-menu.dropdown-menu {
+  top: calc(100% + 6px);
   left: 0;
   width: max(100%, 300px);
   max-height: min(60vh, 480px);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.72);
+  background: color-mix(in srgb, var(--sg-surface, #141418) 88%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  scrollbar-width: thin;
+  scroll-padding: 0.35rem;
+}
+.sg-search-menu .dropdown-header {
+  padding: 0.55rem 0.65rem 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sg-muted, #a7b6c2);
+}
+.sg-search-menu .dropdown-header:first-child { padding-top: 0.3rem; }
+.sg-search-menu .dropdown-item {
+  padding: 0.4rem 0.65rem;
+  border-radius: 12px;
+  color: #fff;
+  font-size: 0.9rem;
+}
+.sg-search-menu .dropdown-item:hover,
+.sg-search-menu .dropdown-item.active {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
 }
 
 .sg-search-item {
