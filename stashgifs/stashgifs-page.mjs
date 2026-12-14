@@ -2070,6 +2070,7 @@
     const TagLink = component("TagLink");
     const shownTags = postTags(post, tags, display, favoriteId);
     const haveTags = new Set([...tags, ...shownTags].map((tag) => String(tag.id)));
+    const tagsLooking = tagSuggest && (suggestedTags === "busy" || (suggestedTags === null && active));
     const newTags = Array.isArray(suggestedTags) ? suggestedTags.filter((tag) => !haveTags.has(String(tag.id))).slice(0, TAG_SHOWN) : [];
     const performers = shownPerformers(people, display);
     const TagSelect = component("TagSelect");
@@ -2131,7 +2132,7 @@
             type: "button", className: `sg-face-chip sg-ml${people.length > 0 ? " sg-subtle" : ""}`, onClick: askFaces,
             title: "Who's this?", "aria-label": "Suggest performers",
           }, "?")),
-        (shownTags.length > 0 || newTags.length > 0 || suggestedTags === "busy") && h("div", { className: "sg-post-row" },
+        (shownTags.length > 0 || newTags.length > 0 || tagsLooking) && h("div", { className: "sg-post-row" },
           (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map((tag) => h("span", { key: tag.id, className: "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag), title: `Filter by ${tag.name} (Ctrl+click opens the tag)` },
             TagLink ? h(TagLink, { tag, linkType: post.tagLinkType })
               : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name))),
@@ -2140,7 +2141,7 @@
             key: `suggested:${tag.id}`, type: "button", className: "sg-tag-suggested", onClick: () => saveTags([...tags, { id: tag.id, name: tag.name }]),
             title: `Suggested from similar posts (${Math.round(tag.share * 100)}% of them have it). Click to add.`, "aria-label": `Add suggested tag ${tag.name}`,
           }, h("span", { className: "sg-ml-text" }, "#"), tag.name)),
-          suggestedTags === "busy" && h("span", { className: "sg-tag-suggested sg-tag-ghost", title: "StashNet is suggesting tags from what is on screen" },
+          tagsLooking && h("span", { className: "sg-tag-suggested sg-tag-ghost", title: "StashNet is suggesting tags from what is on screen" },
             h("span", { className: "sg-ml-text" }, "#"), h("span", { className: "sg-tag-ghost-bar" }))),
         editing && h("div", { className: "sg-edit" },
           TagSelect && !(display.tagSuggest && display.hideTagSearch && canSimilar) && h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" }),
