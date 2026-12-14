@@ -3,7 +3,7 @@
   if (!api) return;
   const React = api.React;
   const h = React.createElement;
-  const { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } = React;
+  const { useState, useEffect, useRef, useCallback, useMemo } = React;
   const { Link, useLocation } = api.libraries.ReactRouterDOM;
   const { Button, Nav, Badge, Overlay, Popover, Modal, Form, Card } = api.libraries.Bootstrap;
   const { gql, useApolloClient } = api.libraries.Apollo;
@@ -153,7 +153,7 @@
   const faceProblem = (problem) => FACE_PROBLEMS[problem] ?? `StashNet reports: ${problem}.`;
   const MAX_EDGE = 1280;
   const FACE_LIMIT = 3;
-  const TAGS_TALL = 74;
+  const TAG_LIMIT = 8;
   const AUTO_EVERY = 2500;
   const AUTO_FIRST = 500;
   const QUIET_AFTER_CLOSE = 30_000;
@@ -1951,8 +1951,6 @@
     const [sceneTags, setSceneTags] = useState(post.scene?.tags || []);
     const [allTags, setAllTags] = useState(false);
     const [adopted, setAdopted] = useState(() => new Set());
-    const tagBox = useRef(null);
-    const [tagsCut, setTagsCut] = useState(false);
     const [allPeople, setAllPeople] = useState(false);
     const [people, setPeople] = useState(post.performers);
     useEffect(() => {
@@ -2293,11 +2291,6 @@
     const ownTagIds = new Set(tags.map((tag) => String(tag.id)));
     const kept = (tag) => adopted.has(String(tag.id)) && ownTagIds.has(String(tag.id));
     const shownTags = postTags(post, tags, display, favoriteId).filter((tag) => !kept(tag));
-    useLayoutEffect(() => {
-      const own = [...(tagBox.current?.children || [])].slice(0, shownTags.length);
-      const tall = own.length > 0 && own.at(-1).getBoundingClientRect().bottom - own[0].getBoundingClientRect().top > TAGS_TALL + 2;
-      setTagsCut(!allTags && tall);
-    }, [shownTags.length, allTags]);
     const haveTags = new Set([...tags, ...shownTags].map((tag) => String(tag.id)));
     const tagsLooking = tagSuggest && (suggestedTags === "busy" || (suggestedTags === null && active));
     const newTags = Array.isArray(suggestedTags)
@@ -2380,10 +2373,12 @@
             type: "button", className: `sg-face-chip sg-ml${people.length > 0 ? " sg-subtle" : ""}`, onClick: askFaces,
             title: "Who's this?", "aria-label": "Suggest performers",
           }, "?")),
-        (shownTags.length > 0 || suggesting) && h("div", { ref: tagBox, className: `sg-post-row${tagsCut ? " sg-tags-clamp sg-tags-cut" : ""}` },
-          shownTags.map(tagChip), suggesting && !tagsCut && suggestions),
-        tagsCut && h("button", { type: "button", className: "sg-show-all", onClick: () => setAllTags(true) }, `Show all ${shownTags.length}`),
-        suggesting && tagsCut && h("div", { className: "sg-post-row sg-suggest-row" }, suggestions),
+        (shownTags.length > 0 || suggesting) && h("div", { className: "sg-post-row" },
+          (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map(tagChip),
+          !allTags && shownTags.length > TAG_LIMIT && h("button", {
+            type: "button", className: "sg-show-all", onClick: () => setAllTags(true), title: `Show all ${shownTags.length} tags`,
+          }, `${shownTags.length - TAG_LIMIT} more`),
+          suggesting && suggestions),
         editing && h("div", { className: "sg-edit" },
           TagSelect && !(display.tagSuggest && display.hideTagSearch && canSimilar) && h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" }),
           PerformerSelect && h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),

@@ -1211,19 +1211,9 @@ body.sg-reel-full {
 @media (prefers-reduced-motion: reduce) { .sg-tag-caret { animation: none; } }
 .sg-lite .sg-tag-caret { animation: none; }
 
-.sg-tags-clamp {
-  max-height: 74px;
-  overflow: hidden;
-}
-
-.sg-tags-cut {
-  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent);
-  mask-image: linear-gradient(180deg, #000 55%, transparent);
-}
-
 .sg-show-all {
-  display: block;
-  margin: 0 0 0.3rem;
+  align-self: center;
+  margin: 0 1rem 0.3rem 0;
   border: 0;
   padding: 0;
   background: none;
@@ -1234,7 +1224,6 @@ body.sg-reel-full {
   cursor: pointer;
 }
 
-.sg-suggest-row:empty { display: none; }
 
 .sg-studio-doubted { text-decoration: line-through rgba(255, 255, 255, 0.5); }
 
