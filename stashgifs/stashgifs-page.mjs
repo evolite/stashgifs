@@ -107,6 +107,193 @@
   const askStashNet = (client, args) => client.mutate({ mutation: ASK_STASHNET, variables: { args } })
     .then((result) => result.data.runPluginOperation);
 
+  const PERSON_FIELDS = "id name gender tags { id name }";
+  const FIND_PERFORMER = gql(`query StashGifsFindPerformer($filter: PerformerFilterType) {
+    findPerformers(performer_filter: $filter, filter: { per_page: 1 }) { performers { ${PERSON_FIELDS} } }
+  }`);
+  const CREATE_PERFORMER = gql(`mutation StashGifsCreatePerformer($input: PerformerCreateInput!) {
+    performerCreate(input: $input) { ${PERSON_FIELDS} }
+  }`);
+  const PERFORMER_LOOKS = gql(`query StashGifsPerformerLooks($id: ID!, $performer: [ID!]) {
+    findPerformer(id: $id) { id image_path }
+    findImages(image_filter: { performers: { value: $performer, modifier: INCLUDES } }, filter: { per_page: 6, sort: "random" }) { images { id paths { thumbnail } } }
+    findScenes(scene_filter: { performers: { value: $performer, modifier: INCLUDES } }, filter: { per_page: 2, sort: "random" }) { scenes { id paths { screenshot } } }
+  }`);
+  const SCRAPE_PERFORMER = gql(`query StashGifsScrapePerformer($endpoint: String!, $id: String!) {
+    scrapeSinglePerformer(source: { stash_box_endpoint: $endpoint }, input: { query: $id }) { remote_site_id images }
+  }`);
+
+  const STASHNET_PATH = "/plugins/stashnet";
+  const FACE_PROBLEMS = {
+    plugin_missing: "Performer suggestions need the StashNet plugin.",
+    plugin_disabled: "StashNet is turned off in Stash.",
+    plugin_outdated: "This StashNet is too old for StashGifs.",
+    plugin_unavailable: "Stash can't run the StashNet plugin. Reload plugins in Stash (Settings → Plugins).",
+    ml_unreachable: "StashNet can't reach Immich ML. Is the container running? The address is in StashNet's plugin settings.",
+    gallery_empty: "No faces learned yet. Build the face gallery on the StashNet page.",
+    needs_numpy: "StashNet couldn't install numpy in Stash (it needs internet once).",
+    faces_model: "Immich ML can't run the face model.",
+    unreadable: "StashNet can't read a picture from this item.",
+  };
+  const faceProblem = (problem) => FACE_PROBLEMS[problem] ?? `StashNet reports: ${problem}.`;
+  const MAX_EDGE = 1280;
+  const FACE_LIMIT = 3;
+  const AUTO_EVERY = 2500;
+  const AUTO_FIRST = 500;
+  const QUIET_AFTER_CLOSE = 30_000;
+  const QUIET_AFTER_NONE = 10_000;
+
+  function withStashNetLinks(text) {
+    return text.split(/(StashNet)/).map((part, index) => (part === "StashNet"
+      ? h(Link, { key: index, to: STASHNET_PATH, className: "sg-stashnet-link" }, part)
+      : part));
+  }
+
+  function captureFrame(root) {
+    if (!root) return null;
+    const video = [...root.querySelectorAll("video")].find((element) => element.readyState >= 2 && element.videoWidth > 0);
+    const image = [...root.querySelectorAll("img")]
+      .filter((element) => element.complete && element.naturalWidth > 0)
+      .sort((a, b) => b.naturalWidth * b.naturalHeight - a.naturalWidth * a.naturalHeight)[0];
+    const source = video ?? image;
+    if (!source) return null;
+    const width = video ? video.videoWidth : image.naturalWidth;
+    const height = video ? video.videoHeight : image.naturalHeight;
+    const scale = Math.min(1, MAX_EDGE / Math.max(width, height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    canvas.getContext("2d")?.drawImage(source, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  }
+
+  const jpegOf = (canvas, quality) => canvas.toDataURL("image/jpeg", quality).split(",")[1];
+
+  function cropFace(frame, box) {
+    if (box.length < 4) return null;
+    const [x1, y1, x2, y2] = box;
+    const side = Math.max(x2 - x1, y2 - y1) * 1.6;
+    const left = Math.max(0, (x1 + x2) / 2 - side / 2);
+    const top = Math.max(0, (y1 + y2) / 2 - side / 2);
+    const width = Math.min(side, frame.width - left);
+    const height = Math.min(side * 1.25, frame.height - top);
+    if (width <= 0 || height <= 0) return null;
+    const out = document.createElement("canvas");
+    out.width = 240;
+    out.height = Math.round(240 * height / width);
+    out.getContext("2d")?.drawImage(frame, left, top, width, height, 0, 0, out.width, out.height);
+    return { src: out.toDataURL("image/jpeg", 0.9), whole: false };
+  }
+
+  function smallFrame(frame) {
+    const out = document.createElement("canvas");
+    out.width = 320;
+    out.height = Math.round(320 * frame.height / frame.width);
+    out.getContext("2d")?.drawImage(frame, 0, 0, out.width, out.height);
+    return { src: out.toDataURL("image/jpeg", 0.85), whole: true };
+  }
+
+  function bestMatches(found, frame, exclude) {
+    const skip = new Set(exclude);
+    const whole = smallFrame(frame);
+    const crops = found.map((face) => cropFace(frame, face.box || []));
+    const others = crops.filter(Boolean);
+    const best = new Map();
+    found.forEach((face, index) => {
+      const own = crops[index];
+      const frames = own ? [own, ...others.filter((crop) => crop !== own), whole] : [whole, ...others];
+      for (const match of face.matches || []) {
+        if (skip.has(match.id) || (best.get(match.id)?.score ?? -1) >= match.score) continue;
+        best.set(match.id, { ...match, frames });
+      }
+    });
+    return [...best.values()].sort((a, b) => b.score - a.score).slice(0, FACE_LIMIT);
+  }
+
+  async function identifyFaces(client, root, exclude, item) {
+    const frame = captureFrame(root);
+    if (!frame) throw new Error("Wait for the media to load, then try again.");
+    let result;
+    try {
+      result = await askStashNet(client, { mode: "identify", image: jpegOf(frame, 0.9), exclude_ids: exclude, limit: FACE_LIMIT, ...(item && { item }) });
+    } catch (error) {
+      console.warn("ML performer suggestions failed", error);
+      const health = await askStashNet(client, { mode: "health" }).catch(() => null);
+      throw new Error(faceProblem(health?.problem ?? health?.faces?.problem ?? "plugin_unavailable"));
+    }
+    if (result?.problem) throw new Error(faceProblem(result.problem));
+    return bestMatches(result?.faces || [], frame, exclude);
+  }
+
+  async function autoFaces(client, root, exclude, item, minScore) {
+    const frame = captureFrame(root);
+    if (!frame) return null;
+    const skip = new Set(exclude);
+    const quick = await askStashNet(client, { mode: "identify", image: jpegOf(frame, 0.85), exclude_ids: exclude, limit: FACE_LIMIT });
+    if (!(quick?.faces || []).some((face) => (face.matches || []).some((match) => !skip.has(match.id)))) return null;
+    const found = await identifyFaces(client, root, exclude, item);
+    return found.filter((match) => match.score >= minScore);
+  }
+
+  const SITE_LABELS = { "stashdb.org": "StashDB", "fansdb.cc": "FansDB" };
+  function siteOf(endpoint) {
+    try {
+      const url = new URL(endpoint);
+      return { origin: url.origin, label: SITE_LABELS[url.hostname] ?? url.hostname };
+    } catch {
+      return null;
+    }
+  }
+  const matchName = (match) => (match.disambiguation ? `${match.name} (${match.disambiguation})` : match.name);
+  function matchSource(match) {
+    if (match.local) return "In your Stash";
+    const sites = (match.stash_ids || []).map((id) => siteOf(id.endpoint)?.label).filter(Boolean).join(" + ");
+    return `New${sites ? ` from ${sites}` : ""}`;
+  }
+  function matchLinks(match) {
+    const sites = (match.stash_ids || []).flatMap((id) => {
+      const site = siteOf(id.endpoint);
+      return site ? [{ label: site.label, href: `${site.origin}/performers/${encodeURIComponent(id.stash_id)}`, icon: `${site.origin}/favicon.ico` }] : [];
+    });
+    return match.local ? [{ label: "Stash", to: `/performers/${match.id}` }, ...sites] : sites;
+  }
+  const scoreColor = (score) => `hsl(${Math.round(Math.min(1, Math.max(0, (score - 0.25) / 0.4)) * 120)}, 65%, 42%)`;
+
+  async function resolveMatch(client, match) {
+    if (match.local) return { id: match.id, name: match.name };
+    const find = async (filter) => (await client.query({ query: FIND_PERFORMER, variables: { filter }, fetchPolicy: "network-only" }))
+      .data.findPerformers.performers[0];
+    const stashIds = match.stash_ids || [];
+    for (const stashId of stashIds) {
+      const existing = await find({ stash_id_endpoint: { endpoint: stashId.endpoint, stash_id: stashId.stash_id, modifier: "EQUALS" } });
+      if (existing) return existing;
+    }
+    if (stashIds.length === 0) {
+      const existing = await find({ name: { value: match.name, modifier: "EQUALS" } });
+      if (existing) return existing;
+    }
+    const input = { name: match.name, disambiguation: match.disambiguation || undefined, image: match.image_url, stash_ids: stashIds.map(({ endpoint, stash_id }) => ({ endpoint, stash_id })) };
+    return (await client.mutate({ mutation: CREATE_PERFORMER, variables: { input } })).data.performerCreate;
+  }
+
+  const lookCache = new Map();
+  function matchPictures(client, match) {
+    const key = match.local ? `local:${match.id}` : match.id;
+    if (!lookCache.has(key)) lookCache.set(key, loadMatchPictures(client, match));
+    return lookCache.get(key);
+  }
+  async function loadMatchPictures(client, match) {
+    const own = match.local
+      ? client.query({ query: PERFORMER_LOOKS, variables: { id: match.id, performer: [match.id] } }).then(({ data }) => [
+        data.findPerformer?.image_path, ...data.findImages.images.map((image) => image.paths.thumbnail), ...data.findScenes.scenes.map((scene) => scene.paths.screenshot)])
+      : Promise.resolve([match.image_url]);
+    const sites = (match.stash_ids || []).map((id) => client.query({ query: SCRAPE_PERFORMER, variables: { endpoint: id.endpoint, id: id.stash_id }, fetchPolicy: "no-cache" })
+      .then(({ data }) => data.scrapeSinglePerformer.find((found) => found.remote_site_id === id.stash_id)?.images ?? []));
+    const settled = await Promise.allSettled([own, ...sites]);
+    return [...new Set(settled.flatMap((result) => (result.status === "fulfilled" ? result.value : [])).filter(Boolean))].slice(0, 12);
+  }
+
+
   const readJSON = (key, fallback) => {
     try {
       const raw = localStorage.getItem(key);
@@ -246,9 +433,9 @@
       askStashNet(client, { mode: "health" })
         .then((health) => {
           const list = health && (health.api ?? 0) >= MIN_STASHNET_API ? (health.capabilities || []) : [];
-          return { forYou: list.includes("for_you"), similar: list.includes("similar"), search: list.includes("search") };
+          return { forYou: list.includes("for_you"), similar: list.includes("similar"), search: list.includes("search"), identify: list.includes("identify") };
         })
-        .catch(() => ({ forYou: false, similar: false, search: false }))
+        .catch(() => ({ forYou: false, similar: false, search: false, identify: false }))
         .then((found) => {
           localStorage.setItem(CAPS_KEY, JSON.stringify(found));
           if (live) setCaps((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
@@ -1155,8 +1342,153 @@
     return { src: from > 0 ? `${source.url}#t=${from}` : source.url, from, to, native, offset: 0, more: sourceIndex + 1 < sources.length };
   }
 
+  function Gallery({ pictures, index, onStep, contain, score, sources, name }) {
+    const swipe = useRef(null);
+    const many = pictures.length > 1;
+    const picture = pictures[index];
+    const onWheel = (event) => {
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (Math.abs(delta) >= 4) onStep(delta > 0 ? 1 : -1);
+    };
+    const onPointerUp = (event) => {
+      if (swipe.current === null) return;
+      const moved = event.clientX - swipe.current;
+      swipe.current = null;
+      if (Math.abs(moved) > 40) onStep(moved < 0 ? 1 : -1);
+    };
+    return h("div", { className: "sg-gallery", onWheel, onPointerDown: (event) => { swipe.current = event.clientX; }, onPointerUp },
+      h("div", { className: "sg-gallery-frame" },
+        picture
+          ? h("img", { key: picture, src: picture, alt: name || "", className: contain ? "sg-contain" : "", draggable: false })
+          : h("span", { className: "sg-gallery-letter" }, (name || "?").charAt(0).toUpperCase())),
+      (many || sources) && h("div", { className: "sg-gallery-shade" }),
+      many && h("span", { className: "sg-gallery-count" }, `${index + 1} / ${pictures.length}`),
+      sources && h("div", { className: "sg-gallery-sources" }, sources),
+      many && h("button", { type: "button", className: "sg-gallery-step sg-prev", onClick: () => onStep(-1), "aria-label": "Previous picture" }, "‹"),
+      many && h("button", { type: "button", className: "sg-gallery-step sg-next", onClick: () => onStep(1), "aria-label": "Next picture" }, "›"),
+      score != null && h("span", { className: "sg-score", style: { background: scoreColor(score) }, title: "How closely the face matches" }, `${Math.round(score * 100)}%`));
+  }
+
+  function MatchSources({ match }) {
+    return [
+      !match.local && h("span", { key: "new", className: "sg-source", title: "Not in your Stash yet" }, "New"),
+      ...matchLinks(match).map((link) => {
+        const title = `${link.label === "Stash" ? "In your Stash" : `From ${link.label}`}: open ${match.name}`;
+        const content = link.icon ? h(SiteIcon, { src: link.icon, label: link.label }) : link.label;
+        return link.to
+          ? h(Link, { key: link.label, to: link.to, className: "sg-source", title }, content)
+          : h("a", { key: link.label, href: link.href, target: "_blank", rel: "noopener noreferrer", className: "sg-source", title }, content);
+      }),
+    ];
+  }
+
+  function SiteIcon({ src, label }) {
+    const [failed, setFailed] = useState(false);
+    return failed ? label : h("img", { src, alt: label, onError: () => setFailed(true) });
+  }
+
+  const wrapStep = (length, step) => (index) => (length < 2 ? index : (index + step + length) % length);
+
+  function FaceDialog({ load, hideSearch, onAdd, onReject, onClose }) {
+    const client = useApolloClient();
+    const [state, setState] = useState({ matches: null, error: null });
+    const [current, setCurrent] = useState(0);
+    const [frameAt, setFrameAt] = useState(0);
+    const [lookAt, setLookAt] = useState(0);
+    const [looks, setLooks] = useState([]);
+    const PerformerSelect = component("PerformerSelect");
+
+    useEffect(() => {
+      let live = true;
+      load().then((matches) => live && setState({ matches, error: null }), (error) => live && setState({ matches: null, error: error.message }));
+      return () => { live = false; };
+    }, [load]);
+
+    const matches = state.matches || [];
+    const shown = matches[Math.min(current, matches.length - 1)];
+    useEffect(() => {
+      setLookAt(0);
+      if (!shown) return undefined;
+      setLooks(shown.image_url ? [shown.image_url] : []);
+      let live = true;
+      matchPictures(client, shown).then((urls) => { if (live && urls.length > 0) setLooks(urls); }, () => {});
+      return () => { live = false; };
+    }, [client, shown]);
+    useEffect(() => setFrameAt(0), [shown?.frames]);
+
+    const yes = () => shown && onAdd(shown);
+    const no = () => {
+      if (!shown) return;
+      onReject(shown.id);
+      const rest = matches.filter((match) => match !== shown);
+      if (rest.length === 0) onClose();
+      else {
+        setState({ matches: rest, error: null });
+        setCurrent(0);
+      }
+    };
+    const actions = useRef({});
+    actions.current = { yes, no, maybe: onClose, close: onClose, look: (step) => setLookAt(wrapStep(looks.length, step)), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
+
+    useEffect(() => {
+      const onKey = (event) => {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        if (typing(event.target) && (event.target.value || event.key !== "Escape")) return;
+        const run = actions.current;
+        const handlers = { y: run.yes, n: run.no, m: run.maybe, Escape: run.close, ArrowLeft: () => run.look(-1), ArrowRight: () => run.look(1), ",": () => run.frame(-1), ".": () => run.frame(1) };
+        const handler = handlers[event.key.length === 1 ? event.key.toLowerCase() : event.key];
+        event.stopPropagation();
+        if (!handler) return;
+        event.preventDefault();
+        handler();
+      };
+      window.addEventListener("keydown", onKey, true);
+      return () => window.removeEventListener("keydown", onKey, true);
+    }, []);
+
+    const LoadingIndicator = component("LoadingIndicator");
+    let body;
+    if (state.error) body = h("p", { className: "sg-faces-note" }, withStashNetLinks(state.error));
+    else if (!state.matches) body = h("div", { className: "sg-faces-note" }, LoadingIndicator ? h(LoadingIndicator, { inline: true, small: true, message: "Identifying faces…" }) : "Identifying faces…");
+    else if (!shown) body = h("p", { className: "sg-faces-note" }, "No known faces found");
+    else {
+      body = h(React.Fragment, null,
+        h("div", { className: "sg-faces-compare" },
+          h(Gallery, { pictures: shown.frames.map((frame) => frame.src), index: frameAt, onStep: actions.current.frame, contain: shown.frames[frameAt]?.whole, name: "?" }),
+          h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, score: shown.score, name: shown.name, sources: h(MatchSources, { match: shown }) })),
+        h("div", { className: "sg-faces-ask", title: `${matchName(shown)} · ${matchSource(shown)}` }, `Is this ${matchName(shown)}?`),
+        matches.length > 1 && h("div", { className: "sg-faces-list" },
+          matches.map((match, index) => h("button", {
+            key: match.id, type: "button", className: `sg-faces-row${match === shown ? " sg-on" : ""}`,
+            onMouseEnter: () => setCurrent(index), onFocus: () => setCurrent(index), onClick: () => onAdd(match),
+          },
+          h("span", { className: "sg-score", style: { background: scoreColor(match.score) } }, `${Math.round(match.score * 100)}%`),
+          h("span", { className: "sg-faces-name" }, matchName(match)),
+          h("span", { className: "sg-faces-source" }, matchSource(match))))));
+    }
+
+    return h(Modal, { show: true, onHide: onClose, centered: true, keyboard: false, className: "sg-faces" },
+      h(Modal.Header, { closeButton: true }, h(Modal.Title, null, "Who's this?")),
+      h(Modal.Body, null,
+        !hideSearch && PerformerSelect && h("div", { className: "sg-faces-search" },
+          h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => items[0] && onAdd({ ...items[0], local: true }), noSelectionString: "Search performers…" })),
+        body),
+      shown && h(Modal.Footer, { className: "sg-faces-actions" },
+        h(Button, { variant: "primary", onClick: yes, title: "Yes (Y)" }, "Yes"),
+        h(Button, { variant: "secondary", onClick: no, title: "No (N)" }, "No"),
+        h(Button, { variant: "secondary", onClick: onClose, title: "Maybe (M)" }, "Maybe")));
+  }
+
+  function faceItemOf(post, element, playback) {
+    if (post.kind === "image") return { type: "image", id: post.image.id };
+    if (!post.scene) return undefined;
+    const item = { type: "scene", id: post.scene.id, ...(post.start != null && { start: post.start }), ...(post.end != null && { end: post.end }) };
+    if (!element || !playback || post.kind === "preview" || !Number.isFinite(element.currentTime)) return item;
+    return { ...item, at: playback.clip ? post.start + element.currentTime : element.currentTime + playback.offset };
+  }
+
   function Post({ post, active, upNext, near, far, paused, muted, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar,
-    bookmarkId, ensureBookmark, onFilter, held, onTogglePause, onToggleMute, onSimilar, onDone, register, actions }) {
+    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onToggleMute, onSimilar, onDone, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const [rating, setRating] = useState(post.rating100);
@@ -1168,6 +1500,10 @@
     const [people, setPeople] = useState(post.performers);
     const [editing, setEditing] = useState(false);
     useEffect(() => { if (!active) setEditing(false); }, [active]);
+    const [asking, setAsking] = useState(null);
+    const rejected = useRef(new Set());
+    const quietUntil = useRef(0);
+    const autoPaused = useRef(false);
     const [broken, setBroken] = useState(false);
     const [sourceIndex, setSourceIndex] = useState(0);
     const video = useRef(null);
@@ -1192,6 +1528,8 @@
     const resolved = playbackOf(post, hd || broken, toEnd, sourceIndex, maxRes);
     const failed = Boolean(resolved?.failed);
     const playback = failed ? null : resolved;
+    const playbackRef = useRef(playback);
+    playbackRef.current = playback;
     const isImage = post.kind === "image";
     const favorite = Boolean(favoriteId) && tags.some((tag) => tag.id === favoriteId);
 
@@ -1207,11 +1545,58 @@
     }, [active, paused, muted, playback?.src, near]);
 
     const still = !playback && !failed;
+    const askingRef = useRef(asking);
+    askingRef.current = asking;
+    const editingRef = useRef(editing);
+    editingRef.current = editing;
+    const hasPlayback = Boolean(playback);
     useEffect(() => {
-      if (!active || paused || !autoScroll || !still || editing) return undefined;
+      if (!faces?.auto || !active || held) return undefined;
+      let live = true;
+      let busy = false;
+      let played = 0;
+      let next = AUTO_FIRST;
+      let checkedStill = false;
+      const step = 250;
+      const timer = setInterval(async () => {
+        const element = video.current;
+        const playing = Boolean(element && !element.paused && element.readyState >= 2);
+        if (hasPlayback ? !playing : checkedStill) return;
+        played += step;
+        if (played < next || busy) return;
+        next = played + AUTO_EVERY;
+        if (askingRef.current || editingRef.current || Date.now() < quietUntil.current) return;
+        if (!hasPlayback) checkedStill = true;
+        busy = true;
+        try {
+          const found = await autoFaces(client, box.current, excludedFaces(), faceItemOf(post, element, playbackRef.current), faces.threshold);
+          if (!live || !found || askingRef.current) return;
+          if (found.length === 0) {
+            quietUntil.current = Date.now() + QUIET_AFTER_NONE;
+            return;
+          }
+          if (element && !element.paused) {
+            autoPaused.current = true;
+            onSetPaused(post.key, true);
+          }
+          setAsking({ load: () => Promise.resolve(found), auto: true });
+        } catch (error) {
+          console.debug("ML auto check failed", error);
+        } finally {
+          busy = false;
+        }
+      }, step);
+      return () => {
+        live = false;
+        clearInterval(timer);
+      };
+    }, [faces, active, held, hasPlayback, client, post, onSetPaused]);
+    useEffect(() => { if (!active) setAsking(null); }, [active]);
+    useEffect(() => {
+      if (!active || paused || !autoScroll || !still || editing || asking) return undefined;
       const timer = setTimeout(onDone, autoScroll.seconds * 1000);
       return () => clearTimeout(timer);
-    }, [active, paused, autoScroll, onDone, still, editing]);
+    }, [active, paused, autoScroll, onDone, still, editing, asking]);
 
     const span = () => {
       const element = video.current;
@@ -1223,7 +1608,7 @@
     const played = useRef(0);
     useEffect(() => { played.current = 0; }, [active]);
     const finishedOnce = () => {
-      if (!autoScroll || !active || editing) return;
+      if (!autoScroll || !active || editing || asking) return;
       if (autoScroll.mode === "loop" || played.current >= autoScroll.seconds) onDone();
     };
     const onTimeUpdate = (event) => {
@@ -1301,9 +1686,39 @@
         setPeople(isImage
           ? (await client.mutate({ mutation: IMAGE_PERFORMERS, variables })).data.imageUpdate.performers
           : (await client.mutate({ mutation: SCENE_PERFORMERS, variables })).data.sceneUpdate.performers);
+        return true;
       } catch (e) {
         setPeople(before);
         toast.error(e);
+        return false;
+      }
+    };
+    const peopleRef = useRef(people);
+    peopleRef.current = people;
+    const excludedFaces = () => [...peopleRef.current.map((performer) => performer.id), ...rejected.current];
+    const askFaces = () => setAsking({ load: () => identifyFaces(client, box.current, excludedFaces(), faceItemOf(post, video.current, playback)) });
+    const closeFaces = () => {
+      setAsking((was) => {
+        if (was?.auto) quietUntil.current = Date.now() + QUIET_AFTER_CLOSE;
+        return null;
+      });
+      if (autoPaused.current) {
+        autoPaused.current = false;
+        onSetPaused(post.key, false);
+      }
+    };
+    const addMatch = async (match) => {
+      closeFaces();
+      try {
+        const performer = await resolveMatch(client, match);
+        const current = peopleRef.current;
+        if (current.some((person) => person.id === performer.id)) {
+          toast.success(`"${performer.name}" is already on this post`);
+          return;
+        }
+        if (await savePerformers([...current, performer])) toast.success(`Added "${performer.name}"`);
+      } catch (e) {
+        toast.error(`Couldn't add ${match.name}: ${e.message}`);
       }
     };
     const toggleFavorite = async () => {
@@ -1405,9 +1820,13 @@
             className: "sg-studio", to: `/studios/${post.studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", post.studio),
             title: `Filter by ${post.studio.name} (Ctrl+click opens the studio)`,
           }, post.studio.name)),
-        performers.length > 0 && h("div", { className: "sg-post-row" },
+        (performers.length > 0 || faces) && h("div", { className: "sg-post-row" },
           (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(PerformerBadge, { key: performer.id, performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter })),
-          !allPeople && performers.length > PERFORMER_LIMIT && h(MoreToggle, { count: performers.length - PERFORMER_LIMIT, noun: "performers", onClick: () => setAllPeople(true) })),
+          !allPeople && performers.length > PERFORMER_LIMIT && h(MoreToggle, { count: performers.length - PERFORMER_LIMIT, noun: "performers", onClick: () => setAllPeople(true) }),
+          faces && h("button", {
+            type: "button", className: `sg-face-chip${people.length > 0 ? " sg-subtle" : ""}`, onClick: askFaces,
+            title: "Who's this?", "aria-label": "Suggest performers",
+          }, "?")),
         shownTags.length > 0 && h("div", { className: "sg-post-row" },
           (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map((tag) => h("span", { key: tag.id, className: "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag), title: `Filter by ${tag.name} (Ctrl+click opens the tag)` },
             TagLink ? h(TagLink, { tag, linkType: post.tagLinkType })
@@ -1441,7 +1860,11 @@
         h(Link, { className: "btn btn-secondary sg-round sg-open", to: post.link, title: isImage ? "Open the image" : "Open the scene" },
           h(AppIcon, { svg: APP_ICONS.EXTERNAL_LINK_SVG }))),
       playback && h("div", { className: "sg-progress", onClick: seek, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
-        h("div", { className: "sg-progress-fill", ref: fill })));
+        h("div", { className: "sg-progress-fill", ref: fill })),
+      asking && h(FaceDialog, {
+        load: asking.load, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: closeFaces,
+        onReject: (id) => rejected.current.add(id),
+      }));
   }
 
   const typing = (target) => target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
@@ -1449,7 +1872,7 @@
   const MemoPost = React.memo(Post);
   const MemoFeed = React.memo(Feed);
 
-  function Feed({ feed, tags, performers, studios, seed, hd, autoScroll, settings, display, excluded, canSimilar, onSimilar, onFilter, held }) {
+  function Feed({ feed, tags, performers, studios, seed, hd, autoScroll, settings, display, excluded, canSimilar, onSimilar, onFilter, held, faces }) {
     const client = useApolloClient();
     const { items, loading, done, error, loadMore, signature, restored } = useFeed(client, feed, tags, performers, studios, seed, settings, excluded);
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
@@ -1499,6 +1922,7 @@
     const activeRef = useRef(active);
     activeRef.current = active;
     const togglePause = useCallback(() => setPausedId((id) => (id === activeRef.current ? null : activeRef.current)), []);
+    const setPaused = useCallback((key, on) => setPausedId((id) => (on ? key : (id === key ? null : id))), []);
 
     const ratingType = useStashConfiguration().data?.configuration?.ui?.ratingSystemOptions?.type ?? "stars";
     const sequence = useRef({ key: null, digits: "", timer: null });
@@ -1575,8 +1999,8 @@
       items.map((post, index) => h(MemoPost, {
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted,
         hd, maxRes: Number(settings.maxResolution) || 0, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
-        favoriteId, ensureFavorite, canSimilar, bookmarkId, ensureBookmark, onFilter, held,
-        onTogglePause: togglePause, onToggleMute: toggleMute, onSimilar, onDone: goNext, register, actions,
+        favoriteId, ensureFavorite, canSimilar, bookmarkId, ensureBookmark, onFilter, held, faces,
+        onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onSimilar, onDone: goNext, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
         error ? h("span", { className: "text-danger" }, error)
@@ -1965,6 +2389,16 @@
 
   const matches = (item, query) => `${item.label} ${item.hint || ""} ${(item.items || []).map(([, label]) => label).join(" ")}`.toLowerCase().includes(query);
 
+  function facesOf(settings, caps) {
+    if (!caps?.identify || settings.aiPerformerSuggestions !== true) return null;
+    const threshold = Number(settings.aiAutoThreshold);
+    return {
+      auto: settings.aiAutoSuggestions === true,
+      threshold: Math.min(95, Math.max(25, Number.isFinite(threshold) && threshold > 0 ? threshold : 40)) / 100,
+      hideSearch: settings.aiHidePerformerSearch === true,
+    };
+  }
+
   function SettingsDialog(props) {
     const { settings, onSave, onClose } = props;
     const sections = settingsSections(props);
@@ -2071,7 +2505,8 @@
 
     const savedFilters = useSavedFilters();
     const mlOn = settings.mlEnabled !== false;
-    const caps = useMemo(() => (stashNet && !mlOn ? { ...stashNet, forYou: false, similar: false, search: false } : stashNet), [stashNet, mlOn]);
+    const caps = useMemo(() => (stashNet && !mlOn ? { ...stashNet, forYou: false, similar: false, search: false, identify: false } : stashNet), [stashNet, mlOn]);
+    const faces = useMemo(() => facesOf(settings, caps), [settings, caps]);
     const tabs = useMemo(() => (caps === undefined || savedFilters === undefined ? [] : feedTabs(feedSettings, caps.forYou, savedFilters)), [caps, feedSettings, savedFilters]);
     const tabKey = chosen ?? tabs[0]?.key ?? null;
     useEffect(() => {
@@ -2254,7 +2689,7 @@
       ready ? h(MemoFeed, {
         feed, tags, performers, studios, seed, hd, settings: feedSettings, display, excluded,
         autoScroll: autoScrollSetting,
-        canSimilar: Boolean(caps?.similar), onSimilar: showSimilar, onFilter, held: settingsOpen,
+        canSimilar: Boolean(caps?.similar), onSimilar: showSimilar, onFilter, held: settingsOpen, faces,
       })
         : h("div", { className: "sg-reel-note" }, LoadingIndicator ? h(LoadingIndicator) : null),
       settingsOpen && h(SettingsDialog, { settings, onSave: saveSettings, onClose: () => setSettingsOpen(false), hd, onHd: changeHd, forYou: Boolean(stashNet?.forYou), savedFilters: savedFilters || [] }));
