@@ -73,6 +73,13 @@
   const SCENE_TAGS = gql(`mutation StashGifsSceneTags($id: ID!, $tags: [ID!]) {
     sceneUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
   }`);
+  const SCENE_STUDIO = gql(`mutation StashGifsSceneStudio($id: ID!, $studio: ID) {
+    sceneUpdate(input: { id: $id, studio_id: $studio }) { id studio { id name } }
+  }`);
+  const IMAGE_STUDIO = gql(`mutation StashGifsImageStudio($id: ID!, $studio: ID) {
+    imageUpdate(input: { id: $id, studio_id: $studio }) { id studio { id name } }
+  }`);
+  const STUDIO_FAMILY = gql(`query StashGifsStudioFamily($id: ID!) { findStudio(id: $id) { id parent_studio { id } child_studios { id } } }`);
   const IMAGE_TAGS = gql(`mutation StashGifsImageTags($id: ID!, $tags: [ID!]) {
     imageUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
   }`);
@@ -463,6 +470,7 @@
       title: settings.showSceneTitle === true,
       markerTitles: settings.searchMarkersByName === true,
       tagSuggest: settings.mlEnabled !== false && settings.aiTagSuggestions === true,
+      studioSuggest: settings.mlEnabled !== false && settings.aiTagSuggestions === true,
       hideTagSearch: settings.aiHideTagSearch === true,
       bookmark: settings.showBookmarkButton === true,
       tiers: settings.showPerformerEmbellishment === true,
@@ -574,10 +582,10 @@
           const list = health && (health.api ?? 0) >= MIN_STASHNET_API ? (health.capabilities || []) : [];
           return {
             forYou: list.includes("for_you"), similar: list.includes("similar"), search: list.includes("search"), identify: list.includes("identify"),
-            text: list.includes("text") && health?.search?.ocr?.on === true,
+            text: list.includes("text") && health?.search?.ocr?.on === true, studio: list.includes("studio"),
           };
         })
-        .catch(() => ({ forYou: false, similar: false, search: false, identify: false, text: false }))
+        .catch(() => ({ forYou: false, similar: false, search: false, identify: false, text: false, studio: false }))
         .then((found) => {
           localStorage.setItem(CAPS_KEY, JSON.stringify(found));
           if (live) setCaps((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
@@ -1875,6 +1883,55 @@
       }, cursor !== "caret" && h("span", { className: "sg-ml-text" }, "#"), h("span", { "aria-hidden": "true" }, still ? "…" : typed), h("span", { className: "sg-tag-caret", "aria-hidden": "true" }))));
   }
 
+  const HANDLE_SITES = {
+    instagram: "https://instagram.com/", twitter: "https://x.com/", x: "https://x.com/", tiktok: "https://tiktok.com/@",
+    onlyfans: "https://onlyfans.com/", fansly: "https://fansly.com/", reddit: "https://reddit.com/u/", chaturbate: "https://chaturbate.com/",
+    snapchat: "https://snapchat.com/add/", telegram: "https://t.me/",
+  };
+  const readItemOf = (post) => (post.kind === "image" ? { type: "image", id: post.image.id } : post.scene ? { type: "scene", id: post.scene.id } : null);
+  const handleKey = (text) => String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+  async function readPost(client, item, studio) {
+    let answer = await askStashNet(client, { mode: "studio", item }).catch(() => null);
+    let read = answer && !answer.problem ? answer.items?.[0] : null;
+    if (!read) {
+      answer = await askStashNet(client, { mode: "text", item }).catch(() => null);
+      read = answer && !answer.problem ? answer.items?.[0] : null;
+    }
+    const seen = new Set();
+    const handles = (read?.handles || []).filter((entry) => {
+      const key = handleKey(entry.handle);
+      if (entry.performer || key.length < 5 || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).slice(0, 2);
+    let guess = read?.guess?.sure && read.guess.id !== studio?.id ? read.guess : null;
+    if (guess && studio && !read.studio?.host) {
+      const family = await client.query({ query: STUDIO_FAMILY, variables: { id: guess.id } }).catch(() => null);
+      const found = family?.data?.findStudio;
+      const related = found && (found.parent_studio?.id === studio.id || found.child_studios.some((child) => child.id === studio.id));
+      if (related || guess.how !== "watermark") guess = null;
+    }
+    return { studio: guess, replaces: guess && read.studio && !read.studio.host ? read.studio : null, handles };
+  }
+
+  function HandleChip({ entry }) {
+    const [open, setOpen] = useState(false);
+    const target = useRef(null);
+    const site = HANDLE_SITES[String(entry.host || "").toLowerCase()];
+    return h(React.Fragment, null,
+      h("button", {
+        ref: target, type: "button", className: "sg-handle", onClick: () => setOpen((was) => !was), "aria-expanded": String(open),
+        title: `@${entry.handle} is written on screen`,
+      }, h("span", { className: "sg-ml-text" }, "@"), entry.handle),
+      h(Overlay, { target: target.current, show: open, placement: "top", rootClose: true, onHide: () => setOpen(false) },
+        (props) => h(Popover, { ...props, id: "sg-handle-popover", className: "sg-handle-popover" },
+          h(Popover.Content, null,
+            h(Link, { className: "dropdown-item", to: `/performers?q=${encodeURIComponent(entry.handle)}` }, h(Icon, { icon: Solid.faMagnifyingGlass }), ` Find ${entry.handle} in Stash`),
+            site && h("a", { className: "dropdown-item", href: `${site}${encodeURIComponent(entry.handle)}`, target: "_blank", rel: "noopener noreferrer" },
+              h(Icon, { icon: Solid.faArrowUpRightFromSquare }), ` Open on ${entry.host}`)))));
+  }
+
   function faceItemOf(post, element, playback) {
     if (post.kind === "image") return { type: "image", id: post.image.id };
     if (!post.scene) return undefined;
@@ -1883,7 +1940,7 @@
     return { ...item, at: playback.clip ? post.start + element.currentTime : element.currentTime + playback.offset };
   }
 
-  function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar,
+  function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
     bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onToggleMute, onVolume, onSimilar, onDone, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
@@ -1947,6 +2004,35 @@
       }, 2000);
       return () => clearTimeout(timer);
     }, [tagSuggest, active, paused, suggestedTags]);
+    const [studio, setStudio] = useState(post.studio);
+    const [readOut, setReadOut] = useState(null);
+    const readItem = readItemOf(post);
+    const reading = canRead && readItem && (display.studioSuggest || Boolean(faces));
+    useEffect(() => {
+      if (!reading || !active || paused || readOut !== null) return undefined;
+      const timer = setTimeout(() => {
+        setReadOut("busy");
+        readPost(client, readItem, studio)
+          .then((found) => mounted.current && setReadOut(found))
+          .catch(() => mounted.current && setReadOut({ studio: null, handles: [] }));
+      }, 2000);
+      return () => clearTimeout(timer);
+    }, [reading, active, paused, readOut]);
+    const studioGuess = display.studioSuggest && readOut?.studio && readOut.studio.id !== studio?.id ? readOut.studio : null;
+    const handles = faces && Array.isArray(readOut?.handles) ? readOut.handles : [];
+    const takeStudio = async () => {
+      const before = studio;
+      const next = { id: studioGuess.id, name: studioGuess.name };
+      setStudio(next);
+      try {
+        const isImage = readItem.type === "image";
+        const result = await client.mutate({ mutation: isImage ? IMAGE_STUDIO : SCENE_STUDIO, variables: { id: readItem.id, studio: next.id } });
+        setStudio((isImage ? result.data.imageUpdate : result.data.sceneUpdate).studio);
+      } catch (e) {
+        setStudio(before);
+        toast.error(e);
+      }
+    };
     const fill = useRef(null);
     const lastTime = useRef(0);
     const resolved = playbackOf(post, hd || broken, toEnd, sourceIndex, maxRes);
@@ -2267,13 +2353,19 @@
             type: "button", className: "sg-marker-title", onClick: () => onFilter?.("marker", { name: post.markerTitle }),
             title: `Show markers named ${post.markerTitle}`,
           }, h(Icon, { icon: Solid.faPlay }), post.markerTitle),
-          display.studio && post.studio && h(Link, {
-            className: "sg-studio", to: `/studios/${post.studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", post.studio),
-            title: `Filter by ${post.studio.name} (Ctrl+click opens the studio)`,
-          }, post.studio.name)),
+          display.studio && studio && h(Link, {
+            className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
+            title: `Filter by ${studio.name} (Ctrl+click opens the studio)`,
+          }, studio.name),
+          studioGuess && h("button", {
+            type: "button", className: "sg-studio-suggested", onClick: takeStudio,
+            title: studio ? `The watermark says ${studioGuess.name}. Click to make it the studio instead of ${studio.name}.` : `The watermark says ${studioGuess.name}. Click to set it as the studio.`,
+            "aria-label": `Set studio to ${studioGuess.name}`,
+          }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"), " ", studioGuess.name)),
         (performers.length > 0 || faces) && h("div", { className: "sg-post-row" },
           (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(PerformerBadge, { key: performer.id, performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter })),
           !allPeople && performers.length > PERFORMER_LIMIT && h(MoreToggle, { count: performers.length - PERFORMER_LIMIT, noun: "performers", onClick: () => setAllPeople(true) }),
+          handles.map((entry) => h(HandleChip, { key: `handle:${entry.handle}`, entry })),
           faces && h("button", {
             type: "button", className: `sg-face-chip sg-ml${people.length > 0 ? " sg-subtle" : ""}`, onClick: askFaces,
             title: "Who's this?", "aria-label": "Suggest performers",
@@ -2364,7 +2456,7 @@
   const MemoPost = React.memo(Post);
   const MemoFeed = React.memo(Feed);
 
-  function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, settings, display, excluded, canSimilar, onSimilar, onFilter, held, faces }) {
+  function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, settings, display, excluded, canSimilar, canRead, onSimilar, onFilter, held, faces }) {
     const client = useApolloClient();
     const { items, loading, done, error, loadMore, liked, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
@@ -2519,7 +2611,7 @@
       items.map((post, index) => h(MemoPost, {
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
         hd, maxRes: Number(settings.maxResolution) || 0, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
-        favoriteId, ensureFavorite, canSimilar, bookmarkId, ensureBookmark, onFilter, held, faces,
+        favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
         onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
@@ -2815,7 +2907,7 @@
         ]],
         ["Search", [
           sw("aiSearch", "Visual search", "Search by what is in the picture, and show More like this on posts.", false, { when: on("mlEnabled", true) }),
-          sw("aiTagSuggestions", "Suggest tags while playing", "Once per post, shows tags from similar posts next to the real tags; click one to add it.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
+          sw("aiTagSuggestions", "Suggest tags and studio while playing", "Once per post, shows tags from similar posts under the real tags, and the studio a watermark names next to the studio; click one to add it.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
           sw("aiHideTagSearch", "Hide tag search", "Hides the + for adding tags; add tags from the suggestions instead.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") && on("aiTagSuggestions") }),
           sw("aiHideSearchBarTags", "No tags in the search bar", "The search bar leaves out tags, so you search by what is in the picture.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
           sw("aiHideSearchBarPerformers", "No performers in the search bar", "The search bar leaves out performers.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
@@ -3053,7 +3145,7 @@
 
     const savedFilters = useSavedFilters();
     const mlOn = settings.mlEnabled !== false;
-    const caps = useMemo(() => (stashNet && !mlOn ? { ...stashNet, forYou: false, similar: false, search: false, identify: false } : stashNet), [stashNet, mlOn]);
+    const caps = useMemo(() => (stashNet && !mlOn ? { ...stashNet, forYou: false, similar: false, search: false, identify: false, text: false, studio: false } : stashNet), [stashNet, mlOn]);
     const faces = useMemo(() => facesOf(settings, caps), [settings, caps]);
     const tabs = useMemo(() => (caps === undefined || savedFilters === undefined ? [] : feedTabs(feedSettings, caps.forYou, savedFilters)), [caps, feedSettings, savedFilters]);
     const tabKey = chosen ?? tabs[0]?.key ?? null;
@@ -3282,7 +3374,7 @@
       ready ? h(MemoFeed, {
         feed, tags, performers, studios, markerName, seed, hd, settings: feedSettings, display, excluded,
         autoScroll: autoScrollSetting,
-        canSimilar: Boolean(caps?.similar), onSimilar: showSimilar, onFilter, held: settingsOpen || interacting, faces,
+        canSimilar: Boolean(caps?.similar), canRead: Boolean(caps?.studio || caps?.text), onSimilar: showSimilar, onFilter, held: settingsOpen || interacting, faces,
       })
         : h("div", { className: "sg-reel-note" }, LoadingIndicator ? h(LoadingIndicator) : null),
       settingsOpen && h(SettingsDialog, { settings, onSave: saveSettings, onClose: () => setSettingsOpen(false), hd, onHd: changeHd, forYou: Boolean(stashNet?.forYou), savedFilters: savedFilters || [] }));
