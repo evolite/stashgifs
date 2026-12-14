@@ -1595,6 +1595,7 @@
     useEffect(() => { if (!active) setEditing(false); }, [active]);
     const [asking, setAsking] = useState(null);
     const rejected = useRef(new Set());
+    useEffect(() => { if (!active) rejected.current.clear(); }, [active]);
     const quietUntil = useRef(0);
     const autoPaused = useRef(false);
     const [broken, setBroken] = useState(false);
