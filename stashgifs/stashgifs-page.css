@@ -750,11 +750,41 @@ body.sg-reel-full {
   font-size: 7px;
 }
 
-.sg-face .sg-tier {
-  position: absolute;
-  left: -9px;
-  top: -9px;
+.sg-face-initial {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 16px;
+  font-weight: 600;
 }
+
+.sg-rating-ring {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 52px;
+  height: 52px;
+  pointer-events: none;
+  overflow: visible;
+}
+.sg-rating-track { fill: none; stroke: rgba(255, 255, 255, 0.18); stroke-width: 2.5; }
+.sg-rating-fill { fill: none; stroke: var(--sg-accent, var(--primary, #137cbd)); stroke-width: 2.5; stroke-linecap: round; }
+.sg-rating-full {
+  left: -5px;
+  top: -5px;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: conic-gradient(from var(--sg-ring-turn, 0deg), var(--sg-accent, var(--primary, #137cbd)), #ff6ec7, #ffb86b, #7ad7ff, #a78bfa, var(--sg-accent, var(--primary, #137cbd)));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px));
+  animation: sg-ring-turn 6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .sg-rating-full { animation: none; } }
+.sg-lite .sg-rating-full { animation: none; }
 
 .sg-reel-actions .btn.sg-bookmark.sg-on,
 .sg-reel-actions .btn.sg-bookmark.sg-on:hover,
@@ -790,9 +820,6 @@ body.sg-reel-full {
   height: 1.25em;
 }
 
-.sg-tier text {
-  font-family: inherit;
-}
 
 
 .sg-faces .modal-dialog { max-width: min(380px, calc(100vw - 2rem)); }

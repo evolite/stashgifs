@@ -1357,74 +1357,32 @@
     return age >= 0 ? `${age}${date ? "*" : ""}` : null;
   }
 
-  const TIERS = [[100, "rainbow"], [96, "diamond"], [80, "platinum"], [65, "gold"], [50, "silver"], [1, "bronze"]];
-  const TIER_COLOURS = {
-    bronze: ["#F0997B", 1, "#F5C4B3", "#F0997B"], silver: ["#B4B2A9", 2, "#D3D1C7", "#B4B2A9"], gold: ["#EF9F27", 2, "#FAC775", "#EF9F27"],
-    platinum: ["#5DCAA5", 2, "#9FE1CB", "#5DCAA5"], diamond: ["#85B7EB", 2, "#B5D4F4", "#85B7EB"], rainbow: ["#FF5252", 2, "#FF5252", "#FF5252"],
-  };
-  const WREATH = {
-    bronze: [[36, 3.5, 6]],
-    silver: [[34, 3.5, 6], [54, 3.2, 5.5]],
-    gold: [[32, 3.5, 6], [52, 3.2, 5.5], [72, 2.9, 5]],
-    platinum: [[30, 3.5, 6], [50, 3.2, 5.5], [70, 2.9, 5], [90, 2.6, 4.5]],
-    diamond: [[28, 3.5, 6], [48, 3.2, 5.5], [68, 2.9, 5], [88, 2.6, 4.5], [108, 2.3, 4]],
-    rainbow: [[26, 3.5, 6], [46, 3.2, 5.5], [66, 2.9, 5], [86, 2.6, 4.5], [106, 2.3, 4], [126, 2, 3.5]],
-  };
-  const RAINBOW = ["#FF5252", "#FF9800", "#FFEB3B", "#4CAF50", "#2196F3", "#9C27B0"];
-  const tierOf = (rating100) => (rating100 ? TIERS.find(([floor]) => rating100 >= floor)?.[1] : undefined);
+  const RING_RADIUS = 22.5;
+  const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
-  function TierAvatar({ performer, tier, verified }) {
-    const [ring, ringWidth, leafA, leafB] = TIER_COLOURS[tier];
-    const rainbow = tier === "rainbow";
-    const clip = `sg-tier-${performer.id}`;
-    const leaves = WREATH[tier].flatMap(([angle, rx, ry], index) => {
-      const fill = rainbow ? RAINBOW[index % RAINBOW.length] : index % 2 === 0 ? leafA : leafB;
-      return [angle, -angle].map((turn) => h("g", { key: `${index}:${turn}`, transform: `rotate(${turn})` },
-        h("ellipse", { cx: 0, cy: 22.5, rx, ry, fill })));
-    });
-    const segment = (2 * Math.PI * 18) / 12;
-    return h("svg", { className: "sg-tier", width: 58, height: 58, viewBox: "0 0 58 58", role: "img", "aria-label": `${tier} tier` },
-      h("g", { transform: "translate(29 29)" },
-        leaves,
-        rainbow
-          ? RAINBOW.map((colour, index) => h("circle", {
-            key: colour, r: 18, fill: "none", stroke: colour, strokeWidth: ringWidth,
-            strokeDasharray: `${segment.toFixed(2)} ${(segment * 5).toFixed(2)}`, strokeDashoffset: (-(segment * index)).toFixed(2),
-          }))
-          : h("circle", { r: 19, fill: "none", stroke: ring, strokeWidth: ringWidth }),
-        h("defs", null, h("clipPath", { id: clip }, h("circle", { r: 18 }))),
-        h("circle", { r: 18, fill: "#6b5a52" }),
-        performer.image_path
-          ? h("image", { x: -18, y: -18, width: 36, height: 36, clipPath: `url(#${clip})`, preserveAspectRatio: "xMidYMin slice", href: performer.image_path })
-          : h("text", { x: 0, y: 6, textAnchor: "middle", fontSize: 16, fontWeight: 600, fill: "#fff" }, performer.name.charAt(0).toUpperCase()),
-        verified && h("g", null,
-          h("circle", { cx: 13.5, cy: 13.5, r: 7.5, fill: "#e8621f", stroke: "#000", strokeWidth: 2 }),
-          h("path", { d: "M10 13.6 L12.4 16 L17 11.2", fill: "none", stroke: "#fff", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" }))));
+  function RatingRing({ rating100 }) {
+    const label = `Rated ${rating100}`;
+    if (rating100 >= 100) return h("span", { className: "sg-rating-ring sg-rating-full", role: "img", "aria-label": label });
+    const filled = (RING_LENGTH * rating100) / 100;
+    return h("svg", { className: "sg-rating-ring", width: 52, height: 52, viewBox: "0 0 52 52", role: "img", "aria-label": label },
+      h("g", { transform: "translate(26 26) rotate(90)" },
+        h("circle", { r: RING_RADIUS, className: "sg-rating-track" }),
+        h("circle", { r: RING_RADIUS, className: "sg-rating-fill", strokeDasharray: `${filled.toFixed(2)} ${RING_LENGTH.toFixed(2)}` })));
   }
-
-  function MoreToggle({ count, noun, onClick }) {
-    const label = `Show ${count} more ${noun}`;
-    return h(Button, { variant: "link", className: "sg-more", onClick, title: label, "aria-label": label }, "• • •");
-  }
-
-  const plainClick = (event) => event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
-  const filterOnClick = (onFilter, kind, item) => onFilter && ((event) => {
-    if (!plainClick(event)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    onFilter(kind, item);
-  });
 
   function PerformerBadge({ performer, date, showAge, tiers, onFilter }) {
     const age = showAge ? ageOf(performer.birthdate, date) : null;
-    const tier = tiers ? tierOf(performer.rating100) : undefined;
+    const rated = tiers && performer.rating100 > 0;
     const verified = (performer.stash_ids || []).length > 0;
     return h(Badge, { className: "tag-item tag-link sg-performer", variant: "secondary", "data-sort-name": performer.name },
       h(Link, { to: `/performers/${performer.id}`, onClickCapture: filterOnClick(onFilter, "performers", performer), title: onFilter ? `Filter by ${performer.name} (Ctrl+click opens the performer)` : undefined },
         h("div", null,
-          (tier || performer.image_path) && h("span", { className: "sg-face" },
-            tier ? h(TierAvatar, { performer, tier, verified }) : h("img", { className: "sg-performer-image", src: performer.image_path, alt: "", loading: "lazy" }),
-            !tier && verified && h("span", { className: "sg-verified", title: "On StashDB" }, h(Icon, { icon: Solid.faCheck }))),
+          (rated || performer.image_path) && h("span", { className: "sg-face" },
+            performer.image_path
+              ? h("img", { className: "sg-performer-image", src: performer.image_path, alt: "", loading: "lazy" })
+              : h("span", { className: "sg-face-initial", "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
+            rated && h(RatingRing, { rating100: performer.rating100 }),
+            verified && h("span", { className: "sg-verified", title: "On StashDB" }, h(Icon, { icon: Solid.faCheck }))),
           performer.name,
           age && h("span", { className: "sg-performer-age" }, `(${age})`))));
   }
@@ -3020,7 +2978,7 @@
           chips("showOnPosts", "Show on posts", "Title is the scene or image title above the performers. Bookmark adds the scene to your “Stashgifs bookmark” tag in Stash.",
             [["showSceneTitle", "Title", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
           chips("performerExtras", "Performer extras", "Age is the age at production (marked *) when the date is known. Tier badges are laurels on avatars, based on rating.",
-            [["showProductionAge", "Age", false], ["showStudioChips", "Studio", true], ["showPerformerEmbellishment", "Tier badges", false]]),
+            [["showProductionAge", "Age", false], ["showStudioChips", "Studio", true], ["showPerformerEmbellishment", "Rating rings", false]]),
           chips("showPerformers", "Show performers", "Other covers trans, intersex and non-binary. Performers without a gender set are always shown.",
             [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
         ]],
