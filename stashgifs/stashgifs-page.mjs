@@ -80,6 +80,9 @@
   const IMAGE_PERFORMERS = gql(`mutation StashGifsImagePerformers($id: ID!, $performers: [ID!]) {
     imageUpdate(input: { id: $id, performer_ids: $performers }) { id ${PERFORMER_FIELDS} }
   }`);
+  const SAVED_FILTER = gql(`query StashGifsSavedFilter($id: ID!) {
+    findSavedFilter(id: $id) { id name mode object_filter find_filter { q sort direction } }
+  }`);
   const PLUGIN_CONFIG = gql(`query StashGifsConfig { configuration { plugins } }`);
   const CONFIGURE = gql(`mutation StashGifsConfigure($input: Map!) { configurePlugin(plugin_id: "stashgifs", input: $input) }`);
   const ASK_STASHNET = gql(`mutation StashGifsAsk($args: Map) { runPluginOperation(plugin_id: "stashnet", args: $args) }`);
@@ -245,19 +248,96 @@
     return caps;
   }
 
+  const RESOLUTION_NAMES = {
+    "144p": "VERY_LOW", "240p": "LOW", "360p": "R360P", "480p": "STANDARD", "540p": "WEB_HD", "720p": "STANDARD_HD",
+    "1080p": "FULL_HD", "1440p": "QUAD_HD", "4k": "FOUR_K", "5k": "FIVE_K", "6k": "SIX_K", "7k": "SEVEN_K", "8k": "EIGHT_K", "8k+": "HUGE",
+  };
+  const TEXT_FIELDS = new Set(["title", "details", "path", "url", "code", "photographer", "checksum", "name"]);
+  const ID_FIELDS = new Set(["tags", "scene_tags", "performer_tags", "studios", "galleries", "parent_folder", "scene_performers", "performers"]);
+  const NUMBER_ID_FIELDS = new Set(["scene_performers", "performers"]);
+
+  function savedIds(raw) {
+    const list = Array.isArray(raw?.items) ? raw.items : Array.isArray(raw) ? raw : raw == null ? [] : [raw];
+    return list.map((item) => Number.parseInt(String(item?.id ?? item?.value ?? item), 10)).filter((id) => !Number.isNaN(id));
+  }
+
+  function savedIdField(key, field) {
+    const asType = (ids) => (NUMBER_ID_FIELDS.has(key) ? ids : ids.map(String));
+    if (Array.isArray(field)) {
+      const ids = savedIds(field);
+      return ids.length ? { value: asType(ids), modifier: "INCLUDES" } : undefined;
+    }
+    if (!field || typeof field !== "object") return undefined;
+    const inner = field.value && typeof field.value === "object" && !Array.isArray(field.value) ? field.value : {};
+    const ids = savedIds(field.value);
+    if (!ids.length) return undefined;
+    const excludes = savedIds(field.excludes ?? inner.excludes ?? inner.excluded);
+    const depthRaw = field.depth ?? inner.depth ?? field.include_subtags ?? inner.include_subtags;
+    const depth = depthRaw === true ? 1 : Number.parseInt(String(depthRaw), 10);
+    return {
+      value: asType(ids), modifier: field.modifier ?? inner.modifier ?? "INCLUDES",
+      ...(excludes.length ? { excludes: asType(excludes) } : {}), ...(Number.isFinite(depth) ? { depth } : {}),
+    };
+  }
+
+  function savedCriterion(key, raw) {
+    if (raw == null) return undefined;
+    if (raw === "true" || raw === "false") return raw === "true";
+    if (typeof raw !== "object" || Array.isArray(raw) || !("modifier" in raw || "value" in raw)) return raw;
+    const { modifier, value } = raw;
+    const withModifier = modifier ? { modifier } : {};
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      if (!("value" in value)) return undefined;
+      const empty = value.value == null;
+      if (empty && modifier !== "IS_NULL" && modifier !== "NOT_NULL") return undefined;
+      return { ...withModifier, value: empty ? (TEXT_FIELDS.has(key) ? "" : 0) : value.value, ...(value.value2 != null ? { value2: value.value2 } : {}) };
+    }
+    const resolved = key === "resolution" && typeof value === "string" ? (RESOLUTION_NAMES[value.toLowerCase()] ?? value) : value;
+    return { ...withModifier, value: resolved };
+  }
+
+  function savedObjectFilter(input) {
+    if (!input || typeof input !== "object") return {};
+    const out = { ...input };
+    if (out.folder) {
+      out.files_filter = { ...out.files_filter, parent_folder: out.folder };
+      delete out.folder;
+    }
+    for (const key of Object.keys(out)) {
+      const value = out[key];
+      let next;
+      if (ID_FIELDS.has(key)) next = savedIdField(key, value);
+      else if (key === "AND" || key === "OR" || key === "NOT" || key.endsWith("_filter")) next = value && typeof value === "object" ? savedObjectFilter(value) : undefined;
+      else next = savedCriterion(key, value);
+      if (next === undefined) delete out[key];
+      else out[key] = next;
+    }
+    return out;
+  }
+
+  function withFileTypes(filter, content) {
+    if (content.fileTypes.includes("*")) return filter;
+    const path = { path: { value: pathRegex(content.fileTypes), modifier: "MATCHES_REGEX" } };
+    return { ...filter, AND: filter.AND ? { ...path, AND: filter.AND } : path };
+  }
+
   function chosenFeeds(settings) {
     if (Array.isArray(settings.feeds) && settings.feeds.length > 0) return [...new Set(settings.feeds)].slice(0, MAX_FEEDS);
     const legacy = settings.defaultFilter && settings.defaultFilter !== "foryou" ? [settings.defaultFilter] : [];
     return ["foryou", ...legacy, "all"];
   }
 
-  function feedTabs(settings, forYou) {
+  function feedTabs(settings, forYou, savedFilters) {
     const tabs = chosenFeeds(settings).flatMap((key) => {
       if (key === "foryou") return forYou ? [{ key, name: "For you" }] : [];
       if (key === "all") return [{ key, name: "Everything" }];
       if (key.startsWith("search:")) {
         const search = (settings.savedSearches || []).find((saved) => `search:${saved.id}` === key);
         return search ? [{ key, name: search.name, search }] : [];
+      }
+      if (key.startsWith("filter:")) {
+        const saved = (savedFilters || []).find((filter) => `filter:${filter.id}` === key);
+        return saved ? [{ key, name: saved.name, savedFilter: { id: saved.id, mode: saved.mode } }] : [];
       }
       return [];
     });
@@ -594,6 +674,27 @@
       return list;
     }, [content, seed]);
 
+    const loadSaved = useCallback(async (current) => {
+      if (!current.saved) {
+        const saved = (await query(SAVED_FILTER, { id: feed.savedFilter.id })).findSavedFilter;
+        if (!saved) throw new Error("This saved filter no longer exists in Stash.");
+        current.saved = saved;
+      }
+      const { mode, object_filter: objectFilter, find_filter: findFilter } = current.saved;
+      const objectFilterInput = savedObjectFilter(objectFilter);
+      const sorted = (page) => ({
+        ...page, q: findFilter?.q || undefined,
+        sort: findFilter?.sort || page.sort, direction: findFilter?.sort ? (findFilter.direction || "DESC") : page.direction,
+      });
+      const isImages = mode === "IMAGES";
+      const list = await source(current, isImages ? "images" : "markers", true, (page) => isImages
+        ? query(IMAGES, { filter: sorted(page), imageFilter: withFileTypes(objectFilterInput, content) })
+          .then((data) => ({ list: data.findImages.images.map(fromImage), count: data.findImages.count }))
+        : query(MARKERS, { filter: sorted(page), markerFilter: objectFilterInput })
+          .then((data) => ({ list: data.findSceneMarkers.scene_markers.map(fromMarker), count: data.findSceneMarkers.count })));
+      return { next: list, finished: Object.values(current.sources).every((status) => status.done) };
+    }, [source, query, content, feed]);
+
     const loadPlain = useCallback(async (current) => {
       const want = wanted(tags, performers, studios, feed.search);
       const [markers, shortform, snippets, previews, images] = await Promise.all([
@@ -708,7 +809,7 @@
         let next = [];
         let finished = false;
         for (let tries = 0; tries < 4 && next.length === 0 && !finished; tries++) {
-          const page = feed.ml ? await loadMl(current) : await loadPlain(current);
+          const page = feed.ml ? await loadMl(current) : feed.savedFilter ? await loadSaved(current) : await loadPlain(current);
           if (state.current !== current) return;
           finished = page.finished;
           if (feed.ml) current.page += 1;
@@ -726,7 +827,7 @@
         current.busy = false;
         if (state.current === current) setLoading(false);
       }
-    }, [feed, done, loadMl, loadPlain, performers, excluded]);
+    }, [feed, done, loadMl, loadPlain, loadSaved, performers, excluded]);
 
     return { items, loading, done, error, loadMore };
   }
@@ -1545,7 +1646,8 @@
       return () => window.removeEventListener("keydown", onKey);
     }, [full, toggleFull, toggleHd, toggleAuto]);
 
-    const tabs = useMemo(() => (caps === undefined ? [] : feedTabs(feedSettings, caps.forYou)), [caps, feedSettings]);
+    const savedFilters = useSavedFilters();
+    const tabs = useMemo(() => (caps === undefined || savedFilters === undefined ? [] : feedTabs(feedSettings, caps.forYou, savedFilters)), [caps, feedSettings, savedFilters]);
     const tabKey = chosen ?? tabs[0]?.key ?? null;
     const explore = Math.min(50, Math.max(0, settings.forYouExplore ?? 20)) / 100;
     const feed = useMemo(() => {
@@ -1554,7 +1656,7 @@
       if (special?.kind === "find") return { key: `find:${special.text}`, ml: true, text: special.text };
       const tab = tabs.find((candidate) => candidate.key === tabKey) ?? tabs[0];
       if (tab.key === "foryou") return { key: "foryou", ml: true, explore };
-      return { key: tab.key, ml: false, search: tab.search };
+      return { key: tab.key, ml: false, search: tab.search, savedFilter: tab.savedFilter };
     }, [caps, special, tabKey, explore, tabs]);
 
     const openFeed = (key) => {
@@ -1680,6 +1782,13 @@
       })
         : h("div", { className: "sg-reel-note" }, LoadingIndicator ? h(LoadingIndicator) : null),
       settingsOpen && h(SettingsDialog, { settings, onSave: saveSettings, onClose: () => setSettingsOpen(false) }));
+  }
+
+  const useFindSavedFilters = api.utils?.StashService?.useFindSavedFilters ?? (() => ({ data: { findSavedFilters: [] } }));
+  function useSavedFilters() {
+    const { data, loading } = useFindSavedFilters();
+    return useMemo(() => (loading && !data ? undefined
+      : (data?.findSavedFilters || []).filter((filter) => filter.mode === "SCENE_MARKERS" || filter.mode === "IMAGES")), [data, loading]);
   }
 
   const useStashConfiguration = api.utils?.StashService?.useConfiguration ?? (() => ({}));
