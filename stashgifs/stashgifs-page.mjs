@@ -853,9 +853,21 @@
     return true;
   }
 
+  const RESOLUTIONS = [[240, "LOW"], [480, "STANDARD"], [720, "STANDARD_HD"], [1080, "FULL_HD"], [Infinity, "FOUR_K"]];
+  const withResolution = (url, cap) => {
+    const [base, hash] = url.split("#");
+    const [path, query = ""] = base.split("?");
+    const params = [...query.split("&").filter((param) => param && !param.startsWith("resolution=")), `resolution=${cap}`];
+    return `${path}?${params.join("&")}${hash ? `#${hash}` : ""}`;
+  };
   const sourceCache = new WeakMap();
-  function sceneSources(scene) {
-    if (sourceCache.has(scene)) return sourceCache.get(scene);
+  function sceneSources(scene, maxRes) {
+    const cached = sourceCache.get(scene) ?? new Map();
+    sourceCache.set(scene, cached);
+    if (!cached.has(maxRes)) cached.set(maxRes, buildSources(scene, maxRes));
+    return cached.get(maxRes);
+  }
+  function buildSources(scene, maxRes) {
     const streams = scene.sceneStreams || [];
     const label = (stream) => (stream.label || "").toLowerCase();
     const mime = (stream) => (stream.mime_type || "").toLowerCase();
@@ -868,9 +880,13 @@
       .filter((stream) => canPlay(stream.mime_type || "video/mp4"))
       .map((stream) => ({ url: stream.url, transcoded: true }));
     const hls = nativeHls ? streams.filter(isHls).map((stream) => ({ url: stream.url, transcoded: false })) : [];
+    const height = scene.files?.[0]?.height ?? 0;
+    if (maxRes > 0 && height > maxRes && files.length > 0) {
+      const cap = RESOLUTIONS.find(([px]) => maxRes <= px)[1];
+      return [...files.map((source) => ({ ...source, url: withResolution(source.url, cap) })), ...hls, ...direct];
+    }
     const ordered = directPlayable(scene) ? [...direct, ...files, ...hls] : [...files, ...hls, ...direct];
     if (ordered.length === 0 && scene.paths.stream) ordered.push({ url: scene.paths.stream, transcoded: false });
-    sourceCache.set(scene, ordered);
     return ordered;
   }
 
@@ -880,7 +896,7 @@
     return `${base}${base.includes("?") ? "&" : "?"}start=${Math.floor(seconds)}${hash ? `#${hash}` : ""}`;
   };
 
-  function playbackOf(post, useScene, toEnd, sourceIndex) {
+  function playbackOf(post, useScene, toEnd, sourceIndex, maxRes) {
     if (post.kind === "image") return post.isVideo ? { src: post.media, from: 0, to: null, native: true, offset: 0 } : null;
     if (post.kind === "preview") return { src: post.clip, from: 0, to: null, native: true, offset: 0 };
     if (post.kind === "marker" && !useScene) return { src: post.clip, from: 0, to: null, native: true, offset: 0, clip: true };
@@ -892,7 +908,7 @@
     } else if (post.kind === "marker" && to == null && !toEnd) {
       to = post.start + SNIPPET;
     }
-    const sources = sceneSources(post.scene);
+    const sources = sceneSources(post.scene, maxRes);
     const source = sources[sourceIndex];
     if (!source) return { failed: true };
     const native = from === 0 && to == null;
@@ -900,7 +916,7 @@
     return { src: from > 0 ? `${source.url}#t=${from}` : source.url, from, to, native, offset: 0, more: sourceIndex + 1 < sources.length };
   }
 
-  function Post({ post, active, upNext, near, far, paused, muted, hd, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar,
+  function Post({ post, active, upNext, near, far, paused, muted, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar,
     onTogglePause, onToggleMute, onSimilar, onDone, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
@@ -928,7 +944,7 @@
     const box = useRef(null);
     const fill = useRef(null);
     const lastTime = useRef(0);
-    const resolved = playbackOf(post, hd || broken, toEnd, sourceIndex);
+    const resolved = playbackOf(post, hd || broken, toEnd, sourceIndex, maxRes);
     const failed = Boolean(resolved?.failed);
     const playback = failed ? null : resolved;
     const isImage = post.kind === "image";
@@ -1181,7 +1197,7 @@
     return h("div", { className: "sg-reel-scroller", ref: scroller },
       items.map((post, index) => h(MemoPost, {
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key, muted,
-        hd, toEnd: settings.playMarkersToEnd === true, autoScroll, display,
+        hd, maxRes: Number(settings.maxResolution) || 0, toEnd: settings.playMarkersToEnd === true, autoScroll, display,
         favoriteId, ensureFavorite, canSimilar,
         onTogglePause: togglePause, onToggleMute: toggleMute, onSimilar, onDone: goNext, register, actions,
       })),
@@ -1420,6 +1436,12 @@
               onChange: (event) => onSave({ reelAutoScrollMode: event.target.value }),
             }, h("option", { value: "loop" }, "after each loop"), h("option", { value: "interval" }, "after at least N seconds")),
             settings.reelAutoScrollMode === "interval" && number("reelAutoScrollInterval", 10, 1, 600)),
+          h("label", { className: "sg-settings-row" }, h("span", null, "HD quality"),
+            h(Form.Control, {
+              as: "select", className: "sg-number", value: String(Number(settings.maxResolution) || 0),
+              onChange: (event) => onSave({ maxResolution: Number(event.target.value) }),
+            }, [["0", "Original"], ["2160", "Up to 4K"], ["1080", "Up to 1080p"], ["720", "Up to 720p"], ["480", "Up to 480p"]]
+              .map(([value, name]) => h("option", { key: value, value }, name)))),
           h("label", { className: "sg-settings-row" }, h("span", null, "Snippet length (s)"), number("randomSnippetDuration", SNIPPET, 1, 600)),
           h("label", { className: "sg-settings-row" }, h("span", null, "For you: explore %"), number("forYouExplore", 20, 0, 50)),
           h("label", { className: "sg-settings-row" }, h("span", null, "For you: new things %"), number("forYouNew", 20, 0, 50)),
