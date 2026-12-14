@@ -9,6 +9,19 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [9.4.0] - 2026-12-14
+
+### Features
+
+- Mix setting: choose how many markers, shorts, random clips, scene previews and images each page brings (fewer, normal, more or lots). Each kind is spread evenly through the page, and the setting is shared by the app and the GIFs page inside Stash
+- For you follows the Mix setting too
+
+### Bug Fixes
+
+- Saved filters with a Folder criterion work: the folder was ignored, so the Images feed searched the whole library and never loaded on a large one
+- Saved filters keep tags, studios and folders they exclude
+- On the GIFs page inside Stash, "Some seconds" auto-scroll no longer cuts videos off: like the app, it moves on at the end of a loop once at least that many seconds have played, and it starts as your saved settings say
+
 ## [9.3.0] - 2026-12-14
 
 ### Features
