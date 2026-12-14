@@ -35,6 +35,15 @@ describe('PluginSettingsManager.loadFromServer', () => {
   });
 });
 
+it('keeps plugin settings it does not own, such as the GIFs page switch, when saving', async () => {
+  const api = fakeApi({ server: { nativePage: true, settings: { cardMaxWidth: 500 }, _version: 1 } });
+  const manager = new PluginSettingsManager(api);
+  manager.save({ settings: { cardMaxWidth: 640 } });
+  await manager.flush();
+  assert.equal(api.saved[0].nativePage, true);
+  assert.equal(api.saved[0].settings.cardMaxWidth, 640);
+});
+
 it('persists short-form scope and playback switches and clears the selected tags', async () => {
   const api = fakeApi({});
   const settings = {

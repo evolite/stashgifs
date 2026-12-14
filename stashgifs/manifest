@@ -84,3 +84,5 @@ files:
 - app\assets\DiscoveryPanel.js
 - app\assets\DiscoveryPanel.js.map
 - stashgifs.mjs
+- stashgifs-page.mjs
+- stashgifs-page.css

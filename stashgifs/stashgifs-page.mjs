@@ -1,0 +1,1592 @@
+(function () {
+  const api = window.PluginApi;
+  if (!api) return;
+  const React = api.React;
+  const h = React.createElement;
+  const { useState, useEffect, useRef, useCallback, useMemo } = React;
+  const { Link } = api.libraries.ReactRouterDOM;
+  const { Button, Nav, Badge, Overlay, Popover, Modal, Form } = api.libraries.Bootstrap;
+  const { gql, useApolloClient } = api.libraries.Apollo;
+  const Solid = api.libraries.FontAwesomeSolid;
+  const FontAwesomeIcon = api.libraries.ReactFontAwesome.FontAwesomeIcon;
+
+  const PATH = "/plugins/stashgifs";
+  const PAGE = 12;
+  const ML_PAGE = 100;
+  const MIN_STASHNET_API = 2;
+  const MAX_FEEDS = 3;
+  const PERFORMER_GAP = 5;
+  const MAX_HELD = 16;
+  const HISTORY_KEEP = 30;
+  const NEAR = 2;
+  const FAR = 6;
+  const SNIPPET = 20;
+  const SETTINGS_KEY = "stashgifs-settings";
+  const HD_KEY = "stashgifs-useHDMode";
+  const MUTE_KEY = "stashgifs-globalMuteState";
+  const SEEN_KEY = "stashgifs-seen-ids";
+  const SEEN_MAX = 500;
+  const FULL_KEY = "stashgifs-page-full";
+  const FAVORITE_TAG = "StashGifs Favorite";
+  const newSeed = () => Math.floor(Math.random() * 2 ** 31);
+  const appUrl = () => new URL("plugin/stashgifs/assets/app/", document.baseURI).href;
+
+  const SCENE_FIELDS = "id title date rating100 o_counter play_count paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name } performers { id name gender tags { id name } } tags { id name }";
+  const MARKERS = gql(`query StashGifsMarkers($filter: FindFilterType, $markerFilter: SceneMarkerFilterType, $ids: [ID!]) {
+    findSceneMarkers(filter: $filter, scene_marker_filter: $markerFilter, ids: $ids) {
+      count
+      scene_markers {
+        id title seconds end_seconds stream screenshot
+        primary_tag { id name }
+        tags { id name }
+        scene { ${SCENE_FIELDS} }
+      }
+    }
+  }`);
+  const SCENES = gql(`query StashGifsScenes($filter: FindFilterType, $sceneFilter: SceneFilterType, $ids: [ID!]) {
+    findScenes(filter: $filter, scene_filter: $sceneFilter, ids: $ids) { count scenes { ${SCENE_FIELDS} } }
+  }`);
+  const IMAGES = gql(`query StashGifsImages($filter: FindFilterType, $imageFilter: ImageFilterType, $ids: [ID!]) {
+    findImages(filter: $filter, image_filter: $imageFilter, ids: $ids) {
+      count
+      images {
+        id title date rating100 o_counter
+        paths { image thumbnail preview }
+        studio { id name }
+        performers { id name gender tags { id name } }
+        tags { id name }
+        visual_files { ... on VideoFile { path video_codec duration } ... on ImageFile { path } }
+      }
+    }
+  }`);
+  const RATE = gql(`mutation StashGifsRate($id: ID!, $rating: Int) {
+    sceneUpdate(input: { id: $id, rating100: $rating }) { id rating100 }
+  }`);
+  const IMAGE_RATE = gql(`mutation StashGifsImageRate($id: ID!, $rating: Int) {
+    imageUpdate(input: { id: $id, rating100: $rating }) { id rating100 }
+  }`);
+  const ADD_O = gql(`mutation StashGifsAddO($id: ID!) { sceneAddO(id: $id) { count } }`);
+  const IMAGE_O = gql(`mutation StashGifsImageO($id: ID!) { imageIncrementO(id: $id) }`);
+  const SCENE_TAGS = gql(`mutation StashGifsSceneTags($id: ID!, $tags: [ID!]) {
+    sceneUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
+  }`);
+  const IMAGE_TAGS = gql(`mutation StashGifsImageTags($id: ID!, $tags: [ID!]) {
+    imageUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
+  }`);
+  const PLUGIN_CONFIG = gql(`query StashGifsConfig { configuration { plugins } }`);
+  const CONFIGURE = gql(`mutation StashGifsConfigure($input: Map!) { configurePlugin(plugin_id: "stashgifs", input: $input) }`);
+  const ASK_STASHNET = gql(`mutation StashGifsAsk($args: Map) { runPluginOperation(plugin_id: "stashnet", args: $args) }`);
+  const FIND_TAG = gql(`query StashGifsFindTag($name: String!) {
+    findTags(tag_filter: { name: { value: $name, modifier: EQUALS } }, filter: { per_page: 1 }) { tags { id name } }
+  }`);
+  const CREATE_TAG = gql(`mutation StashGifsCreateTag($name: String!) { tagCreate(input: { name: $name }) { id name } }`);
+  const MARKER_TAGS = gql(`mutation StashGifsMarkerTags($id: ID!, $tags: [ID!]) {
+    sceneMarkerUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
+  }`);
+
+  const SUGGEST = gql(`query StashGifsSuggest($q: String!) {
+    findTags(filter: { q: $q, per_page: 8 }) { tags { id name } }
+    findPerformers(filter: { q: $q, per_page: 8 }) { performers { id name image_path } }
+    findStudios(filter: { q: $q, per_page: 6 }) { studios { id name } }
+  }`);
+
+  const askStashNet = (client, args) => client.mutate({ mutation: ASK_STASHNET, variables: { args } })
+    .then((result) => result.data.runPluginOperation);
+
+  const readJSON = (key, fallback) => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  const appSettings = () => readJSON(SETTINGS_KEY, {}) || {};
+  const sameJSON = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  function migrated(stored) {
+    const { shortFormTag, randomLongScenesOnly, ...settings } = stored || {};
+    if (settings.shortFormTags === undefined && shortFormTag !== undefined) settings.shortFormTags = shortFormTag ? [shortFormTag] : [];
+    return settings;
+  }
+
+  function useAppSettings(client) {
+    const [settings, setSettings] = useState(appSettings);
+    const [loaded, setLoaded] = useState(false);
+    const timer = useRef(null);
+    useEffect(() => {
+      let live = true;
+      client.query({ query: PLUGIN_CONFIG, fetchPolicy: "network-only" })
+        .then((result) => {
+          const stored = result.data.configuration.plugins?.stashgifs;
+          if (!live || !stored?.settings || typeof stored.settings !== "object") return;
+          const found = migrated(stored.settings);
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(found));
+          if (typeof stored.hdMode === "boolean") localStorage.setItem(HD_KEY, String(stored.hdMode));
+          setSettings((old) => (sameJSON(old, found) ? old : found));
+        })
+        .catch(() => {})
+        .finally(() => { if (live) setLoaded(true); });
+      return () => { live = false; };
+    }, [client]);
+    const save = useCallback((patch) => setSettings((old) => {
+      const next = { ...old, ...patch };
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        client.query({ query: PLUGIN_CONFIG, fetchPolicy: "network-only" })
+          .then((result) => result.data.configuration.plugins?.stashgifs || {})
+          .then((stored) => {
+            const input = {
+              ...stored,
+              settings: next,
+              hdMode: localStorage.getItem(HD_KEY) !== "false",
+              globalMuteState: localStorage.getItem(MUTE_KEY) !== "false",
+              _version: 1,
+            };
+            return client.mutate({ mutation: CONFIGURE, variables: { input } });
+          })
+          .catch(() => {});
+      }, 600);
+      return next;
+    }), [client]);
+    return [settings, save, loaded];
+  }
+
+  const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
+    "showOCountButton", "showRatingButton", "showViewCountBadge"];
+
+  function displayOf(settings) {
+    return {
+      studio: settings.showStudioChips !== false,
+      male: settings.showMalePerformers !== false,
+      female: settings.showFemalePerformers !== false,
+      other: settings.showOtherGenderPerformers !== false,
+      oCount: settings.showOCountButton !== false,
+      rating: settings.showRatingButton !== false,
+      views: settings.showViewCountBadge !== false,
+      sceneTags: settings.showSceneTags === true,
+      performerTags: settings.showPerformerTags === true,
+    };
+  }
+
+  function useFeedSettings(settings) {
+    const rest = Object.fromEntries(Object.entries(settings).filter(([key]) => !DISPLAY_KEYS.includes(key)));
+    const key = JSON.stringify(rest);
+    return useMemo(() => rest, [key]);
+  }
+
+  function shownPerformers(performers, display) {
+    return performers.filter((performer) => {
+      const gender = performer.gender?.toUpperCase();
+      if (!gender) return true;
+      if (gender === "MALE") return display.male;
+      if (gender === "FEMALE") return display.female;
+      return display.other;
+    });
+  }
+
+  function postTags(post, tags, display, favoriteId) {
+    const first = post.kind === "marker" ? [post.shownTags[0]] : [];
+    const extra = [
+      ...(post.kind === "marker" && display.sceneTags ? post.scene?.tags || [] : []),
+      ...(display.performerTags ? post.performers.flatMap((performer) => performer.tags || []) : []),
+    ];
+    const unique = new Map();
+    for (const tag of [...first, ...tags, ...extra]) if (tag && tag.id !== favoriteId && !unique.has(tag.id)) unique.set(tag.id, tag);
+    return [...unique.values()];
+  }
+
+  const seenIds = () => new Set(readJSON(SEEN_KEY, []));
+  function markSeen(key) {
+    const seen = readJSON(SEEN_KEY, []).filter((entry) => entry !== key);
+    seen.push(key);
+    try {
+      localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-SEEN_MAX)));
+    } catch {}
+  }
+
+  function component(name) {
+    return api.components[name];
+  }
+
+  function Icon({ icon, className }) {
+    const Native = component("Icon");
+    return Native ? h(Native, { icon, className }) : h(FontAwesomeIcon, { icon, className });
+  }
+
+  const CAPS_KEY = "stashgifs-page-caps";
+  const PERF_LOG = localStorage.getItem("stashgifs-page-perf") === "1";
+  const perf = (...parts) => { if (PERF_LOG) console.info("[StashGifs]", ...parts); };
+
+  function useStashNet(client) {
+    const [caps, setCaps] = useState(() => JSON.parse(sessionStorage.getItem(CAPS_KEY) || "null") ?? undefined);
+    useEffect(() => {
+      let live = true;
+      askStashNet(client, { mode: "health" })
+        .then((health) => {
+          const list = health && (health.api ?? 0) >= MIN_STASHNET_API ? (health.capabilities || []) : [];
+          return { forYou: list.includes("for_you"), similar: list.includes("similar"), search: list.includes("search") };
+        })
+        .catch(() => ({ forYou: false, similar: false, search: false }))
+        .then((found) => {
+          sessionStorage.setItem(CAPS_KEY, JSON.stringify(found));
+          if (live) setCaps((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
+        });
+      return () => { live = false; };
+    }, [client]);
+    return caps;
+  }
+
+  function chosenFeeds(settings) {
+    if (Array.isArray(settings.feeds) && settings.feeds.length > 0) return [...new Set(settings.feeds)].slice(0, MAX_FEEDS);
+    const legacy = settings.defaultFilter && settings.defaultFilter !== "foryou" ? [settings.defaultFilter] : [];
+    return ["foryou", ...legacy, "all"];
+  }
+
+  function feedTabs(settings, forYou) {
+    const tabs = chosenFeeds(settings).flatMap((key) => {
+      if (key === "foryou") return forYou ? [{ key, name: "For you" }] : [];
+      if (key === "all") return [{ key, name: "Everything" }];
+      if (key.startsWith("search:")) {
+        const search = (settings.savedSearches || []).find((saved) => `search:${saved.id}` === key);
+        return search ? [{ key, name: search.name, search }] : [];
+      }
+      return [];
+    });
+    return tabs.length > 0 ? tabs : [{ key: "all", name: "Everything" }];
+  }
+
+  const idsOf = (pairs) => (pairs || []).map(([id]) => String(id));
+
+  const performersOf = (post) => post.performers.map((performer) => performer.id);
+
+  function spreadPerformers(state, incoming, last, pinned) {
+    const pool = [...state.held, ...incoming];
+    const show = [];
+    const held = [];
+    for (const marker of pool) {
+      const people = performersOf(marker).filter((id) => !pinned.has(id));
+      const recent = [...state.history, ...show.map(performersOf)].slice(-PERFORMER_GAP);
+      if (people.some((id) => recent.some((seen) => seen.includes(id)))) held.push(marker);
+      else show.push(marker);
+    }
+    const minimum = last || incoming.length === 0 ? pool.length : Math.ceil(incoming.length / 2);
+    while (held.length > 0 && (show.length < minimum || held.length > MAX_HELD)) show.push(held.shift());
+    state.held = held;
+    state.history = [...state.history, ...show.map(performersOf)].slice(-HISTORY_KEEP);
+    return show;
+  }
+
+  const PER_SOURCE = 8;
+  const DEFAULT_SHORT_MAX = 120;
+  const DEFAULT_FILE_TYPES = [".jpg", ".png", ".gif", ".mp4", ".m4v"];
+
+  function contentOf(settings, excluded) {
+    const imagesOnly = settings.imagesOnly === true;
+    const fileTypes = Array.isArray(settings.enabledFileTypes) ? settings.enabledFileTypes : DEFAULT_FILE_TYPES;
+    const shortMax = Number(settings.shortFormMaxDuration) > 0 ? Number(settings.shortFormMaxDuration) : DEFAULT_SHORT_MAX;
+    return {
+      markers: !imagesOnly && settings.includeMarkersInFeed !== false,
+      images: imagesOnly || ((settings.includeImagesInFeed ?? true) && fileTypes.length > 0),
+      shortform: !imagesOnly && settings.includeShortForm !== false,
+      snippets: !imagesOnly && settings.includeRandomInFeed === true,
+      previews: !imagesOnly && settings.includeScenePreviews === true,
+      shortMax,
+      snippetLength: Number(settings.randomSnippetDuration) > 0 ? Number(settings.randomSnippetDuration) : SNIPPET,
+      withMarkers: settings.randomIncludeScenesWithMarkers === true,
+      fileTypes: fileTypes.length > 0 ? fileTypes : DEFAULT_FILE_TYPES,
+      galleryOnly: settings.imagesInGalleryOnly === true,
+      galleryIds: (settings.galleryIds || []).map(String),
+      shortTags: (settings.shortFormTags || []).map((tag) => String(tag.id)),
+      shortFolder: settings.shortFormFolder || "",
+      depth: settings.includeSubtags ? -1 : 0,
+      sceneTags: settings.showSceneTags === true,
+      performerTags: settings.showPerformerTags === true,
+      excluded: excluded || [],
+    };
+  }
+
+  function mlTypes(content) {
+    const types = [];
+    if (content.markers) types.push("marker");
+    if (content.images) types.push("image");
+    if (content.shortform || content.snippets || content.previews) types.push("scene");
+    return types.length > 0 ? types : ["marker", "image", "scene"];
+  }
+
+  function pathRegex(fileTypes) {
+    const extensions = fileTypes.map((ext) => ext.trim().toLowerCase().replace(/^\./, "")).filter((ext) => /^[a-z0-9]+$/.test(ext));
+    return String.raw`(?i)\.(${extensions.join("|")})$`;
+  }
+
+  function folderPattern(folder) {
+    const path = folder.trim();
+    if (!path) return null;
+    const windows = /^(?:[a-z]:[\\/]|[\\/]{2})/i.test(path);
+    const separator = windows ? String.raw`[/\\]` : "/";
+    const segments = windows ? path.split(/[\\/]/) : path.split("/");
+    while (segments.at(-1) === "") segments.pop();
+    const prefix = segments.map((segment) => segment.replace(/[.*+?^()|[\]\\{}$]/g, String.raw`\$&`)).join(separator);
+    return (windows ? "(?i)" : "") + "^" + prefix + separator;
+  }
+
+  function wanted(tags, performers, studios, search) {
+    return {
+      tagIds: [...new Set([...idsOf(search?.tags), ...tags.map((tag) => tag.id)])],
+      performerIds: [...new Set([...idsOf(search?.performers), ...performers.map((performer) => performer.id)])],
+      studioIds: [...new Set([...idsOf(search?.studios), ...studios.map((studio) => studio.id)])],
+    };
+  }
+
+  function tagCriterion(ids, content) {
+    if (ids.length === 0 && content.excluded.length === 0) return null;
+    const criterion = { value: ids, modifier: ids.length > 0 ? "INCLUDES_ALL" : "INCLUDES", depth: content.depth };
+    if (content.excluded.length > 0) criterion.excludes = content.excluded;
+    return criterion;
+  }
+
+  const excludeOnly = (content) => (content.excluded.length > 0 ? tagCriterion([], content) : null);
+
+  function sceneFilter(want, content) {
+    const filter = {};
+    const tags = tagCriterion(want.tagIds, content);
+    if (tags) filter.tags = tags;
+    if (content.performerTags && content.excluded.length > 0) filter.performer_tags = excludeOnly(content);
+    if (want.performerIds.length > 0) filter.performers = { value: want.performerIds, modifier: "INCLUDES_ALL" };
+    if (want.studioIds.length > 0) filter.studios = { value: want.studioIds, modifier: "INCLUDES", depth: content.depth };
+    return filter;
+  }
+
+  function markerFilter(want, content) {
+    const filter = {};
+    const tags = tagCriterion(want.tagIds, content);
+    if (tags) filter.tags = tags;
+    if (content.sceneTags && content.excluded.length > 0) filter.scene_tags = excludeOnly(content);
+    if (want.performerIds.length > 0) filter.performers = { value: want.performerIds, modifier: "INCLUDES_ALL" };
+    const scene = {};
+    if (want.studioIds.length > 0) scene.studios = { value: want.studioIds, modifier: "INCLUDES", depth: content.depth };
+    if (content.performerTags && content.excluded.length > 0) scene.performer_tags = excludeOnly(content);
+    if (Object.keys(scene).length > 0) filter.scene_filter = scene;
+    return filter;
+  }
+
+  function isExcluded(post, content) {
+    if (content.excluded.length === 0) return false;
+    const banned = new Set(content.excluded);
+    const tags = [...post.ownTags, ...post.shownTags, ...(post.scene?.tags || [])];
+    return tags.some((tag) => banned.has(tag.id));
+  }
+
+  function shortFormFilter(want, content) {
+    const filter = { ...sceneFilter(want, content), file_count: { value: 0, modifier: "GREATER_THAN" }, duration: { value: content.shortMax, modifier: "LESS_THAN" } };
+    if (content.shortTags.length > 0 && filter.tags) return filter;
+    const folder = folderPattern(content.shortFolder);
+    const path = folder && { value: folder, modifier: "MATCHES_REGEX" };
+    if (content.shortTags.length > 0) {
+      filter.AND = { tags: { value: content.shortTags, modifier: "INCLUDES", depth: 0 } };
+      if (path) filter.AND.OR = { path };
+    } else if (path) {
+      filter.path = path;
+    }
+    return filter;
+  }
+
+  function longSceneFilter(want, content, snippets) {
+    const filter = { ...sceneFilter(want, content), duration: { value: Math.ceil(content.shortMax) - 1, modifier: "GREATER_THAN" } };
+    if (snippets && !content.withMarkers) filter.has_markers = "false";
+    return filter;
+  }
+
+  function imageFilter(want, content) {
+    const filter = { path: { value: pathRegex(content.fileTypes), modifier: "MATCHES_REGEX" } };
+    const tags = tagCriterion(want.tagIds, content);
+    if (tags) filter.tags = tags;
+    if (content.performerTags && content.excluded.length > 0) filter.performer_tags = excludeOnly(content);
+    if (want.performerIds.length > 0) filter.performers = { value: want.performerIds, modifier: "INCLUDES_ALL" };
+    if (want.studioIds.length > 0) filter.studios = { value: want.studioIds, modifier: "INCLUDES", depth: content.depth };
+    if (content.galleryOnly) filter.galleries = { value: content.galleryIds, modifier: content.galleryIds.length > 0 ? "INCLUDES" : "NOT_NULL" };
+    return filter;
+  }
+
+  const sceneLink = (scene, start) => `/scenes/${scene.id}?t=${Math.floor(start)}`;
+
+  function fromMarker(marker) {
+    const scene = marker.scene;
+    return {
+      key: `marker:${marker.id}`, kind: "marker", seenKey: `marker:${marker.id}`,
+      title: marker.title || scene.title || marker.primary_tag.name,
+      scene, start: marker.seconds, end: marker.end_seconds ?? null, clip: marker.stream, poster: marker.screenshot,
+      shownTags: [marker.primary_tag, ...marker.tags.filter((tag) => tag.id !== marker.primary_tag.id)],
+      ownTags: marker.tags, tagLinkType: "scene_marker",
+      target: { type: "marker", id: marker.id }, similar: { type: "marker", id: marker.id },
+      performers: scene.performers || [], studio: scene.studio, link: sceneLink(scene, marker.seconds),
+      rating100: scene.rating100 ?? null, oCount: scene.o_counter ?? 0, playCount: scene.play_count ?? 0,
+    };
+  }
+
+  function fromScene(scene, kind, start, length) {
+    return {
+      key: `${kind}:${scene.id}:${Math.floor(start)}`, kind, seenKey: null,
+      title: scene.title || "Untitled",
+      scene, start, end: length ? start + length : null, clip: kind === "preview" ? scene.paths.preview : null, poster: scene.paths.screenshot,
+      shownTags: scene.tags || [], ownTags: scene.tags || [], tagLinkType: "scene",
+      target: { type: "scene", id: scene.id }, similar: { type: "scene", id: scene.id, at: Math.floor(start) },
+      performers: scene.performers || [], studio: scene.studio, link: sceneLink(scene, start),
+      rating100: scene.rating100 ?? null, oCount: scene.o_counter ?? 0, playCount: scene.play_count ?? 0,
+    };
+  }
+
+  const sceneDuration = (scene) => scene.files?.[0]?.duration ?? 0;
+  const randomStart = (scene) => {
+    const duration = sceneDuration(scene);
+    return duration > 0 ? Math.floor(Math.random() * Math.floor(duration * 0.9)) : 0;
+  };
+
+  function fromImage(image) {
+    const isVideo = (image.visual_files || []).some((file) => file.video_codec);
+    return {
+      key: `image:${image.id}`, kind: "image", seenKey: `image:${image.id}`,
+      title: image.title || "",
+      scene: null, image, isVideo, media: image.paths.image, poster: image.paths.thumbnail,
+      shownTags: image.tags || [], ownTags: image.tags || [], tagLinkType: "image",
+      target: { type: "image", id: image.id }, similar: { type: "image", id: image.id },
+      performers: image.performers || [], studio: image.studio, link: `/images/${image.id}`,
+      rating100: image.rating100 ?? null, oCount: image.o_counter ?? 0, playCount: null,
+    };
+  }
+
+  function shuffled(list) {
+    const out = [...list];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  }
+
+  function mixContent(videos, previews, images) {
+    if (videos.length + previews.length === 0) return images;
+    if (images.length === 0 && previews.length === 0) return videos;
+    const out = [];
+    let v = 0;
+    let p = 0;
+    let i = 0;
+    while (v < videos.length || p < previews.length || i < images.length) {
+      const videoChunk = 3 + Math.floor(Math.random() * 3);
+      for (let n = 0; n < videoChunk && v < videos.length; n++) out.push(videos[v++]);
+      if (p < previews.length) out.push(previews[p++]);
+      const imageChunk = 1 + Math.floor(Math.random() * 2);
+      for (let n = 0; n < imageChunk && i < images.length; n++) out.push(images[i++]);
+      if (v >= videos.length && p >= previews.length) while (i < images.length) out.push(images[i++]);
+      if (i >= images.length && p >= previews.length) while (v < videos.length) out.push(videos[v++]);
+    }
+    return out;
+  }
+
+  function mixIn(base, extra) {
+    const out = [...base];
+    for (const item of extra) out.splice(Math.floor(Math.random() * (out.length + 1)), 0, item);
+    return out;
+  }
+
+  function useExcludedTags(client, settings) {
+    const names = useMemo(() => {
+      const list = Array.isArray(settings.excludedTagNames) ? settings.excludedTagNames : ["VR"];
+      const unique = new Map();
+      for (const name of list.map((entry) => String(entry).trim()).filter(Boolean)) {
+        if (!unique.has(name.toLowerCase())) unique.set(name.toLowerCase(), name);
+      }
+      return [...unique.values()];
+    }, [settings]);
+    const cacheKey = `stashgifs-page-excluded:${names.join("|").toLowerCase()}`;
+    const [ids, setIds] = useState(() => (names.length === 0 ? [] : JSON.parse(sessionStorage.getItem(cacheKey) || "null")));
+    useEffect(() => {
+      if (names.length === 0 || ids !== null) return undefined;
+      let live = true;
+      Promise.all(names.map((name) => client.query({ query: FIND_TAG, variables: { name } })
+        .then((result) => result.data.findTags.tags[0]?.id ?? null)
+        .catch(() => null)))
+        .then((found) => {
+          const resolved = found.filter(Boolean);
+          sessionStorage.setItem(cacheKey, JSON.stringify(resolved));
+          if (live) setIds(resolved);
+        });
+      return () => { live = false; };
+    }, [client, cacheKey, ids, names]);
+    return ids;
+  }
+
+  function useFeed(client, feed, tags, performers, studios, seed, settings, excluded) {
+    const [items, setItems] = useState([]);
+    const [loading, setLoading] = useState(false);
+    const [done, setDone] = useState(false);
+    const [error, setError] = useState(null);
+    const state = useRef(null);
+    const content = useMemo(() => contentOf(settings, excluded), [settings, excluded]);
+
+    useEffect(() => {
+      state.current = { page: 0, hits: null, busy: false, held: [], history: [], shown: new Set(), sources: {} };
+      setItems([]);
+      setDone(false);
+      setError(null);
+    }, [client, feed, tags, performers, studios, seed, content]);
+
+    const query = useCallback((doc, variables) => client.query({ query: doc, variables, fetchPolicy: "network-only" }).then((result) => result.data), [client]);
+
+    const byIds = useCallback(async (hits) => {
+      const of = (type) => hits.filter((hit) => hit.type === type).map((hit) => hit.id);
+      const [markerIds, imageIds, sceneIds] = [of("marker"), of("image"), of("scene")];
+      const [markers, images, scenes] = await Promise.all([
+        markerIds.length ? query(MARKERS, { ids: markerIds }).then((data) => data.findSceneMarkers.scene_markers) : [],
+        imageIds.length ? query(IMAGES, { ids: imageIds }).then((data) => data.findImages.images) : [],
+        sceneIds.length ? query(SCENES, { ids: sceneIds }).then((data) => data.findScenes.scenes) : [],
+      ]);
+      const found = new Map();
+      for (const marker of markers) found.set(`marker:${marker.id}`, fromMarker(marker));
+      for (const image of images) found.set(`image:${image.id}`, fromImage(image));
+      const sceneById = new Map(scenes.map((scene) => [scene.id, scene]));
+      return hits.flatMap((hit) => {
+        if (hit.type === "scene") {
+          const scene = sceneById.get(hit.id);
+          return scene ? [fromScene(scene, "snippet", hit.at ?? randomStart(scene), content.snippetLength)] : [];
+        }
+        const post = found.get(`${hit.type}:${hit.id}`);
+        return post ? [post] : [];
+      });
+    }, [query, content]);
+
+    const source = useCallback(async (current, name, enabled, fetchPage) => {
+      const status = current.sources[name] ?? (current.sources[name] = { page: 0, done: !enabled });
+      if (status.done) return [];
+      status.page += 1;
+      const { list, count } = await fetchPage(status.page);
+      status.done = status.page * PER_SOURCE >= count || list.length === 0;
+      return list;
+    }, []);
+
+    const loadPlain = useCallback(async (current) => {
+      const want = wanted(tags, performers, studios, feed.search);
+      const page = (number) => ({ page: number, per_page: PER_SOURCE, sort: `random_${seed}`, direction: "ASC" });
+      const [markers, shortform, snippets, previews, images] = await Promise.all([
+        source(current, "markers", content.markers, (number) => query(MARKERS, { filter: page(number), markerFilter: markerFilter(want, content) })
+          .then((data) => ({ list: data.findSceneMarkers.scene_markers.map(fromMarker), count: data.findSceneMarkers.count }))),
+        source(current, "shortform", content.shortform, (number) => query(SCENES, { filter: page(number), sceneFilter: shortFormFilter(want, content) })
+          .then((data) => ({
+            list: data.findScenes.scenes.filter((scene) => sceneDuration(scene) > 0).map((scene) => fromScene(scene, "shortform", 0, 0)),
+            count: data.findScenes.count,
+          }))),
+        source(current, "snippets", content.snippets, (number) => query(SCENES, { filter: page(number), sceneFilter: longSceneFilter(want, content, true) })
+          .then((data) => ({
+            list: data.findScenes.scenes.map((scene) => fromScene(scene, "snippet", randomStart(scene), content.snippetLength)),
+            count: data.findScenes.count,
+          }))),
+        source(current, "previews", content.previews, (number) => query(SCENES, { filter: page(number), sceneFilter: longSceneFilter(want, content, false) })
+          .then((data) => ({
+            list: data.findScenes.scenes.filter((scene) => scene.paths.preview).map((scene) => fromScene(scene, "preview", 0, 0)),
+            count: data.findScenes.count,
+          }))),
+        source(current, "images", content.images, (number) => query(IMAGES, { filter: page(number), imageFilter: imageFilter(want, content) })
+          .then((data) => ({ list: data.findImages.images.map(fromImage), count: data.findImages.count }))),
+      ]);
+      const next = mixContent(shuffled([...markers, ...shortform, ...snippets]), previews, images);
+      const finished = Object.values(current.sources).every((status) => status.done);
+      return { next, finished };
+    }, [source, query, content, tags, performers, studios, feed, seed]);
+
+    const fetchHits = useCallback(async (current) => {
+      const types = mlTypes(content);
+      const page = { types, limit: ML_PAGE, offset: current.fetched };
+      const args = feed.key === "foryou"
+        ? { mode: "for_you", ...page, seed }
+        : feed.text
+          ? { mode: "search", text: feed.text, ...page }
+          : { mode: "similar", item: feed.item, ...page };
+      const answer = await askStashNet(client, args);
+      if (answer?.problem) throw new Error(`StashNet: ${answer.problem}`);
+      const results = answer?.results || [];
+      current.fetched += results.length;
+      current.total = results.length ? answer?.total : current.fetched;
+      const self = feed.item ? `${feed.item.type}:${feed.item.id}` : null;
+      const hits = results.filter((hit) => types.includes(hit.type) && `${hit.type}:${hit.id}` !== self);
+      if (feed.key === "foryou") {
+        const seen = seenIds();
+        const isSeen = (hit) => seen.has(`${hit.type}:${hit.id}`);
+        current.hits.push(...hits.filter((hit) => !isSeen(hit)), ...hits.filter(isSeen));
+      } else {
+        current.hits.push(...hits);
+      }
+    }, [client, feed, content, seed]);
+
+    const loadMl = useCallback(async (current) => {
+      const explore = feed.key === "foryou" ? Math.round(PAGE * feed.explore) : 0;
+      const take = PAGE - explore;
+      const start = current.page * take;
+      const more = () => current.total !== undefined && current.fetched < current.total;
+      if (!current.hits) {
+        current.hits = [];
+        current.fetched = 0;
+        await fetchHits(current);
+      }
+      while (start + take > current.hits.length && more()) await fetchHits(current);
+      const hitsDone = start + take >= current.hits.length && !more();
+      current.pool = current.pool || [];
+      const randomPage = async () => {
+        if (explore === 0 || hitsDone) return [];
+        const page = { page: current.page + 1, per_page: explore, sort: `random_${seed}`, direction: "ASC" };
+        return content.markers
+          ? (await query(MARKERS, { filter: page, markerFilter: markerFilter(wanted([], [], [], null), content) })).findSceneMarkers.scene_markers.map(fromMarker)
+          : (await query(IMAGES, { filter: page, imageFilter: imageFilter(wanted([], [], [], null), content) })).findImages.images.map(fromImage);
+      };
+      const [found, random] = await Promise.all([byIds(current.hits.slice(start, start + take)), randomPage()]);
+      let next = found.filter((post) => !isExcluded(post, content));
+      if (feed.key === "foryou") {
+        const seen = seenIds();
+        const newShare = Math.min(50, Math.max(0, Number(settings.forYouNew ?? 20))) / 100;
+        const unwatched = (post) => !(post.seenKey && seen.has(post.seenKey)) && !(post.kind !== "image" && post.playCount > 0);
+        current.pool.push(...next);
+        const fresh = [];
+        for (let i = 0; i < current.pool.length && fresh.length < Math.round(PAGE * newShare); i++) {
+          if (unwatched(current.pool[i])) fresh.push(...current.pool.splice(i--, 1));
+        }
+        next = [...current.pool.splice(0, Math.max(0, take - fresh.length)), ...fresh];
+      }
+      const finished = hitsDone && !(current.pool || []).length;
+      const have = new Set(next.map((post) => post.key));
+      return { next: mixIn(next, random.filter((post) => !have.has(post.key))), finished };
+    }, [feed, content, seed, byIds, query, settings, fetchHits]);
+
+    const loadMore = useCallback(async () => {
+      const current = state.current;
+      if (!feed || !current || current.busy || done || excluded === null) return;
+      current.busy = true;
+      setLoading(true);
+      const started = performance.now();
+      try {
+        let next = [];
+        let finished = false;
+        for (let tries = 0; tries < 4 && next.length === 0 && !finished; tries++) {
+          const page = feed.ml ? await loadMl(current) : await loadPlain(current);
+          if (state.current !== current) return;
+          finished = page.finished;
+          if (feed.ml) current.page += 1;
+          next = page.next.filter((post) => !current.shown.has(post.key));
+        }
+        const pinned = new Set([...performers.map((performer) => performer.id), ...idsOf(feed.search?.performers)]);
+        next = spreadPerformers(current, next, finished, pinned);
+        for (const post of next) current.shown.add(post.key);
+        setItems((previous) => [...previous, ...next]);
+        setDone(finished);
+        perf(`${feed.key} page of ${next.length} loaded in ${Math.round(performance.now() - started)} ms`);
+      } catch (e) {
+        if (state.current === current) setError(e instanceof Error ? e.message : String(e));
+      } finally {
+        current.busy = false;
+        if (state.current === current) setLoading(false);
+      }
+    }, [feed, done, loadMl, loadPlain, performers, excluded]);
+
+    return { items, loading, done, error, loadMore };
+  }
+
+  function useActivePost(rootRef) {
+    const [active, setActive] = useState(null);
+    const ratios = useRef(new Map());
+    const observer = useRef(null);
+    useEffect(() => () => observer.current?.disconnect(), []);
+    const register = useCallback((element) => {
+      if (!element) return () => {};
+      if (!observer.current) {
+        observer.current = new IntersectionObserver((entries) => {
+          for (const entry of entries) ratios.current.set(entry.target.dataset.post, entry.intersectionRatio);
+          let best = null;
+          let bestRatio = 0.6;
+          for (const [id, ratio] of ratios.current) {
+            if (ratio >= bestRatio) {
+              best = id;
+              bestRatio = ratio;
+            }
+          }
+          if (best) setActive(best);
+        }, { root: rootRef.current, threshold: [0, 0.25, 0.6, 0.8, 1] });
+      }
+      observer.current.observe(element);
+      return () => {
+        observer.current?.unobserve(element);
+        ratios.current.delete(element.dataset.post);
+      };
+    }, [rootRef]);
+    return { active, register };
+  }
+
+  function useFavoriteTag(client) {
+    const cached = useRef(null);
+    const [known, setKnown] = useState(null);
+    useEffect(() => {
+      let live = true;
+      client.query({ query: FIND_TAG, variables: { name: FAVORITE_TAG } })
+        .then((result) => {
+          const tag = result.data.findTags.tags[0];
+          if (tag && live) {
+            cached.current = tag.id;
+            setKnown(tag.id);
+          }
+        })
+        .catch(() => {});
+      return () => { live = false; };
+    }, [client]);
+    const ensure = useCallback(async () => {
+      if (cached.current) return cached.current;
+      const result = await client.mutate({ mutation: CREATE_TAG, variables: { name: FAVORITE_TAG } });
+      cached.current = result.data.tagCreate.id;
+      setKnown(cached.current);
+      return cached.current;
+    }, [client]);
+    return { favoriteId: known, ensureFavorite: ensure };
+  }
+
+  const STAR_COUNT = 10;
+  const STAR_FILLED = "M309.5-18.9c-4.1-8-12.4-13.1-21.4-13.1s-17.3 5.1-21.4 13.1L193.1 125.3 33.2 150.7c-8.9 1.4-16.3 7.7-19.1 16.3s-.5 18 5.8 24.4l114.4 114.5-25.2 159.9c-1.4 8.9 2.3 17.9 9.6 23.2s16.9 6.1 25 2L288.1 417.6 432.4 491c8 4.1 17.7 3.3 25-2s11-14.2 9.6-23.2L441.7 305.9 556.1 191.4c6.4-6.4 8.6-15.8 5.8-24.4s-10.1-14.9-19.1-16.3L383 125.3 309.5-18.9z";
+
+  const starsOf = (value100) => (value100 == null ? 0 : Math.ceil(value100 * STAR_COUNT / 50) / 2);
+
+  function StarRating({ value100, onChange }) {
+    const committed = starsOf(value100);
+    const [hover, setHover] = useState(null);
+    const shown = hover ?? committed;
+    const pick = (event, index) => {
+      const rect = event.currentTarget.getBoundingClientRect();
+      return rect.width > 0 && event.clientX - rect.left < rect.width / 2 ? index + 0.5 : index + 1;
+    };
+    const rate = (stars) => {
+      const next = Math.round(stars / STAR_COUNT * 100);
+      onChange(value100 != null && next === Math.round(value100) ? null : next);
+    };
+    return h("div", { className: "sg-stars", onMouseLeave: () => setHover(null), role: "group", "aria-label": "Rating" },
+      Array.from({ length: STAR_COUNT }, (_, index) => {
+        const fill = shown >= index + 1 ? "full" : shown >= index + 0.5 ? "half" : "empty";
+        return h("button", {
+          key: index, type: "button", className: `sg-star sg-star-${fill}`,
+          "aria-label": `Rate ${index + 1} star${index ? "s" : ""}`,
+          onMouseMove: (event) => setHover(pick(event, index)),
+          onClick: (event) => rate(pick(event, index)),
+        }, h("svg", { viewBox: "0 -40 576 540", "aria-hidden": "true" },
+          h("path", { d: STAR_FILLED, className: "sg-star-back" }),
+          h("path", { d: STAR_FILLED, className: "sg-star-front" })));
+      }),
+      h("span", { className: "sg-stars-number" }, shown > 0 ? String(shown) : ""));
+  }
+
+  function RatingButton({ value100, onChange }) {
+    const [open, setOpen] = useState(false);
+    const target = useRef(null);
+    const stars = starsOf(value100);
+    const choose = (next) => {
+      onChange(next);
+      setOpen(false);
+    };
+    return h(React.Fragment, null,
+      h(Button, {
+        ref: target, variant: "secondary", className: `sg-round sg-rate${stars > 0 ? " sg-on" : ""}`,
+        onClick: () => setOpen((was) => !was), title: "Rate (1–9, 0)", "aria-expanded": String(open),
+      }, h(Icon, { icon: Solid.faStar }), h("span", { className: "sg-count" }, stars > 0 ? String(stars) : "")),
+      h(Overlay, { target: target.current, show: open, placement: "left", rootClose: true, onHide: () => setOpen(false) },
+        (props) => h(Popover, { ...props, id: "sg-rating-popover", className: "sg-rating-popover" },
+          h(Popover.Content, null, h(StarRating, { value100, onChange: choose })))));
+  }
+
+  function PerformerBadge({ performer }) {
+    return h(Badge, { className: "tag-item", variant: "secondary" },
+      h(Link, { to: `/performers/${performer.id}` }, performer.name));
+  }
+
+  const canPlay = (mime) => {
+    try {
+      return Boolean(document.createElement("video").canPlayType(mime));
+    } catch {
+      return false;
+    }
+  };
+
+  function directPlayable(scene) {
+    const codec = (scene.files || []).find((file) => file.video_codec)?.video_codec?.toLowerCase();
+    if (!codec || codec.includes("264") || codec.includes("avc")) return true;
+    if (codec.includes("hevc") || codec.includes("265")) return canPlay('video/mp4; codecs="hvc1"') || canPlay('video/mp4; codecs="hev1"');
+    if (codec.includes("av1") || codec.includes("av01")) return canPlay('video/mp4; codecs="av01.0.05M.08"');
+    if (codec.includes("vp9")) return canPlay('video/webm; codecs="vp9"');
+    if (codec.includes("vp8")) return canPlay('video/webm; codecs="vp8"');
+    return true;
+  }
+
+  const sourceCache = new WeakMap();
+  function sceneSources(scene) {
+    if (sourceCache.has(scene)) return sourceCache.get(scene);
+    const streams = scene.sceneStreams || [];
+    const label = (stream) => (stream.label || "").toLowerCase();
+    const mime = (stream) => (stream.mime_type || "").toLowerCase();
+    const isDirect = (stream) => label(stream).includes("direct");
+    const isHls = (stream) => mime(stream).includes("mpegurl") || label(stream).includes("hls");
+    const isDash = (stream) => mime(stream).includes("dash") || label(stream).includes("dash");
+    const nativeHls = canPlay("application/vnd.apple.mpegurl");
+    const direct = streams.filter(isDirect).map((stream) => ({ url: stream.url, transcoded: false }));
+    const files = streams.filter((stream) => !isDirect(stream) && !isHls(stream) && !isDash(stream))
+      .filter((stream) => canPlay(stream.mime_type || "video/mp4"))
+      .map((stream) => ({ url: stream.url, transcoded: true }));
+    const hls = nativeHls ? streams.filter(isHls).map((stream) => ({ url: stream.url, transcoded: false })) : [];
+    const ordered = directPlayable(scene) ? [...direct, ...files, ...hls] : [...files, ...hls, ...direct];
+    if (ordered.length === 0 && scene.paths.stream) ordered.push({ url: scene.paths.stream, transcoded: false });
+    sourceCache.set(scene, ordered);
+    return ordered;
+  }
+
+  const withStart = (url, seconds) => {
+    if (!seconds) return url;
+    const [base, hash] = url.split("#");
+    return `${base}${base.includes("?") ? "&" : "?"}start=${Math.floor(seconds)}${hash ? `#${hash}` : ""}`;
+  };
+
+  function playbackOf(post, useScene, toEnd, sourceIndex) {
+    if (post.kind === "image") return post.isVideo ? { src: post.media, from: 0, to: null, native: true, offset: 0 } : null;
+    if (post.kind === "preview") return { src: post.clip, from: 0, to: null, native: true, offset: 0 };
+    if (post.kind === "marker" && !useScene) return { src: post.clip, from: 0, to: null, native: true, offset: 0, clip: true };
+    let from = post.start;
+    let to = post.end;
+    if (post.kind === "shortform") {
+      from = 0;
+      to = null;
+    } else if (post.kind === "marker" && to == null && !toEnd) {
+      to = post.start + SNIPPET;
+    }
+    const sources = sceneSources(post.scene);
+    const source = sources[sourceIndex];
+    if (!source) return { failed: true };
+    const native = from === 0 && to == null;
+    if (source.transcoded) return { src: withStart(source.url, from), from, to, native, offset: from, more: sourceIndex + 1 < sources.length };
+    return { src: from > 0 ? `${source.url}#t=${from}` : source.url, from, to, native, offset: 0, more: sourceIndex + 1 < sources.length };
+  }
+
+  function Post({ post, active, upNext, near, far, paused, muted, hd, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar,
+    onTogglePause, onToggleMute, onSimilar, onDone, register, actions }) {
+    const client = useApolloClient();
+    const toast = api.hooks.useToast();
+    const [rating, setRating] = useState(post.rating100);
+    const [oCount, setOCount] = useState(post.oCount);
+    const [tags, setTags] = useState(post.ownTags);
+    const [broken, setBroken] = useState(false);
+    const [sourceIndex, setSourceIndex] = useState(0);
+    const video = useRef(null);
+    const shownAt = useRef(0);
+    useEffect(() => { if (active) shownAt.current = performance.now(); }, [active]);
+    const onPlaying = useCallback(() => {
+      if (!shownAt.current) return;
+      perf(`${post.key} first frame after ${Math.round(performance.now() - shownAt.current)} ms`);
+      shownAt.current = 0;
+    }, [post.key]);
+    const videoRef = useCallback((element) => {
+      const old = video.current;
+      video.current = element;
+      if (!element && old) {
+        old.removeAttribute("src");
+        old.load();
+      }
+    }, []);
+    const box = useRef(null);
+    const fill = useRef(null);
+    const lastTime = useRef(0);
+    const resolved = playbackOf(post, hd || broken, toEnd, sourceIndex);
+    const failed = Boolean(resolved?.failed);
+    const playback = failed ? null : resolved;
+    const isImage = post.kind === "image";
+    const favorite = Boolean(favoriteId) && tags.some((tag) => tag.id === favoriteId);
+
+    useEffect(() => register(box.current), [register]);
+    useEffect(() => setSourceIndex(0), [hd]);
+
+    useEffect(() => {
+      const element = video.current;
+      if (!element) return;
+      element.muted = muted;
+      if (active && !paused) element.play().catch(() => {});
+      else element.pause();
+    }, [active, paused, muted, playback?.src, near]);
+
+    const still = !playback && !failed;
+    useEffect(() => {
+      if (!active || paused || !autoScroll || (autoScroll.mode !== "interval" && !still)) return undefined;
+      const timer = setTimeout(onDone, autoScroll.seconds * 1000);
+      return () => clearTimeout(timer);
+    }, [active, paused, autoScroll, onDone, still]);
+
+    const span = () => {
+      const element = video.current;
+      const duration = element && Number.isFinite(element.duration) ? element.duration : 0;
+      if (!playback || playback.native) return { from: 0, length: duration };
+      const start = playback.from - playback.offset;
+      return { from: start, length: (playback.to != null ? playback.to - playback.offset : duration) - start };
+    };
+    const finishedOnce = () => {
+      if (autoScroll?.mode === "loop" && active) onDone();
+    };
+    const onTimeUpdate = (event) => {
+      const element = event.currentTarget;
+      if (!playback.native && playback.to != null && element.currentTime + playback.offset >= playback.to) {
+        element.currentTime = playback.from - playback.offset;
+        finishedOnce();
+      } else if (playback.native && element.currentTime + 0.5 < lastTime.current) {
+        finishedOnce();
+      }
+      lastTime.current = element.currentTime;
+      const { from, length } = span();
+      if (fill.current && length > 0) fill.current.style.transform = `scaleX(${Math.min(1, Math.max(0, (element.currentTime - from) / length))})`;
+    };
+    const onEnded = (event) => {
+      if (!playback.native) {
+        event.currentTarget.currentTime = playback.from - playback.offset;
+        if (active && !paused) event.currentTarget.play().catch(() => {});
+      }
+      finishedOnce();
+    };
+    const seek = (event) => {
+      const element = video.current;
+      const { from, length } = span();
+      if (!element || length <= 0) return;
+      const rect = event.currentTarget.getBoundingClientRect();
+      const share = rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0;
+      element.currentTime = from + Math.min(1, Math.max(0, share)) * length;
+    };
+
+    const rate = (value) => {
+      setRating(value);
+      const mutation = isImage ? IMAGE_RATE : RATE;
+      client.mutate({ mutation, variables: { id: isImage ? post.image.id : post.scene.id, rating: value } })
+        .catch((e) => toast.error(e));
+    };
+    const addO = () => {
+      const request = isImage
+        ? client.mutate({ mutation: IMAGE_O, variables: { id: post.image.id } }).then((result) => result.data.imageIncrementO)
+        : client.mutate({ mutation: ADD_O, variables: { id: post.scene.id } }).then((result) => result.data.sceneAddO.count);
+      request
+        .then((count) => {
+          setOCount(count);
+          client.cache.modify({
+            id: client.cache.identify(isImage ? { __typename: "Image", id: post.image.id } : { __typename: "Scene", id: post.scene.id }),
+            fields: { o_counter: () => count },
+          });
+        })
+        .catch((e) => toast.error(e));
+    };
+    const toggleFavorite = async () => {
+      const before = tags;
+      try {
+        const tagId = await ensureFavorite();
+        const next = before.some((tag) => tag.id === tagId)
+          ? before.filter((tag) => tag.id !== tagId)
+          : [...before, { id: tagId, name: FAVORITE_TAG }];
+        setTags(next);
+        const variables = { id: post.target.id, tags: next.map((tag) => tag.id) };
+        if (post.target.type === "marker") {
+          setTags((await client.mutate({ mutation: MARKER_TAGS, variables })).data.sceneMarkerUpdate.tags);
+        } else if (post.target.type === "image") {
+          setTags((await client.mutate({ mutation: IMAGE_TAGS, variables })).data.imageUpdate.tags);
+        } else {
+          setTags((await client.mutate({ mutation: SCENE_TAGS, variables })).data.sceneUpdate.tags);
+        }
+      } catch (e) {
+        setTags(before);
+        toast.error(e);
+      }
+    };
+    const similar = () => canSimilar && onSimilar(post);
+
+    actions.current.set(post.key, { addO, toggleFavorite, similar, rate });
+    useEffect(() => () => actions.current.delete(post.key), [actions, post.key]);
+
+    const SweatDrops = component("SweatDrops");
+    const TagLink = component("TagLink");
+    const shownTags = postTags(post, tags, display, favoriteId);
+    const performers = shownPerformers(post.performers, display);
+    const views = post.playCount;
+
+    let media;
+    if (playback && near) {
+      media = h(React.Fragment, null, h("img", { className: "sg-poster sg-under", src: post.poster, alt: "" }), h("video", {
+        ref: videoRef,
+        key: playback.src,
+        src: playback.src,
+        poster: post.poster,
+        loop: playback.native,
+        playsInline: true,
+        muted: true,
+        preload: active || upNext ? "auto" : "metadata",
+        onClick: onTogglePause,
+        onTimeUpdate,
+        onEnded,
+        onPlaying,
+        onError: () => {
+          if (playback.clip) setBroken(true);
+          else if (post.kind !== "image" && post.kind !== "preview") setSourceIndex((index) => index + 1);
+        },
+      }));
+    } else if (failed) {
+      media = h(React.Fragment, null,
+        h("img", { className: "sg-poster", src: post.poster, alt: "" }),
+        h("div", { className: "sg-failed" }, "This video can't be played here."));
+    } else if (still && near) {
+      media = h("img", { className: "sg-poster sg-image", src: post.media, alt: post.title });
+    } else {
+      media = h("img", { className: "sg-poster", src: post.poster, alt: "", loading: "lazy" });
+    }
+
+    if (far) return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key });
+
+    return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key },
+      media,
+      paused && playback && h("button", { type: "button", className: "sg-paused", onClick: onTogglePause, "aria-label": "Play" },
+        h(Icon, { icon: Solid.faPlay })),
+      h("div", { className: "sg-reel-info" },
+        h("div", { className: "sg-post-title" },
+          post.title && h(Link, { to: post.link }, post.title),
+          display.studio && post.studio && h(Link, { className: "sg-studio", to: `/studios/${post.studio.id}` }, post.studio.name)),
+        performers.length > 0 && h("div", { className: "sg-post-row" },
+          performers.map((performer) => h(PerformerBadge, { key: performer.id, performer }))),
+        shownTags.length > 0 && h("div", { className: "sg-post-row" },
+          shownTags.map((tag) => TagLink
+            ? h(TagLink, { key: tag.id, tag, linkType: post.tagLinkType })
+            : h(Badge, { key: tag.id, className: "tag-item", variant: "secondary" }, tag.name)))),
+      h("div", { className: "sg-reel-actions" },
+        h(Button, {
+          variant: "secondary", className: `sg-round sg-favorite${favorite ? " sg-on" : ""}`, onClick: toggleFavorite,
+          title: favorite ? "Remove from favorites (L)" : "Favorite (L)", "aria-pressed": String(favorite),
+        }, h(Icon, { icon: Solid.faHeart })),
+        canSimilar && h(Button, { variant: "secondary", className: "sg-round sg-similar", onClick: similar, title: "More like this (S)" },
+          h(Icon, { icon: Solid.faWandMagicSparkles })),
+        display.views && views != null && h(Button, { variant: "secondary", className: "sg-round sg-views", tabIndex: -1, title: `Played ${views} times` },
+          h(Icon, { icon: Solid.faEye }), h("span", { className: "sg-count" }, views)),
+        display.oCount && h(Button, { variant: "secondary", className: "sg-round sg-o", onClick: addO, title: "Add O (O)" },
+          SweatDrops ? h(SweatDrops) : "O", h("span", { className: "sg-count" }, oCount)),
+        display.rating && h(RatingButton, { value100: rating, onChange: rate }),
+        playback && h(Button, { variant: "secondary", className: "sg-round sg-mute", onClick: onToggleMute, title: muted ? "Sound on (M)" : "Sound off (M)" },
+          h(Icon, { icon: muted ? Solid.faVolumeXmark : Solid.faVolumeHigh })),
+        h(Link, { className: "btn btn-secondary sg-round sg-open", to: post.link, title: isImage ? "Open the image" : "Open the scene" },
+          h(Icon, { icon: isImage ? Solid.faImage : Solid.faFilm }))),
+      playback && h("div", { className: "sg-progress", onClick: seek, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
+        h("div", { className: "sg-progress-fill", ref: fill })));
+  }
+
+  const typing = (target) => target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+
+  const MemoPost = React.memo(Post);
+  const MemoFeed = React.memo(Feed);
+
+  function Feed({ feed, tags, performers, studios, seed, hd, autoScroll, settings, display, excluded, canSimilar, onSimilar }) {
+    const client = useApolloClient();
+    const { items, loading, done, error, loadMore } = useFeed(client, feed, tags, performers, studios, seed, settings, excluded);
+    const { favoriteId, ensureFavorite } = useFavoriteTag(client);
+    const scroller = useRef(null);
+    const { active, register } = useActivePost(scroller);
+    const [muted, setMuted] = useState(true);
+    const [pausedId, setPausedId] = useState(null);
+    const sentinel = useRef(null);
+    const actions = useRef(new Map());
+    const LoadingIndicator = component("LoadingIndicator");
+    const tracking = settings.trackWatchHistory !== false;
+
+    useEffect(() => setPausedId(null), [active]);
+    const activePost = items.find((post) => post.key === active);
+    useEffect(() => { if (activePost?.seenKey && tracking) markSeen(activePost.seenKey); }, [activePost, tracking]);
+    useEffect(() => { if (scroller.current) scroller.current.scrollTop = 0; }, [feed, tags, performers, studios, seed]);
+
+    useEffect(() => {
+      const element = sentinel.current;
+      if (!element || done || error) return;
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadMore();
+      }, { root: scroller.current, rootMargin: "200% 0px" });
+      observer.observe(element);
+      return () => observer.disconnect();
+    }, [loadMore, done, error, items.length]);
+
+    const move = useCallback((direction) => {
+      const page = scroller.current?.clientHeight ?? 0;
+      scroller.current?.scrollBy({ top: direction * page, behavior: "smooth" });
+    }, []);
+    const goNext = useCallback(() => move(1), [move]);
+    const toggleMute = useCallback(() => setMuted((value) => !value), []);
+    const activeRef = useRef(active);
+    activeRef.current = active;
+    const togglePause = useCallback(() => setPausedId((id) => (id === activeRef.current ? null : activeRef.current)), []);
+
+    useEffect(() => {
+      const onKey = (event) => {
+        if (typing(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
+        const current = actions.current.get(active);
+        if (event.key === " " || event.key === "k") togglePause();
+        else if (event.key === "m") toggleMute();
+        else if (event.key === "ArrowDown" || event.key === "j") move(1);
+        else if (event.key === "ArrowUp") move(-1);
+        else if (event.key === "o" && current) current.addO();
+        else if (event.key === "l" && current) current.toggleFavorite();
+        else if (event.key === "s" && current && canSimilar) current.similar();
+        else if (/^[0-9]$/.test(event.key) && current) current.rate(event.key === "0" ? 100 : Number(event.key) * 10);
+        else return;
+        event.preventDefault();
+      };
+      window.addEventListener("keydown", onKey);
+      return () => window.removeEventListener("keydown", onKey);
+    }, [active, togglePause, toggleMute, move, canSimilar]);
+
+    const activeIndex = items.findIndex((post) => post.key === active);
+    const centre = activeIndex < 0 ? 0 : activeIndex;
+
+    return h("div", { className: "sg-reel-scroller", ref: scroller },
+      items.map((post, index) => h(MemoPost, {
+        key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key, muted,
+        hd, toEnd: settings.playMarkersToEnd === true, autoScroll, display,
+        favoriteId, ensureFavorite, canSimilar,
+        onTogglePause: togglePause, onToggleMute: toggleMute, onSimilar, onDone: goNext, register, actions,
+      })),
+      (error || done || loading) && h("div", { className: "sg-reel-note" },
+        error ? h("span", { className: "text-danger" }, error)
+          : loading ? (LoadingIndicator ? h(LoadingIndicator, { inline: true, small: true, message: "" }) : null)
+            : items.length === 0 ? "Nothing here yet." : "You've seen everything here."),
+      !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));
+  }
+
+  const NEEDED = ["Scenes", "SceneMarkerList", "Tags", "Performers", "Studios", "TagLink", "PerformerSelect", "StudioSelect"];
+
+  function useFullScreen() {
+    const [full, setFull] = useState(() => localStorage.getItem(FULL_KEY) === "1");
+    const toggle = useCallback(() => setFull((was) => {
+      localStorage.setItem(FULL_KEY, was ? "0" : "1");
+      return !was;
+    }), []);
+    useEffect(() => {
+      document.body.classList.toggle("sg-reel-full", full);
+      return () => document.body.classList.remove("sg-reel-full");
+    }, [full]);
+    return [full, toggle];
+  }
+
+  function useFitBelowNav(ref, full) {
+    useEffect(() => {
+      const el = ref.current;
+      if (!el) return undefined;
+      const fit = () => {
+        el.style.height = full ? "" : `${Math.max(240, window.innerHeight - el.getBoundingClientRect().top)}px`;
+      };
+      fit();
+      window.addEventListener("resize", fit);
+      return () => window.removeEventListener("resize", fit);
+    }, [ref, full]);
+  }
+
+  function autoScrollOf(settings) {
+    const seconds = Math.min(600, Math.max(1, Number(settings.reelAutoScrollInterval) || 10));
+    return { mode: settings.reelAutoScrollMode === "interval" ? "interval" : "loop", seconds };
+  }
+
+  const pairsToItems = (pairs) => (pairs || []).map(([id, name]) => ({ id: String(id), name }));
+
+  function useSuggestions(client, text) {
+    const [found, setFound] = useState({ text: "", tags: [], performers: [], studios: [] });
+    useEffect(() => {
+      const q = text.trim();
+      if (!q) {
+        setFound({ text: "", tags: [], performers: [], studios: [] });
+        return undefined;
+      }
+      let live = true;
+      const timer = setTimeout(() => {
+        client.query({ query: SUGGEST, variables: { q } })
+          .then((result) => live && setFound({
+            text: q,
+            tags: result.data.findTags.tags,
+            performers: result.data.findPerformers.performers,
+            studios: result.data.findStudios.studios,
+          }))
+          .catch(() => {});
+      }, 200);
+      return () => {
+        live = false;
+        clearTimeout(timer);
+      };
+    }, [client, text]);
+    return found;
+  }
+
+  const usePluginPackages = api.utils?.StashService?.useInstalledPluginPackages ?? (() => ({}));
+
+  function UpdateHint() {
+    const { data } = usePluginPackages(true);
+    const mine = data?.installedPackages?.find((p) => p.package_id === "stashgifs");
+    const source = mine?.source_package;
+    if (!(source?.date && mine.date && Date.parse(source.date) > Date.parse(mine.date))) return null;
+    return h(Link, {
+      className: "btn btn-secondary sg-icon-button sg-update", to: "/settings?tab=plugins",
+      title: `StashGifs ${source.version} is available: update it in Settings → Plugins`,
+    }, h(Icon, { icon: Solid.faCircleArrowUp }));
+  }
+
+  function SearchBox({ inputRef, visual, savedSearches, onPick }) {
+    const client = useApolloClient();
+    const [text, setText] = useState("");
+    const [open, setOpen] = useState(false);
+    const [highlight, setHighlight] = useState(0);
+    const found = useSuggestions(client, text);
+    const q = text.trim();
+    const needle = q.toLowerCase();
+
+    const sections = [];
+    if (q) {
+      if (visual) sections.push(["Visual search", [{ kind: "find", text: q, label: `Find “${q}”`, icon: Solid.faWandMagicSparkles }]]);
+      const saved = savedSearches.filter((search) => search.name.toLowerCase().includes(needle)).slice(0, 5)
+        .map((search) => ({ kind: "saved", search, label: search.name, icon: Solid.faBookmark }));
+      if (saved.length > 0) sections.push(["Saved", saved]);
+      if (found.text === q) {
+        if (found.tags.length > 0) sections.push(["Tags", found.tags.map((tag) => ({ kind: "tag", item: tag, label: tag.name, icon: Solid.faTag }))]);
+        if (found.performers.length > 0) sections.push(["Performers", found.performers.map((performer) => ({ kind: "performer", item: performer, label: performer.name, image: performer.image_path }))]);
+        if (found.studios.length > 0) sections.push(["Studios", found.studios.map((studio) => ({ kind: "studio", item: studio, label: studio.name, icon: Solid.faVideo }))]);
+      }
+    }
+    const options = sections.flatMap(([, list]) => list);
+    useEffect(() => setHighlight(0), [q, options.length]);
+
+    const pick = (option) => {
+      if (!option) return;
+      onPick(option);
+      setText("");
+      setOpen(false);
+      inputRef.current?.blur();
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "ArrowDown") setHighlight((index) => Math.min(options.length - 1, index + 1));
+      else if (event.key === "ArrowUp") setHighlight((index) => Math.max(0, index - 1));
+      else if (event.key === "Enter") pick(options[highlight]);
+      else if (event.key === "Escape") {
+        setText("");
+        setOpen(false);
+        inputRef.current?.blur();
+      } else return;
+      event.preventDefault();
+    };
+
+    let index = -1;
+    return h("div", { className: "sg-search" },
+      h(Icon, { icon: Solid.faMagnifyingGlass, className: "sg-search-icon" }),
+      h("input", {
+        ref: inputRef, type: "search", className: "form-control sg-search-input", value: text,
+        placeholder: visual ? "Search anything" : "Search tags, performers, studios",
+        "aria-label": "Search", autoComplete: "off",
+        onChange: (event) => { setText(event.target.value); setOpen(true); },
+        onFocus: () => setOpen(true),
+        onBlur: () => setOpen(false),
+        onKeyDown,
+      }),
+      open && options.length > 0 && h("div", { className: "dropdown-menu show sg-search-menu", onMouseDown: (event) => event.preventDefault() },
+        sections.map(([title, list]) => h(React.Fragment, { key: title },
+          h("h6", { className: "dropdown-header" }, title),
+          list.map((option) => {
+            index += 1;
+            const mine = index;
+            return h("button", {
+              key: `${option.kind}:${option.item?.id ?? option.search?.id ?? option.text}`,
+              type: "button", className: `dropdown-item sg-search-item${mine === highlight ? " active" : ""}`,
+              onMouseEnter: () => setHighlight(mine), onClick: () => pick(option),
+            },
+            option.image
+              ? h("img", { className: "sg-search-thumb", src: option.image, alt: "" })
+              : h(Icon, { icon: option.icon, className: "sg-search-item-icon" }),
+            h("span", null, option.label));
+          })))));
+  }
+
+  const SETTING_GROUPS = [
+    ["Show on posts", [
+      ["showStudioChips", "Studio", true],
+      ["showOCountButton", "O-count", true],
+      ["showViewCountBadge", "View count", true],
+      ["showRatingButton", "Rating", true],
+    ]],
+    ["Show performers", [
+      ["showMalePerformers", "Male", true],
+      ["showFemalePerformers", "Female", true],
+      ["showOtherGenderPerformers", "Other", true],
+    ], "Other covers trans, intersex and non-binary. Performers without a gender set are always shown."],
+    ["Tags", [
+      ["showSceneTags", "Scene / image tags", false],
+      ["showPerformerTags", "Performer tags", false],
+      ["includeSubtags", "Include sub-hierarchy", false],
+    ], "Scene and performer tags are shown on posts and matched by tag filters."],
+    ["In the feed", [
+      ["includeMarkersInFeed", "Markers", true],
+      ["includeImagesInFeed", "Images", true],
+      ["includeShortForm", "Short-form scenes", true],
+      ["includeRandomInFeed", "Random snippets", false],
+      ["includeScenePreviews", "Scene previews", false],
+    ]],
+    ["Playback", [
+      ["playMarkersToEnd", "Play markers to the end (HD)", false],
+      ["reelAutoScroll", "Auto-scroll on at start", false],
+      ["trackWatchHistory", "Watch history", true],
+    ]],
+  ];
+
+  function SettingsDialog({ settings, onSave, onClose }) {
+    const [excludedText, setExcludedText] = useState(() => (Array.isArray(settings.excludedTagNames) ? settings.excludedTagNames : ["VR"]).join(", "));
+    const saveExcluded = () => {
+      const names = excludedText.split(",").map((name) => name.trim()).filter(Boolean);
+      if (!sameJSON(names, settings.excludedTagNames ?? ["VR"])) onSave({ excludedTagNames: names });
+    };
+    const number = (key, fallback, min, max) => h(Form.Control, {
+      type: "number", min, max, className: "sg-number", defaultValue: settings[key] ?? fallback,
+      onBlur: (event) => {
+        const value = Math.min(max, Math.max(min, Number(event.target.value) || 0));
+        if (value !== (settings[key] ?? fallback)) onSave({ [key]: value });
+      },
+    });
+    return h(Modal, { show: true, onHide: onClose, className: "sg-settings" },
+      h(Modal.Header, { closeButton: true }, h(Modal.Title, null, "StashGifs settings")),
+      h(Modal.Body, null,
+        SETTING_GROUPS.map(([title, rows, hint]) => h("fieldset", { key: title, className: "sg-settings-group" },
+          h("legend", null, title),
+          h("div", { className: "sg-settings-chips" },
+            rows.map(([key, label, fallback]) => h(Form.Check, {
+              key, id: `sg-setting-${key}`, type: "switch", label, checked: (settings[key] ?? fallback) === true,
+              onChange: (event) => onSave({ [key]: event.target.checked }),
+            }))),
+          hint && h("p", { className: "sg-settings-hint" }, hint))),
+        h("fieldset", { className: "sg-settings-group" },
+          h("legend", null, "Feed"),
+          h("label", { className: "sg-settings-row" }, h("span", null, "Auto-scroll"),
+            h(Form.Control, {
+              as: "select", className: "sg-number", value: settings.reelAutoScrollMode === "interval" ? "interval" : "loop",
+              onChange: (event) => onSave({ reelAutoScrollMode: event.target.value }),
+            }, h("option", { value: "loop" }, "after each loop"), h("option", { value: "interval" }, "every N seconds")),
+            settings.reelAutoScrollMode === "interval" && number("reelAutoScrollInterval", 10, 1, 600)),
+          h("label", { className: "sg-settings-row" }, h("span", null, "Snippet length (s)"), number("randomSnippetDuration", SNIPPET, 1, 600)),
+          h("label", { className: "sg-settings-row" }, h("span", null, "For you: explore %"), number("forYouExplore", 20, 0, 50)),
+          h("label", { className: "sg-settings-row" }, h("span", null, "For you: new things %"), number("forYouNew", 20, 0, 50)),
+          h("label", { className: "sg-settings-row" }, h("span", null, "Excluded tags"),
+            h(Form.Control, { type: "text", value: excludedText, placeholder: "VR, POV", onChange: (event) => setExcludedText(event.target.value), onBlur: saveExcluded })))),
+      h(Modal.Footer, null,
+        h("span", { className: "sg-settings-hint" }, "Shared with the full app and saved in Stash."),
+        h("a", { className: "btn btn-link", href: appUrl(), target: "_blank", rel: "noopener" }, "All settings"),
+        h(Button, { variant: "primary", onClick: onClose }, "Done")));
+  }
+
+  function StashGifsPage() {
+    const loadable = api.loadableComponents;
+    const loadingComponents = api.hooks.useLoadComponents(NEEDED.map((name) => loadable[name]).filter(Boolean));
+    const client = useApolloClient();
+    const caps = useStashNet(client);
+    const [settings, saveSettings, settingsLoaded] = useAppSettings(client);
+    const feedSettings = useFeedSettings(settings);
+    const display = useMemo(() => displayOf(settings), [settings]);
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    const excluded = useExcludedTags(client, feedSettings);
+    const [chosen, setChosen] = useState(null);
+    const [special, setSpecial] = useState(null);
+    const searchInput = useRef(null);
+    const [tags, setTags] = useState([]);
+    const [performers, setPerformers] = useState([]);
+    const [studios, setStudios] = useState([]);
+    const [seed, setSeed] = useState(newSeed);
+    const [filtersOpen, setFiltersOpen] = useState(false);
+    const [hd, setHd] = useState(() => localStorage.getItem(HD_KEY) !== "false");
+    const [autoScroll, setAutoScroll] = useState(() => settings.reelAutoScroll === true);
+    const autoScrollSetting = useMemo(() => (autoScroll ? autoScrollOf(feedSettings) : null), [autoScroll, feedSettings]);
+    const [full, toggleFull] = useFullScreen();
+    const root = useRef(null);
+    useFitBelowNav(root, full);
+
+    useEffect(() => {
+      document.body.classList.add("sg-reel-open");
+      return () => document.body.classList.remove("sg-reel-open");
+    }, []);
+
+    const toggleHd = useCallback(() => setHd((was) => {
+      localStorage.setItem(HD_KEY, String(!was));
+      return !was;
+    }), []);
+    const toggleAuto = useCallback(() => setAutoScroll((was) => !was), []);
+
+    useEffect(() => {
+      const onKey = (event) => {
+        if (typing(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.key === "/") searchInput.current?.focus();
+        else if (event.key === "f" || (event.key === "Escape" && full)) toggleFull();
+        else if (event.key === "h") toggleHd();
+        else if (event.key === "a") toggleAuto();
+        else return;
+        event.preventDefault();
+      };
+      window.addEventListener("keydown", onKey);
+      return () => window.removeEventListener("keydown", onKey);
+    }, [full, toggleFull, toggleHd, toggleAuto]);
+
+    const tabs = useMemo(() => (caps === undefined ? [] : feedTabs(feedSettings, caps.forYou)), [caps, feedSettings]);
+    const tabKey = chosen ?? tabs[0]?.key ?? null;
+    const explore = Math.min(50, Math.max(0, settings.forYouExplore ?? 20)) / 100;
+    const feed = useMemo(() => {
+      if (caps === undefined) return null;
+      if (special?.kind === "similar") return { key: `similar:${special.post.key}`, ml: true, item: special.post.similar };
+      if (special?.kind === "find") return { key: `find:${special.text}`, ml: true, text: special.text };
+      const tab = tabs.find((candidate) => candidate.key === tabKey) ?? tabs[0];
+      if (tab.key === "foryou") return { key: "foryou", ml: true, explore };
+      return { key: tab.key, ml: false, search: tab.search };
+    }, [caps, special, tabKey, explore, tabs]);
+
+    const openFeed = (key) => {
+      if (key === tabKey && !special) {
+        setSeed(newSeed());
+        return;
+      }
+      setSpecial(null);
+      if (key === "foryou") {
+        setTags([]);
+        setPerformers([]);
+        setStudios([]);
+      }
+      setChosen(key);
+    };
+    const showSimilar = useCallback((post) => setSpecial({ kind: "similar", post }), []);
+    const plainFeed = tabs.some((tab) => tab.key === "all") ? "all" : (tabs.find((tab) => tab.key !== "foryou")?.key ?? "all");
+    const leaveMl = () => {
+      if (feed?.ml) {
+        setSpecial(null);
+        setChosen(plainFeed);
+      }
+    };
+    const filter = (setter) => (values) => {
+      setter(values);
+      if (values.length > 0) leaveMl();
+    };
+    const add = (setter, item) => setter((list) => (list.some((entry) => entry.id === item.id) ? list : [...list, item]));
+    const pickSearch = (option) => {
+      if (option.kind === "find") {
+        setTags([]);
+        setPerformers([]);
+        setStudios([]);
+        setSpecial({ kind: "find", text: option.text });
+        return;
+      }
+      if (option.kind === "saved") {
+        const key = `search:${option.search.id}`;
+        if (tabs.some((tab) => tab.key === key)) {
+          setTags([]);
+          setPerformers([]);
+          setStudios([]);
+          openFeed(key);
+          return;
+        }
+        setTags(pairsToItems(option.search.tags));
+        setPerformers(pairsToItems(option.search.performers));
+        setStudios(pairsToItems(option.search.studios));
+        setSpecial(null);
+        setChosen(plainFeed);
+        return;
+      }
+      const item = { id: option.item.id, name: option.item.name };
+      if (option.kind === "tag") add(setTags, item);
+      else if (option.kind === "performer") add(setPerformers, item);
+      else add(setStudios, item);
+      leaveMl();
+    };
+    const chips = [
+      ...tags.map((item) => ({ item, kind: "tag", remove: () => setTags((list) => list.filter((entry) => entry.id !== item.id)) })),
+      ...performers.map((item) => ({ item, kind: "performer", remove: () => setPerformers((list) => list.filter((entry) => entry.id !== item.id)) })),
+      ...studios.map((item) => ({ item, kind: "studio", remove: () => setStudios((list) => list.filter((entry) => entry.id !== item.id)) })),
+    ];
+
+    const LoadingIndicator = component("LoadingIndicator");
+    const TagSelect = component("TagSelect");
+    const PerformerSelect = component("PerformerSelect");
+    const StudioSelect = component("StudioSelect");
+    const ready = !loadingComponents && feed !== null;
+    const filtering = tags.length + performers.length + studios.length;
+    const tabButton = ({ key, name }) => h("button", {
+      key, type: "button", role: "tab", className: "sg-tab", "aria-selected": String(!special && feed?.key === key), onClick: () => openFeed(key),
+    }, name);
+
+    return h("div", { className: `sg-reel${full ? " sg-reel--full" : ""}`, ref: root },
+      h("div", { className: "sg-reel-bar" },
+        h("button", {
+          type: "button", className: `btn btn-secondary sg-icon-button${full ? " active" : ""}`, onClick: toggleFull,
+          title: full ? "Show Stash around the feed (F)" : "Full screen (F)", "aria-pressed": String(full),
+        }, h(Icon, { icon: full ? Solid.faCompress : Solid.faExpand })),
+        h("div", { className: "sg-panel" },
+        h("div", { className: "sg-panel-row" },
+        h("div", { className: "sg-tabs", role: "tablist" },
+          ready && tabs.map(tabButton),
+          ready && special && h("button", {
+            type: "button", role: "tab", className: "sg-tab sg-tab-similar", "aria-selected": "true", onClick: () => setSpecial(null),
+            title: special.kind === "find" ? "Leave the visual search" : "Leave More like this",
+          }, special.kind === "find" ? `“${special.text}” ` : "More like this ", h(Icon, { icon: Solid.faXmark }))),
+        ready && h(SearchBox, { inputRef: searchInput, visual: Boolean(caps?.search), savedSearches: settings.savedSearches || [], onPick: pickSearch })),
+        chips.length > 0 && h("div", { className: "sg-chips" },
+          chips.map(({ item, kind, remove }) => h(Badge, { key: `${kind}:${item.id}`, variant: "secondary", className: "tag-item sg-chip" },
+            item.name,
+            h("button", { type: "button", className: "sg-chip-remove", onClick: remove, "aria-label": `Remove ${item.name}` },
+              h(Icon, { icon: Solid.faXmark })))))),
+        h("div", { className: "sg-bar-end" },
+          h("button", {
+            type: "button", className: `btn btn-secondary sg-icon-button sg-text-button${hd ? " active" : ""}`, onClick: toggleHd,
+            title: hd ? "HD on: plays the scene (H)" : "HD off: plays the marker preview (H)", "aria-pressed": String(hd),
+          }, "HD"),
+          h("button", {
+            type: "button", className: `btn btn-secondary sg-icon-button${autoScroll ? " active" : ""}`, onClick: toggleAuto,
+            title: autoScroll ? "Auto-scroll on (A)" : "Auto-scroll off (A)", "aria-pressed": String(autoScroll),
+          }, h(Icon, { icon: Solid.faForward })),
+          h("button", {
+            type: "button", className: `btn btn-secondary sg-icon-button${filtersOpen ? " active" : ""}`, title: "Filter by tags, performers and studios",
+            "aria-expanded": String(filtersOpen), onClick: () => setFiltersOpen((open) => !open),
+          }, h(Icon, { icon: Solid.faFilter }), filtering > 0 && h("span", { className: "sg-count" }, filtering)),
+          h("button", {
+            type: "button", className: `btn btn-secondary sg-icon-button${settingsOpen ? " active" : ""}`, title: "Settings", disabled: !settingsLoaded,
+            onClick: () => setSettingsOpen(true),
+          }, h(Icon, { icon: Solid.faGear })),
+          h(UpdateHint),
+          h("a", { className: "btn btn-secondary sg-icon-button", href: appUrl(), target: "_blank", rel: "noopener", title: "Open the full StashGifs" },
+            h(Icon, { icon: Solid.faArrowUpRightFromSquare })))),
+      filtersOpen && ready && h("div", { className: "sg-reel-filters" },
+        TagSelect && h(TagSelect, { isMulti: true, values: tags, onSelect: filter(setTags), noSelectionString: "Tags", className: "sg-select" }),
+        PerformerSelect && h(PerformerSelect, { isMulti: true, values: performers, onSelect: filter(setPerformers), noSelectionString: "Performers", className: "sg-select" }),
+        StudioSelect && h(StudioSelect, { isMulti: true, values: studios, onSelect: filter(setStudios), noSelectionString: "Studios", className: "sg-select" })),
+      ready ? h(MemoFeed, {
+        feed, tags, performers, studios, seed, hd, settings: feedSettings, display, excluded,
+        autoScroll: autoScrollSetting,
+        canSimilar: Boolean(caps?.similar), onSimilar: showSimilar,
+      })
+        : h("div", { className: "sg-reel-note" }, LoadingIndicator ? h(LoadingIndicator) : null),
+      settingsOpen && h(SettingsDialog, { settings, onSave: saveSettings, onClose: () => setSettingsOpen(false) }));
+  }
+
+  const useStashConfiguration = api.utils?.StashService?.useConfiguration ?? (() => ({}));
+  const usePageEnabled = () => useStashConfiguration().data?.configuration?.plugins?.stashgifs?.nativePage === true;
+
+  function StashGifsRoute() {
+    const { data, loading } = useStashConfiguration();
+    if (loading && !data) return null;
+    if (data?.configuration?.plugins?.stashgifs?.nativePage === true) return h(StashGifsPage);
+    return h("div", { className: "sg-off" },
+      h("p", null, "The GIFs page is off."),
+      h(Link, { className: "btn btn-primary", to: "/settings?tab=plugins" }, "Turn it on in Settings → Plugins → StashGifs"));
+  }
+
+  function GifsNavItem() {
+    if (!usePageEnabled()) return null;
+    return h(Nav.Link, { as: "div", eventKey: PATH, className: "col-4 col-sm-3 col-md-2 col-lg-auto" },
+      h(Link, {
+        to: PATH,
+        className: "minimal p-4 p-xl-2 d-flex d-xl-inline-block flex-column justify-content-between align-items-center btn btn-primary",
+      },
+        h(Icon, { icon: Solid.faHeart, className: "nav-menu-icon d-block d-xl-inline mb-2 mb-xl-0" }),
+        h("span", null, "GIFs β")));
+  }
+
+  api.register.route(PATH, StashGifsRoute);
+
+  api.patch.before("MainNavBar.MenuItems", function (props) {
+    return [{ ...props, children: h(React.Fragment, null, props.children, h(GifsNavItem, { key: "stashgifs-page" })) }];
+  });
+})();

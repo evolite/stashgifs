@@ -145,7 +145,9 @@ export class PluginSettingsManager {
   }
 
   private async saveToServer(data: PluginSettingsData): Promise<void> {
+    const stored = await this.api.getPluginSettings(PLUGIN_ID).catch(() => null);
     const input: Record<string, unknown> = {
+      ...stored,
       settings: data.settings,
       hdMode: data.hdMode,
       globalMuteState: data.globalMuteState,

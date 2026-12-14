@@ -7,4 +7,11 @@ ui:
     /: .
   javascript:
     - stashgifs.mjs
+    - stashgifs-page.mjs
+  css:
+    - stashgifs-page.css
 settings:
+  nativePage:
+    displayName: GIFs page inside Stash (beta)
+    description: Adds a GIFs item to Stash's menu that opens StashGifs as a page inside Stash, with Stash's own menu, login and data. Shares its settings with the full StashGifs app, which stays available.
+    type: BOOLEAN
