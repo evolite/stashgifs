@@ -3640,8 +3640,13 @@ export class FeedContainer {
   private addForYouCandidate(state: NonNullable<FeedContainer['forYou']>, source: Source, key: string, item: ContentItem): void {
     if (state.shown.has(key) || this.posts.has(item.data.id)) return;
     if ([state.pools.base, state.pools.echo, state.pools.explore].some((pool) => pool.some((c) => c.key === key))) return;
-    const seen = this.seenHistory.has(item.type, item.data.id);
+    const seen = this.seenHistory.has(item.type, item.data.id) || FeedContainer.playedInStash(item);
     state.pools[source].push({ key, source, item, seen, ...FeedContainer.contentFeatures(item) });
+  }
+
+  private static playedInStash(item: ContentItem): boolean {
+    if (item.type === 'image') return false;
+    return ((item.data as SceneMarker).scene?.play_count ?? 0) > 0;
   }
 
   private async fetchForYouExplore(state: NonNullable<FeedContainer['forYou']>, filters: FilterOptions, signal?: AbortSignal): Promise<void> {
