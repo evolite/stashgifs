@@ -132,7 +132,7 @@ export function buildPerformerTierBadge(options: PerformerTierBadgeOptions): SVG
     group.appendChild(defs);
     group.appendChild(svgEl('circle', { r: 18, fill: DISC_FILL }));
     const image = svgEl('image', { x: -18, y: -18, width: 36, height: 36, 'clip-path': `url(#${clipId})` });
-    image.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    image.setAttribute('preserveAspectRatio', 'xMidYMin slice');
     image.setAttribute('href', imageUrl);
     group.appendChild(image);
   } else {

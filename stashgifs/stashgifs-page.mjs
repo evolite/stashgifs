@@ -1012,7 +1012,7 @@
         h("defs", null, h("clipPath", { id: clip }, h("circle", { r: 18 }))),
         h("circle", { r: 18, fill: "#6b5a52" }),
         performer.image_path
-          ? h("image", { x: -18, y: -18, width: 36, height: 36, clipPath: `url(#${clip})`, preserveAspectRatio: "xMidYMid slice", href: performer.image_path })
+          ? h("image", { x: -18, y: -18, width: 36, height: 36, clipPath: `url(#${clip})`, preserveAspectRatio: "xMidYMin slice", href: performer.image_path })
           : h("text", { x: 0, y: 6, textAnchor: "middle", fontSize: 16, fontWeight: 600, fill: "#fff" }, performer.name.charAt(0).toUpperCase()),
         verified && h("g", null,
           h("circle", { cx: 13.5, cy: 13.5, r: 7.5, fill: "#e8621f", stroke: "#000", strokeWidth: 2 }),

@@ -289,7 +289,7 @@ body.sg-reel-full {
 .sg-post-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: 4px 8px;
   margin-bottom: 0.3rem;
 }
 
@@ -604,13 +604,17 @@ body.sg-reel-full {
 }
 
 .sg-reel-info .tag-item.badge:not(.sg-performer) {
-  padding: 0;
-  margin: 0 0.75rem 0.1rem 0;
+  padding: 4px 0;
+  margin: 0;
   font-size: 14px;
   font-weight: 500;
   background: none;
   backdrop-filter: none;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+
+.sg-reel-info .tag-item.badge:not(.sg-performer) a {
+  padding: 0;
 }
 
 .sg-reel-info .tag-item.badge:not(.sg-performer) a > div::before {
