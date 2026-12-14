@@ -1319,3 +1319,7 @@ body.sg-reel-full {
 @keyframes sg-ring-turn { to { --sg-ring-turn: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .sg-placeholder-ml .sg-placeholder-circle { animation: none; } }
 .sg-lite .sg-placeholder-ml .sg-placeholder-circle { animation: none; background: rgba(255, 255, 255, 0.6); }
+
+.sg-placeholder.sg-appear { animation: sg-appear 0.35s ease-out 0.5s both; }
+@keyframes sg-appear { from { opacity: 0; transform: translateX(-6px); } }
+@media (prefers-reduced-motion: reduce) { .sg-placeholder.sg-appear { animation: none; } }

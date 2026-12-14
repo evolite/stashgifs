@@ -2243,6 +2243,14 @@
       });
     };
     const [suggestedName, setSuggestedName] = useState(null);
+    const addingFrom = useRef(null);
+    const [placeholderKey, setPlaceholderKey] = useState(0);
+    useEffect(() => {
+      if (addingFrom.current === null || people.length <= addingFrom.current) return;
+      addingFrom.current = null;
+      setSuggestedName(null);
+      setPlaceholderKey((was) => was + 1);
+    }, [people.length]);
     const closeFaces = (keepName = false) => {
       if (!keepName) setSuggestedName(null);
       setAsking((was) => {
@@ -2256,6 +2264,7 @@
     };
     const addMatch = async (match) => {
       setSuggestedName(matchName(match));
+      addingFrom.current = peopleRef.current.length;
       closeFaces(true);
       try {
         const performer = await resolveMatch(client, match);
@@ -2268,6 +2277,7 @@
       } catch (e) {
         toast.error(`Couldn't add ${match.name}: ${e.message}`);
       } finally {
+        addingFrom.current = null;
         setSuggestedName(null);
       }
     };
@@ -2401,7 +2411,7 @@
           (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(PerformerBadge, { key: performer.id, performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter })),
           !allPeople && performers.length > PERFORMER_LIMIT && h(MoreToggle, { count: performers.length - PERFORMER_LIMIT, noun: "performers", onClick: () => setAllPeople(true) }),
           handles.map((entry) => h(HandleChip, { key: `handle:${entry.handle}`, entry })),
-          h(Badge, { className: `tag-item tag-link sg-performer sg-placeholder${faces ? " sg-placeholder-ml" : ""}${people.length > 0 && !suggestedName ? " sg-subtle" : ""}`, variant: "secondary" },
+          h(Badge, { key: `placeholder:${placeholderKey}`, className: `tag-item tag-link sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}${faces ? " sg-placeholder-ml" : ""}${people.length > 0 && !suggestedName ? " sg-subtle" : ""}`, variant: "secondary" },
             h("button", {
               type: "button", onClick: faces ? askFaces : () => setEditing(true),
               title: faces ? "Who's this?" : "Add performer", "aria-label": faces ? "Suggest performers" : "Add performer",
