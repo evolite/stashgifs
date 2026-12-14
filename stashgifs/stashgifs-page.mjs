@@ -210,9 +210,15 @@
     return [...best.values()].sort((a, b) => b.score - a.score).slice(0, FACE_LIMIT);
   }
 
+  const NO_FRAME = "Wait for the media to load, then try again.";
+
   async function identifyFaces(client, root, exclude, item) {
     const frame = captureFrame(root);
-    if (!frame) throw new Error("Wait for the media to load, then try again.");
+    if (!frame) throw new Error(NO_FRAME);
+    return identifyFrame(client, frame, exclude, item);
+  }
+
+  async function identifyFrame(client, frame, exclude, item) {
     let result;
     try {
       result = await askStashNet(client, { mode: "identify", image: jpegOf(frame, 0.9), exclude_ids: exclude, limit: FACE_LIMIT, ...(item && { item }) });
@@ -1389,7 +1395,7 @@
 
   const wrapStep = (length, step) => (index) => (length < 2 ? index : (index + step + length) % length);
 
-  function FaceDialog({ load, hideSearch, onAdd, onReject, onClose }) {
+  function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onClose }) {
     const client = useApolloClient();
     const [state, setState] = useState({ matches: null, error: null });
     const [current, setCurrent] = useState(0);
@@ -1446,12 +1452,28 @@
       return () => window.removeEventListener("keydown", onKey, true);
     }, []);
 
-    const LoadingIndicator = component("LoadingIndicator");
+    const still = (children) => h("div", { className: "sg-faces-card" },
+      h("div", { className: "sg-faces-still" }, preview && h("img", { src: preview, alt: "", draggable: false })),
+      children);
+    const loading = !state.error && !state.matches;
     let body;
-    if (state.error) body = h("p", { className: "sg-faces-note" }, withStashNetLinks(state.error));
-    else if (!state.matches) body = h("div", { className: "sg-faces-note" }, LoadingIndicator ? h(LoadingIndicator, { inline: true, small: true, message: "Identifying faces…" }) : "Identifying faces…");
-    else if (!shown) body = h("p", { className: "sg-faces-note" }, "No known faces found");
-    else {
+    if (loading) {
+      body = still([
+        h("div", { key: "sweep", className: "sg-faces-sweep", "aria-hidden": "true" }),
+        h("div", { key: "caption", className: "sg-faces-caption" },
+          h("div", { className: "sg-faces-ring", "aria-hidden": "true" }),
+          h("div", { className: "sg-faces-who", role: "status" },
+            h("span", { className: "sg-faces-lead" }, "This face is"),
+            h("h2", { className: "sg-faces-name" }, "Looking…"),
+            h("span", { className: "sg-faces-source" }, "Checking the faces you know"))),
+      ]);
+    } else if (!shown) {
+      body = still(h("div", { className: "sg-faces-caption" },
+        h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?"),
+        h("div", { className: "sg-faces-who", role: "status" },
+          h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : "No one recognised"),
+          h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error) : "Nobody you know is in this frame."))));
+    } else {
       const frame = shown.frames[frameAt] ?? shown.frames[0];
       const score = Math.round(shown.score * 100);
       body = h("div", { className: "sg-faces-card" },
@@ -1474,15 +1496,18 @@
           h("span", { className: "sg-score", style: { background: scoreColor(shown.score) }, title: "How closely the face matches" }, `${score}%`)));
     }
 
+    const answering = loading || shown;
     return h(Modal, { show: true, onHide: onClose, centered: true, keyboard: false, className: "sg-faces", "aria-label": "Is this performer" },
-      h(Modal.Body, null,
+      h(Modal.Body, { "aria-busy": String(loading) },
         !hideSearch && PerformerSelect && h("div", { className: "sg-faces-search" },
           h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => items[0] && onAdd({ ...items[0], local: true }), noSelectionString: "Search performers…" })),
         body),
-      shown && h("div", { className: "sg-faces-actions" },
-        h(Button, { variant: "secondary", className: "sg-faces-round", onClick: no, title: "No (N)", "aria-label": "No (N)" }, h(Icon, { icon: Solid.faXmark })),
-        h(Button, { variant: "link", className: "sg-faces-maybe", onClick: onClose, title: "Maybe (M)" }, "Maybe"),
-        h(Button, { variant: "primary", className: "sg-faces-round", onClick: yes, title: "Yes (Y)", "aria-label": "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }))));
+      answering
+        ? h("div", { className: `sg-faces-actions${loading ? " sg-faces-waiting" : ""}` },
+          h(Button, { variant: "secondary", className: "sg-faces-round", onClick: no, disabled: loading, title: "No (N)", "aria-label": "No (N)" }, h(Icon, { icon: Solid.faXmark })),
+          h(Button, { variant: "link", className: "sg-faces-maybe", onClick: onClose, disabled: loading, title: "Maybe (M)" }, "Maybe"),
+          h(Button, { variant: "primary", className: "sg-faces-round", onClick: yes, disabled: loading, title: "Yes (Y)", "aria-label": "Yes (Y)" }, h(Icon, { icon: Solid.faCheck })))
+        : h("div", { className: "sg-faces-actions" }, h(Button, { variant: "secondary", className: "sg-faces-close", onClick: onClose }, "Close")));
   }
 
   function faceItemOf(post, element, playback) {
@@ -1702,7 +1727,15 @@
     const peopleRef = useRef(people);
     peopleRef.current = people;
     const excludedFaces = () => [...peopleRef.current.map((performer) => performer.id), ...rejected.current];
-    const askFaces = () => setAsking({ load: () => identifyFaces(client, box.current, excludedFaces(), faceItemOf(post, video.current, playback)) });
+    const askFaces = () => {
+      const frame = captureFrame(box.current);
+      const exclude = excludedFaces();
+      const item = faceItemOf(post, video.current, playback);
+      setAsking({
+        preview: frame ? frame.toDataURL("image/jpeg", 0.8) : null,
+        load: () => (frame ? identifyFrame(client, frame, exclude, item) : Promise.reject(new Error(NO_FRAME))),
+      });
+    };
     const closeFaces = () => {
       setAsking((was) => {
         if (was?.auto) quietUntil.current = Date.now() + QUIET_AFTER_CLOSE;
@@ -1868,7 +1901,7 @@
       playback && h("div", { className: "sg-progress", onClick: seek, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
         h("div", { className: "sg-progress-fill", ref: fill })),
       asking && h(FaceDialog, {
-        load: asking.load, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: closeFaces,
+        load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: closeFaces,
         onReject: (id) => rejected.current.add(id),
       }));
   }

@@ -792,7 +792,6 @@ body.sg-reel-full {
 .sg-faces .modal-content { border-radius: 12px; overflow: hidden; }
 .sg-faces .modal-body { padding: 0; }
 .sg-faces-search { padding: 0.75rem; }
-.sg-faces-note { margin: 0; padding: 1.5rem 1rem; opacity: 0.75; text-align: center; }
 .sg-faces-card { position: relative; }
 .sg-faces-card .sg-gallery { padding-bottom: 0; }
 .sg-faces-card .sg-gallery-frame { border-radius: 0; }
@@ -860,6 +859,45 @@ body.sg-reel-full {
   white-space: nowrap;
 }
 .sg-faces-caption .sg-score { font-size: 0.95rem; }
+.sg-faces-still { aspect-ratio: 4 / 5; background: #000; overflow: hidden; }
+.sg-faces-still img { width: 100%; height: 100%; object-fit: cover; }
+.sg-faces-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 22%;
+  background: linear-gradient(transparent, rgba(72, 175, 240, 0.35), transparent);
+  animation: sg-faces-sweep 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes sg-faces-sweep { from { transform: translateY(-100%); } to { transform: translateY(500%); } }
+.sg-faces-ring {
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  animation: sg-faces-pulse 1.2s ease-in-out infinite;
+}
+@keyframes sg-faces-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+.sg-faces-ring.sg-faces-unknown {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 2rem;
+  font-weight: 700;
+  animation: none;
+}
+.sg-faces-why { pointer-events: auto; }
+.sg-faces-why a { color: inherit; text-decoration: underline; }
+.sg-faces-waiting { opacity: 0.35; }
+.sg-faces-close { min-height: 44px; padding: 0 1.75rem; border-radius: 22px; }
+@media (prefers-reduced-motion: reduce) { .sg-faces-sweep, .sg-faces-ring { animation: none; } }
 .sg-faces-actions { display: flex; align-items: center; justify-content: center; gap: 1.5rem; padding: 1rem; }
 .sg-faces-round {
   width: 56px;
