@@ -1431,6 +1431,16 @@
 
   const wrapStep = (length, step) => (index) => (length < 2 ? index : (index + step + length) % length);
 
+  function themeAccent() {
+    const probe = document.createElement("button");
+    probe.className = "btn btn-primary";
+    probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none";
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return /^rgba?\(/.test(colour) && !/,\s*0\)$/.test(colour) ? colour : null;
+  }
+
   let liteDevice;
   function isLiteDevice() {
     if (liteDevice !== undefined) return liteDevice;
@@ -2782,6 +2792,12 @@
       key, type: "button", role: "tab", className: "sg-tab", "aria-selected": String(!special && feed?.key === key), onClick: () => openFeed(key),
     }, name);
 
+    useEffect(() => {
+      const accent = themeAccent();
+      if (!accent) return undefined;
+      document.documentElement.style.setProperty("--sg-accent", accent);
+      return () => document.documentElement.style.removeProperty("--sg-accent");
+    }, []);
     useEffect(() => {
       if (!isLiteDevice()) return undefined;
       document.documentElement.classList.add("sg-lite");
