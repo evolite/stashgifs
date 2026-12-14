@@ -1452,31 +1452,37 @@
     else if (!state.matches) body = h("div", { className: "sg-faces-note" }, LoadingIndicator ? h(LoadingIndicator, { inline: true, small: true, message: "Identifying faces…" }) : "Identifying faces…");
     else if (!shown) body = h("p", { className: "sg-faces-note" }, "No known faces found");
     else {
-      body = h(React.Fragment, null,
-        h("div", { className: "sg-faces-compare" },
-          h(Gallery, { pictures: shown.frames.map((frame) => frame.src), index: frameAt, onStep: actions.current.frame, contain: shown.frames[frameAt]?.whole, name: "?" }),
-          h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, score: shown.score, name: shown.name, sources: h(MatchSources, { match: shown }) })),
-        h("div", { className: "sg-faces-ask", title: `${matchName(shown)} · ${matchSource(shown)}` }, `Is this ${matchName(shown)}?`),
-        matches.length > 1 && h("div", { className: "sg-faces-list" },
+      const frame = shown.frames[frameAt] ?? shown.frames[0];
+      const score = Math.round(shown.score * 100);
+      body = h("div", { className: "sg-faces-card" },
+        h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, sources: h(MatchSources, { match: shown }) }),
+        matches.length > 1 && h("div", { className: "sg-faces-dots" },
           matches.map((match, index) => h("button", {
-            key: match.id, type: "button", className: `sg-faces-row${match === shown ? " sg-on" : ""}`,
-            onMouseEnter: () => setCurrent(index), onFocus: () => setCurrent(index), onClick: () => onAdd(match),
-          },
-          h("span", { className: "sg-score", style: { background: scoreColor(match.score) } }, `${Math.round(match.score * 100)}%`),
-          h("span", { className: "sg-faces-name" }, matchName(match)),
-          h("span", { className: "sg-faces-source" }, matchSource(match))))));
+            key: match.id, type: "button", className: match === shown ? "sg-on" : "", onClick: () => setCurrent(index),
+            "aria-label": `${matchName(match)}, ${Math.round(match.score * 100)}%`, title: matchName(match),
+          }))),
+        h("div", { className: "sg-faces-caption" },
+          frame && h("button", {
+            type: "button", className: "sg-faces-inset", onClick: () => actions.current.frame(1),
+            title: shown.frames.length > 1 ? "The face in this frame (, and . for more)" : "The face in this frame",
+            "aria-label": "The face in this frame",
+          }, h("img", { src: frame.src, alt: "", className: frame.whole ? "sg-contain" : "", draggable: false })),
+          h("div", { className: "sg-faces-who" },
+            h("span", { className: "sg-faces-lead" }, "This face is"),
+            h("h2", { className: "sg-faces-name", title: matchName(shown) }, `${matchName(shown)}?`),
+            h("span", { className: "sg-faces-source" }, matchSource(shown))),
+          h("span", { className: "sg-score", style: { background: scoreColor(shown.score) }, title: "How closely the face matches" }, `${score}%`)));
     }
 
-    return h(Modal, { show: true, onHide: onClose, centered: true, keyboard: false, className: "sg-faces" },
-      h(Modal.Header, { closeButton: true }, h(Modal.Title, null, "Who's this?")),
+    return h(Modal, { show: true, onHide: onClose, centered: true, keyboard: false, className: "sg-faces", "aria-label": "Is this performer" },
       h(Modal.Body, null,
         !hideSearch && PerformerSelect && h("div", { className: "sg-faces-search" },
           h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => items[0] && onAdd({ ...items[0], local: true }), noSelectionString: "Search performers…" })),
         body),
-      shown && h(Modal.Footer, { className: "sg-faces-actions" },
-        h(Button, { variant: "primary", onClick: yes, title: "Yes (Y)" }, "Yes"),
-        h(Button, { variant: "secondary", onClick: no, title: "No (N)" }, "No"),
-        h(Button, { variant: "secondary", onClick: onClose, title: "Maybe (M)" }, "Maybe")));
+      shown && h("div", { className: "sg-faces-actions" },
+        h(Button, { variant: "secondary", className: "sg-faces-round", onClick: no, title: "No (N)", "aria-label": "No (N)" }, h(Icon, { icon: Solid.faXmark })),
+        h(Button, { variant: "link", className: "sg-faces-maybe", onClick: onClose, title: "Maybe (M)" }, "Maybe"),
+        h(Button, { variant: "primary", className: "sg-faces-round", onClick: yes, title: "Yes (Y)", "aria-label": "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }))));
   }
 
   function faceItemOf(post, element, playback) {
