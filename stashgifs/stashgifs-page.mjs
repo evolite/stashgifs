@@ -1924,7 +1924,7 @@
         ref: target, type: "button", className: "sg-handle", onClick: () => setOpen((was) => !was), "aria-expanded": String(open),
         title: `@${entry.handle} is written on screen`,
       }, h("span", { className: "sg-ml-text" }, "@"), entry.handle),
-      h(Overlay, { target: target.current, show: open, placement: "top", rootClose: true, onHide: () => setOpen(false) },
+      h(Overlay, { target: target.current, show: open, placement: "bottom-start", rootClose: true, onHide: () => setOpen(false) },
         (props) => h(Popover, { ...props, id: "sg-handle-popover", className: "sg-handle-popover" },
           h(Popover.Content, null,
             h(Link, { className: "dropdown-item", to: `/performers?q=${encodeURIComponent(entry.handle)}` }, h(Icon, { icon: Solid.faMagnifyingGlass }), ` Find ${entry.handle} in Stash`),
