@@ -89,7 +89,7 @@ export interface FaceItem {
 
 export interface IdentifyResult {
   problem: FaceProblem | null;
-  faces: Array<{ box: number[]; matches: FaceMatch[] }>;
+  faces: Array<{ box: number[]; picture?: string; matches: FaceMatch[] }>;
 }
 
 const PLUGIN_ID = 'stashnet';

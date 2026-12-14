@@ -241,7 +241,7 @@ export async function suggestPerformers(root: HTMLElement, excludeIds: string[],
   const skip = new Set(excludeIds);
   const whole: FacePicture = { image: wholeFrame(frame), wholeFrame: true };
   const crops = result.faces.map((found) => {
-    const crop = cropFace(frame, found.box ?? []);
+    const crop = cropFace(frame, found.box ?? []) ?? (found.picture ? `data:image/jpeg;base64,${found.picture}` : undefined);
     return crop ? { image: crop, wholeFrame: false } : undefined;
   });
   const others = crops.filter((c): c is FacePicture => c !== undefined);
