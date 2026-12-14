@@ -121,10 +121,11 @@
   const askStashNet = (client, args) => client.mutate({ mutation: ASK_STASHNET, variables: { args } })
     .then((result) => result.data.runPluginOperation);
 
-  const PERSON_FIELDS = "id name gender tags { id name }";
+  const PERSON_FIELDS = PERFORMER_PARTS;
   const FIND_PERFORMER = gql(`query StashGifsFindPerformer($filter: PerformerFilterType) {
     findPerformers(performer_filter: $filter, filter: { per_page: 1 }) { performers { ${PERSON_FIELDS} } }
   }`);
+  const PERFORMER_BY_ID = gql(`query StashGifsPerformerById($id: ID!) { findPerformer(id: $id) { ${PERFORMER_PARTS} } }`);
   const CREATE_PERFORMER = gql(`mutation StashGifsCreatePerformer($input: PerformerCreateInput!) {
     performerCreate(input: $input) { ${PERSON_FIELDS} }
   }`);
@@ -325,20 +326,23 @@
   const scoreText = (score) => `hsl(${scoreHue(score)}, 80%, 65%)`;
 
   async function resolveMatch(client, match) {
-    if (match.local) return { id: match.id, name: match.name };
     const find = async (filter) => (await client.query({ query: FIND_PERFORMER, variables: { filter }, fetchPolicy: "network-only" }))
       .data.findPerformers.performers[0];
+    if (match.local) {
+      const known = await client.query({ query: PERFORMER_BY_ID, variables: { id: match.id } }).then(({ data }) => data.findPerformer, () => null);
+      return { performer: known ?? { id: match.id, name: match.name, image_path: `/performer/${match.id}/image` }, created: false };
+    }
     const stashIds = match.stash_ids || [];
     for (const stashId of stashIds) {
       const existing = await find({ stash_id_endpoint: { endpoint: stashId.endpoint, stash_id: stashId.stash_id, modifier: "EQUALS" } });
-      if (existing) return existing;
+      if (existing) return { performer: existing, created: false };
     }
     if (stashIds.length === 0) {
       const existing = await find({ name: { value: match.name, modifier: "EQUALS" } });
-      if (existing) return existing;
+      if (existing) return { performer: existing, created: false };
     }
     const input = { name: match.name, disambiguation: match.disambiguation || undefined, image: match.image_url, stash_ids: stashIds.map(({ endpoint, stash_id }) => ({ endpoint, stash_id })) };
-    return (await client.mutate({ mutation: CREATE_PERFORMER, variables: { input } })).data.performerCreate;
+    return { performer: (await client.mutate({ mutation: CREATE_PERFORMER, variables: { input } })).data.performerCreate, created: true };
   }
 
   const yearsSince = (date) => {
@@ -2284,13 +2288,13 @@
       addingFrom.current = peopleRef.current.length;
       closeFaces(true);
       try {
-        const performer = await resolveMatch(client, match);
+        const { performer, created } = await resolveMatch(client, match);
         const current = peopleRef.current;
         if (current.some((person) => person.id === performer.id)) {
           toast.success(`"${performer.name}" is already on this post`);
           return;
         }
-        if (await savePerformers([...current, performer])) toast.success(`Added "${performer.name}"`);
+        if (await savePerformers([...current, performer]) && created) toast.success(`Created "${performer.name}" in Stash`);
       } catch (e) {
         toast.error(`Couldn't add ${match.name}: ${e.message}`);
       } finally {
