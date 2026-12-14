@@ -2285,8 +2285,7 @@
 
   const usePluginPackages = api.utils?.StashService?.useInstalledPluginPackages ?? (() => ({}));
 
-  function UpdateHint() {
-    const { data } = usePluginPackages(true);
+  function UpdateHint({ data }) {
     const mine = data?.installedPackages?.find((p) => p.package_id === "stashgifs");
     const source = mine?.source_package;
     if (!(source?.date && mine.date && Date.parse(source.date) > Date.parse(mine.date))) return null;
@@ -2852,6 +2851,8 @@
 
     const LoadingIndicator = component("LoadingIndicator");
     const ready = !loadingComponents && feed !== null;
+    const packages = usePluginPackages(true);
+    const barReady = ready && settingsLoaded && !(packages.loading && !packages.data);
     const tabButton = ({ key, name }) => h("button", {
       key, type: "button", role: "tab", className: "sg-tab", "aria-selected": String(!special && feed?.key === key), onClick: () => openFeed(key),
     }, name);
@@ -2869,15 +2870,15 @@
     }, []);
     return h("div", { className: `sg-reel${full ? " sg-reel--full" : ""}`, ref: root },
       h("div", { className: `sg-reel-bar${barHidden && !settingsOpen ? " sg-bar-hidden" : ""}` },
-        h("div", { className: "sg-panel" },
+        barReady && h("div", { className: "sg-panel sg-panel-in" },
         h("div", { className: "sg-panel-row" },
         h("div", { className: "sg-tabs", role: "tablist" },
-          ready && tabs.map(tabButton),
-          ready && special && h("button", {
+          tabs.map(tabButton),
+          special && h("button", {
             type: "button", role: "tab", className: "sg-tab sg-tab-similar", "aria-selected": "true", onClick: () => setSpecial(null),
             title: special.kind === "find" ? "Leave the visual search" : special.kind === "filter" ? "Leave this saved filter" : "Leave More like this",
           }, special.kind === "filter" ? `${special.name} ` : h("span", { className: "sg-ml-text" }, special.kind === "find" ? `“${special.text}”` : "More like this"), " ", h(Icon, { icon: Solid.faXmark }))),
-        ready && h(SearchBox, { inputRef: searchInput, visual: Boolean(caps?.search), saved: savedOptions, hides: searchHides, selected, onPick: pickSearch }),
+        h(SearchBox, { inputRef: searchInput, visual: Boolean(caps?.search), saved: savedOptions, hides: searchHides, selected, onPick: pickSearch }),
         h("div", { className: "sg-panel-actions" },
             h(Button, {
               variant: "secondary", className: "sg-icon-button", active: full, onClick: toggleFull,
@@ -2888,10 +2889,10 @@
               title: autoScroll ? "Auto-scroll on (A)" : "Auto-scroll off (A)", "aria-pressed": String(autoScroll),
             }, h(Icon, { icon: Solid.faAnglesDown })),
             h(Button, {
-              variant: "secondary", className: "sg-icon-button", active: settingsOpen, title: "Settings", disabled: !settingsLoaded,
+              variant: "secondary", className: "sg-icon-button", active: settingsOpen, title: "Settings",
               onClick: () => setSettingsOpen(true),
             }, h(AppIcon, { svg: APP_ICONS.SETTINGS_SVG })),
-            h(UpdateHint))),
+            h(UpdateHint, { data: packages.data }))),
         chips.length > 0 && h("div", { className: "sg-chips" },
           chips.map(({ item, kind, remove }) => h(Badge, { key: `${kind}:${item.id}`, variant: "secondary", className: "tag-item sg-chip" },
             item.name,

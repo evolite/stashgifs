@@ -681,6 +681,14 @@ body.sg-reel-full {
   transition: transform 0.25s ease, opacity 0.25s ease;
 }
 
+.sg-panel-in {
+  animation: sg-panel-in 0.2s ease-out;
+}
+
+@keyframes sg-panel-in {
+  from { opacity: 0; }
+}
+
 .sg-reel-bar.sg-bar-hidden:not(:focus-within) {
   transform: translateY(-100%);
   opacity: 0;
