@@ -493,8 +493,9 @@
     return useMemo(() => rest, [key]);
   }
 
-  function shownPerformers(performers, display) {
+  function shownPerformers(performers, display, keep = null) {
     return performers.filter((performer) => {
+      if (keep !== null && performer.id === keep) return true;
       const gender = performer.gender?.toUpperCase();
       if (!gender) return true;
       if (gender === "MALE") return display.male;
@@ -2365,7 +2366,7 @@
         saveTags([...tags, { id: tag.id, name: tag.name }]);
       },
     });
-    const performers = shownPerformers(people, display);
+    const performers = shownPerformers(people, display, droppedId);
     const TagSelect = component("TagSelect");
     const PerformerSelect = component("PerformerSelect");
     const pick = (items) => items.map(({ id, name, gender, image_path: imagePath, birthdate, tags: performerTags }) => ({ id, name, gender, image_path: imagePath, birthdate, tags: performerTags }));
