@@ -2381,7 +2381,7 @@
               h("div", null,
                 h("span", { className: "sg-face", "aria-hidden": "true" },
                   h("span", { className: "sg-placeholder-circle" }, h("span", { className: faces ? "sg-ml-text" : "" }, faces ? "?" : "+"))),
-                display.placeholderText && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active, still: "Who's this?" }) : "Add performer"))))),
+                display.placeholderText && people.length === 0 && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active, still: "Who's this?" }) : "Add performer"))))),
         (shownTags.length > 0 || suggesting) && h("div", { className: "sg-post-row" },
           (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map(tagChip),
           !allTags && shownTags.length > TAG_LIMIT && h("button", {
