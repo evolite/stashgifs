@@ -1443,3 +1443,23 @@ body.sg-reel-full {
 }
 .sg-edit .react-select__option--is-focused { background: rgba(255, 255, 255, 0.1); }
 .sg-edit .react-select__option--is-selected { background: none; color: var(--sg-accent, var(--primary, #137cbd)); }
+
+.sg-add-tag {
+  align-self: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  background: none;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.sg-add-tag:hover,
+.sg-add-tag:focus-visible { color: var(--sg-accent, var(--primary, #137cbd)); border-color: var(--sg-accent, var(--primary, #137cbd)); }
+.sg-add-tag.sg-on { color: var(--sg-accent, var(--primary, #137cbd)); border-color: var(--sg-accent, var(--primary, #137cbd)); border-style: solid; transform: rotate(45deg); }
