@@ -552,3 +552,11 @@ body.sg-reel-full {
   gap: 0.75rem;
   padding: 4rem 1rem;
 }
+
+.sg-edit {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  max-width: 36rem;
+  text-shadow: none;
+}

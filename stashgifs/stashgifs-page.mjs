@@ -73,6 +73,13 @@
   const IMAGE_TAGS = gql(`mutation StashGifsImageTags($id: ID!, $tags: [ID!]) {
     imageUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
   }`);
+  const PERFORMER_FIELDS = "performers { id name gender tags { id name } }";
+  const SCENE_PERFORMERS = gql(`mutation StashGifsScenePerformers($id: ID!, $performers: [ID!]) {
+    sceneUpdate(input: { id: $id, performer_ids: $performers }) { id ${PERFORMER_FIELDS} }
+  }`);
+  const IMAGE_PERFORMERS = gql(`mutation StashGifsImagePerformers($id: ID!, $performers: [ID!]) {
+    imageUpdate(input: { id: $id, performer_ids: $performers }) { id ${PERFORMER_FIELDS} }
+  }`);
   const PLUGIN_CONFIG = gql(`query StashGifsConfig { configuration { plugins } }`);
   const CONFIGURE = gql(`mutation StashGifsConfigure($input: Map!) { configurePlugin(plugin_id: "stashgifs", input: $input) }`);
   const ASK_STASHNET = gql(`mutation StashGifsAsk($args: Map) { runPluginOperation(plugin_id: "stashnet", args: $args) }`);
@@ -923,6 +930,9 @@
     const [rating, setRating] = useState(post.rating100);
     const [oCount, setOCount] = useState(post.oCount);
     const [tags, setTags] = useState(post.ownTags);
+    const [people, setPeople] = useState(post.performers);
+    const [editing, setEditing] = useState(false);
+    useEffect(() => { if (!active) setEditing(false); }, [active]);
     const [broken, setBroken] = useState(false);
     const [sourceIndex, setSourceIndex] = useState(0);
     const video = useRef(null);
@@ -963,10 +973,10 @@
 
     const still = !playback && !failed;
     useEffect(() => {
-      if (!active || paused || !autoScroll || !still) return undefined;
+      if (!active || paused || !autoScroll || !still || editing) return undefined;
       const timer = setTimeout(onDone, autoScroll.seconds * 1000);
       return () => clearTimeout(timer);
-    }, [active, paused, autoScroll, onDone, still]);
+    }, [active, paused, autoScroll, onDone, still, editing]);
 
     const span = () => {
       const element = video.current;
@@ -978,7 +988,7 @@
     const played = useRef(0);
     useEffect(() => { played.current = 0; }, [active]);
     const finishedOnce = () => {
-      if (!autoScroll || !active) return;
+      if (!autoScroll || !active || editing) return;
       if (autoScroll.mode === "loop" || played.current >= autoScroll.seconds) onDone();
     };
     const onTimeUpdate = (event) => {
@@ -1031,14 +1041,10 @@
         })
         .catch((e) => toast.error(e));
     };
-    const toggleFavorite = async () => {
+    const saveTags = async (next) => {
       const before = tags;
+      setTags(next);
       try {
-        const tagId = await ensureFavorite();
-        const next = before.some((tag) => tag.id === tagId)
-          ? before.filter((tag) => tag.id !== tagId)
-          : [...before, { id: tagId, name: FAVORITE_TAG }];
-        setTags(next);
         const variables = { id: post.target.id, tags: next.map((tag) => tag.id) };
         if (post.target.type === "marker") {
           setTags((await client.mutate({ mutation: MARKER_TAGS, variables })).data.sceneMarkerUpdate.tags);
@@ -1052,15 +1058,42 @@
         toast.error(e);
       }
     };
+    const savePerformers = async (next) => {
+      const before = people;
+      setPeople(next);
+      try {
+        const variables = { id: isImage ? post.target.id : post.scene.id, performers: next.map((performer) => performer.id) };
+        setPeople(isImage
+          ? (await client.mutate({ mutation: IMAGE_PERFORMERS, variables })).data.imageUpdate.performers
+          : (await client.mutate({ mutation: SCENE_PERFORMERS, variables })).data.sceneUpdate.performers);
+      } catch (e) {
+        setPeople(before);
+        toast.error(e);
+      }
+    };
+    const toggleFavorite = async () => {
+      try {
+        const tagId = await ensureFavorite();
+        await saveTags(tags.some((tag) => tag.id === tagId)
+          ? tags.filter((tag) => tag.id !== tagId)
+          : [...tags, { id: tagId, name: FAVORITE_TAG }]);
+      } catch (e) {
+        toast.error(e);
+      }
+    };
+    const toggleEdit = () => setEditing((was) => !was);
     const similar = () => canSimilar && onSimilar(post);
 
-    actions.current.set(post.key, { addO, toggleFavorite, similar, rate });
+    actions.current.set(post.key, { addO, toggleFavorite, similar, rate, toggleEdit });
     useEffect(() => () => actions.current.delete(post.key), [actions, post.key]);
 
     const SweatDrops = component("SweatDrops");
     const TagLink = component("TagLink");
     const shownTags = postTags(post, tags, display, favoriteId);
-    const performers = shownPerformers(post.performers, display);
+    const performers = shownPerformers(people, display);
+    const TagSelect = component("TagSelect");
+    const PerformerSelect = component("PerformerSelect");
+    const pick = (items) => items.map(({ id, name, gender, tags: performerTags }) => ({ id, name, gender, tags: performerTags }));
     const views = post.playCount;
 
     let media;
@@ -1108,12 +1141,19 @@
         shownTags.length > 0 && h("div", { className: "sg-post-row" },
           shownTags.map((tag) => TagLink
             ? h(TagLink, { key: tag.id, tag, linkType: post.tagLinkType })
-            : h(Badge, { key: tag.id, className: "tag-item", variant: "secondary" }, tag.name)))),
+            : h(Badge, { key: tag.id, className: "tag-item", variant: "secondary" }, tag.name))),
+        editing && h("div", { className: "sg-edit" },
+          TagSelect && h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" }),
+          PerformerSelect && h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),
       h("div", { className: "sg-reel-actions" },
         h(Button, {
           variant: "secondary", className: `sg-round sg-favorite${favorite ? " sg-on" : ""}`, onClick: toggleFavorite,
           title: favorite ? "Remove from favorites (L)" : "Favorite (L)", "aria-pressed": String(favorite),
         }, h(Icon, { icon: Solid.faHeart })),
+        h(Button, {
+          variant: "secondary", className: `sg-round sg-edit-button${editing ? " sg-on" : ""}`, onClick: toggleEdit,
+          title: editing ? "Done editing (E)" : "Edit tags and performers (E)", "aria-pressed": String(editing),
+        }, h(Icon, { icon: Solid.faPen })),
         canSimilar && h(Button, { variant: "secondary", className: "sg-round sg-similar", onClick: similar, title: "More like this (S)" },
           h(Icon, { icon: Solid.faWandMagicSparkles })),
         display.views && views != null && h(Button, { variant: "secondary", className: "sg-round sg-views", tabIndex: -1, title: `Played ${views} times` },
@@ -1182,6 +1222,7 @@
         else if (event.key === "ArrowUp") move(-1);
         else if (event.key === "o" && current) current.addO();
         else if (event.key === "l" && current) current.toggleFavorite();
+        else if (event.key === "e" && current) current.toggleEdit();
         else if (event.key === "s" && current && canSimilar) current.similar();
         else if (/^[0-9]$/.test(event.key) && current) current.rate(event.key === "0" ? 100 : Number(event.key) * 10);
         else return;
