@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [9.4.0] - 2026-12-14
+
+### Bug Fixes
+
+- Mix hint says random clips
+- For you follows the Mix setting, and the page's auto-scroll seconds are a minimum
+- Auto-scroll starts as the loaded settings say
+- Keep a saved filter's folder criterion
+
+### Features
+
+- Mix setting, how many of each kind a page brings, shared by the app and the GIFs page
+
 ## [9.3.0] - 2026-12-14
 
 ### Features
