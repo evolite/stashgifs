@@ -1386,7 +1386,6 @@
   function PerformerBadge({ performer, date, showAge, tiers, onFilter }) {
     const age = showAge ? ageOf(performer.birthdate, date) : null;
     const rated = tiers && performer.rating100 > 0;
-    const verified = (performer.stash_ids || []).length > 0;
     return h(Badge, { className: "tag-item tag-link sg-performer", variant: "secondary", "data-sort-name": performer.name },
       h(Link, { to: `/performers/${performer.id}`, onClickCapture: filterOnClick(onFilter, "performers", performer), title: onFilter ? `Filter by ${performer.name} (Ctrl+click opens the performer)` : undefined },
         h("div", null,
@@ -1394,8 +1393,7 @@
             performer.image_path
               ? h("img", { className: "sg-performer-image", src: performer.image_path, alt: "", loading: "lazy" })
               : h("span", { className: "sg-face-initial", "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
-            rated && h(RatingRing, { rating100: performer.rating100 }),
-            verified && h("span", { className: "sg-verified", title: "On StashDB" }, h(Icon, { icon: Solid.faCheck }))),
+            rated && h(RatingRing, { rating100: performer.rating100 })),
           performer.name,
           age && h("span", { className: "sg-performer-age" }, `(${age})`))));
   }
@@ -1759,35 +1757,67 @@
     return [...totals.values()].map((tag) => ({ ...tag, share: tag.share / weight })).sort((a, b) => b.share - a.share);
   }
 
-  const GUESS_TAGS = gql(`query StashGifsGuessTags { findTags(filter: { per_page: 30, sort: "scenes_count", direction: DESC }) { tags { name } } }`);
-  let guessWords = null;
-  const loadGuessWords = (client) => (guessWords ??= client.query({ query: GUESS_TAGS })
-    .then(({ data }) => data.findTags.tags.map((tag) => tag.name).filter((name) => name.length <= 16))
+  const GUESS_QUERIES = {
+    tag: gql(`query StashGifsGuessTags { findTags(filter: { per_page: 30, sort: "scenes_count", direction: DESC }) { tags { name } } }`),
+    performer: gql(`query StashGifsGuessPerformers { findPerformers(filter: { per_page: 30, sort: "scenes_count", direction: DESC }) { performers { name } } }`),
+  };
+  const guessWords = {};
+  const loadGuessWords = (client, kind) => (guessWords[kind] ??= client.query({ query: GUESS_QUERIES[kind] })
+    .then(({ data }) => (kind === "tag" ? data.findTags.tags : data.findPerformers.performers).map((entry) => entry.name).filter((name) => name.length <= 18))
     .catch(() => []));
-  function TypedText({ text, active }) {
-    const [shown, setShown] = useState(() => (stillMotion() ? text : ""));
-    const [caret, setCaret] = useState(false);
-    useEffect(() => {
-      if (!active || stillMotion()) {
-        setShown(text);
-        setCaret(false);
-        return undefined;
+
+  function typist(setText, start = "") {
+    let text = start;
+    let timer = null;
+    let live = true;
+    const wait = (ms) => new Promise((resolve) => { timer = setTimeout(resolve, ms); });
+    const show = (next) => {
+      text = next;
+      setText(next);
+    };
+    const type = async (word) => {
+      for (let i = 1; i <= word.length && live; i++) {
+        show(word.slice(0, i));
+        await wait(60 + Math.random() * 60);
       }
-      let at = 0;
-      let timer;
-      setShown("");
-      setCaret(true);
-      const step = () => {
-        at += 1;
-        setShown(text.slice(0, at));
-        timer = at < text.length ? setTimeout(step, 60 + Math.random() * 60) : setTimeout(() => setCaret(false), 1400);
-      };
-      timer = setTimeout(step, 400);
-      return () => clearTimeout(timer);
-    }, [text, active]);
-    return h("span", { "aria-label": text },
-      h("span", { "aria-hidden": "true" }, shown),
-      caret && h("span", { className: "sg-tag-caret", "aria-hidden": "true" }));
+    };
+    const erase = async () => {
+      for (let i = text.length - 1; i >= 0 && live; i--) {
+        show(text.slice(0, i));
+        await wait(30);
+      }
+    };
+    const guessLoop = async (words, fallback) => {
+      const pool = words.length > 0 ? words : [fallback];
+      for (let last = null; live;) {
+        last = pickOther(pool, last);
+        await type(last);
+        await wait(700);
+        await erase();
+        await wait(250);
+      }
+    };
+    const stop = () => {
+      live = false;
+      clearTimeout(timer);
+    };
+    return { live: () => live, wait, show, type, erase, guessLoop, stop };
+  }
+
+  function GuessText({ kind, active, still: stillText }) {
+    const client = useApolloClient();
+    const [typed, setTyped] = useState("");
+    const still = stillMotion();
+    useEffect(() => {
+      if (!active || still) return undefined;
+      const writer = typist(setTyped);
+      loadGuessWords(client, kind).then((words) => writer.live() && writer.guessLoop(words, stillText));
+      return writer.stop;
+    }, [client, kind, active, still]);
+    if (!active || still) return h("span", null, stillText);
+    return h("span", { "aria-label": stillText },
+      h("span", { "aria-hidden": "true" }, typed),
+      h("span", { className: "sg-tag-caret", "aria-hidden": "true" }));
   }
 
   const stillMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("sg-lite");
@@ -1810,62 +1840,37 @@
     const tagsKey = tags.map((tag) => tag.id).join(",");
     useEffect(() => {
       if (still) return undefined;
-      let live = true;
-      let timer = null;
-      const wait = (ms) => new Promise((resolve) => { timer = setTimeout(resolve, ms); });
-      const show = (text) => {
+      const writer = typist((text) => {
         typedRef.current = text;
         setTyped(text);
-      };
-      const type = async (word) => {
-        for (let i = 1; i <= word.length && live; i++) {
-          show(word.slice(0, i));
-          await wait(60 + Math.random() * 60);
-        }
-      };
-      const erase = async () => {
-        for (let i = typedRef.current.length - 1; i >= 0 && live; i--) {
-          show(typedRef.current.slice(0, i));
-          await wait(30);
-        }
-      };
+      }, typedRef.current);
+      const { live, wait, show, type, erase } = writer;
       (async () => {
         await erase();
         if (looking) {
           setCursor("hash");
-          const words = await loadGuessWords(client);
-          const pool = words.length > 0 ? words : ["looking"];
-          for (let last = null; live;) {
-            last = pickOther(pool, last);
-            await type(last);
-            await wait(700);
-            await erase();
-            await wait(250);
-          }
+          await writer.guessLoop(await loadGuessWords(client, "tag"), "looking");
           return;
         }
         for (const tag of tagsRef.current) {
-          if (!live) return;
+          if (!live()) return;
           if (revealedRef.current.has(tag.id)) continue;
           setCursor("hash");
           await type(tag.name);
-          if (!live) return;
+          if (!live()) return;
           revealedRef.current = new Set([...revealedRef.current, tag.id]);
           setRevealed(revealedRef.current);
           show("");
           await wait(250);
         }
-        if (!live) return;
+        if (!live()) return;
         await wait(200);
-        if (!live) return;
+        if (!live()) return;
         setCursor((was) => (was ? "caret" : null));
         await wait(450);
-        if (live) setCursor(null);
+        if (live()) setCursor(null);
       })();
-      return () => {
-        live = false;
-        clearTimeout(timer);
-      };
+      return writer.stop;
     }, [client, looking, tagsKey, still]);
     const wrap = (key, child) => h("span", { key, className: "sg-tag" }, h(Badge, { className: "tag-item", variant: "secondary" }, child));
     const shown = still && !looking ? tags : tags.filter((tag) => revealed.has(tag.id));
@@ -2376,7 +2381,7 @@
               h("div", null,
                 h("span", { className: "sg-face", "aria-hidden": "true" },
                   h("span", { className: "sg-placeholder-circle" }, h("span", { className: faces ? "sg-ml-text" : "" }, faces ? "?" : "+"))),
-                display.placeholderText && h("span", { className: "sg-placeholder-text" }, faces ? h(TypedText, { text: "Who's this?", active }) : "Add performer"))))),
+                display.placeholderText && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active, still: "Who's this?" }) : "Add performer"))))),
         (shownTags.length > 0 || suggesting) && h("div", { className: "sg-post-row" },
           (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map(tagChip),
           !allTags && shownTags.length > TAG_LIMIT && h("button", {

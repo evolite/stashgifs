@@ -735,21 +735,6 @@ body.sg-reel-full {
   pointer-events: none;
 }
 
-.sg-verified {
-  position: absolute;
-  right: -2px;
-  bottom: -2px;
-  display: grid;
-  place-items: center;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  border: 2px solid #000;
-  background: #e8621f;
-  color: #fff;
-  font-size: 7px;
-}
-
 .sg-face-initial {
   display: grid;
   place-items: center;
