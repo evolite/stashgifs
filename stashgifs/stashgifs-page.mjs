@@ -3457,26 +3457,21 @@
   }
 
   const useStashConfiguration = api.utils?.StashService?.useConfiguration ?? (() => ({}));
-  const usePageEnabled = () => useStashConfiguration().data?.configuration?.plugins?.stashgifs?.nativePage === true;
+  const useStandaloneApp = () => useStashConfiguration().data?.configuration?.plugins?.stashgifs?.standaloneApp === true;
 
   function StashGifsRoute() {
-    const { data, loading } = useStashConfiguration();
-    if (loading && !data) return null;
-    if (data?.configuration?.plugins?.stashgifs?.nativePage === true) return h(StashGifsPage);
-    return h("div", { className: "sg-off" },
-      h("p", null, "The GIFs page is off."),
-      h(Link, { className: "btn btn-primary", to: "/settings?tab=plugins" }, "Turn it on in Settings → Plugins → StashGifs"));
+    return h(StashGifsPage);
   }
 
+  const NAV_BUTTON = "minimal p-4 p-xl-2 d-flex d-xl-inline-block flex-column justify-content-between align-items-center btn btn-primary";
+
   function GifsNavItem() {
-    if (!usePageEnabled()) return null;
+    const standalone = useStandaloneApp();
+    const label = [h(Icon, { key: "icon", icon: Solid.faHeart, className: "nav-menu-icon d-block d-xl-inline mb-2 mb-xl-0" }), h("span", { key: "label" }, "GIFs")];
     return h(Nav.Link, { as: "div", eventKey: PATH, className: "col-4 col-sm-3 col-md-2 col-lg-auto" },
-      h(Link, {
-        to: PATH,
-        className: "minimal p-4 p-xl-2 d-flex d-xl-inline-block flex-column justify-content-between align-items-center btn btn-primary",
-      },
-        h(Icon, { icon: Solid.faHeart, className: "nav-menu-icon d-block d-xl-inline mb-2 mb-xl-0" }),
-        h("span", null, "GIFs β")));
+      standalone
+        ? h("a", { href: appUrl(), target: "_blank", rel: "noopener", className: NAV_BUTTON }, label)
+        : h(Link, { to: PATH, className: NAV_BUTTON }, label));
   }
 
   api.register.route(PATH, StashGifsRoute);
