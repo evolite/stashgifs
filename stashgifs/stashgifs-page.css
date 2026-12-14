@@ -1396,24 +1396,31 @@ body.sg-reel-full {
   align-items: center;
   margin: 0;
   border-radius: 0;
-  background: none;
+  background: none !important;
+  box-shadow: none;
 }
 .sg-edit .react-select__multi-value__label {
+  display: inline-flex;
+  align-items: center;
   padding: 0;
-  color: #fff;
+  background: none !important;
+  color: #fff !important;
   font-size: 14px;
   font-weight: 500;
+  line-height: 22px;
+  white-space: nowrap;
 }
+.sg-edit .react-select__multi-value__label * { display: inline; background: none !important; color: inherit !important; }
 .sg-edit .react-select__multi-value__label::before { content: "#"; color: var(--sg-accent, var(--primary, #137cbd)); }
 .sg-edit .sg-edit-people .react-select__multi-value__label::before { content: none; }
 .sg-edit .react-select__multi-value__remove {
   padding: 0 0 0 2px;
   border-radius: 50%;
-  background: none;
-  color: rgba(255, 255, 255, 0.45);
+  background: none !important;
+  color: rgba(255, 255, 255, 0.45) !important;
   cursor: pointer;
 }
-.sg-edit .react-select__multi-value__remove:hover { background: none; color: #fff; }
+.sg-edit .react-select__multi-value__remove:hover { color: #fff !important; }
 .sg-edit .react-select__indicator-separator { display: none; }
 .sg-edit .react-select__indicator { padding: 6px; color: rgba(255, 255, 255, 0.55); }
 .sg-edit .react-select__indicator:hover { color: #fff; }
