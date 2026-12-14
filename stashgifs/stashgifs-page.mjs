@@ -1754,7 +1754,7 @@
     return options[Math.floor(Math.random() * options.length)];
   };
 
-  function SuggestedTags({ looking, tags, onAdd }) {
+  function SuggestedTags({ looking, tags, onAdd, renderAdded }) {
     const client = useApolloClient();
     const [typed, setTyped] = useState("");
     const [revealed, setRevealed] = useState(() => new Set());
@@ -1820,10 +1820,10 @@
     const typing = still ? looking : looking || typed.length > 0;
     if (shown.length === 0 && !typing) return null;
     return h(React.Fragment, null,
-      shown.map((tag) => wrap(`suggested:${tag.id}`, h("button", {
+      shown.map((tag) => (tag.added ? renderAdded(tag) : wrap(`suggested:${tag.id}`, h("button", {
         type: "button", className: "sg-tag-suggested", onClick: () => onAdd(tag),
         title: `Suggested from similar posts (${Math.round(tag.share * 100)}% of them have it). Click to add.`, "aria-label": `Add suggested tag ${tag.name}`,
-      }, h("span", { className: "sg-ml-text" }, "#"), tag.name))),
+      }, h("span", { className: "sg-ml-text" }, "#"), tag.name)))),
       typing && wrap("typing", h("span", {
         className: "sg-tag-suggested sg-tag-guess", title: looking ? "StashNet is looking for tags in what is on screen" : undefined,
         "aria-label": looking ? "Looking for tags" : undefined,
@@ -1847,6 +1847,7 @@
     const [tags, setTags] = useState(post.ownTags);
     const [sceneTags, setSceneTags] = useState(post.scene?.tags || []);
     const [allTags, setAllTags] = useState(false);
+    const [adopted, setAdopted] = useState(() => new Set());
     const tagBox = useRef(null);
     const [tagsCut, setTagsCut] = useState(false);
     const [allPeople, setAllPeople] = useState(false);
@@ -2157,7 +2158,9 @@
     useEffect(() => () => actions.current.delete(post.key), [actions, post.key]);
 
     const TagLink = component("TagLink");
-    const shownTags = postTags(post, tags, display, favoriteId);
+    const ownTagIds = new Set(tags.map((tag) => String(tag.id)));
+    const kept = (tag) => adopted.has(String(tag.id)) && ownTagIds.has(String(tag.id));
+    const shownTags = postTags(post, tags, display, favoriteId).filter((tag) => !kept(tag));
     useLayoutEffect(() => {
       const element = tagBox.current;
       setTagsCut(Boolean(element) && !allTags && element.scrollHeight > element.clientHeight + 2);
@@ -2165,7 +2168,11 @@
     const haveTags = new Set([...tags, ...shownTags].map((tag) => String(tag.id)));
     const tagsLooking = tagSuggest && (suggestedTags === "busy" || (suggestedTags === null && active));
     const newTags = Array.isArray(suggestedTags)
-      ? suggestedTags.filter((tag) => !haveTags.has(String(tag.id)) && tag.share >= TAG_MIN_SHARE).slice(0, TAG_SHOWN) : [];
+      ? suggestedTags.filter((tag) => kept(tag) || (!haveTags.has(String(tag.id)) && tag.share >= TAG_MIN_SHARE)).slice(0, TAG_SHOWN)
+        .map((tag) => (kept(tag) ? { ...tag, added: true } : tag)) : [];
+    const tagChip = (tag) => h("span", { key: tag.id, className: "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag), title: `Filter by ${tag.name} (Ctrl+click opens the tag)` },
+      TagLink ? h(TagLink, { tag, linkType: post.tagLinkType })
+        : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name));
     const performers = shownPerformers(people, display);
     const TagSelect = component("TagSelect");
     const PerformerSelect = component("PerformerSelect");
@@ -2227,12 +2234,14 @@
             title: "Who's this?", "aria-label": "Suggest performers",
           }, "?")),
         shownTags.length > 0 && h("div", { ref: tagBox, className: `sg-post-row${allTags ? "" : " sg-tags-clamp"}${tagsCut ? " sg-tags-cut" : ""}` },
-          shownTags.map((tag) => h("span", { key: tag.id, className: "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag), title: `Filter by ${tag.name} (Ctrl+click opens the tag)` },
-            TagLink ? h(TagLink, { tag, linkType: post.tagLinkType })
-              : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name)))),
+          shownTags.map(tagChip)),
         tagsCut && h("button", { type: "button", className: "sg-show-all", onClick: () => setAllTags(true) }, `Show all ${shownTags.length}`),
         (tagsLooking || Array.isArray(suggestedTags)) && h("div", { className: "sg-post-row sg-suggest-row" }, h(SuggestedTags, {
-          looking: tagsLooking, tags: newTags, onAdd: (tag) => saveTags([...tags, { id: tag.id, name: tag.name }]),
+          looking: tagsLooking, tags: newTags, renderAdded: tagChip,
+          onAdd: (tag) => {
+            setAdopted((was) => new Set([...was, String(tag.id)]));
+            saveTags([...tags, { id: tag.id, name: tag.name }]);
+          },
         })),
         editing && h("div", { className: "sg-edit" },
           TagSelect && !(display.tagSuggest && display.hideTagSearch && canSimilar) && h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" }),
