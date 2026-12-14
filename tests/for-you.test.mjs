@@ -62,6 +62,35 @@ describe('pickPage', () => {
     assert.deepEqual(page.map((c) => c.key).sort(), ['new1', 'new2']);
   });
 
+  it('keeps a fifth of the page for posts never watched, and fills the rest by taste', () => {
+    const taste = new LearnedTaste(memory());
+    taste.learn({ tags: ['liked'], performers: [] }, 1.5);
+    const watched = (key) => ({ ...candidate(key, 'base', key, ['liked'], [key]), watched: true });
+    const pools = {
+      base: [...Array.from({ length: 10 }, (_, i) => watched(`w${i}`)), ...Array.from({ length: 4 }, (_, i) => candidate(`n${i}`, 'base'))],
+      echo: [],
+      explore: [],
+    };
+    const page = pickPage(pools, 10, 0, taste, sequence(0.5));
+    const fresh = page.filter((c) => c.key.startsWith('n')).length;
+    assert.equal(page.length, 10);
+    assert.ok(fresh >= 2, `at least a fifth never watched (${fresh})`);
+    assert.ok(page.length - fresh >= 5, 'most of the page still follows taste, watched or not');
+  });
+
+  it('still shows never-watched posts when taste strongly prefers watched ones', () => {
+    const taste = new LearnedTaste(memory());
+    for (let i = 0; i < 5; i++) taste.learn({ tags: [], performers: Array.from({ length: 10 }, (_, j) => `w${j}`) }, 1.5);
+    const watched = (key) => ({ ...candidate(key, 'base', key, [], [key]), watched: true });
+    const pools = {
+      base: [...Array.from({ length: 10 }, (_, i) => watched(`w${i}`)), ...Array.from({ length: 4 }, (_, i) => candidate(`n${i}`, 'base', `n${i}`, [], [`n${i}`]))],
+      echo: [],
+      explore: [],
+    };
+    const page = pickPage(pools, 10, 0, taste, sequence(0.5));
+    assert.equal(page.filter((c) => c.key.startsWith('n')).length, 2);
+  });
+
   it('spreads performers over the page and the next pages', () => {
     const pools = {
       base: [

@@ -12,6 +12,7 @@ export interface Candidate<T> {
   features: Features;
   item: T;
   seen?: boolean;
+  watched?: boolean;
 }
 
 export interface Pools<T> {
@@ -27,6 +28,7 @@ const DECAY = 0.98;
 const MAX_WEIGHTS = 400;
 const MAX_WEIGHT = 5;
 const ECHO_SHARE = 0.3;
+export const NEW_SHARE = 0.2;
 const DISLIKED = -1;
 const SEEN_PENALTY = 3;
 const REPEAT_PERFORMER = 1.2;
@@ -161,11 +163,19 @@ export function pickPage<T>(pools: Pools<T>, size: number, exploreShare: number,
   const exploreCount = Math.min(pools.explore.length, Math.floor(size * share + random()));
   const echoCount = Math.min(pools.echo.length, Math.round(size * ECHO_SHARE));
   const explore = takeBest(pools.explore, exploreCount, (c) => (taste.score(c.features) <= DISLIKED ? -1 : 0) + fresh(c) + random(), recent);
-  const echo = takeBest(pools.echo, echoCount, (c, i) => taste.score(c.features) + fresh(c) - i / 50, recent, -1);
-  const baseCount = size - explore.length - echo.length;
+  const unwatched = [...pools.base, ...pools.echo].filter((c) => !c.seen && !c.watched);
+  const neverWatched = takeBest(unwatched, Math.round(size * NEW_SHARE), (c) => taste.score(c.features), recent);
+  for (const chosen of neverWatched) {
+    for (const pool of [pools.base, pools.echo]) {
+      const index = pool.indexOf(chosen);
+      if (index >= 0) pool.splice(index, 1);
+    }
+  }
+  const echo = takeBest(pools.echo, Math.min(echoCount, size - explore.length - neverWatched.length), (c, i) => taste.score(c.features) + fresh(c) - i / 50, recent, -1);
+  const baseCount = size - explore.length - neverWatched.length - echo.length;
   const baseLength = Math.max(pools.base.length, 1);
   const base = takeBest(pools.base, baseCount, (c, i) => taste.score(c.features) + fresh(c) + 1 - i / baseLength, recent);
-  const picked = [...base, ...echo, ...explore];
+  const picked = [...base, ...echo, ...neverWatched, ...explore];
   for (let i = picked.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [picked[i], picked[j]] = [picked[j], picked[i]];

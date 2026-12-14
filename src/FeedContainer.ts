@@ -3640,8 +3640,9 @@ export class FeedContainer {
   private addForYouCandidate(state: NonNullable<FeedContainer['forYou']>, source: Source, key: string, item: ContentItem): void {
     if (state.shown.has(key) || this.posts.has(item.data.id)) return;
     if ([state.pools.base, state.pools.echo, state.pools.explore].some((pool) => pool.some((c) => c.key === key))) return;
-    const seen = this.seenHistory.has(item.type, item.data.id) || FeedContainer.playedInStash(item);
-    state.pools[source].push({ key, source, item, seen, ...FeedContainer.contentFeatures(item) });
+    const seen = this.seenHistory.has(item.type, item.data.id);
+    const watched = FeedContainer.playedInStash(item);
+    state.pools[source].push({ key, source, item, seen, watched, ...FeedContainer.contentFeatures(item) });
   }
 
   private static playedInStash(item: ContentItem): boolean {
