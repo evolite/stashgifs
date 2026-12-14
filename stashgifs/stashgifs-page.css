@@ -1213,7 +1213,7 @@ body.sg-reel-full {
 
 .sg-show-all {
   align-self: center;
-  margin: 0 1rem 0.3rem 0;
+  margin: 0;
   border: 0;
   padding: 0;
   background: none;
@@ -1263,8 +1263,8 @@ body.sg-reel-full {
 
 .sg-tag-divider {
   align-self: center;
-  margin: 0 1rem 0.3rem 0;
+  margin: 0;
   color: rgba(255, 255, 255, 0.35);
-  font-size: 15px;
+  font-size: 14px;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
 }
