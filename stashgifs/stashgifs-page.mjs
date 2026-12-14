@@ -463,6 +463,51 @@
     return [...unique.values()];
   }
 
+  const TASTE_KEY = "stashgifs-foryou-taste";
+  const TASTE_DECAY = 0.98;
+  const TASTE_MAX = 5;
+  const TASTE_SIZE = 400;
+  const ECHO_SHARE = 0.3;
+
+  function engagement(seconds, duration) {
+    if (seconds < 1) return 0;
+    if (!(duration > 0)) return seconds >= 8 ? 1 : seconds < 2 ? -0.5 : 0;
+    const watched = seconds / duration;
+    if (watched >= 1.5) return 1.5;
+    if (watched >= 0.8 || seconds >= 30) return 1;
+    return seconds < 3 && watched < 0.3 ? -1 : 0;
+  }
+
+  function tasteKeys(post) {
+    const tags = [...new Set((post.shownTags || []).map((tag) => String(tag.id)))];
+    const people = [...new Set((post.performers || []).map((performer) => String(performer.id)))];
+    const tagWeight = 0.5 / Math.sqrt(Math.max(tags.length, 1));
+    const personWeight = 1 / Math.sqrt(Math.max(people.length, 1));
+    return [...tags.map((id) => [`t:${id}`, tagWeight]), ...people.map((id) => [`p:${id}`, personWeight])];
+  }
+
+  const readTaste = () => new Map(Object.entries(readJSON(TASTE_KEY, {})).filter(([, value]) => Number.isFinite(value)));
+  const tasteOf = (taste, post) => tasteKeys(post).reduce((total, [key, weight]) => total + (taste.get(key) ?? 0) * weight, 0);
+
+  function learnTaste(post, score) {
+    const taste = readTaste();
+    for (const [key, value] of taste) taste.set(key, value * TASTE_DECAY);
+    for (const [key, weight] of tasteKeys(post)) taste.set(key, Math.max(-TASTE_MAX, Math.min(TASTE_MAX, (taste.get(key) ?? 0) + score * weight)));
+    const kept = [...taste].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, TASTE_SIZE);
+    try {
+      localStorage.setItem(TASTE_KEY, JSON.stringify(Object.fromEntries(kept)));
+    } catch {
+      return;
+    }
+  }
+
+  function rankByTaste(posts) {
+    const taste = readTaste();
+    const size = Math.max(posts.length, 1);
+    const ranked = posts.map((post, index) => [tasteOf(taste, post) + 1 - index / size, post]).sort((a, b) => b[0] - a[0]);
+    posts.splice(0, posts.length, ...ranked.map(([, post]) => post));
+  }
+
   const seenIds = () => new Set(readJSON(SEEN_KEY, []));
   function markSeen(key) {
     const seen = readJSON(SEEN_KEY, []).filter((entry) => entry !== key);
@@ -1045,7 +1090,8 @@
       const unused = (type) => current.hits.filter((hit, i) => !current.used.has(i) && (!type || hit.type === type)).length;
       const short = () => unused() < take || Object.entries(shares).some(([type, share]) => unused(type) < Math.round(take * share));
       if (short() && more()) await fetchHits(current);
-      const picked = pickByShare(current.hits, current.used, take, shares);
+      const echoes = feed.key === "foryou" ? (current.echo || []).splice(0, Math.round(take * ECHO_SHARE)) : [];
+      const picked = [...echoes, ...pickByShare(current.hits, current.used, take - echoes.length, shares)];
       const hitsDone = unused() === 0 && !more();
       current.pool = current.pool || [];
       const randomPage = async () => {
@@ -1072,6 +1118,7 @@
         const newShare = Math.min(50, Math.max(0, Number(settings.forYouNew ?? 20))) / 100;
         const unwatched = (post) => !(post.seenKey && seen.has(post.seenKey)) && !(post.kind !== "image" && post.playCount > 0);
         current.pool.push(...next);
+        rankByTaste(current.pool);
         const fresh = [];
         for (let i = 0; i < current.pool.length && fresh.length < Math.round(PAGE * newShare); i++) {
           if (unwatched(current.pool[i])) fresh.push(...current.pool.splice(i--, 1));
@@ -1113,7 +1160,17 @@
       }
     }, [feed, done, loadMl, loadPlain, loadSaved, performers, excluded]);
 
-    return { items, loading, done, error, loadMore, signature, restored: Boolean(restored) };
+    const liked = useCallback(async (post) => {
+      const current = state.current;
+      if (feed?.key !== "foryou" || !current?.hits || !post.similar) return;
+      const types = mlTypes(content);
+      const answer = await askStashNet(client, { mode: "similar", item: post.similar, types, limit: 6, offset: 0 }).catch(() => null);
+      if (state.current !== current) return;
+      const hits = (answer?.results || []).filter((hit) => types.includes(hit.type) && !current.shown.has(`${hit.type}:${hit.id}`));
+      (current.echo ||= []).push(...hits);
+    }, [client, feed, content]);
+
+    return { items, loading, done, error, loadMore, liked, signature, restored: Boolean(restored) };
   }
 
   function useActivePost(rootRef) {
@@ -2095,7 +2152,7 @@
 
   function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, settings, display, excluded, canSimilar, onSimilar, onFilter, held, faces }) {
     const client = useApolloClient();
-    const { items, loading, done, error, loadMore, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
+    const { items, loading, done, error, loadMore, liked, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
     const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
     const scroller = useRef(null);
@@ -2117,6 +2174,27 @@
     useEffect(() => setPausedId(null), [active]);
     const activePost = items.find((post) => post.key === active);
     useEffect(() => { if (activePost?.seenKey && tracking) markSeen(activePost.seenKey); }, [activePost, tracking]);
+    const likedRef = useRef(liked);
+    likedRef.current = liked;
+    useEffect(() => {
+      if (!activePost || !tracking) return undefined;
+      const post = activePost;
+      const watch = { seconds: 0, duration: post.end ? post.end - post.start : null };
+      const timer = setInterval(() => {
+        if (document.hidden) return;
+        const video = scroller.current?.querySelector(`[data-post="${CSS.escape(post.key)}"] video`);
+        if (video?.paused) return;
+        if (!post.end && Number.isFinite(video?.duration)) watch.duration = video.duration;
+        watch.seconds += 1;
+      }, 1000);
+      return () => {
+        clearInterval(timer);
+        const score = engagement(watch.seconds, watch.duration);
+        if (!score) return;
+        learnTaste(post, score);
+        if (score > 0) likedRef.current(post);
+      };
+    }, [activePost?.key, tracking]);
     const restoredScroll = useRef(restored ? kept.feed.scrollTop : 0);
     useEffect(() => {
       if (!scroller.current) return;
