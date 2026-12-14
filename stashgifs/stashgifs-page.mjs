@@ -2256,7 +2256,12 @@
       setSuggestedName(null);
       setPlaceholderKey((was) => was + 1);
     }, [people.length]);
+    const closedAt = useRef(0);
+    const tapPause = () => {
+      if (Date.now() - closedAt.current > 500) onTogglePause();
+    };
     const closeFaces = (keepName = false) => {
+      closedAt.current = Date.now();
       if (!keepName) setSuggestedName(null);
       setAsking((was) => {
         if (was?.auto) quietUntil.current = Date.now() + QUIET_AFTER_CLOSE;
@@ -2371,7 +2376,7 @@
         playsInline: true,
         muted: true,
         preload: active || upNext ? "auto" : "metadata",
-        onClick: onTogglePause,
+        onClick: tapPause,
         onTimeUpdate,
         onEnded,
         onPlaying,
@@ -2394,7 +2399,7 @@
 
     return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key },
       media,
-      paused && playback && !held && h("button", { type: "button", className: "sg-paused", onClick: onTogglePause, "aria-label": "Play" },
+      paused && playback && !held && h("button", { type: "button", className: "sg-paused", onClick: tapPause, "aria-label": "Play" },
         h(Icon, { icon: Solid.faPlay })),
       h("div", { className: "sg-reel-info" },
         h("div", { className: "sg-post-title" },
