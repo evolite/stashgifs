@@ -780,7 +780,7 @@ export class SettingsPage {
 
     const browsingGroup = addGroup(playback, 'Browsing');
     const autoScroll = addToggle(browsingGroup, 'Auto-scroll', 'Move on to the next post by itself.', this.settings.reelAutoScroll === true, 'reelAutoScrollToggle');
-    const autoScrollMode = selectInput([['loop', 'Each loop'], ['interval', 'Some seconds']], this.settings.reelAutoScrollMode ?? 'loop', 'reelAutoScrollModeSelect');
+    const autoScrollMode = selectInput([['loop', 'Once'], ['interval', 'Minimum time']], this.settings.reelAutoScrollMode ?? 'loop', 'reelAutoScrollModeSelect');
     const autoScrollSeconds = numberInput(normalizeReelInterval(this.settings.reelAutoScrollInterval), 1, 600, 'reelAutoScrollIntervalInput');
     autoScrollSeconds.setAttribute('aria-label', 'Minimum seconds');
     const autoScrollControl = document.createElement('div');
@@ -790,7 +790,7 @@ export class SettingsPage {
     autoScrollMode.style.width = 'auto';
     autoScrollMode.style.flex = '1 1 150px';
     autoScrollControl.append(autoScrollMode, autoScrollSeconds);
-    const autoScrollModeBlock = addRow(browsingGroup, 'Move on after', 'Short clips loop until the seconds are up; longer ones play to the end.', autoScrollControl);
+    const autoScrollModeBlock = addRow(browsingGroup, 'Move on', 'Once: each clip plays one time. Minimum time: short clips repeat until the time is up, longer clips play to the end.', autoScrollControl);
     autoScrollModeBlock.classList.add('sg-settings-sub');
     const syncAutoScrollRows = () => {
       autoScrollModeBlock.style.display = autoScroll.input.checked ? '' : 'none';

@@ -2432,8 +2432,8 @@
         ]],
         ["Browsing", [
           sw("reelAutoScroll", "Auto-scroll", "Move on to the next post by itself."),
-          row("reelAutoScrollMode", "Move on after", "Short clips loop until the seconds are up; longer ones play to the end.", () => h("div", { className: "sg-settings-inline" },
-            select(settings.reelAutoScrollMode === "interval" ? "interval" : "loop", [["loop", "Each loop"], ["interval", "Some seconds"]], save("reelAutoScrollMode"), "Move on after"),
+          row("reelAutoScrollMode", "Move on", "Once: each clip plays one time. Minimum time: short clips repeat until the time is up, longer clips play to the end.", () => h("div", { className: "sg-settings-inline" },
+            select(settings.reelAutoScrollMode === "interval" ? "interval" : "loop", [["loop", "Once"], ["interval", "Minimum time"]], save("reelAutoScrollMode"), "Move on"),
             settings.reelAutoScrollMode === "interval" && h(NumberInput, { value: Number(settings.reelAutoScrollInterval) || 10, min: 1, max: 600, label: "Minimum seconds", onCommit: save("reelAutoScrollInterval") })),
           { sub: true, when: on("reelAutoScroll") }),
           sw("autoHideSearchBar", "Auto-hide search bar", "Hides when you scroll down, comes back when you scroll up.", true),
