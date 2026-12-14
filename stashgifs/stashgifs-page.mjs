@@ -115,12 +115,14 @@
     performerCreate(input: $input) { ${PERSON_FIELDS} }
   }`);
   const PERFORMER_LOOKS = gql(`query StashGifsPerformerLooks($id: ID!, $performer: [ID!]) {
-    findPerformer(id: $id) { id image_path }
+    findPerformer(id: $id) { id image_path tattoos piercings hair_color eye_color ethnicity fake_tits birthdate country career_start career_end alias_list height_cm measurements }
     findImages(image_filter: { performers: { value: $performer, modifier: INCLUDES } }, filter: { per_page: 6, sort: "random" }) { images { id paths { thumbnail } } }
     findScenes(scene_filter: { performers: { value: $performer, modifier: INCLUDES } }, filter: { per_page: 2, sort: "random" }) { scenes { id paths { screenshot } } }
   }`);
   const SCRAPE_PERFORMER = gql(`query StashGifsScrapePerformer($endpoint: String!, $id: String!) {
-    scrapeSinglePerformer(source: { stash_box_endpoint: $endpoint }, input: { query: $id }) { remote_site_id images }
+    scrapeSinglePerformer(source: { stash_box_endpoint: $endpoint }, input: { query: $id }) {
+      remote_site_id images tattoos piercings hair_color eye_color ethnicity fake_tits birthdate country career_start career_end aliases height measurements
+    }
   }`);
 
   const STASHNET_PATH = "/plugins/stashnet";
@@ -282,23 +284,57 @@
     return (await client.mutate({ mutation: CREATE_PERFORMER, variables: { input } })).data.performerCreate;
   }
 
-  const lookCache = new Map();
-  function matchPictures(client, match) {
-    const key = match.local ? `local:${match.id}` : match.id;
-    if (!lookCache.has(key)) lookCache.set(key, loadMatchPictures(client, match));
-    return lookCache.get(key);
-  }
-  async function loadMatchPictures(client, match) {
-    const own = match.local
-      ? client.query({ query: PERFORMER_LOOKS, variables: { id: match.id, performer: [match.id] } }).then(({ data }) => [
-        data.findPerformer?.image_path, ...data.findImages.images.map((image) => image.paths.thumbnail), ...data.findScenes.scenes.map((scene) => scene.paths.screenshot)])
-      : Promise.resolve([match.image_url]);
-    const sites = (match.stash_ids || []).map((id) => client.query({ query: SCRAPE_PERFORMER, variables: { endpoint: id.endpoint, id: id.stash_id }, fetchPolicy: "no-cache" })
-      .then(({ data }) => data.scrapeSinglePerformer.find((found) => found.remote_site_id === id.stash_id)?.images ?? []));
-    const settled = await Promise.allSettled([own, ...sites]);
-    return [...new Set(settled.flatMap((result) => (result.status === "fulfilled" ? result.value : [])).filter(Boolean))].slice(0, 12);
+  const yearsSince = (date) => {
+    const born = new Date(date);
+    if (Number.isNaN(born.getTime())) return null;
+    const now = new Date();
+    return now.getFullYear() - born.getFullYear() - (now < new Date(now.getFullYear(), born.getMonth(), born.getDate()) ? 1 : 0);
+  };
+  const DETAIL_ROWS = [
+    ["Tattoos", (p) => p.tattoos],
+    ["Piercings", (p) => p.piercings],
+    ["Hair", (p) => p.hair_color],
+    ["Eyes", (p) => p.eye_color],
+    ["Ethnicity", (p) => p.ethnicity],
+    ["Breasts", (p) => p.fake_tits],
+    ["Height", (p) => (p.height_cm ? `${p.height_cm} cm` : p.height && (/^\d+$/.test(p.height) ? `${p.height} cm` : p.height))],
+    ["Measurements", (p) => p.measurements],
+    ["Born", (p) => p.birthdate && `${p.birthdate.slice(0, 4)}${yearsSince(p.birthdate) != null ? ` (${yearsSince(p.birthdate)})` : ""}`],
+    ["Country", (p) => p.country],
+    ["Active", (p) => (p.career_start || p.career_end) && `${p.career_start || "?"}–${p.career_end || ""}`],
+    ["Aliases", (p) => (Array.isArray(p.alias_list) ? p.alias_list.join(", ") : p.aliases)],
+  ];
+  function performerDetails(sources) {
+    return DETAIL_ROWS.flatMap(([label, read]) => {
+      const value = sources.map((source) => read(source)).find((found) => found != null && String(found).trim() !== "");
+      return value == null ? [] : [{ label, value: String(value).trim() }];
+    });
   }
 
+  const lookCache = new Map();
+  function matchLooks(client, match) {
+    const key = match.local ? `local:${match.id}` : match.id;
+    if (!lookCache.has(key)) lookCache.set(key, loadMatchLooks(client, match));
+    return lookCache.get(key);
+  }
+  async function loadMatchLooks(client, match) {
+    const own = match.local
+      ? client.query({ query: PERFORMER_LOOKS, variables: { id: match.id, performer: [match.id] } }).then(({ data }) => ({
+        person: data.findPerformer,
+        pictures: [data.findPerformer?.image_path, ...data.findImages.images.map((image) => image.paths.thumbnail), ...data.findScenes.scenes.map((scene) => scene.paths.screenshot)],
+      }))
+      : Promise.resolve({ person: null, pictures: [match.image_url] });
+    const sites = (match.stash_ids || []).map((id) => client.query({ query: SCRAPE_PERFORMER, variables: { endpoint: id.endpoint, id: id.stash_id }, fetchPolicy: "no-cache" })
+      .then(({ data }) => {
+        const found = data.scrapeSinglePerformer.find((candidate) => candidate.remote_site_id === id.stash_id);
+        return { person: found, pictures: found?.images ?? [] };
+      }));
+    const settled = (await Promise.allSettled([own, ...sites])).flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
+    return {
+      pictures: [...new Set(settled.flatMap((result) => result.pictures).filter(Boolean))].slice(0, 12),
+      details: performerDetails(settled.map((result) => result.person).filter(Boolean)),
+    };
+  }
 
   const readJSON = (key, fallback) => {
     try {
@@ -1402,6 +1438,8 @@
     const [frameAt, setFrameAt] = useState(0);
     const [lookAt, setLookAt] = useState(0);
     const [looks, setLooks] = useState([]);
+    const [details, setDetails] = useState([]);
+    const [info, setInfo] = useState(false);
     const PerformerSelect = component("PerformerSelect");
 
     useEffect(() => {
@@ -1416,8 +1454,13 @@
       setLookAt(0);
       if (!shown) return undefined;
       setLooks(shown.image_url ? [shown.image_url] : []);
+      setDetails([]);
       let live = true;
-      matchPictures(client, shown).then((urls) => { if (live && urls.length > 0) setLooks(urls); }, () => {});
+      matchLooks(client, shown).then((found) => {
+        if (!live) return;
+        if (found.pictures.length > 0) setLooks(found.pictures);
+        setDetails(found.details);
+      }, () => {});
       return () => { live = false; };
     }, [client, shown]);
     useEffect(() => setFrameAt(0), [shown?.frames]);
@@ -1434,14 +1477,14 @@
       }
     };
     const actions = useRef({});
-    actions.current = { yes, no, maybe: onClose, close: onClose, look: (step) => setLookAt(wrapStep(looks.length, step)), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
+    actions.current = { yes, no, maybe: onClose, close: () => (info ? setInfo(false) : onClose()), info: () => details.length > 0 && setInfo((was) => !was), look: (step) => setLookAt(wrapStep(looks.length, step)), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
 
     useEffect(() => {
       const onKey = (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey) return;
         if (typing(event.target) && (event.target.value || event.key !== "Escape")) return;
         const run = actions.current;
-        const handlers = { y: run.yes, n: run.no, m: run.maybe, Escape: run.close, ArrowLeft: () => run.look(-1), ArrowRight: () => run.look(1), ",": () => run.frame(-1), ".": () => run.frame(1) };
+        const handlers = { y: run.yes, n: run.no, m: run.maybe, i: run.info, Escape: run.close, ArrowLeft: () => run.look(-1), ArrowRight: () => run.look(1), ",": () => run.frame(-1), ".": () => run.frame(1) };
         const handler = handlers[event.key.length === 1 ? event.key.toLowerCase() : event.key];
         event.stopPropagation();
         if (!handler) return;
@@ -1482,17 +1525,25 @@
             key: match.id, type: "button", className: match === shown ? "sg-on" : "", onClick: () => setCurrent(index),
             "aria-label": `${matchName(match)}, ${Math.round(match.score * 100)}%`, title: matchName(match),
           }))),
+        details.length > 0 && h("button", {
+          type: "button", className: `sg-faces-info${info ? " sg-on" : ""}`, onClick: () => setInfo((was) => !was),
+          "aria-expanded": String(info), "aria-label": info ? "Hide details (I)" : "Details (I)", title: info ? "Hide details (I)" : "Details (I)",
+        }, "i"),
         h("div", { className: "sg-faces-caption" },
-          frame && h("button", {
-            type: "button", className: "sg-faces-inset", onClick: () => actions.current.frame(1),
-            title: shown.frames.length > 1 ? "The face in this frame (, and . for more)" : "The face in this frame",
-            "aria-label": "The face in this frame",
-          }, h("img", { src: frame.src, alt: "", className: frame.whole ? "sg-contain" : "", draggable: false })),
+          frame && h("div", { className: "sg-faces-face" },
+            h("button", {
+              type: "button", className: "sg-faces-inset", onClick: () => actions.current.frame(1),
+              title: shown.frames.length > 1 ? "The face in this frame (, and . for more)" : "The face in this frame",
+              "aria-label": "The face in this frame",
+            }, h("img", { src: frame.src, alt: "", className: frame.whole ? "sg-contain" : "", draggable: false })),
+            h("span", { className: "sg-faces-score", style: { background: scoreColor(shown.score) }, title: "How closely the face matches" }, `${score}%`)),
           h("div", { className: "sg-faces-who" },
             h("span", { className: "sg-faces-lead" }, "Is this"),
             h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}?`))),
-        h("div", { className: "sg-faces-seam", style: { background: scoreColor(shown.score) }, title: "How closely the face matches" },
-          h("strong", null, `${score}%`), h("span", null, "match")));
+        info && details.length > 0 && h("div", { className: "sg-faces-details" },
+          h("h3", null, matchName(shown)),
+          h("p", null, matchSource(shown)),
+          h("dl", null, details.map((row) => h(React.Fragment, { key: row.label }, h("dt", null, row.label), h("dd", null, row.value))))));
     }
 
     const answering = loading || shown;
