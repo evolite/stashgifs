@@ -9,6 +9,16 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [9.6.0] - 2026-12-14
+
+### Features
+
+- GIFs page inside Stash: Stash saved filters chosen in Feeds show as tabs, with the filter's own sort
+
+### Bug Fixes
+
+- GIFs page inside Stash: opening the page while Stash's saved filters are still loading shows the loading spinner instead of an error page
+
 ## [9.5.1] - 2026-12-14
 
 ### Features
