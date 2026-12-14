@@ -2340,10 +2340,11 @@
     let index = -1;
     return h("div", { className: "sg-search" },
       h(Icon, { icon: Solid.faMagnifyingGlass, className: "sg-search-icon" }),
+      visual && !text && h("span", { className: "sg-search-hint", "aria-hidden": "true" }, "Search ", h("span", { className: "sg-ml-text" }, "anything")),
       h("input", {
         ref: inputRef, type: "search", className: "form-control sg-search-input", value: text,
-        placeholder: visual ? "Search anything" : "Search tags, performers, studios",
-        "aria-label": "Search", autoComplete: "off",
+        placeholder: visual ? "" : "Search tags, performers, studios",
+        "aria-label": visual ? "Search anything" : "Search", autoComplete: "off",
         onChange: (event) => { setText(event.target.value); setOpen(true); },
         onFocus: () => setOpen(true),
         onBlur: () => setOpen(false),
@@ -2835,10 +2836,9 @@
     const StudioSelect = component("StudioSelect");
     const ready = !loadingComponents && feed !== null;
     const filtering = tags.length + performers.length + studios.length;
-    const mlBadge = () => h("span", { className: "sg-ml sg-ml-badge", "aria-hidden": "true" }, h(AppIcon, { svg: APP_ICONS.SIMILAR_SVG }));
     const tabButton = ({ key, name }) => h("button", {
       key, type: "button", role: "tab", className: "sg-tab", "aria-selected": String(!special && feed?.key === key), onClick: () => openFeed(key),
-    }, key === "foryou" && mlBadge(), name);
+    }, key === "foryou" ? h("span", { className: "sg-ml-text" }, name) : name);
 
     useEffect(() => {
       const look = themeLook();
@@ -2860,7 +2860,7 @@
           ready && special && h("button", {
             type: "button", role: "tab", className: "sg-tab sg-tab-similar", "aria-selected": "true", onClick: () => setSpecial(null),
             title: special.kind === "find" ? "Leave the visual search" : special.kind === "filter" ? "Leave this saved filter" : "Leave More like this",
-          }, special.kind !== "filter" && mlBadge(), special.kind === "find" ? `“${special.text}” ` : special.kind === "filter" ? `${special.name} ` : "More like this ", h(Icon, { icon: Solid.faXmark }))),
+          }, special.kind === "filter" ? `${special.name} ` : h("span", { className: "sg-ml-text" }, special.kind === "find" ? `“${special.text}”` : "More like this"), " ", h(Icon, { icon: Solid.faXmark }))),
         ready && h(SearchBox, { inputRef: searchInput, visual: Boolean(caps?.search), savedSearches: settings.savedSearches || [], onPick: pickSearch }),
         h("div", { className: "sg-panel-actions" },
             h(Button, {

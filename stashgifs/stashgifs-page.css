@@ -1126,19 +1126,33 @@ body.sg-reel-full {
 
 .sg-face-chip.sg-ml { --sg-ml-inset: 1px; overflow: hidden; border-color: transparent; background: rgba(0, 0, 0, 0.25); color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); }
 
-.sg-ml-badge { --sg-ml-inset: 3px; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: -0.2rem 0.3rem -0.2rem -0.15rem; vertical-align: middle; color: #fff; }
-.sg-ml-badge .sg-app-icon svg { width: 15px; height: 15px; }
-
 .sg-ml-text {
+  --sg-ml-colours: linear-gradient(90deg, var(--sg-accent, var(--primary, #137cbd)), #ff6ec7, #ffb86b, #7ad7ff, #a78bfa);
   font-weight: 700;
-  background: linear-gradient(90deg, var(--sg-accent, var(--primary, #137cbd)), #ff6ec7, #ffb86b, #7ad7ff, #a78bfa, var(--sg-accent, var(--primary, #137cbd)));
-  background-size: 200% 100%;
+  background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.9) 50%, transparent 58%), var(--sg-ml-colours);
+  background-size: 300% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  background-position: 150% 0, 0 0;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: sg-ml-shimmer 6s linear infinite;
+  animation: sg-ml-shine 4s ease-in-out infinite;
 }
-@keyframes sg-ml-shimmer { to { background-position: -200% 0; } }
+@keyframes sg-ml-shine {
+  0%, 35% { background-position: 150% 0, 0 0; }
+  100% { background-position: -50% 0, 0 0; }
+}
+.sg-search-hint {
+  position: absolute;
+  left: 2.25rem;
+  top: 0;
+  z-index: 1;
+  line-height: 36px;
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.7);
+  pointer-events: none;
+  white-space: nowrap;
+}
 
 .sg-faces-ring:not(.sg-faces-unknown) {
   border-color: transparent;
