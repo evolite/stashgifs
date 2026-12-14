@@ -1502,20 +1502,21 @@
       return () => window.removeEventListener("keydown", onKey, true);
     }, []);
 
-    const still = (children) => h("div", { className: "sg-faces-card" },
-      h("div", { className: "sg-faces-still" }, preview && h("img", { src: preview, alt: "", draggable: false })),
+    const still = (children, scanning = false) => h("div", { className: "sg-faces-card" },
+      h("div", { className: "sg-faces-still" },
+        preview && h("img", { src: preview, alt: "", draggable: false }),
+        scanning && h("div", { className: "sg-faces-sweep", "aria-hidden": "true" })),
       children);
     const loading = !state.error && !state.matches;
     let body;
     if (loading) {
       body = still([
-        h("div", { key: "sweep", className: "sg-faces-sweep", "aria-hidden": "true" }),
         h("div", { key: "caption", className: "sg-faces-caption" },
           h("div", { className: "sg-faces-ring", "aria-hidden": "true" }),
           h("div", { className: "sg-faces-who", role: "status" },
             h("span", { className: "sg-faces-lead" }, "Is this"),
             h("h2", { className: "sg-faces-name" }, "Looking…"))),
-      ]);
+      ], true);
     } else if (!shown) {
       body = still(h("div", { className: "sg-faces-caption" },
         h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?"),
