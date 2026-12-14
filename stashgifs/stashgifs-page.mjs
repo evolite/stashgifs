@@ -1451,6 +1451,7 @@
     const [filtersOpen, setFiltersOpen] = useState(false);
     const [hd, setHd] = useState(() => localStorage.getItem(HD_KEY) !== "false");
     const [autoScroll, setAutoScroll] = useState(() => settings.reelAutoScroll === true);
+    useEffect(() => { if (settingsLoaded) setAutoScroll(settings.reelAutoScroll === true); }, [settingsLoaded]);
     const autoScrollSetting = useMemo(() => (autoScroll ? autoScrollOf(feedSettings) : null), [autoScroll, feedSettings]);
     const [full, toggleFull] = useFullScreen();
     const root = useRef(null);
