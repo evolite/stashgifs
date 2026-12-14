@@ -1768,7 +1768,7 @@
           h("button", {
             type: "button", className: `btn btn-secondary sg-icon-button${settingsOpen ? " active" : ""}`, title: "Settings", disabled: !settingsLoaded,
             onClick: () => setSettingsOpen(true),
-          }, h(Icon, { icon: Solid.faGear })),
+          }, h(Icon, { icon: Solid.faEllipsis })),
           h(UpdateHint),
           h("a", { className: "btn btn-secondary sg-icon-button", href: appUrl(), target: "_blank", rel: "noopener", title: "Open the full StashGifs" },
             h(Icon, { icon: Solid.faArrowUpRightFromSquare })))),
