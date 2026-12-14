@@ -98,10 +98,10 @@
     sceneMarkerUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
   }`);
 
-  const SUGGEST = gql(`query StashGifsSuggest($q: String!) {
-    findTags(filter: { q: $q, per_page: 8 }) { tags { id name } }
-    findPerformers(filter: { q: $q, per_page: 8 }) { performers { id name image_path } }
-    findStudios(filter: { q: $q, per_page: 6 }) { studios { id name } }
+  const SUGGEST = gql(`query StashGifsSuggest($q: String, $sort: String, $direction: SortDirectionEnum) {
+    findTags(filter: { q: $q, per_page: 8, sort: $sort, direction: $direction }) { tags { id name } }
+    findPerformers(filter: { q: $q, per_page: 8, sort: $sort, direction: $direction }) { performers { id name image_path } }
+    findStudios(filter: { q: $q, per_page: 6, sort: $sort, direction: $direction }) { studios { id name } }
   }`);
 
   const askStashNet = (client, args) => client.mutate({ mutation: ASK_STASHNET, variables: { args } })
@@ -2258,25 +2258,23 @@
 
   const pairsToItems = (pairs) => (pairs || []).map(([id, name]) => ({ id: String(id), name }));
 
+  const pickRandom = (list, count) => [...list].sort(() => Math.random() - 0.5).slice(0, count);
+
   function useSuggestions(client, text) {
-    const [found, setFound] = useState({ text: "", tags: [], performers: [], studios: [] });
+    const [found, setFound] = useState({ text: null, tags: [], performers: [], studios: [] });
     useEffect(() => {
       const q = text.trim();
-      if (!q) {
-        setFound({ text: "", tags: [], performers: [], studios: [] });
-        return undefined;
-      }
+      const variables = q ? { q } : { sort: "scenes_count", direction: "DESC" };
       let live = true;
       const timer = setTimeout(() => {
-        client.query({ query: SUGGEST, variables: { q } })
-          .then((result) => live && setFound({
-            text: q,
-            tags: result.data.findTags.tags,
-            performers: result.data.findPerformers.performers,
-            studios: result.data.findStudios.studios,
+        client.query({ query: SUGGEST, variables })
+          .then(({ data }) => live && setFound(q ? {
+            text: q, tags: data.findTags.tags, performers: data.findPerformers.performers, studios: data.findStudios.studios,
+          } : {
+            text: q, tags: pickRandom(data.findTags.tags, 3), performers: pickRandom(data.findPerformers.performers, 3), studios: [],
           }))
           .catch(() => {});
-      }, 200);
+      }, q ? 200 : 0);
       return () => {
         live = false;
         clearTimeout(timer);
@@ -2298,7 +2296,7 @@
     }, h(Icon, { icon: Solid.faCircleArrowUp }));
   }
 
-  function SearchBox({ inputRef, visual, savedSearches, onPick }) {
+  function SearchBox({ inputRef, visual, saved, hides, selected, onPick }) {
     const client = useApolloClient();
     const [text, setText] = useState("");
     const [open, setOpen] = useState(false);
@@ -2306,18 +2304,29 @@
     const found = useSuggestions(client, text);
     const q = text.trim();
     const needle = q.toLowerCase();
+    const hidden = (kind) => visual && hides[kind] === true;
+    const entities = (kind, list, icon) => list.map((item) => ({
+      kind, item, label: item.name, icon, image: item.image_path, on: selected[kind].has(String(item.id)),
+    }));
 
     const sections = [];
-    if (q) {
+    const savedOptions = hidden("saved") ? [] : saved
+      .filter((entry) => !q || entry.name.toLowerCase().includes(needle))
+      .map((entry) => ({ kind: "saved", key: entry.key, label: entry.name, icon: entry.icon }));
+    if (!q) {
+      if (!hidden("saved")) sections.push(["Saved", [{ kind: "favorites", label: "Favorites", icon: Solid.faHeart, on: selected.favorites }, ...savedOptions]]);
+    } else {
+      if (savedOptions.length > 0) sections.push(["Saved", savedOptions.slice(0, 6)]);
       if (visual) sections.push(["Visual search", [{ kind: "find", text: q, label: `Find “${q}”`, icon: Solid.faWandMagicSparkles }]]);
-      const saved = savedSearches.filter((search) => search.name.toLowerCase().includes(needle)).slice(0, 5)
-        .map((search) => ({ kind: "saved", search, label: search.name, icon: Solid.faBookmark }));
-      if (saved.length > 0) sections.push(["Saved", saved]);
-      if (found.text === q) {
-        if (found.tags.length > 0) sections.push(["Tags", found.tags.map((tag) => ({ kind: "tag", item: tag, label: tag.name, icon: Solid.faTag }))]);
-        if (found.performers.length > 0) sections.push(["Performers", found.performers.map((performer) => ({ kind: "performer", item: performer, label: performer.name, image: performer.image_path }))]);
-        if (found.studios.length > 0) sections.push(["Studios", found.studios.map((studio) => ({ kind: "studio", item: studio, label: studio.name, icon: Solid.faVideo }))]);
-      }
+    }
+    if (found.text === q) {
+      const tags = hidden("tags") ? [] : entities("tag", found.tags, Solid.faTag);
+      const performers = hidden("performers") ? [] : entities("performer", found.performers);
+      const studios = hidden("studios") ? [] : entities("studio", found.studios, Solid.faVideo);
+      if (!q && tags.length + performers.length > 0) sections.push(["Suggested", [...tags, ...performers]]);
+      if (q && tags.length > 0) sections.push(["Tags", tags]);
+      if (q && performers.length > 0) sections.push(["Performers", performers]);
+      if (q && studios.length > 0) sections.push(["Studios", studios]);
     }
     const options = sections.flatMap(([, list]) => list);
     useEffect(() => setHighlight(0), [q, options.length]);
@@ -2325,6 +2334,7 @@
     const pick = (option) => {
       if (!option) return;
       onPick(option);
+      if (["tag", "performer", "studio", "favorites"].includes(option.kind)) return;
       setText("");
       setOpen(false);
       inputRef.current?.blur();
@@ -2361,14 +2371,16 @@
             index += 1;
             const mine = index;
             return h("button", {
-              key: `${option.kind}:${option.item?.id ?? option.search?.id ?? option.text}`,
-              type: "button", className: `dropdown-item sg-search-item${mine === highlight ? " active" : ""}`,
+              key: `${option.kind}:${option.item?.id ?? option.key ?? option.text}`,
+              type: "button", className: `dropdown-item sg-search-item${mine === highlight ? " active" : ""}${option.on ? " sg-picked" : ""}`,
+              "aria-pressed": option.on === undefined ? undefined : String(option.on),
               onMouseEnter: () => setHighlight(mine), onClick: () => pick(option),
             },
             option.image
               ? h("img", { className: "sg-search-thumb", src: option.image, alt: "" })
               : h(Icon, { icon: option.icon, className: "sg-search-item-icon" }),
-            h("span", { className: option.kind === "find" ? "sg-ml-text" : undefined }, option.label));
+            h("span", { className: option.kind === "find" ? "sg-ml-text" : undefined }, option.label),
+            option.on && h(Icon, { icon: Solid.faCheck, className: "sg-search-check" }));
           })))));
   }
 
@@ -2654,7 +2666,6 @@
     const [performers, setPerformers] = useState(back?.performers ?? []);
     const [studios, setStudios] = useState(back?.studios ?? []);
     const [seed, setSeed] = useState(() => back?.seed ?? newSeed());
-    const [filtersOpen, setFiltersOpen] = useState(false);
     const [hd, setHd] = useState(() => localStorage.getItem(HD_KEY) !== "false");
     const [autoScroll, setAutoScroll] = useState(() => back?.autoScroll ?? settings.reelAutoScroll === true);
     useEffect(() => { if (settingsLoaded && !back) setAutoScroll(settings.reelAutoScroll === true); }, [settingsLoaded]);
@@ -2756,10 +2767,6 @@
         setChosen(plainFeed);
       }
     };
-    const filter = (setter) => (values) => {
-      setter(values);
-      if (values.length > 0) leaveMl();
-    };
     const [barHidden, setBarHidden] = useState(false);
     const autoHide = settings.autoHideSearchBar !== false;
     useEffect(() => {
@@ -2786,7 +2793,6 @@
       leaveMl();
     };
     const onFilter = useCallback((kind, item) => filterBy.current(kind, item), []);
-    const add = (setter, item) => setter((list) => (list.some((entry) => entry.id === item.id) ? list : [...list, item]));
     const openSaved = (key) => {
       if (!key) return;
       setTags([]);
@@ -2798,11 +2804,25 @@
       }
       if (key.startsWith("search:")) {
         const search = (settings.savedSearches || []).find((saved) => `search:${saved.id}` === key);
-        if (search) pickSearch({ kind: "saved", search });
+        if (!search) return;
+        setTags(pairsToItems(search.tags));
+        setPerformers(pairsToItems(search.performers));
+        setStudios(pairsToItems(search.studios));
+        setSpecial(null);
+        setChosen(plainFeed);
         return;
       }
       const saved = (savedFilters || []).find((filter) => `filter:${filter.id}` === key);
       if (saved) setSpecial({ kind: "filter", key, name: saved.name, savedFilter: { id: saved.id, mode: saved.mode } });
+    };
+    const savedOptions = useMemo(() => [
+      ...(settings.savedSearches || []).map((search) => ({ key: `search:${search.id}`, name: search.name, icon: Solid.faBookmark })),
+      ...(savedFilters || []).map((saved) => ({ key: `filter:${saved.id}`, name: saved.name, icon: Solid.faFilter })),
+    ], [settings.savedSearches, savedFilters]);
+    const favoriteTag = useRef(null);
+    const toggleFavorites = async () => {
+      favoriteTag.current ??= (await client.query({ query: FIND_TAG, variables: { name: FAVORITE_TAG } }).catch(() => null))?.data?.findTags.tags[0] ?? null;
+      if (favoriteTag.current) filterBy.current("tags", favoriteTag.current);
     };
     const pickSearch = (option) => {
       if (option.kind === "find") {
@@ -2810,30 +2830,20 @@
         setPerformers([]);
         setStudios([]);
         setSpecial({ kind: "find", text: option.text });
-        return;
-      }
-      if (option.kind === "saved") {
-        const key = `search:${option.search.id}`;
-        if (tabs.some((tab) => tab.key === key)) {
-          setTags([]);
-          setPerformers([]);
-          setStudios([]);
-          openFeed(key);
-          return;
-        }
-        setTags(pairsToItems(option.search.tags));
-        setPerformers(pairsToItems(option.search.performers));
-        setStudios(pairsToItems(option.search.studios));
-        setSpecial(null);
-        setChosen(plainFeed);
-        return;
-      }
-      const item = { id: option.item.id, name: option.item.name };
-      if (option.kind === "tag") add(setTags, item);
-      else if (option.kind === "performer") add(setPerformers, item);
-      else add(setStudios, item);
-      leaveMl();
+      } else if (option.kind === "saved") openSaved(option.key);
+      else if (option.kind === "favorites") toggleFavorites();
+      else filterBy.current(`${option.kind}s`, option.item);
     };
+    const searchHides = {
+      tags: settings.aiHideSearchBarTags, performers: settings.aiHideSearchBarPerformers,
+      studios: settings.aiHideSearchBarStudios, saved: settings.aiHideSearchBarSaved,
+    };
+    const selected = {
+      tag: new Set(tags.map((item) => String(item.id))),
+      performer: new Set(performers.map((item) => String(item.id))),
+      studio: new Set(studios.map((item) => String(item.id))),
+    };
+    selected.favorites = tags.some((item) => item.name === FAVORITE_TAG);
     const chips = [
       ...tags.map((item) => ({ item, kind: "tag", remove: () => setTags((list) => list.filter((entry) => entry.id !== item.id)) })),
       ...performers.map((item) => ({ item, kind: "performer", remove: () => setPerformers((list) => list.filter((entry) => entry.id !== item.id)) })),
@@ -2841,11 +2851,7 @@
     ];
 
     const LoadingIndicator = component("LoadingIndicator");
-    const TagSelect = component("TagSelect");
-    const PerformerSelect = component("PerformerSelect");
-    const StudioSelect = component("StudioSelect");
     const ready = !loadingComponents && feed !== null;
-    const filtering = tags.length + performers.length + studios.length;
     const tabButton = ({ key, name }) => h("button", {
       key, type: "button", role: "tab", className: "sg-tab", "aria-selected": String(!special && feed?.key === key), onClick: () => openFeed(key),
     }, name);
@@ -2862,7 +2868,7 @@
       return () => document.documentElement.classList.remove("sg-lite");
     }, []);
     return h("div", { className: `sg-reel${full ? " sg-reel--full" : ""}`, ref: root },
-      h("div", { className: `sg-reel-bar${barHidden && !filtersOpen && !settingsOpen ? " sg-bar-hidden" : ""}` },
+      h("div", { className: `sg-reel-bar${barHidden && !settingsOpen ? " sg-bar-hidden" : ""}` },
         h("div", { className: "sg-panel" },
         h("div", { className: "sg-panel-row" },
         h("div", { className: "sg-tabs", role: "tablist" },
@@ -2871,12 +2877,8 @@
             type: "button", role: "tab", className: "sg-tab sg-tab-similar", "aria-selected": "true", onClick: () => setSpecial(null),
             title: special.kind === "find" ? "Leave the visual search" : special.kind === "filter" ? "Leave this saved filter" : "Leave More like this",
           }, special.kind === "filter" ? `${special.name} ` : h("span", { className: "sg-ml-text" }, special.kind === "find" ? `“${special.text}”` : "More like this"), " ", h(Icon, { icon: Solid.faXmark }))),
-        ready && h(SearchBox, { inputRef: searchInput, visual: Boolean(caps?.search), savedSearches: settings.savedSearches || [], onPick: pickSearch }),
+        ready && h(SearchBox, { inputRef: searchInput, visual: Boolean(caps?.search), saved: savedOptions, hides: searchHides, selected, onPick: pickSearch }),
         h("div", { className: "sg-panel-actions" },
-            h(Button, {
-              variant: "secondary", className: "sg-icon-button", active: filtersOpen, title: "Filter by tags, performers and studios",
-              "aria-expanded": String(filtersOpen), onClick: () => setFiltersOpen((open) => !open),
-            }, h(Icon, { icon: Solid.faFilter }), filtering > 0 && h("span", { className: "sg-count" }, filtering)),
             h(Button, {
               variant: "secondary", className: "sg-icon-button", active: full, onClick: toggleFull,
               title: full ? "Show Stash around the feed (,)" : "Full screen (,)", "aria-pressed": String(full),
@@ -2895,19 +2897,6 @@
             item.name,
             h("button", { type: "button", className: "sg-chip-remove", onClick: remove, "aria-label": `Remove ${item.name}` },
               h(Icon, { icon: Solid.faXmark }))))))),
-      filtersOpen && ready && h("div", { className: "sg-reel-filters" },
-        TagSelect && h(TagSelect, { isMulti: true, values: tags, onSelect: filter(setTags), noSelectionString: "Tags", className: "sg-select" }),
-        PerformerSelect && h(PerformerSelect, { isMulti: true, values: performers, onSelect: filter(setPerformers), noSelectionString: "Performers", className: "sg-select" }),
-        StudioSelect && h(StudioSelect, { isMulti: true, values: studios, onSelect: filter(setStudios), noSelectionString: "Studios", className: "sg-select" }),
-        h(Form.Control, {
-          as: "select", className: "sg-select sg-saved-select", value: special?.kind === "filter" ? special.key : "",
-          onChange: (event) => openSaved(event.target.value), "aria-label": "Open a saved filter",
-        },
-        h("option", { value: "" }, "Saved filters…"),
-        (settings.savedSearches || []).length > 0 && h("optgroup", { label: "My searches" },
-          settings.savedSearches.map((search) => h("option", { key: search.id, value: `search:${search.id}` }, search.name))),
-        (savedFilters || []).length > 0 && h("optgroup", { label: "Stash filters" },
-          savedFilters.map((saved) => h("option", { key: saved.id, value: `filter:${saved.id}` }, saved.name))))),
       ready ? h(MemoFeed, {
         feed, tags, performers, studios, seed, hd, settings: feedSettings, display, excluded,
         autoScroll: autoScrollSetting,
