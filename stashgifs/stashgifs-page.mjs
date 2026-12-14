@@ -121,7 +121,8 @@
   }
 
   function useAppSettings(client) {
-    const [settings, setSettings] = useState(appSettings);
+    const fromStash = useStashConfiguration().data?.configuration?.plugins?.stashgifs?.settings;
+    const [settings, setSettings] = useState(() => (fromStash && typeof fromStash === "object" ? migrated(fromStash) : appSettings()));
     const [loaded, setLoaded] = useState(false);
     const timer = useRef(null);
     useEffect(() => {
@@ -230,7 +231,7 @@
   const perf = (...parts) => { if (PERF_LOG) console.info("[StashGifs]", ...parts); };
 
   function useStashNet(client) {
-    const [caps, setCaps] = useState(() => JSON.parse(sessionStorage.getItem(CAPS_KEY) || "null") ?? undefined);
+    const [caps, setCaps] = useState(() => readJSON(CAPS_KEY, null) ?? undefined);
     useEffect(() => {
       let live = true;
       askStashNet(client, { mode: "health" })
@@ -240,7 +241,7 @@
         })
         .catch(() => ({ forYou: false, similar: false, search: false }))
         .then((found) => {
-          sessionStorage.setItem(CAPS_KEY, JSON.stringify(found));
+          localStorage.setItem(CAPS_KEY, JSON.stringify(found));
           if (live) setCaps((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
         });
       return () => { live = false; };
@@ -760,7 +761,7 @@
       const shares = mlShares(content, mlTypes(content));
       const unused = (type) => current.hits.filter((hit, i) => !current.used.has(i) && (!type || hit.type === type)).length;
       const short = () => unused() < take || Object.entries(shares).some(([type, share]) => unused(type) < Math.round(take * share));
-      for (let extra = 0; extra < 3 && short() && more(); extra++) await fetchHits(current);
+      if (short() && more()) await fetchHits(current);
       const picked = pickByShare(current.hits, current.used, take, shares);
       const hitsDone = unused() === 0 && !more();
       current.pool = current.pool || [];
@@ -1298,7 +1299,7 @@
       if (!element || done || error) return;
       const observer = new IntersectionObserver((entries) => {
         if (entries.some((entry) => entry.isIntersecting)) loadMore();
-      }, { root: scroller.current, rootMargin: "200% 0px" });
+      }, { root: scroller.current, rootMargin: "600% 0px" });
       observer.observe(element);
       return () => observer.disconnect();
     }, [loadMore, done, error, items.length]);
