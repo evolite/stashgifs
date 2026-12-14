@@ -265,7 +265,9 @@
     });
     return match.local ? [{ label: "Stash", to: `/performers/${match.id}` }, ...sites] : sites;
   }
-  const scoreColor = (score) => `hsl(${Math.round(Math.min(1, Math.max(0, (score - 0.25) / 0.4)) * 120)}, 65%, 42%)`;
+  const scoreHue = (score) => Math.round(Math.min(1, Math.max(0, (score - 0.25) / 0.4)) * 120);
+  const scoreColor = (score) => `hsl(${scoreHue(score)}, 65%, 42%)`;
+  const scoreText = (score) => `hsl(${scoreHue(score)}, 80%, 65%)`;
 
   async function resolveMatch(client, match) {
     if (match.local) return { id: match.id, name: match.name };
@@ -1582,15 +1584,17 @@
           "aria-expanded": String(info), "aria-label": info ? "Hide details (I)" : "Details (I)", title: info ? "Hide details (I)" : "Details (I)",
         }, "i"),
         h("div", { className: "sg-faces-caption" },
-          frame && h("div", { className: "sg-faces-face" },
+          frame && h("div", {
+            className: "sg-faces-face", title: `${score}% match`,
+            style: { background: `conic-gradient(${scoreColor(shown.score)} ${score * 3.6}deg, rgba(255, 255, 255, 0.25) 0)` },
+          },
             h("button", {
               type: "button", className: "sg-faces-inset", onClick: () => actions.current.frame(1),
               title: shown.frames.length > 1 ? "The face in this frame (, and . for more)" : "The face in this frame",
               "aria-label": "The face in this frame",
-            }, h("img", { src: frame.src, alt: "", className: frame.whole ? "sg-contain" : "", draggable: false })),
-            h("span", { className: "sg-faces-score", style: { background: scoreColor(shown.score) }, title: "How closely the face matches" }, `${score}%`)),
+            }, h("img", { src: frame.src, alt: "", className: frame.whole ? "sg-contain" : "", draggable: false }))),
           h("div", { className: "sg-faces-who" },
-            h("span", { className: "sg-faces-lead" }, "Is this"),
+            h("span", { className: "sg-faces-lead" }, "Is this ", h("strong", { style: { color: scoreText(shown.score) } }, `· ${score}% match`)),
             h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}?`))),
         info && details.length > 0 && h("div", { className: "sg-faces-details" },
           h("h3", null, matchName(shown)),
