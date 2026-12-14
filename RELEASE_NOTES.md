@@ -9,6 +9,12 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [9.5.0] - 2026-12-14
+
+### Features
+
+- File types can be set to "all": every image shows, and the Images feed skips the file type check entirely, which makes it much faster on big libraries. Works in the app and in the GIFs page inside Stash
+
 ## [9.4.0] - 2026-12-14
 
 ### Features
