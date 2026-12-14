@@ -98,6 +98,10 @@
     sceneMarkerUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
   }`);
 
+  const ITEM_TAGS = gql(`query StashGifsItemTags($markers: [ID!], $images: [ID!], $withMarkers: Boolean!, $withImages: Boolean!) {
+    findSceneMarkers(ids: $markers, filter: { per_page: -1 }) @include(if: $withMarkers) { scene_markers { id primary_tag { id name } tags { id name } } }
+    findImages(ids: $images, filter: { per_page: -1 }) @include(if: $withImages) { images { id tags { id name } } }
+  }`);
   const MARKER_TITLES = gql(`query StashGifsMarkerTitles($q: String!) {
     findSceneMarkers(filter: { q: $q, per_page: 20 }) { scene_markers { id title } }
   }`);
@@ -429,6 +433,8 @@
       age: settings.showProductionAge === true,
       title: settings.showSceneTitle === true,
       markerTitles: settings.searchMarkersByName === true,
+      tagSuggest: settings.mlEnabled !== false && settings.aiTagSuggestions === true,
+      hideTagSearch: settings.aiHideTagSearch === true,
       bookmark: settings.showBookmarkButton === true,
       tiers: settings.showPerformerEmbellishment === true,
       sceneTags: settings.showSceneTags === true,
@@ -1703,6 +1709,43 @@
         : h("div", { className: "sg-faces-actions" }, undoButton, h(Button, { variant: "secondary", className: "sg-faces-close", onClick: onClose }, "Close")));
   }
 
+  const TAG_LOOKALIKES = 25;
+  const TAG_SPREAD = 0.02;
+  const TAG_MIN_SHARE = 0.25;
+  const TAG_SHOWN = 5;
+
+  async function suggestTags(client, item, root) {
+    const frame = captureFrame(root);
+    const answer = await askStashNet(client, {
+      mode: "similar", item, types: ["marker", "image"], limit: TAG_LOOKALIKES, offset: 0, ...(frame ? { image: jpegOf(frame, 0.8) } : {}),
+    });
+    const hits = (answer?.results || []).filter((hit) => hit.type === "marker" || hit.type === "image");
+    if (hits.length === 0) return [];
+    const markers = hits.filter((hit) => hit.type === "marker").map((hit) => hit.id);
+    const images = hits.filter((hit) => hit.type === "image").map((hit) => hit.id);
+    const { data } = await client.query({
+      query: ITEM_TAGS, variables: { markers, images, withMarkers: markers.length > 0, withImages: images.length > 0 },
+    });
+    const tagsOf = new Map([
+      ...(data.findSceneMarkers?.scene_markers || []).map((marker) => [`marker:${marker.id}`, [marker.primary_tag, ...marker.tags].filter(Boolean)]),
+      ...(data.findImages?.images || []).map((image) => [`image:${image.id}`, image.tags]),
+    ]);
+    const best = hits[0].score;
+    const totals = new Map();
+    let weight = 0;
+    for (const hit of hits) {
+      const score = Math.exp((hit.score - best) / TAG_SPREAD);
+      weight += score;
+      for (const tag of new Map((tagsOf.get(`${hit.type}:${hit.id}`) || []).map((tag) => [tag.id, tag])).values()) {
+        const entry = totals.get(tag.id) ?? { id: tag.id, name: tag.name, share: 0 };
+        entry.share += score;
+        totals.set(tag.id, entry);
+      }
+    }
+    return [...totals.values()].map((tag) => ({ ...tag, share: tag.share / weight }))
+      .filter((tag) => tag.share >= TAG_MIN_SHARE).sort((a, b) => b.share - a.share);
+  }
+
   function faceItemOf(post, element, playback) {
     if (post.kind === "image") return { type: "image", id: post.image.id };
     if (!post.scene) return undefined;
@@ -1752,6 +1795,25 @@
       }
     }, []);
     const box = useRef(null);
+    const [suggestedTags, setSuggestedTags] = useState(null);
+    const tagSuggest = display.tagSuggest && canSimilar && Boolean(post.similar);
+    useEffect(() => {
+      if (!tagSuggest || !active || paused || suggestedTags !== null) return undefined;
+      let live = true;
+      const timer = setTimeout(() => {
+        setSuggestedTags("busy");
+        suggestTags(client, post.similar, box.current)
+          .then((found) => live && setSuggestedTags(found))
+          .catch((error) => {
+            console.debug("Tag suggestions failed", error);
+            if (live) setSuggestedTags([]);
+          });
+      }, 1500);
+      return () => {
+        live = false;
+        clearTimeout(timer);
+      };
+    }, [tagSuggest, active, paused, suggestedTags === null]);
     const fill = useRef(null);
     const lastTime = useRef(0);
     const resolved = playbackOf(post, hd || broken, toEnd, sourceIndex, maxRes);
@@ -2009,6 +2071,8 @@
 
     const TagLink = component("TagLink");
     const shownTags = postTags(post, tags, display, favoriteId);
+    const haveTags = new Set([...tags, ...shownTags].map((tag) => String(tag.id)));
+    const newTags = Array.isArray(suggestedTags) ? suggestedTags.filter((tag) => !haveTags.has(String(tag.id))).slice(0, TAG_SHOWN) : [];
     const performers = shownPerformers(people, display);
     const TagSelect = component("TagSelect");
     const PerformerSelect = component("PerformerSelect");
@@ -2069,13 +2133,19 @@
             type: "button", className: `sg-face-chip sg-ml${people.length > 0 ? " sg-subtle" : ""}`, onClick: askFaces,
             title: "Who's this?", "aria-label": "Suggest performers",
           }, "?")),
-        shownTags.length > 0 && h("div", { className: "sg-post-row" },
+        (shownTags.length > 0 || newTags.length > 0 || suggestedTags === "busy") && h("div", { className: "sg-post-row" },
           (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map((tag) => h("span", { key: tag.id, className: "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag), title: `Filter by ${tag.name} (Ctrl+click opens the tag)` },
             TagLink ? h(TagLink, { tag, linkType: post.tagLinkType })
               : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name))),
-          !allTags && shownTags.length > TAG_LIMIT && h(MoreToggle, { count: shownTags.length - TAG_LIMIT, noun: "tags", onClick: () => setAllTags(true) })),
+          !allTags && shownTags.length > TAG_LIMIT && h(MoreToggle, { count: shownTags.length - TAG_LIMIT, noun: "tags", onClick: () => setAllTags(true) }),
+          newTags.map((tag) => h("button", {
+            key: `suggested:${tag.id}`, type: "button", className: "sg-tag-suggested", onClick: () => saveTags([...tags, { id: tag.id, name: tag.name }]),
+            title: `Suggested from similar posts (${Math.round(tag.share * 100)}% of them have it). Click to add.`, "aria-label": `Add suggested tag ${tag.name}`,
+          }, h("span", { className: "sg-ml-text" }, "#"), tag.name)),
+          suggestedTags === "busy" && h("span", { className: "sg-tag-suggested sg-tag-ghost", title: "StashNet is suggesting tags from what is on screen" },
+            h("span", { className: "sg-ml-text" }, "#"), h("span", { className: "sg-tag-ghost-bar" }))),
         editing && h("div", { className: "sg-edit" },
-          TagSelect && h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" }),
+          TagSelect && !(display.tagSuggest && display.hideTagSearch && canSimilar) && h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" }),
           PerformerSelect && h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),
       h("div", { className: "sg-reel-actions" },
         h(Button, {
