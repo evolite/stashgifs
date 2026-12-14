@@ -1058,9 +1058,10 @@
       }
       const { mode, object_filter: objectFilter, find_filter: findFilter } = current.saved;
       const objectFilterInput = savedObjectFilter(objectFilter);
+      const ownSort = findFilter?.sort && !findFilter.sort.startsWith("random") ? findFilter.sort : null;
       const sorted = (page) => ({
         ...page, q: findFilter?.q || undefined,
-        sort: findFilter?.sort || page.sort, direction: findFilter?.sort ? (findFilter.direction || "DESC") : page.direction,
+        sort: ownSort || page.sort, direction: ownSort ? (findFilter.direction || "DESC") : page.direction,
       });
       const isImages = mode === "IMAGES";
       const list = await source(current, isImages ? "images" : "markers", true, (page) => isImages
