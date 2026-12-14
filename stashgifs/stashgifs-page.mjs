@@ -1984,7 +1984,7 @@
           (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(PerformerBadge, { key: performer.id, performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter })),
           !allPeople && performers.length > PERFORMER_LIMIT && h(MoreToggle, { count: performers.length - PERFORMER_LIMIT, noun: "performers", onClick: () => setAllPeople(true) }),
           faces && h("button", {
-            type: "button", className: `sg-face-chip${people.length > 0 ? " sg-subtle" : ""}`, onClick: askFaces,
+            type: "button", className: `sg-face-chip sg-ml${people.length > 0 ? " sg-subtle" : ""}`, onClick: askFaces,
             title: "Who's this?", "aria-label": "Suggest performers",
           }, "?")),
         shownTags.length > 0 && h("div", { className: "sg-post-row" },
@@ -2008,7 +2008,7 @@
           variant: "secondary", className: `sg-round sg-edit-button${editing ? " sg-on" : ""}`, onClick: toggleEdit,
           title: editing ? "Done editing (E)" : "Edit tags and performers (E)", "aria-pressed": String(editing),
         }, h(Icon, { icon: Solid.faPen })),
-        canSimilar && h(Button, { variant: "secondary", className: "sg-round sg-similar", onClick: similar, title: "More like this (S)" },
+        canSimilar && h(Button, { variant: "secondary", className: "sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)" },
           h(AppIcon, { svg: APP_ICONS.SIMILAR_SVG })),
         display.views && views != null && h(Button, { variant: "secondary", className: "sg-round sg-views", tabIndex: -1, title: `Played ${views} times` },
           h(AppIcon, { svg: APP_ICONS.EYE_SVG }), h("span", { className: "sg-count" }, views)),
@@ -2356,7 +2356,7 @@
             option.image
               ? h("img", { className: "sg-search-thumb", src: option.image, alt: "" })
               : h(Icon, { icon: option.icon, className: "sg-search-item-icon" }),
-            h("span", null, option.label));
+            h("span", { className: option.kind === "find" ? "sg-ml-text" : undefined }, option.label));
           })))));
   }
 
@@ -2828,9 +2828,10 @@
     const StudioSelect = component("StudioSelect");
     const ready = !loadingComponents && feed !== null;
     const filtering = tags.length + performers.length + studios.length;
+    const mlBadge = () => h("span", { className: "sg-ml sg-ml-badge", "aria-hidden": "true" }, h(AppIcon, { svg: APP_ICONS.SIMILAR_SVG }));
     const tabButton = ({ key, name }) => h("button", {
       key, type: "button", role: "tab", className: "sg-tab", "aria-selected": String(!special && feed?.key === key), onClick: () => openFeed(key),
-    }, name);
+    }, key === "foryou" && mlBadge(), name);
 
     useEffect(() => {
       const look = themeLook();
@@ -2852,7 +2853,7 @@
           ready && special && h("button", {
             type: "button", role: "tab", className: "sg-tab sg-tab-similar", "aria-selected": "true", onClick: () => setSpecial(null),
             title: special.kind === "find" ? "Leave the visual search" : special.kind === "filter" ? "Leave this saved filter" : "Leave More like this",
-          }, special.kind === "find" ? `“${special.text}” ` : special.kind === "filter" ? `${special.name} ` : "More like this ", h(Icon, { icon: Solid.faXmark }))),
+          }, special.kind !== "filter" && mlBadge(), special.kind === "find" ? `“${special.text}” ` : special.kind === "filter" ? `${special.name} ` : "More like this ", h(Icon, { icon: Solid.faXmark }))),
         ready && h(SearchBox, { inputRef: searchInput, visual: Boolean(caps?.search), savedSearches: settings.savedSearches || [], onPick: pickSearch }),
         h("div", { className: "sg-panel-actions" },
             h(Button, {
