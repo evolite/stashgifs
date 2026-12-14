@@ -1574,7 +1574,7 @@
     return liteDevice;
   }
 
-  function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onUnreject, onClose }) {
+  function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onUnreject, onClose, tagged = 0 }) {
     const client = useApolloClient();
     const [state, setState] = useState({ matches: null, error: null });
     const [current, setCurrent] = useState(0);
@@ -1664,8 +1664,10 @@
       body = still(h("div", { className: "sg-faces-caption" },
         h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?"),
         h("div", { className: "sg-faces-who", role: "status" },
-          h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : declined.length > 0 ? "That was everyone" : "No one recognised"),
-          h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error) : declined.length > 0 ? "Said No by mistake? Undo brings them back." : "Nobody you know is in this frame."))));
+          h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : declined.length > 0 ? "That was everyone" : tagged > 0 ? "No one new" : "No one recognised"),
+          h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error)
+            : declined.length > 0 ? "Said No by mistake? Undo brings them back."
+              : tagged > 0 ? `No one in this frame besides the ${tagged === 1 ? "performer" : "performers"} already on this post.` : "Nobody you know is in this frame."))));
     } else {
       const frame = shown.frames[frameAt] ?? shown.frames[0];
       const scored = shown.score != null;
@@ -2426,7 +2428,7 @@
       playback && h("div", { className: "sg-progress", onClick: seek, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
         h("div", { className: "sg-progress-fill", ref: fill })),
       asking && h(FaceDialog, {
-        load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: closeFaces,
+        load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: closeFaces, tagged: people.length,
         onReject: (id) => rejected.current.add(id),
         onUnreject: (id) => rejected.current.delete(id),
       }));
