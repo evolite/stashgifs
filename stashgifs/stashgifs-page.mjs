@@ -2659,6 +2659,20 @@
       }
       setChosen(key);
     };
+    const mlBefore = useRef(null);
+    useEffect(() => {
+      if (!settingsLoaded) return;
+      const turnedOn = mlBefore.current === false && mlOn;
+      mlBefore.current = mlOn;
+      if (!turnedOn) return;
+      const feeds = chosenFeeds(settings);
+      if (!feeds.includes("foryou") && feeds.length < MAX_FEEDS) saveSettings({ feeds: [...feeds, "foryou"] });
+      setSpecial(null);
+      setTags([]);
+      setPerformers([]);
+      setStudios([]);
+      setChosen("foryou");
+    }, [mlOn, settingsLoaded]);
     const showSimilar = useCallback((post) => setSpecial({ kind: "similar", post }), []);
     const plainFeed = tabs.some((tab) => tab.key === "all") ? "all" : (tabs.find((tab) => tab.key !== "foryou")?.key ?? "all");
     const leaveMl = () => {
