@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [9.6.0] - 2026-12-14
+
+### Bug Fixes
+
+- Wait for the feed tabs instead of crashing while saved filters load
+
+### Features
+
+- Stash saved filters as feed tabs
+
 ## [9.5.1] - 2026-12-14
 
 ### Bug Fixes
