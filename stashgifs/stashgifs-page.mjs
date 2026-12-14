@@ -31,7 +31,8 @@
   const newSeed = () => Math.floor(Math.random() * 2 ** 31);
   const appUrl = () => new URL("plugin/stashgifs/assets/app/", document.baseURI).href;
 
-  const SCENE_FIELDS = "id title date rating100 o_counter play_count paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name } performers { id name gender tags { id name } } tags { id name }";
+  const PERFORMER_PARTS = "id name gender image_path birthdate tags { id name }";
+  const SCENE_FIELDS = `id title date rating100 o_counter play_count paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name } performers { ${PERFORMER_PARTS} } tags { id name }`;
   const MARKERS = gql(`query StashGifsMarkers($filter: FindFilterType, $markerFilter: SceneMarkerFilterType, $ids: [ID!]) {
     findSceneMarkers(filter: $filter, scene_marker_filter: $markerFilter, ids: $ids) {
       count
@@ -53,7 +54,7 @@
         id title date rating100 o_counter
         paths { image thumbnail preview }
         studio { id name }
-        performers { id name gender tags { id name } }
+        performers { ${PERFORMER_PARTS} }
         tags { id name }
         visual_files { ... on VideoFile { path video_codec duration } ... on ImageFile { path } }
       }
@@ -73,7 +74,7 @@
   const IMAGE_TAGS = gql(`mutation StashGifsImageTags($id: ID!, $tags: [ID!]) {
     imageUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
   }`);
-  const PERFORMER_FIELDS = "performers { id name gender tags { id name } }";
+  const PERFORMER_FIELDS = `performers { ${PERFORMER_PARTS} }`;
   const SCENE_PERFORMERS = gql(`mutation StashGifsScenePerformers($id: ID!, $performers: [ID!]) {
     sceneUpdate(input: { id: $id, performer_ids: $performers }) { id ${PERFORMER_FIELDS} }
   }`);
@@ -165,7 +166,7 @@
   }
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
-    "showOCountButton", "showRatingButton", "showViewCountBadge"];
+    "showOCountButton", "showRatingButton", "showViewCountBadge", "showProductionAge"];
 
   function displayOf(settings) {
     return {
@@ -176,6 +177,7 @@
       oCount: settings.showOCountButton !== false,
       rating: settings.showRatingButton !== false,
       views: settings.showViewCountBadge !== false,
+      age: settings.showProductionAge === true,
       sceneTags: settings.showSceneTags === true,
       performerTags: settings.showPerformerTags === true,
     };
@@ -536,7 +538,7 @@
     const scene = marker.scene;
     return {
       key: `marker:${marker.id}`, kind: "marker", seenKey: `marker:${marker.id}`,
-      title: marker.title || scene.title || marker.primary_tag.name,
+      title: marker.title || scene.title || marker.primary_tag.name, date: scene.date || null,
       scene, start: marker.seconds, end: marker.end_seconds ?? null, clip: marker.stream, poster: marker.screenshot,
       shownTags: [marker.primary_tag, ...marker.tags.filter((tag) => tag.id !== marker.primary_tag.id)],
       ownTags: marker.tags, tagLinkType: "scene_marker",
@@ -549,7 +551,7 @@
   function fromScene(scene, kind, start, length) {
     return {
       key: `${kind}:${scene.id}:${Math.floor(start)}`, kind, seenKey: null,
-      title: scene.title || "Untitled",
+      title: scene.title || "Untitled", date: scene.date || null,
       scene, start, end: length ? start + length : null, clip: kind === "preview" ? scene.paths.preview : null, poster: scene.paths.screenshot,
       shownTags: scene.tags || [], ownTags: scene.tags || [], tagLinkType: "scene",
       target: { type: "scene", id: scene.id }, similar: { type: "scene", id: scene.id, at: Math.floor(start) },
@@ -568,7 +570,7 @@
     const isVideo = (image.visual_files || []).some((file) => file.video_codec);
     return {
       key: `image:${image.id}`, kind: "image", seenKey: `image:${image.id}`,
-      title: image.title || "",
+      title: image.title || "", date: image.date || null,
       scene: null, image, isVideo, media: image.paths.image, poster: image.paths.thumbnail,
       shownTags: image.tags || [], ownTags: image.tags || [], tagLinkType: "image",
       target: { type: "image", id: image.id }, similar: { type: "image", id: image.id },
@@ -952,9 +954,22 @@
           h(Popover.Content, null, h(StarRating, { value100, onChange: choose })))));
   }
 
-  function PerformerBadge({ performer }) {
-    return h(Badge, { className: "tag-item", variant: "secondary" },
-      h(Link, { to: `/performers/${performer.id}` }, performer.name));
+  function ageOf(birthdate, date) {
+    const born = birthdate ? new Date(birthdate) : null;
+    if (!born || Number.isNaN(born.getTime())) return null;
+    const at = date ? new Date(date) : new Date();
+    if (Number.isNaN(at.getTime())) return null;
+    const age = Math.floor((at.getTime() - born.getTime()) / (365.25 * 24 * 60 * 60 * 1000));
+    return age >= 0 ? `${age}${date ? "*" : ""}` : null;
+  }
+
+  function PerformerBadge({ performer, date, showAge }) {
+    const age = showAge ? ageOf(performer.birthdate, date) : null;
+    return h(Badge, { className: "tag-item sg-performer", variant: "secondary" },
+      h(Link, { to: `/performers/${performer.id}` },
+        performer.image_path && h("img", { className: "sg-performer-image", src: performer.image_path, alt: "", loading: "lazy" }),
+        performer.name,
+        age && h("span", { className: "sg-performer-age" }, ` (${age})`)));
   }
 
   const canPlay = (mime) => {
@@ -1208,7 +1223,7 @@
     const performers = shownPerformers(people, display);
     const TagSelect = component("TagSelect");
     const PerformerSelect = component("PerformerSelect");
-    const pick = (items) => items.map(({ id, name, gender, tags: performerTags }) => ({ id, name, gender, tags: performerTags }));
+    const pick = (items) => items.map(({ id, name, gender, image_path: imagePath, birthdate, tags: performerTags }) => ({ id, name, gender, image_path: imagePath, birthdate, tags: performerTags }));
     const views = post.playCount;
 
     let media;
@@ -1252,7 +1267,7 @@
           post.title && h(Link, { to: post.link }, post.title),
           display.studio && post.studio && h(Link, { className: "sg-studio", to: `/studios/${post.studio.id}` }, post.studio.name)),
         performers.length > 0 && h("div", { className: "sg-post-row" },
-          performers.map((performer) => h(PerformerBadge, { key: performer.id, performer }))),
+          performers.map((performer) => h(PerformerBadge, { key: performer.id, performer, date: post.date, showAge: display.age }))),
         shownTags.length > 0 && h("div", { className: "sg-post-row" },
           shownTags.map((tag) => TagLink
             ? h(TagLink, { key: tag.id, tag, linkType: post.tagLinkType })
@@ -1535,7 +1550,8 @@
       ["showMalePerformers", "Male", true],
       ["showFemalePerformers", "Female", true],
       ["showOtherGenderPerformers", "Other", true],
-    ], "Other covers trans, intersex and non-binary. Performers without a gender set are always shown."],
+      ["showProductionAge", "Age", false],
+    ], "Other covers trans, intersex and non-binary. Performers without a gender set are always shown. Age is at the time of the scene or image when it has a date (marked *)."],
     ["Tags", [
       ["showSceneTags", "Scene / image tags", false],
       ["showPerformerTags", "Performer tags", false],
@@ -1563,7 +1579,21 @@
     ["images", "Images", "includeImagesInFeed", true],
   ];
 
-  function SettingsDialog({ settings, onSave, onClose, hd, onHd }) {
+  function SettingsDialog({ settings, onSave, onClose, hd, onHd, forYou, savedFilters }) {
+    const feedSlots = [0, 1, 2].map((index) => chosenFeeds(settings)[index] ?? "");
+    const pickFeed = (index, value) => {
+      const next = feedSlots.map((slot, slotIndex) => (slotIndex === index ? value : slot));
+      onSave({ feeds: [...new Set(next.filter(Boolean))] });
+    };
+    const feedOptions = (index) => [
+      index > 0 && h("option", { key: "none", value: "" }, "None"),
+      (forYou || feedSlots[index] === "foryou") && h("option", { key: "foryou", value: "foryou" }, "For you"),
+      h("option", { key: "all", value: "all" }, "Everything"),
+      (settings.savedSearches || []).length > 0 && h("optgroup", { key: "searches", label: "My searches" },
+        settings.savedSearches.map((search) => h("option", { key: search.id, value: `search:${search.id}` }, search.name))),
+      (savedFilters || []).length > 0 && h("optgroup", { key: "filters", label: "Stash filters" },
+        savedFilters.map((saved) => h("option", { key: saved.id, value: `filter:${saved.id}` }, saved.name))),
+    ];
     const [excludedText, setExcludedText] = useState(() => (Array.isArray(settings.excludedTagNames) ? settings.excludedTagNames : ["VR"]).join(", "));
     const saveExcluded = () => {
       const names = excludedText.split(",").map((name) => name.trim()).filter(Boolean);
@@ -1587,6 +1617,12 @@
               onChange: (event) => onSave({ [key]: event.target.checked }),
             }))),
           hint && h("p", { className: "sg-settings-hint" }, hint))),
+        h("fieldset", { className: "sg-settings-group" },
+          h("legend", null, "Feeds"),
+          feedSlots.map((value, index) => h("label", { key: index, className: "sg-settings-row" },
+            h("span", null, index === 0 ? "First tab" : `Tab ${index + 1}`),
+            h(Form.Control, { as: "select", className: "sg-feed-select", value, onChange: (event) => pickFeed(index, event.target.value) }, feedOptions(index)))),
+          h("p", { className: "sg-settings-hint" }, "Up to three feeds, shown as tabs. The first one opens when the page starts.")),
         h("fieldset", { className: "sg-settings-group" },
           h("legend", null, "Mix"),
           MIX_KINDS.filter(([, , enabledKey, fallback]) => (settings[enabledKey] ?? fallback) === true).map(([kind, label]) =>
@@ -1697,6 +1733,7 @@
       if (caps === undefined) return null;
       if (special?.kind === "similar") return { key: `similar:${special.post.key}`, ml: true, item: special.post.similar };
       if (special?.kind === "find") return { key: `find:${special.text}`, ml: true, text: special.text };
+      if (special?.kind === "filter") return { key: special.key, ml: false, savedFilter: special.savedFilter };
       const tab = tabs.find((candidate) => candidate.key === tabKey) ?? tabs[0];
       if (!tab) return null;
       if (tab.key === "foryou") return { key: "foryou", ml: true, explore };
@@ -1729,6 +1766,23 @@
       if (values.length > 0) leaveMl();
     };
     const add = (setter, item) => setter((list) => (list.some((entry) => entry.id === item.id) ? list : [...list, item]));
+    const openSaved = (key) => {
+      if (!key) return;
+      setTags([]);
+      setPerformers([]);
+      setStudios([]);
+      if (tabs.some((tab) => tab.key === key)) {
+        openFeed(key);
+        return;
+      }
+      if (key.startsWith("search:")) {
+        const search = (settings.savedSearches || []).find((saved) => `search:${saved.id}` === key);
+        if (search) pickSearch({ kind: "saved", search });
+        return;
+      }
+      const saved = (savedFilters || []).find((filter) => `filter:${filter.id}` === key);
+      if (saved) setSpecial({ kind: "filter", key, name: saved.name, savedFilter: { id: saved.id, mode: saved.mode } });
+    };
     const pickSearch = (option) => {
       if (option.kind === "find") {
         setTags([]);
@@ -1783,8 +1837,8 @@
           ready && tabs.map(tabButton),
           ready && special && h("button", {
             type: "button", role: "tab", className: "sg-tab sg-tab-similar", "aria-selected": "true", onClick: () => setSpecial(null),
-            title: special.kind === "find" ? "Leave the visual search" : "Leave More like this",
-          }, special.kind === "find" ? `“${special.text}” ` : "More like this ", h(Icon, { icon: Solid.faXmark }))),
+            title: special.kind === "find" ? "Leave the visual search" : special.kind === "filter" ? "Leave this saved filter" : "Leave More like this",
+          }, special.kind === "find" ? `“${special.text}” ` : special.kind === "filter" ? `${special.name} ` : "More like this ", h(Icon, { icon: Solid.faXmark }))),
         ready && h(SearchBox, { inputRef: searchInput, visual: Boolean(caps?.search), savedSearches: settings.savedSearches || [], onPick: pickSearch }),
         h("div", { className: "sg-panel-actions" },
             h(Button, {
@@ -1798,7 +1852,7 @@
             h(Button, {
               variant: "secondary", className: "sg-icon-button", active: autoScroll, onClick: toggleAuto,
               title: autoScroll ? "Auto-scroll on (A)" : "Auto-scroll off (A)", "aria-pressed": String(autoScroll),
-            }, h(Icon, { icon: Solid.faForward })),
+            }, h(Icon, { icon: Solid.faAnglesDown })),
             h(Button, {
               variant: "secondary", className: "sg-icon-button", active: settingsOpen, title: "Settings", disabled: !settingsLoaded,
               onClick: () => setSettingsOpen(true),
@@ -1812,14 +1866,23 @@
       filtersOpen && ready && h("div", { className: "sg-reel-filters" },
         TagSelect && h(TagSelect, { isMulti: true, values: tags, onSelect: filter(setTags), noSelectionString: "Tags", className: "sg-select" }),
         PerformerSelect && h(PerformerSelect, { isMulti: true, values: performers, onSelect: filter(setPerformers), noSelectionString: "Performers", className: "sg-select" }),
-        StudioSelect && h(StudioSelect, { isMulti: true, values: studios, onSelect: filter(setStudios), noSelectionString: "Studios", className: "sg-select" })),
+        StudioSelect && h(StudioSelect, { isMulti: true, values: studios, onSelect: filter(setStudios), noSelectionString: "Studios", className: "sg-select" }),
+        h(Form.Control, {
+          as: "select", className: "sg-select sg-saved-select", value: special?.kind === "filter" ? special.key : "",
+          onChange: (event) => openSaved(event.target.value), "aria-label": "Open a saved filter",
+        },
+        h("option", { value: "" }, "Saved filters…"),
+        (settings.savedSearches || []).length > 0 && h("optgroup", { label: "My searches" },
+          settings.savedSearches.map((search) => h("option", { key: search.id, value: `search:${search.id}` }, search.name))),
+        (savedFilters || []).length > 0 && h("optgroup", { label: "Stash filters" },
+          savedFilters.map((saved) => h("option", { key: saved.id, value: `filter:${saved.id}` }, saved.name))))),
       ready ? h(MemoFeed, {
         feed, tags, performers, studios, seed, hd, settings: feedSettings, display, excluded,
         autoScroll: autoScrollSetting,
         canSimilar: Boolean(caps?.similar), onSimilar: showSimilar,
       })
         : h("div", { className: "sg-reel-note" }, LoadingIndicator ? h(LoadingIndicator) : null),
-      settingsOpen && h(SettingsDialog, { settings, onSave: saveSettings, onClose: () => setSettingsOpen(false), hd, onHd: changeHd }));
+      settingsOpen && h(SettingsDialog, { settings, onSave: saveSettings, onClose: () => setSettingsOpen(false), hd, onHd: changeHd, forYou: Boolean(caps?.forYou), savedFilters: savedFilters || [] }));
   }
 
   const useFindSavedFilters = api.utils?.StashService?.useFindSavedFilters ?? (() => ({ data: { findSavedFilters: [] } }));
