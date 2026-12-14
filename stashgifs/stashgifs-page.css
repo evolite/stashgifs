@@ -590,17 +590,40 @@ body.sg-reel-full {
   height: 3rem;
 }
 
+.sg-reel-info .tag-item.badge {
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  margin: 0 0.3rem 0.3rem 0;
+  font-size: 13px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+}
+
+.sg-reel-info .tag-item a {
+  color: #fff;
+}
+
+.sg-reel-info .tag-item.badge.sg-performer {
+  padding: 2px 0.7rem 2px 2px;
+}
+
+.sg-reel-info .sg-performer > a > div {
+  display: inline-flex;
+  align-items: center;
+}
+
 .sg-performer-image {
-  width: 1.1em;
-  height: 1.1em;
-  margin-right: 0.3em;
+  width: 24px;
+  height: 24px;
+  margin-right: 0.4rem;
   border-radius: 50%;
   object-fit: cover;
   object-position: top;
-  vertical-align: -0.25em;
 }
 
 .sg-performer-age {
+  margin-left: 0.3em;
   opacity: 0.6;
 }
 
