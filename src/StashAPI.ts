@@ -694,8 +694,8 @@ export class StashAPI {
     return this.entities.updateImageRating(imageId, rating10, signal);
   }
 
-  findGalleries(signal?: AbortSignal): Promise<Gallery[]> {
-    return this.entities.findGalleries(signal);
+  findGalleries(query: string, limit: number, signal?: AbortSignal, ids?: string[]): Promise<Gallery[]> {
+    return this.entities.findGalleries(query, limit, signal, ids);
   }
 
   createSceneMarker(

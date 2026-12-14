@@ -318,13 +318,20 @@ describe('batch window', () => {
 });
 
 describe('galleries', () => {
-  it('loads galleries in pages instead of one unbounded request', async () => {
-    const page = (n) => Array.from({ length: n }, (_, i) => ({ id: String(i), title: `g${i}` }));
-    const api = await newStashApi((op, variables) => ({
-      findGalleries: { count: 250, galleries: page(variables.filter.page === 1 ? 200 : 50) },
-    }));
-    const galleries = await api.findGalleries();
-    assert.equal(galleries.length, 250);
-    assert.deepEqual(api.calls.map((c) => [c.variables.filter.page, c.variables.filter.per_page]), [[1, 200], [2, 200]]);
+  it('searches galleries on the server with one small request', async () => {
+    const api = await newStashApi(() => ({ findGalleries: { galleries: [{ id: '1', title: 'Beach' }] } }));
+    const galleries = await api.findGalleries('bea', 30);
+    assert.deepEqual(galleries.map((g) => g.id), ['1']);
+    assert.equal(api.calls.length, 1);
+    assert.equal(api.calls[0].variables.filter.q, 'bea');
+    assert.equal(api.calls[0].variables.filter.per_page, 30);
+    assert.equal(api.calls[0].variables.ids, null);
+  });
+
+  it('looks galleries up by id for the selected names', async () => {
+    const api = await newStashApi(() => ({ findGalleries: { galleries: [] } }));
+    await api.findGalleries('', 30, undefined, ['4', '9']);
+    assert.deepEqual(api.calls[0].variables.ids, ['4', '9']);
+    assert.equal(api.calls[0].variables.filter.per_page, 2);
   });
 });

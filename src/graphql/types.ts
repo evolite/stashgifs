@@ -168,7 +168,6 @@ export interface Gallery {
  */
 export interface FindGalleriesResponse {
   findGalleries?: {
-    count: number;
     galleries: Gallery[];
   };
 }

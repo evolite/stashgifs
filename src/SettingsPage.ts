@@ -18,7 +18,7 @@ export class SettingsPage {
   private themeBasePreset?: string;
   private readonly container: HTMLElement;
   private readonly settings: FeedSettings;
-  private readonly findGalleries?: (signal?: AbortSignal) => Promise<Array<{ id: string; title?: string; folder?: { path?: string } }>>;
+  private readonly findGalleries?: (query: string, signal?: AbortSignal, ids?: string[]) => Promise<Array<{ id: string; title?: string; folder?: { path?: string } }>>;
   private readonly onSave?: (settings: Partial<FeedSettings>) => void;
   private readonly onClose?: () => void;
   private shortFormTags: Tag[];
@@ -29,7 +29,7 @@ export class SettingsPage {
   constructor(
     container: HTMLElement,
     settings: FeedSettings,
-    findGalleries?: (signal?: AbortSignal) => Promise<Array<{ id: string; title?: string; folder?: { path?: string } }>>,
+    findGalleries?: (query: string, signal?: AbortSignal, ids?: string[]) => Promise<Array<{ id: string; title?: string; folder?: { path?: string } }>>,
     onSave?: (settings: Partial<FeedSettings>) => void,
     onClose?: () => void,
     private readonly findShortFormTags?: (query: string, signal: AbortSignal) => Promise<Tag[]>,
@@ -704,35 +704,31 @@ export class SettingsPage {
     galleryOnlySubRow.appendChild(galleryOnlyToggleContainer);
 
     const selectedGalleryIds = new Set<string>(this.settings.galleryIds ?? []);
-    let allGalleries: Array<{ id: string; title?: string; folder?: { path?: string } }> = [];
+    const galleryNames = new Map<string, string>();
     const galleryName = (g: { id: string; title?: string; folder?: { path?: string } }) => g.title || g.folder?.path || g.id;
-    let galleriesLoad: Promise<void> | undefined;
-    const loadGalleries = () => {
-      galleriesLoad ??= (this.findGalleries?.() ?? Promise.resolve([]))
-        .then((galleries) => { allGalleries = galleries; })
-        .catch((error: unknown) => { galleriesLoad = undefined; throw error; });
-      return galleriesLoad;
+    const loadSelectedGalleryNames = async (signal: AbortSignal) => {
+      const missing = [...selectedGalleryIds].filter((id) => !galleryNames.has(id));
+      if (missing.length === 0) return;
+      for (const g of await this.findGalleries?.('', signal, missing) ?? []) galleryNames.set(g.id, galleryName(g));
     };
-    void loadGalleries().catch(() => { /* retried when the picker searches */ });
     gallerySelectorWrapper.appendChild(this.buildPicker({
       label: 'Galleries',
       title: 'Galleries',
       emptyText: 'Any gallery',
-      getSelected: () => [...selectedGalleryIds].map((id) => {
-        const gallery = allGalleries.find((g) => g.id === id);
-        return { id, name: gallery ? galleryName(gallery) : id };
-      }),
+      getSelected: () => [...selectedGalleryIds].map((id) => ({ id, name: galleryNames.get(id) ?? id })),
       setSelected: (items) => {
         selectedGalleryIds.clear();
-        for (const item of items) selectedGalleryIds.add(item.id);
+        for (const item of items) {
+          selectedGalleryIds.add(item.id);
+          galleryNames.set(item.id, item.name);
+        }
         this.saveSettings();
       },
-      search: async (query) => {
-        await loadGalleries();
-        const needle = query.toLowerCase();
-        return allGalleries
-          .map((g) => ({ id: g.id, name: galleryName(g) }))
-          .filter((item) => !needle || item.name.toLowerCase().includes(needle));
+      search: async (query, signal) => {
+        const [galleries] = await Promise.all([this.findGalleries?.(query, signal) ?? [], loadSelectedGalleryNames(signal)]);
+        const items = galleries.map((g) => ({ id: g.id, name: galleryName(g) }));
+        for (const item of items) galleryNames.set(item.id, item.name);
+        return items;
       },
     }));
     images.block.appendChild(buildOptionsGroup('Image options', this.settings.imagesInGalleryOnly === true,

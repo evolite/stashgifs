@@ -20,9 +20,6 @@ import { isAbortError } from '../graphql/errors.js';
 import type { ApiIO } from './ApiIO.js';
 
 export class EntityApi {
-  private static readonly GALLERIES_PER_PAGE = 200;
-  private static readonly MAX_GALLERY_PAGES = 50;
-
   constructor(private readonly io: ApiIO) {}
 
   async getPerformerDetails(performerId: string, signal?: AbortSignal): Promise<PerformerExtended | null> {
@@ -266,22 +263,19 @@ export class EntityApi {
     return this.performRatingMutation<{ imageUpdate: { id: string } }>('updateImageRating', imageId, rating100, mutations.IMAGE_UPDATE, signal);
   }
 
-  async findGalleries(signal?: AbortSignal): Promise<Gallery[]> {
+  async findGalleries(query: string, limit: number, signal?: AbortSignal, ids?: string[]): Promise<Gallery[]> {
     if (this.io.isAborted(signal)) return [];
     try {
-      const galleries: Gallery[] = [];
-      for (let page = 1; page <= EntityApi.MAX_GALLERY_PAGES; page++) {
-        const result = await this.io.gql.query<FindGalleriesResponse>({
-          query: queries.FIND_GALLERIES,
-          variables: { filter: { page, per_page: EntityApi.GALLERIES_PER_PAGE, sort: 'title', direction: 'ASC' } },
-          signal,
-        });
-        if (this.io.isAborted(signal)) return [];
-        const batch = result.data?.findGalleries?.galleries ?? [];
-        galleries.push(...batch);
-        if (batch.length < EntityApi.GALLERIES_PER_PAGE) break;
-      }
-      return galleries;
+      const result = await this.io.gql.query<FindGalleriesResponse>({
+        query: queries.FIND_GALLERIES,
+        variables: {
+          filter: { q: query || undefined, per_page: ids ? ids.length : limit, sort: 'title', direction: 'ASC' },
+          ids: ids ?? null,
+        },
+        signal,
+      });
+      if (this.io.isAborted(signal)) return [];
+      return result.data?.findGalleries?.galleries ?? [];
     } catch (error: unknown) {
       if (isAbortError(error) || this.io.isAborted(signal)) return [];
       this.io.logError('findGalleries', error);

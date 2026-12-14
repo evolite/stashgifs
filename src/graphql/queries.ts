@@ -242,9 +242,8 @@ export const GET_SAVED_FILTER = `
  * Find galleries
  */
 export const FIND_GALLERIES = `
-  query FindGalleries($filter: FindFilterType) {
-    findGalleries(filter: $filter) {
-      count
+  query FindGalleries($filter: FindFilterType, $ids: [ID!]) {
+    findGalleries(filter: $filter, ids: $ids) {
       galleries {
         id
         title

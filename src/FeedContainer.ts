@@ -1727,7 +1727,7 @@ export class FeedContainer {
     SettingsPageCtor.mount(
       this.settingsContainer,
       this.settings,
-      (signal) => this.api.findGalleries(signal),
+      (query, signal, ids) => this.api.findGalleries(query, 30, signal, ids),
       (newSettings) => this.applySettings(newSettings, true),
       () => {
         this.settingsContainer?.remove();
