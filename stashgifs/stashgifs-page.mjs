@@ -1452,49 +1452,40 @@
       return () => window.removeEventListener("keydown", onKey, true);
     }, []);
 
-    const still = (children) => h("div", { className: "sg-faces-card" },
-      h("div", { className: "sg-faces-still" }, preview && h("img", { src: preview, alt: "", draggable: false })),
-      children);
     const loading = !state.error && !state.matches;
-    let body;
+    const frameSide = shown
+      ? h(Gallery, { pictures: shown.frames.map((frame) => frame.src), index: frameAt, onStep: actions.current.frame, contain: shown.frames[frameAt]?.whole, name: "?" })
+      : h("div", { className: "sg-faces-still" }, preview && h("img", { src: preview, alt: "", draggable: false }));
+    let matchSide;
+    let caption;
     if (loading) {
-      body = still([
-        h("div", { key: "sweep", className: "sg-faces-sweep", "aria-hidden": "true" }),
-        h("div", { key: "caption", className: "sg-faces-caption" },
-          h("div", { className: "sg-faces-ring", "aria-hidden": "true" }),
-          h("div", { className: "sg-faces-who", role: "status" },
-            h("span", { className: "sg-faces-lead" }, "This face is"),
-            h("h2", { className: "sg-faces-name" }, "Looking…"),
-            h("span", { className: "sg-faces-source" }, "Checking the faces you know"))),
-      ]);
+      matchSide = h("div", { className: "sg-faces-still sg-faces-wait" }, h("div", { className: "sg-faces-ring", "aria-hidden": "true" }));
+      caption = [h("span", { key: "lead", className: "sg-faces-lead" }, "Is this"), h("h2", { key: "name", className: "sg-faces-name" }, "Looking…")];
     } else if (!shown) {
-      body = still(h("div", { className: "sg-faces-caption" },
-        h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?"),
-        h("div", { className: "sg-faces-who", role: "status" },
-          h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : "No one recognised"),
-          h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error) : "Nobody you know is in this frame."))));
+      matchSide = h("div", { className: "sg-faces-still sg-faces-wait" }, h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?"));
+      caption = [
+        h("h2", { key: "name", className: "sg-faces-name" }, state.error ? "Can't check faces" : "No one recognised"),
+        h("span", { key: "why", className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error) : "Nobody you know is in this frame."),
+      ];
     } else {
-      const frame = shown.frames[frameAt] ?? shown.frames[0];
-      const score = Math.round(shown.score * 100);
-      body = h("div", { className: "sg-faces-card" },
-        h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, sources: h(MatchSources, { match: shown }) }),
-        matches.length > 1 && h("div", { className: "sg-faces-dots" },
-          matches.map((match, index) => h("button", {
-            key: match.id, type: "button", className: match === shown ? "sg-on" : "", onClick: () => setCurrent(index),
-            "aria-label": `${matchName(match)}, ${Math.round(match.score * 100)}%`, title: matchName(match),
-          }))),
-        h("div", { className: "sg-faces-caption" },
-          frame && h("button", {
-            type: "button", className: "sg-faces-inset", onClick: () => actions.current.frame(1),
-            title: shown.frames.length > 1 ? "The face in this frame (, and . for more)" : "The face in this frame",
-            "aria-label": "The face in this frame",
-          }, h("img", { src: frame.src, alt: "", className: frame.whole ? "sg-contain" : "", draggable: false })),
-          h("div", { className: "sg-faces-who" },
-            h("span", { className: "sg-faces-lead" }, "This face is"),
-            h("h2", { className: "sg-faces-name", title: matchName(shown) }, `${matchName(shown)}?`),
-            h("span", { className: "sg-faces-source" }, matchSource(shown))),
-          h("span", { className: "sg-score", style: { background: scoreColor(shown.score) }, title: "How closely the face matches" }, `${score}%`)));
+      matchSide = h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, sources: h(MatchSources, { match: shown }) });
+      caption = [
+        h("span", { key: "lead", className: "sg-faces-lead" }, "Is this"),
+        h("h2", { key: "name", className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}?`),
+      ];
     }
+    const body = h("div", { className: "sg-faces-card" },
+      h("div", { className: "sg-faces-pair" },
+        h("div", { className: "sg-faces-half" }, frameSide, loading && h("div", { className: "sg-faces-sweep", "aria-hidden": "true" })),
+        h("div", { className: "sg-faces-half" }, matchSide)),
+      shown && h("div", { className: "sg-faces-seam", style: { background: scoreColor(shown.score) }, title: "How closely the face matches" },
+        h("strong", null, `${Math.round(shown.score * 100)}%`), h("span", null, "match")),
+      shown && matches.length > 1 && h("div", { className: "sg-faces-dots" },
+        matches.map((match, index) => h("button", {
+          key: match.id, type: "button", className: match === shown ? "sg-on" : "", onClick: () => setCurrent(index),
+          "aria-label": `${matchName(match)}, ${Math.round(match.score * 100)}%`, title: matchName(match),
+        }))),
+      h("div", { className: "sg-faces-caption" }, h("div", { className: "sg-faces-who", role: "status" }, caption)));
 
     const answering = loading || shown;
     return h(Modal, { show: true, onHide: onClose, centered: true, keyboard: false, className: "sg-faces", "aria-label": "Is this performer" },
