@@ -1422,10 +1422,9 @@
     return h(Badge, { className: "tag-item tag-link sg-performer", variant: "secondary", "data-sort-name": performer.name },
       h(Link, { to: `/performers/${performer.id}`, onClickCapture: filterOnClick(onFilter, "performers", performer), title: onFilter ? `Filter by ${performer.name} (Ctrl+click opens the performer)` : undefined },
         h("div", null,
-          tier ? h(TierAvatar, { performer, tier, verified })
-            : performer.image_path && h("span", { className: "sg-performer-photo" },
-              h("img", { className: "sg-performer-image", src: performer.image_path, alt: "", loading: "lazy" }),
-              verified && h("span", { className: "sg-verified", title: "On StashDB" }, h(Icon, { icon: Solid.faCheck }))),
+          (tier || performer.image_path) && h("span", { className: "sg-face" },
+            tier ? h(TierAvatar, { performer, tier, verified }) : h("img", { className: "sg-performer-image", src: performer.image_path, alt: "", loading: "lazy" }),
+            !tier && verified && h("span", { className: "sg-verified", title: "On StashDB" }, h(Icon, { icon: Solid.faCheck }))),
           performer.name,
           age && h("span", { className: "sg-performer-age" }, `(${age})`))));
   }
@@ -2404,7 +2403,8 @@
               title: faces ? "Who's this?" : "Add performer", "aria-label": faces ? "Suggest performers" : "Add performer",
             },
               h("div", null,
-                h("span", { className: "sg-placeholder-circle", "aria-hidden": "true" }, h("span", { className: faces ? "sg-ml-text" : "" }, faces ? "?" : "+")),
+                h("span", { className: "sg-face", "aria-hidden": "true" },
+                  h("span", { className: "sg-placeholder-circle" }, h("span", { className: faces ? "sg-ml-text" : "" }, faces ? "?" : "+"))),
                 display.placeholderText && h("span", { className: "sg-placeholder-text" }, faces ? h(TypedText, { text: "Who's this?", active }) : "Add performer"))))),
         (shownTags.length > 0 || suggesting) && h("div", { className: "sg-post-row" },
           (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map(tagChip),

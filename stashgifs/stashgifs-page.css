@@ -690,10 +690,18 @@ body.sg-reel-full {
   align-items: center;
 }
 
-.sg-performer-image {
+.sg-face {
+  position: relative;
+  flex-shrink: 0;
   width: 40px;
   height: 40px;
-  margin-right: 0.5rem;
+  margin-right: 0.6rem;
+}
+
+.sg-performer-image {
+  display: block;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   object-fit: cover;
   object-position: top;
@@ -727,14 +735,9 @@ body.sg-reel-full {
   pointer-events: none;
 }
 
-.sg-performer-photo {
-  position: relative;
-  display: inline-flex;
-}
-
 .sg-verified {
   position: absolute;
-  right: 0.35rem;
+  right: -2px;
   bottom: -2px;
   display: grid;
   place-items: center;
@@ -747,9 +750,10 @@ body.sg-reel-full {
   font-size: 7px;
 }
 
-.sg-tier {
-  margin: -9px 0.15rem -9px -9px;
-  flex-shrink: 0;
+.sg-face .sg-tier {
+  position: absolute;
+  left: -9px;
+  top: -9px;
 }
 
 .sg-reel-actions .btn.sg-bookmark.sg-on,
@@ -1268,7 +1272,6 @@ body.sg-reel-full {
 .sg-placeholder > button:focus-visible { color: #fff; }
 .sg-placeholder-circle {
   position: relative;
-  margin-right: 0.5rem;
   width: 40px;
   height: 40px;
   flex-shrink: 0;
