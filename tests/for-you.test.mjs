@@ -91,6 +91,22 @@ describe('pickPage', () => {
     assert.equal(page.filter((c) => c.key.startsWith('n')).length, 2);
   });
 
+  it('uses the never-watched share from the settings', () => {
+    const taste = new LearnedTaste(memory());
+    for (let i = 0; i < 5; i++) taste.learn({ tags: [], performers: Array.from({ length: 10 }, (_, j) => `w${j}`) }, 1.5);
+    const make = () => ({
+      base: [
+        ...Array.from({ length: 10 }, (_, i) => ({ ...candidate(`w${i}`, 'base', `w${i}`, [], [`w${i}`]), watched: true })),
+        ...Array.from({ length: 6 }, (_, i) => candidate(`n${i}`, 'base', `n${i}`, [], [`n${i}`])),
+      ],
+      echo: [],
+      explore: [],
+    });
+    const fresh = (share) => pickPage(make(), 10, 0, taste, sequence(0.5), new RecentlyShown(), share).filter((c) => c.key.startsWith('n')).length;
+    assert.equal(fresh(0), 0);
+    assert.equal(fresh(0.4), 4);
+  });
+
   it('spreads performers over the page and the next pages', () => {
     const pools = {
       base: [

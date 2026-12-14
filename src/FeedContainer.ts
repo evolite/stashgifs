@@ -69,6 +69,7 @@ const DEFAULT_SETTINGS: FeedSettings = {
   aiHideSearchBarStudios: false,
   aiHideSearchBarSaved: false,
   forYouExplore: 20,
+  forYouNew: 20,
   aiAutoThreshold: 40,
   showPerformerEmbellishment: false,
   showMalePerformers: true,
@@ -3691,7 +3692,8 @@ export class FeedContainer {
     if (exploreShare > 0 && state.pools.explore.filter((c) => !c.seen).length < size) fills.push(this.fetchForYouExplore(state, filters, signal));
     await Promise.all(fills);
     if (reqId !== this.latestLoadId || this.checkAbortAndCleanup(signal) || this.forYou !== state) return;
-    const picked = pickPage(state.pools, size, exploreShare, this.learnedTaste, Math.random, state.recent);
+    const newShare = (this.settings.forYouNew ?? 20) / 100;
+    const picked = pickPage(state.pools, size, exploreShare, this.learnedTaste, Math.random, state.recent, newShare);
     for (const candidate of picked) state.shown.add(candidate.key);
     this.currentFilters = filters;
     this.hasMore = state.baseHits.length > 0 || state.pools.base.length > 0 || state.pools.echo.length > 0 || state.echoHits.length > 0;
