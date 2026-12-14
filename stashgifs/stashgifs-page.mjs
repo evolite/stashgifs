@@ -1502,7 +1502,7 @@
           h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => items[0] && onAdd({ ...items[0], local: true }), noSelectionString: "Search performers…" })),
         body),
       answering
-        ? h("div", { className: `sg-faces-actions${loading ? " sg-faces-waiting" : " sg-faces-scored"}` },
+        ? h("div", { className: `sg-faces-actions${loading ? " sg-faces-waiting" : ""}` },
           h(Button, { variant: "secondary", className: "sg-faces-round", onClick: no, disabled: loading, title: "No (N)", "aria-label": "No (N)" }, h(Icon, { icon: Solid.faXmark })),
           h(Button, { variant: "link", className: "sg-faces-maybe", onClick: onClose, disabled: loading, title: "Maybe (M)" }, "Maybe"),
           h(Button, { variant: "primary", className: "sg-faces-round", onClick: yes, disabled: loading, title: "Yes (Y)", "aria-label": "Yes (Y)" }, h(Icon, { icon: Solid.faCheck })))
