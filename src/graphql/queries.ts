@@ -23,9 +23,9 @@ export const GET_CONFIGURATION = `
 export const FIND_SCENE_MARKERS = `
   ${SceneMarkerFields}
   ${SceneFields}
-  query FindSceneMarkers($filter: FindFilterType, $scene_marker_filter: SceneMarkerFilterType, $ids: [ID!]) {
+  query FindSceneMarkers($filter: FindFilterType, $scene_marker_filter: SceneMarkerFilterType, $ids: [ID!], $withCount: Boolean = true) {
     findSceneMarkers(filter: $filter, scene_marker_filter: $scene_marker_filter, ids: $ids) {
-      count
+      count @include(if: $withCount)
       scene_markers {
         ...SceneMarkerFields
         scene {
@@ -52,9 +52,9 @@ export const GET_MARKER_COUNT = `
  */
 export const FIND_SCENES = `
   ${SceneFields}
-  query FindScenes($filter: FindFilterType, $scene_filter: SceneFilterType, $ids: [ID!]) {
+  query FindScenes($filter: FindFilterType, $scene_filter: SceneFilterType, $ids: [ID!], $withCount: Boolean = true) {
     findScenes(filter: $filter, scene_filter: $scene_filter, ids: $ids) {
-      count
+      count @include(if: $withCount)
       scenes {
         ...SceneFields
         scene_markers {
@@ -258,12 +258,23 @@ export const FIND_GALLERIES = `
 /**
  * Find images with filtering
  */
+export const COUNT_IMAGES_BY_PATH = `
+  query CountImagesByPath($regex: String!) {
+    all: findImages(filter: { per_page: 0 }) {
+      count
+    }
+    matching: findImages(filter: { per_page: 0 }, image_filter: { path: { value: $regex, modifier: MATCHES_REGEX } }) {
+      count
+    }
+  }
+`;
+
 export const FIND_IMAGES = `
   ${SlimImageData}
   ${VisualFileData}
-  query FindImages($filter: FindFilterType, $image_filter: ImageFilterType, $ids: [ID!]) {
+  query FindImages($filter: FindFilterType, $image_filter: ImageFilterType, $ids: [ID!], $withCount: Boolean = true) {
     findImages(filter: $filter, image_filter: $image_filter, ids: $ids) {
-      count
+      count @include(if: $withCount)
       images {
         ...SlimImageData
       }

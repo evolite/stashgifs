@@ -8,7 +8,8 @@
           "page": 1,
           "sort": "random_1"
         },
-        "scene_marker_filter": {}
+        "scene_marker_filter": {},
+        "withCount": true
       }
     }
   ],
@@ -30,7 +31,8 @@
             "value": 120,
             "modifier": "LESS_THAN"
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -48,7 +50,8 @@
             "value": 119,
             "modifier": "GREATER_THAN"
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -69,7 +72,8 @@
             "modifier": "INCLUDES_ALL",
             "depth": 0
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -98,7 +102,8 @@
             "modifier": "INCLUDES_ALL",
             "depth": 0
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -123,7 +128,8 @@
             "modifier": "INCLUDES_ALL",
             "depth": 0
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -144,7 +150,8 @@
             "modifier": "INCLUDES_ALL",
             "depth": -1
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -173,7 +180,8 @@
             "modifier": "INCLUDES_ALL",
             "depth": -1
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -198,7 +206,8 @@
             "modifier": "INCLUDES_ALL",
             "depth": -1
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -218,7 +227,8 @@
             ],
             "modifier": "INCLUDES_ALL"
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -246,7 +256,8 @@
             ],
             "modifier": "INCLUDES_ALL"
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -270,7 +281,8 @@
             ],
             "modifier": "INCLUDES_ALL"
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -293,7 +305,8 @@
               "depth": -1
             }
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -322,7 +335,8 @@
             "modifier": "INCLUDES",
             "depth": -1
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -347,7 +361,8 @@
             "modifier": "INCLUDES",
             "depth": -1
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -407,7 +422,8 @@
             "value": "DATE",
             "modifier": "GREATER_THAN"
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -465,7 +481,8 @@
             "value": "DATE",
             "modifier": "GREATER_THAN"
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -519,7 +536,8 @@
             "value": "DATE",
             "modifier": "GREATER_THAN"
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -558,7 +576,8 @@
             ],
             "modifier": "INCLUDES_ALL"
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -587,7 +606,8 @@
             "modifier": "INCLUDES_ALL",
             "depth": 0
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -612,7 +632,8 @@
             "modifier": "INCLUDES_ALL",
             "depth": 0
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -651,7 +672,8 @@
             ],
             "modifier": "INCLUDES_ALL"
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -673,7 +695,8 @@
             "value": 120,
             "modifier": "LESS_THAN"
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -691,7 +714,8 @@
             "value": 119,
             "modifier": "GREATER_THAN"
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -705,7 +729,8 @@
           "sort": "random_1",
           "q": "hello"
         },
-        "scene_marker_filter": {}
+        "scene_marker_filter": {},
+        "withCount": true
       }
     }
   ],
@@ -727,7 +752,8 @@
             "value": 120,
             "modifier": "LESS_THAN"
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -745,7 +771,8 @@
             "value": 119,
             "modifier": "GREATER_THAN"
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -768,7 +795,8 @@
               "12"
             ]
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -799,7 +827,8 @@
               "12"
             ]
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -826,7 +855,8 @@
               "12"
             ]
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -839,7 +869,8 @@
           "page": 3,
           "sort": "random_1"
         },
-        "scene_marker_filter": {}
+        "scene_marker_filter": {},
+        "withCount": true
       }
     }
   ],
@@ -861,7 +892,8 @@
             "value": 120,
             "modifier": "LESS_THAN"
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -879,7 +911,8 @@
             "value": 119,
             "modifier": "GREATER_THAN"
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -901,7 +934,8 @@
             "modifier": "INCLUDES_ALL",
             "depth": 0
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -930,7 +964,8 @@
             "modifier": "INCLUDES_ALL",
             "depth": 0
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
@@ -955,11 +990,18 @@
             "modifier": "INCLUDES_ALL",
             "depth": 0
           }
-        }
+        },
+        "withCount": true
       }
     }
   ],
   "images/none": [
+    {
+      "op": "CountImagesByPath",
+      "variables": {
+        "regex": "(?i)\\.(gif|mp4)$"
+      }
+    },
     {
       "op": "FindImages",
       "variables": {
@@ -975,11 +1017,18 @@
             "modifier": "MATCHES_REGEX"
           }
         },
-        "ids": null
+        "ids": null,
+        "withCount": true
       }
     }
   ],
   "images/tags": [
+    {
+      "op": "CountImagesByPath",
+      "variables": {
+        "regex": "(?i)\\.(gif|mp4)$"
+      }
+    },
     {
       "op": "FindImages",
       "variables": {
@@ -1001,11 +1050,18 @@
             "modifier": "INCLUDES_ALL"
           }
         },
-        "ids": null
+        "ids": null,
+        "withCount": true
       }
     }
   ],
   "images/performerTags": [
+    {
+      "op": "CountImagesByPath",
+      "variables": {
+        "regex": "(?i)\\.(gif|mp4)$"
+      }
+    },
     {
       "op": "FindImages",
       "variables": {
@@ -1035,11 +1091,18 @@
             "depth": 0
           }
         },
-        "ids": null
+        "ids": null,
+        "withCount": true
       }
     }
   ],
   "images/excluded": [
+    {
+      "op": "CountImagesByPath",
+      "variables": {
+        "regex": "(?i)\\.(gif|mp4)$"
+      }
+    },
     {
       "op": "FindImages",
       "variables": {
@@ -1073,11 +1136,18 @@
             ]
           }
         },
-        "ids": null
+        "ids": null,
+        "withCount": true
       }
     }
   ],
   "images/misc": [
+    {
+      "op": "CountImagesByPath",
+      "variables": {
+        "regex": "(?i)\\.(gif|mp4)$"
+      }
+    },
     {
       "op": "FindImages",
       "variables": {
@@ -1117,11 +1187,18 @@
             "modifier": "GREATER_THAN"
           }
         },
-        "ids": null
+        "ids": null,
+        "withCount": true
       }
     }
   ],
   "images/saved": [
+    {
+      "op": "CountImagesByPath",
+      "variables": {
+        "regex": "(?i)\\.(gif|mp4)$"
+      }
+    },
     {
       "op": "GetSavedFilter",
       "variables": {
@@ -1167,7 +1244,8 @@
             }
           }
         },
-        "ids": null
+        "ids": null,
+        "withCount": true
       }
     }
   ]

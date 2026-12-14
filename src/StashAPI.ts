@@ -27,6 +27,7 @@ import { EntityApi } from './api/EntityApi.js';
 import { TagsApi, type MarkerTagUpdateData } from './api/TagsApi.js';
 import { FeedFilters, type ImageFilterOptions, type ShortFormScope } from './api/FeedFilters.js';
 import { generateRandomSortSeed } from './api/sortSeed.js';
+import { CountCache } from './api/countCache.js';
 import { DEFAULT_SHORT_FORM_MAX_DURATION, meetsSceneDurationMinimum } from './content/sceneDuration.js';
 import { isUnrated } from './content/ratings.js';
 
@@ -64,6 +65,38 @@ export class StashAPI {
   private static readonly SCENES_PER_PAGE = 24;
   private static readonly MAX_SCENE_PAGES_PER_LOAD = 5;
   private readonly _maxContentLimit = 5000;
+  private readonly counts = new CountCache();
+  private readonly pathFilterMatters = new Map<string, boolean>();
+  private readonly pathFilterChecks = new Set<string>();
+
+  private async queryWithCount<T>(
+    query: string,
+    variables: Record<string, unknown>,
+    signal: AbortSignal | undefined,
+    countOf: (data: T | undefined) => number | undefined,
+  ): Promise<{ data: T | undefined; count: number }> {
+    const key = CountCache.key(variables);
+    const known = this.counts.get(key);
+    const result = await this.gqlClient.query<T>({ query, variables: { ...variables, withCount: known === undefined }, signal });
+    if (known !== undefined) return { data: result.data, count: known };
+    const count = countOf(result.data) ?? 0;
+    if (!this.io.isAborted(signal)) this.counts.set(key, count);
+    return { data: result.data, count };
+  }
+
+  private imagePathRegex(regex: string): string | null {
+    if (!this.pathFilterChecks.has(regex)) {
+      this.pathFilterChecks.add(regex);
+      this.gqlClient.query<{ all?: { count: number }; matching?: { count: number } }>({ query: queries.COUNT_IMAGES_BY_PATH, variables: { regex } })
+        .then((result) => {
+          const all = result.data?.all?.count;
+          const matching = result.data?.matching?.count;
+          if (all !== undefined && matching !== undefined) this.pathFilterMatters.set(regex, matching < all);
+        })
+        .catch(() => this.pathFilterChecks.delete(regex));
+    }
+    return this.pathFilterMatters.get(regex) === false ? null : regex;
+  }
 
   private _maxResolution = 0;
 
@@ -142,21 +175,16 @@ export class StashAPI {
     signal?: AbortSignal,
     ids?: string[]
   ): Promise<{ markers: SceneMarker[]; totalCount: number }> {
-    const result = await this.gqlClient.query<FindSceneMarkersResponse>({
-      query: queries.FIND_SCENE_MARKERS,
-      variables: {
-        filter,
-        scene_marker_filter: Object.keys(sceneMarkerFilter).length > 0 ? sceneMarkerFilter : {},
-        ...(ids && { ids }),
-      },
-      signal,
-    });
-    
+    const { data, count } = await this.queryWithCount<FindSceneMarkersResponse>(queries.FIND_SCENE_MARKERS, {
+      filter,
+      scene_marker_filter: Object.keys(sceneMarkerFilter).length > 0 ? sceneMarkerFilter : {},
+      ...(ids && { ids }),
+    }, signal, (d) => d?.findSceneMarkers?.count);
+
     if (this.io.isAborted(signal)) return { markers: [], totalCount: 0 };
-    
-    const responseData = result.data?.findSceneMarkers;
-    const markers = responseData?.scene_markers || [];
-    const totalCount = Math.min(responseData?.count ?? 0, this._maxContentLimit);
+
+    const markers = data?.findSceneMarkers?.scene_markers || [];
+    const totalCount = Math.min(count, this._maxContentLimit);
 
     const page = typeof filter.page === 'number' ? filter.page : 1;
     if (totalCount > 0 && markers.length === 0 && page <= 1 && !ids) {
@@ -176,22 +204,14 @@ export class StashAPI {
     if (this.io.isAborted(signal)) return { markers: [], totalCount: 0 };
     
     const retryFilter = { ...filter, page: 1 };
-    const retryResult = await this.gqlClient.query<FindSceneMarkersResponse>({
-      query: queries.FIND_SCENE_MARKERS,
-      variables: {
-        filter: retryFilter,
-        scene_marker_filter: Object.keys(sceneMarkerFilter).length > 0 ? sceneMarkerFilter : {},
-      },
-      signal,
-    });
-    
+    const { data, count } = await this.queryWithCount<FindSceneMarkersResponse>(queries.FIND_SCENE_MARKERS, {
+      filter: retryFilter,
+      scene_marker_filter: Object.keys(sceneMarkerFilter).length > 0 ? sceneMarkerFilter : {},
+    }, signal, (d) => d?.findSceneMarkers?.count);
+
     if (this.io.isAborted(signal)) return { markers: [], totalCount: 0 };
-    
-    const retryData = retryResult.data?.findSceneMarkers;
-    return {
-      markers: retryData?.scene_markers || [],
-      totalCount: retryData?.count ?? 0
-    };
+
+    return { markers: data?.findSceneMarkers?.scene_markers || [], totalCount: count };
   }
 
   private async fetchScenesForShuffle(filters?: FilterOptions, signal?: AbortSignal): Promise<{ markers: SceneMarker[]; sortSeed: string; totalCount: number }> {
@@ -220,15 +240,13 @@ export class StashAPI {
     signal?: AbortSignal,
     ids?: string[]
   ): Promise<{ scenes: Scene[]; count: number }> {
-    const result = await this.gqlClient.query<FindScenesResponse>({
-      query: queries.FIND_SCENES,
-      variables: { filter, ...(sceneFilter && { scene_filter: sceneFilter }), ...(ids && { ids }) },
-      signal,
-    });
-    
+    const { data, count } = await this.queryWithCount<FindScenesResponse>(queries.FIND_SCENES,
+      { filter, ...(sceneFilter && { scene_filter: sceneFilter }), ...(ids && { ids }) },
+      signal, (d) => d?.findScenes?.count);
+
     if (this.io.isAborted(signal)) return { scenes: [], count: 0 };
-    
-    return { scenes: result.data?.findScenes?.scenes || [], count: result.data?.findScenes?.count ?? 0 };
+
+    return { scenes: data?.findScenes?.scenes || [], count };
   }
 
   private createSyntheticMarkers(scenes: Scene[], idPrefix: string = 'synthetic', limit: number = scenes.length): SceneMarker[] {
@@ -414,7 +432,7 @@ export class StashAPI {
       throw new TypeError('findImages: offset must be a non-negative number');
     }
 
-    const regexPattern = this.filters.buildPathRegex(fileExtensions);
+    const regexPattern = this.imagePathRegex(this.filters.buildPathRegex(fileExtensions));
     const savedFilterCriteria = await this.getSavedFilterCriteria(filters, signal);
     if (this.io.isAborted(signal)) return { images: [], totalCount: 0, sortSeed: generateRandomSortSeed() };
     const imageFilter = this.filters.buildImageFilter(regexPattern, filters, savedFilterCriteria);
@@ -436,16 +454,12 @@ export class StashAPI {
     };
 
     try {
-      const result = await this.gqlClient.query<FindImagesResponse>({
-        query: queries.FIND_IMAGES,
-        variables,
-        signal,
-      });
+      const { data, count } = await this.queryWithCount<FindImagesResponse>(queries.FIND_IMAGES, variables, signal, (d) => d?.findImages?.count);
 
       if (this.io.isAborted(signal)) return { images: [], totalCount: 0, sortSeed: generateRandomSortSeed() };
 
-      const images = result.data?.findImages?.images || [];
-      const totalCount = Math.min(result.data?.findImages?.count ?? 0, this._maxContentLimit);
+      const images = data?.findImages?.images || [];
+      const totalCount = Math.min(count, this._maxContentLimit);
 
       return { images, totalCount, sortSeed };
     } catch (e: unknown) {

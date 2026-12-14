@@ -240,7 +240,8 @@ describe('unrated feed content', () => {
 
   it('adds the rating criterion to the image query only when enabled', async () => {
     const images = [80, null, 0].map((rating100, id) => ({ id, rating100 }));
-    const api = await newStashApi((_op, variables) => {
+    const api = await newStashApi((op, variables) => {
+      if (op === 'CountImagesByPath') return { all: { count: 9 }, matching: { count: 3 } };
       const { path, AND } = variables.image_filter;
       assert.equal(path.modifier, 'MATCHES_REGEX');
       if (AND) assert.deepEqual(AND, criterion);
@@ -253,7 +254,7 @@ describe('unrated feed content', () => {
     const disabled = await api.findImages(['.gif'], { unratedOnly: false }, 2);
     assert.deepEqual(disabled.images.map(({ id }) => id), [0, 1]);
     assert.equal(disabled.totalCount, 3);
-    assert.deepEqual(api.calls.map(({ variables }) => [variables.filter.page, variables.filter.per_page]), [[1, 2], [1, 2]]);
+    assert.deepEqual(api.calls.filter(({ op }) => op === 'FindImages').map(({ variables }) => [variables.filter.page, variables.filter.per_page]), [[1, 2], [1, 2]]);
   });
 
   it('retains a saved image disjunction under the file type filter', async () => {
@@ -333,5 +334,46 @@ describe('galleries', () => {
     await api.findGalleries('', 30, undefined, ['4', '9']);
     assert.deepEqual(api.calls[0].variables.ids, ['4', '9']);
     assert.equal(api.calls[0].variables.filter.per_page, 2);
+  });
+});
+
+describe('large libraries', () => {
+  const imagesApi = (all, matching) => newStashApi((op, variables) => op === 'CountImagesByPath'
+    ? { all: { count: all }, matching: { count: matching } }
+    : { findImages: { ...(variables.withCount && { count: 50 }), images: [{ id: String(variables.filter.page) }] } });
+  const findImageCalls = (api) => api.calls.filter(({ op }) => op === 'FindImages');
+
+  it('asks Stash for the total once and reuses it on later pages', async () => {
+    const api = await imagesApi(60, 50);
+    const first = await api.findImages(['.gif'], { sortSeed: 'random_1' }, 20, 0);
+    const second = await api.findImages(['.gif'], { sortSeed: 'random_1' }, 20, 20);
+    assert.equal(first.totalCount, 50);
+    assert.equal(second.totalCount, 50);
+    assert.deepEqual(findImageCalls(api).map(({ variables }) => variables.withCount), [true, false]);
+  });
+
+  it('counts again when the filters or the order change', async () => {
+    const api = await imagesApi(60, 50);
+    await api.findImages(['.gif'], { sortSeed: 'random_1' }, 20, 0);
+    await api.findImages(['.gif'], { sortSeed: 'random_2' }, 20, 20);
+    await api.findImages(['.gif'], { sortSeed: 'random_2', tagIds: ['5'] }, 20, 20);
+    assert.deepEqual(findImageCalls(api).map(({ variables }) => variables.withCount), [true, true, true]);
+  });
+
+  it('drops the file type filter once every image matches it', async () => {
+    const api = await imagesApi(50, 50);
+    await api.findImages(['.gif'], { sortSeed: 'random_1' }, 20, 0);
+    await settle();
+    await api.findImages(['.gif'], { sortSeed: 'random_1' }, 20, 20);
+    assert.deepEqual(findImageCalls(api).map(({ variables }) => !!variables.image_filter.path), [true, false]);
+    assert.equal(api.calls.filter(({ op }) => op === 'CountImagesByPath').length, 1);
+  });
+
+  it('keeps the file type filter when some images do not match', async () => {
+    const api = await imagesApi(60, 50);
+    await api.findImages(['.gif'], { sortSeed: 'random_1' }, 20, 0);
+    await settle();
+    await api.findImages(['.gif'], { sortSeed: 'random_1' }, 20, 20);
+    assert.deepEqual(findImageCalls(api).map(({ variables }) => !!variables.image_filter.path), [true, true]);
   });
 });

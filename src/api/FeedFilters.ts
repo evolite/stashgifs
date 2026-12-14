@@ -469,25 +469,20 @@ export class FeedFilters {
   }
 
   buildImageFilter(
-    regexPattern: string,
+    regexPattern: string | null,
     filters?: ImageFilterOptions,
     savedFilterCriteria?: GetSavedFilterResponse['findSavedFilter']
   ): ImageFilterInput {
     if (filters?.savedFilterId) {
       const saved = normalizeSavedObjectFilter<ImageFilterInput>(savedFilterCriteria?.object_filter);
-      const extra: ImageFilterInput = { path: { value: regexPattern, modifier: 'MATCHES_REGEX' } };
+      const extra: ImageFilterInput = regexPattern ? { path: { value: regexPattern, modifier: 'MATCHES_REGEX' } } : {};
       this.applyImageMiscFilters(extra, filters);
       if (filters.unratedOnly && (saved.OR || saved.NOT)) return { ...extra, AND: saved };
       if (saved.AND) extra.AND = saved.AND;
       return withUnratedRating({ ...saved, AND: extra }, filters.unratedOnly);
     }
 
-    const imageFilter: ImageFilterInput = {
-      path: {
-        value: regexPattern,
-        modifier: 'MATCHES_REGEX',
-      },
-    };
+    const imageFilter: ImageFilterInput = regexPattern ? { path: { value: regexPattern, modifier: 'MATCHES_REGEX' } } : {};
 
     if (filters?.performerIds && filters.performerIds.length > 0) {
       imageFilter.performers = {
