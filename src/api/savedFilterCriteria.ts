@@ -42,7 +42,11 @@ function normalizeSavedCriterion(key: string, raw: unknown): unknown {
 export function normalizeSavedObjectFilter<T = SceneMarkerFilterInput>(input: unknown): T {
   if (!input || typeof input !== 'object') return {} as T;
   const out: Record<string, unknown> = { ...(input as Record<string, unknown>) };
-  const idStrings = new Set(['tags', 'scene_tags', 'performer_tags', 'studios', 'galleries']);
+  if (out.folder) {
+    out.files_filter = { ...(out.files_filter as Record<string, unknown> | undefined), parent_folder: out.folder };
+    delete out.folder;
+  }
+  const idStrings = new Set(['tags', 'scene_tags', 'performer_tags', 'studios', 'galleries', 'parent_folder']);
   const idNumbers = new Set(['scene_performers', 'performers']);
   const dropped: string[] = [];
 
@@ -126,11 +130,11 @@ function normalizeTagField(
       depth?: number | string;
       include_subtags?: boolean | number | string;
     };
-    const valueObj = fieldObj.value as { depth?: unknown; include_subtags?: unknown; excludes?: unknown; modifier?: TagsModifier } | undefined;
+    const valueObj = fieldObj.value as { depth?: unknown; include_subtags?: unknown; excludes?: unknown; excluded?: unknown; modifier?: TagsModifier } | undefined;
     const ids = normalizeFieldValue(fieldObj.value);
     if (!ids) return undefined;
 
-    const excludesSource = fieldObj.excludes ?? valueObj?.excludes;
+    const excludesSource = fieldObj.excludes ?? valueObj?.excludes ?? valueObj?.excluded;
     const normalizedExcludes = normalizeFieldValue(excludesSource);
     const depthSource = fieldObj.depth ?? valueObj?.depth;
     const includeSubtags = fieldObj.include_subtags ?? valueObj?.include_subtags;

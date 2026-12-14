@@ -24,6 +24,15 @@ describe('saved-filter criteria', () => {
     assert.deepEqual(out.tags, { value: ['16'], modifier: 'INCLUDES_ALL', depth: 0 });
     assert.equal('weird' in out, false);
   });
+
+  it('turns the Stash UI folder criterion into files_filter.parent_folder and keeps excluded ids', async () => {
+    const { normalizeSavedObjectFilter } = await loadTs('src/api/savedFilterCriteria.ts');
+    const out = normalizeSavedObjectFilter({
+      folder: { modifier: 'INCLUDES', value: { items: [{ id: '122525', label: '/photos' }], excluded: [{ id: '7', label: 'x' }], depth: -1 } },
+    });
+    assert.equal('folder' in out, false);
+    assert.deepEqual(out.files_filter, { parent_folder: { value: ['122525'], modifier: 'INCLUDES', excludes: ['7'], depth: -1 } });
+  });
 });
 
 describe('MediaUrls', () => {
