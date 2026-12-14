@@ -241,36 +241,41 @@
     return identifyFrame(client, frame, exclude, item, people, reading);
   }
 
+  const textKey = (text) => String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const NOTHING_WRITTEN = { people: [], text: "" };
+
   async function writtenPerformers(client, item) {
-    if (item?.type !== "scene" && item?.type !== "image") return [];
+    if (item?.type !== "scene" && item?.type !== "image") return NOTHING_WRITTEN;
     const answer = await askStashNet(client, { mode: "text", item: { type: item.type, id: item.id }, names: ["performer"] }).catch(() => null);
     const read = answer?.problem ? null : answer?.items?.[0];
-    if (!read) return [];
+    if (!read) return NOTHING_WRITTEN;
     const people = new Map();
     const found = (read.found || []).filter((entry) => entry.kind === "performer");
-    const keyOf = (text) => String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-    const fullName = (entry) => entry.key === keyOf(entry.name);
+    const fullName = (entry) => entry.key === textKey(entry.name);
     const insideLonger = (entry) => found.some((other) => other !== entry && other.key.length > entry.key.length && other.key.includes(entry.key));
     for (const entry of found) {
       if (fullName(entry) || (entry.key.length >= 8 && !insideLonger(entry))) people.set(String(entry.id), entry.name);
     }
     for (const handle of read.handles || []) if (handle.performer) people.set(String(handle.performer.id), handle.performer.name);
-    return [...people].map(([id, name]) => ({ id, name }));
+    return { people: [...people].map(([id, name]) => ({ id, name })), text: textKey((read.text || []).join(" ")) };
   }
 
   function withWritten(matches, written, frame, exclude, people, sureScore) {
-    const named = new Set(written.map((person) => person.id));
-    const flagged = matches.map((match) => (match.local && named.has(String(match.id)) ? { ...match, written: true } : match));
+    const named = new Set(written.people.map((person) => person.id));
+    const nameShown = (match) => (match.local && named.has(String(match.id)))
+      || (textKey(match.name).length >= 6 && written.text.includes(textKey(match.name)));
+    const flagged = matches.map((match) => (nameShown(match) ? { ...match, written: true } : match))
+      .filter((match) => match.written || match.score >= sureScore);
     const sure = flagged.some((match) => match.score >= sureScore);
     const skip = new Set([...exclude.map(String), ...flagged.filter((match) => match.local).map((match) => String(match.id))]);
-    const extra = sure ? [] : written.filter((person) => !skip.has(person.id) && !onPost({ ...person, stash_ids: [] }, people))
+    const extra = sure ? [] : written.people.filter((person) => !skip.has(person.id) && !onPost({ ...person, stash_ids: [] }, people))
       .map((person) => ({ ...person, local: true, score: null, written: true, frames: [smallFrame(frame)] }));
     return [...flagged.filter((match) => match.written), ...extra, ...flagged.filter((match) => !match.written)].slice(0, FACE_LIMIT);
   }
 
   async function identifyFrame(client, frame, exclude, item, people, reading) {
     let result;
-    const written = reading?.text ? writtenPerformers(client, item) : Promise.resolve([]);
+    const written = reading?.text ? writtenPerformers(client, item) : Promise.resolve(NOTHING_WRITTEN);
     try {
       result = await askStashNet(client, { mode: "identify", image: jpegOf(frame, 0.9), exclude_ids: exclude, limit: FACE_LIMIT, ...(item && { item }) });
     } catch (error) {
@@ -280,7 +285,7 @@
     }
     if (result?.problem) throw new Error(faceProblem(result.problem));
     const threshold = reading?.threshold ?? 0;
-    const matches = bestMatches(result?.faces || [], frame, exclude, people).filter((match) => match.score >= threshold);
+    const matches = bestMatches(result?.faces || [], frame, exclude, people);
     return withWritten(matches, await written, frame, exclude, people, threshold);
   }
 
@@ -1913,7 +1918,6 @@
     snapchat: "https://snapchat.com/add/", telegram: "https://t.me/",
   };
   const readItemOf = (post) => (post.kind === "image" ? { type: "image", id: post.image.id } : post.scene ? { type: "scene", id: post.scene.id } : null);
-  const handleKey = (text) => String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
   async function readPost(client, item, studio) {
     let answer = await askStashNet(client, { mode: "studio", item }).catch(() => null);
@@ -1924,7 +1928,7 @@
     }
     const seen = new Set();
     const handles = (read?.handles || []).filter((entry) => {
-      const key = handleKey(entry.handle);
+      const key = textKey(entry.handle);
       if (entry.performer || key.length < 5 || seen.has(key)) return false;
       seen.add(key);
       return true;
