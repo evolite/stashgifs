@@ -5,7 +5,6 @@ export const END_CARD_POST_ID = '__end__';
 export const FOOTER_PROMPTS: string[] = [
   'Enjoying StashGifs? Say hi or send ideas:',
   'Got a feature in mind? Let me know:',
-  'Loving it? Buy me a coffee or drop a line:',
   'Found a bug? Tell me about it:',
   'Ideas, gripes, praise — all welcome:',
   'Help shape what comes next:',
@@ -21,14 +20,13 @@ export const FOOTER_PROMPTS: string[] = [
   'Tell me what you want to see next:',
   'Feedback fuels the updates:',
   'Spotted something? Want something? Reach out:',
-  'Drop a star, a coffee, or an idea:',
+  'Drop a star or an idea:',
   'This is built on your feedback:',
 ];
 
 const FEEDBACK_LINKS: ReadonlyArray<readonly [string, string]> = [
   ['💬 Discourse', 'https://discourse.stashapp.cc/t/stashgifs-social-media-style-browsing-experience'],
   ['💻 GitHub', 'https://github.com/evolite/stashgifs'],
-  ['☕ Coffee', 'https://buymeacoffee.com/evolite'],
 ];
 
 const STYLE_ID = 'stashgifs-endcard-style';
