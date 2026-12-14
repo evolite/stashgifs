@@ -968,7 +968,7 @@ body.sg-reel-full {
 .sg-faces-later { position: relative; display: flex; justify-content: center; padding: 0.35rem 0 0.1rem; }
 .sg-faces-maybe { min-height: 36px; padding: 0 0.75rem; color: var(--sg-muted, #a7b6c2); font-size: 0.85rem; }
 .sg-faces-maybe:hover, .sg-faces-maybe:focus { color: inherit; }
-.sg-faces-split { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.sg-faces-split { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid color-mix(in srgb, var(--sg-muted, #a7b6c2) 25%, transparent); }
 .sg-faces-no,
 .sg-faces-yes {
   min-height: 56px;
@@ -982,10 +982,10 @@ body.sg-reel-full {
   gap: 0.5rem;
   cursor: pointer;
 }
-.sg-faces-no { color: #ff8fa0; border-right: 1px solid rgba(255, 255, 255, 0.08); }
+.sg-faces-no { color: var(--sg-danger, var(--danger, #db3737)); border-right: 1px solid color-mix(in srgb, var(--sg-muted, #a7b6c2) 25%, transparent); }
 .sg-faces-yes { color: var(--sg-accent, var(--primary, #137cbd)); }
 .sg-faces-no:hover:not(:disabled),
-.sg-faces-yes:hover:not(:disabled) { background: rgba(255, 255, 255, 0.05); }
+.sg-faces-yes:hover:not(:disabled) { background: color-mix(in srgb, currentColor 10%, transparent); }
 .sg-faces-no:disabled,
 .sg-faces-yes:disabled { cursor: default; }
 

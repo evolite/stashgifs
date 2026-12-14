@@ -1448,11 +1448,13 @@
     const button = probe("button", "btn btn-primary");
     const card = probe("div", "card");
     const muted = probe("span", "text-muted");
+    const danger = probe("button", "btn btn-danger");
     return Object.fromEntries(Object.entries({
       "--sg-accent": visible(button.background) && button.background,
       "--sg-on-accent": visible(button.color) && button.color,
       "--sg-surface": visible(card.background) && card.background,
       "--sg-muted": visible(muted.color) && muted.color,
+      "--sg-danger": visible(danger.background) && danger.background,
       "--sg-radius": parseFloat(card.radius) > 0 && card.radius,
     }).filter(([, value]) => value));
   }
