@@ -790,7 +790,8 @@ body.sg-reel-full {
 
 .sg-faces .modal-dialog { max-width: min(380px, calc(100vw - 2rem)); }
 .sg-faces .modal-content { border-radius: 12px; overflow: hidden; }
-.sg-faces .modal-body { padding: 0; }
+.sg-faces .modal-body { padding: 0; overflow: visible; }
+.sg-faces .modal-body > .sg-faces-card { z-index: 1; }
 .sg-faces-search { padding: 0.75rem; }
 .sg-faces-card { position: relative; }
 .sg-faces-card .sg-gallery { padding-bottom: 0; }
