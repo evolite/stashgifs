@@ -174,16 +174,14 @@
   function cropFace(frame, box) {
     if (box.length < 4) return null;
     const [x1, y1, x2, y2] = box;
-    const side = Math.max(x2 - x1, y2 - y1) * 1.6;
-    const left = Math.max(0, (x1 + x2) / 2 - side / 2);
-    const top = Math.max(0, (y1 + y2) / 2 - side / 2);
-    const width = Math.min(side, frame.width - left);
-    const height = Math.min(side * 1.25, frame.height - top);
-    if (width <= 0 || height <= 0) return null;
+    const side = Math.min(Math.max(x2 - x1, y2 - y1) * 1.3, frame.width, frame.height);
+    if (!(side > 0)) return null;
+    const left = Math.min(Math.max(0, (x1 + x2) / 2 - side / 2), frame.width - side);
+    const top = Math.min(Math.max(0, (y1 + y2) / 2 - side / 2), frame.height - side);
     const out = document.createElement("canvas");
-    out.width = 240;
-    out.height = Math.round(240 * height / width);
-    out.getContext("2d")?.drawImage(frame, left, top, width, height, 0, 0, out.width, out.height);
+    out.width = 256;
+    out.height = 256;
+    out.getContext("2d")?.drawImage(frame, left, top, side, side, 0, 0, 256, 256);
     return { src: out.toDataURL("image/jpeg", 0.9), whole: false };
   }
 
