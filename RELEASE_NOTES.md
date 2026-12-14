@@ -9,6 +9,17 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [9.2.0] - 2026-12-14
+
+### Features
+
+- Automatic performer ID checks start after half a second of playback instead of 2.5 seconds
+
+### Bug Fixes
+
+- The gallery picker in Settings searches Stash as you type instead of loading every gallery first, so it works on big libraries
+- The Settings footer no longer links to Buy me a coffee
+
 ## [9.1.0] - 2026-12-14
 
 ### Features
