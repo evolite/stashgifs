@@ -2223,9 +2223,15 @@
       setPeople(next);
       try {
         const variables = { id: isImage ? post.target.id : post.scene.id, performers: next.map((performer) => performer.id) };
-        setPeople(isImage
+        const saved = isImage
           ? (await client.mutate({ mutation: IMAGE_PERFORMERS, variables })).data.imageUpdate.performers
-          : (await client.mutate({ mutation: SCENE_PERFORMERS, variables })).data.sceneUpdate.performers);
+          : (await client.mutate({ mutation: SCENE_PERFORMERS, variables })).data.sceneUpdate.performers;
+        const order = next.map((performer) => String(performer.id));
+        const place = (performer) => {
+          const at = order.indexOf(String(performer.id));
+          return at < 0 ? order.length : at;
+        };
+        setPeople([...saved].sort((a, b) => place(a) - place(b)));
         return true;
       } catch (e) {
         setPeople(before);
