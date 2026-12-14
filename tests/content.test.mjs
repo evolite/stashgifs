@@ -93,7 +93,7 @@ describe('shuffle', () => {
 });
 
 describe('content mix', async () => {
-  const { mixLimit, mixWeight } = await loadTs('src/content/mixWeights.ts');
+  const { mixLimit, mixWeight, mixShares, takeByShare } = await loadTs('src/content/mixWeights.ts');
   const { spreadEvenly } = await loadTs('src/content/mix.ts');
 
   it('scales each kind from the base page size and falls back to Normal', () => {
@@ -114,5 +114,15 @@ describe('content mix', async () => {
     const firstHalfImages = mixed.slice(0, 12).filter((id) => id.startsWith('i')).length;
     assert.ok(firstHalfImages >= 3 && firstHalfImages <= 5, `images in the first half: ${firstHalfImages}`);
     assert.deepEqual(mixed.filter((id) => id.startsWith('v')), videos);
+  });
+
+  it('takes ranked hits by share, keeping rank order within each kind and topping up when one kind runs short', () => {
+    const hits = ['m1', 'm2', 'm3', 'i1', 'm4', 'i2', 'm5', 'i3'].map((id) => ({ type: id[0] === 'm' ? 'marker' : 'image', id }));
+    const shares = mixShares({ images: 3, markers: 1 }, ['marker', 'image'], 'random');
+    assert.deepEqual(shares, { marker: 0.25, image: 0.75 });
+    const taken = takeByShare(hits, 4, shares);
+    assert.deepEqual(taken.map((hit) => hit.id), ['m1', 'i1', 'i2', 'i3']);
+    assert.deepEqual(hits.map((hit) => hit.id), ['m2', 'm3', 'm4', 'm5']);
+    assert.deepEqual(takeByShare(hits, 2, shares).map((hit) => hit.id), ['m2', 'm3']);
   });
 });

@@ -8,7 +8,7 @@ import { mixContent, shuffle, type ContentItem } from './content/mix.js';
 import { isUnrated } from './content/ratings.js';
 import { computeHasMore } from './content/hasMore.js';
 import { DEFAULT_SHORT_FORM_MAX_DURATION, getShortFormMaxDuration } from './content/sceneDuration.js';
-import { mixLimit } from './content/mixWeights.js';
+import { mixLimit, mixShares, mixWeight, shortOfShare, takeByShare, type MixType } from './content/mixWeights.js';
 import { FilterHistory } from './FilterHistory.js';
 import { SavedSearches } from './SavedSearches.js';
 
@@ -3495,6 +3495,11 @@ export class FeedContainer {
   private visualResults?: { key: string; visual: VisualQuery; types: SearchType[]; hits: SearchHit[]; total?: number; problem: FaceProblem | null };
   private visualOffset = 0;
 
+  private sceneMixKind(): MixType {
+    if (this.settings.includeRandomInFeed) return 'random';
+    return this.shouldLoadShortFormContent() ? 'shortform' : 'previews';
+  }
+
   private visualTypes(filters: FilterOptions): SearchType[] {
     if (this.settings.imagesOnly || (filters.savedFilterId && filters.savedFilterMode === 'IMAGES')) return ['image'];
     const types: SearchType[] = [];
@@ -3675,10 +3680,14 @@ export class FeedContainer {
   private async fetchForYouExplore(state: NonNullable<FeedContainer['forYou']>, filters: FilterOptions, signal?: AbortSignal): Promise<void> {
     const plain: FilterOptions = { ...filters, visual: undefined, shuffleMode: false, offset: 0, ids: undefined, sortSeed: undefined };
     const size = FeedContainer.CONTENT_LOAD_LIMIT;
+    const markerWeight = state.types.includes('marker') ? mixWeight(this.settings.contentMix, 'markers') : 0;
+    const imageWeight = state.types.includes('image') ? mixWeight(this.settings.contentMix, 'images') : 0;
+    const imageCount = markerWeight + imageWeight > 0 ? Math.round(size * imageWeight / (markerWeight + imageWeight)) : 0;
+    const markerCount = markerWeight > 0 ? size - imageCount : 0;
     try {
       const [markers, images] = await Promise.all([
-        state.types.includes('marker') ? this.api.fetchSceneMarkers({ ...plain, limit: size }, signal).then((r) => r.markers) : Promise.resolve([]),
-        state.types.includes('image') ? this.loadImages({ ...plain }, Math.ceil(size / 2), 0, signal).then((r) => r.images) : Promise.resolve([]),
+        markerCount > 0 ? this.api.fetchSceneMarkers({ ...plain, limit: markerCount }, signal).then((r) => r.markers) : Promise.resolve([]),
+        imageCount > 0 ? this.loadImages({ ...plain }, imageCount, 0, signal).then((r) => r.images) : Promise.resolve([]),
       ]);
       for (const marker of markers) this.addForYouCandidate(state, 'explore', `marker:${marker.id}`, { type: 'marker', data: marker });
       for (const image of images) this.addForYouCandidate(state, 'explore', `image:${image.id}`, { type: 'image', data: image });
@@ -3701,17 +3710,18 @@ export class FeedContainer {
     const state = this.forYou;
     const size = FeedContainer.CONTENT_LOAD_LIMIT;
     const exploreShare = (this.settings.forYouExplore ?? 20) / 100;
-    if (state.baseHits.length < size * 2) {
+    const shares = mixShares(this.settings.contentMix, types, this.sceneMixKind());
+    if (state.baseHits.length < size * 2 || shortOfShare(state.baseHits, size * 2, shares)) {
       const before = hits.length;
       if (await this.fetchMoreVisual()) state.baseHits.push(...hits.slice(before));
       if (reqId !== this.latestLoadId || this.checkAbortAndCleanup(signal) || this.forYou !== state) return;
     }
     const fills: Promise<void>[] = [];
     if (state.pools.base.filter((c) => !c.seen).length < size * 2 && state.baseHits.length > 0) {
-      const chunk = state.baseHits.splice(0, size);
-      for (let i = 0; i < size && state.baseHits.length > 0; i++) {
-        chunk.push(...state.baseHits.splice(Math.floor(Math.random() * state.baseHits.length), 1));
-      }
+      const chunk = takeByShare(state.baseHits, size, shares);
+      const extra = new Set(takeByShare(shuffle([...state.baseHits]), size, shares));
+      chunk.push(...extra);
+      state.baseHits = state.baseHits.filter((hit) => !extra.has(hit));
       fills.push(this.fetchForYouHits(state, chunk, 'base', filters, signal));
     }
     if (state.echoHits.length > 0) fills.push(this.fetchForYouHits(state, state.echoHits.splice(0, size), 'echo', filters, signal));

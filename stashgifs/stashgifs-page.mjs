@@ -322,6 +322,32 @@
     return types.length > 0 ? types : ["marker", "image", "scene"];
   }
 
+  function mlShares(content, types) {
+    const sceneKind = content.snippets ? "random" : content.shortform ? "shortform" : "previews";
+    const weightOf = { marker: mixWeight(content.mix, "markers"), image: mixWeight(content.mix, "images"), scene: mixWeight(content.mix, sceneKind) };
+    const total = types.reduce((sum, type) => sum + weightOf[type], 0);
+    return Object.fromEntries(types.map((type) => [type, weightOf[type] / total]));
+  }
+
+  function pickByShare(hits, used, take, shares) {
+    const want = Object.fromEntries(Object.entries(shares).map(([type, share]) => [type, Math.round(take * share)]));
+    const out = [];
+    for (let i = 0; i < hits.length && out.length < take; i++) {
+      if (used.has(i) || !(want[hits[i].type] > 0)) continue;
+      want[hits[i].type] -= 1;
+      used.add(i);
+      out.push(hits[i]);
+    }
+    for (let i = 0; i < hits.length && out.length < take; i++) {
+      if (used.has(i)) continue;
+      used.add(i);
+      out.push(hits[i]);
+    }
+    return out;
+  }
+
+  const spreadKinds = (posts) => mixContent(posts.filter((post) => post.kind !== "image"), [], posts.filter((post) => post.kind === "image"));
+
   function pathRegex(fileTypes) {
     const extensions = fileTypes.map((ext) => ext.trim().toLowerCase().replace(/^\./, "")).filter((ext) => /^[a-z0-9]+$/.test(ext));
     return String.raw`(?i)\.(${extensions.join("|")})$`;
@@ -616,24 +642,38 @@
     const loadMl = useCallback(async (current) => {
       const explore = feed.key === "foryou" ? Math.round(PAGE * feed.explore) : 0;
       const take = PAGE - explore;
-      const start = current.page * take;
       const more = () => current.total !== undefined && current.fetched < current.total;
       if (!current.hits) {
         current.hits = [];
+        current.used = new Set();
         current.fetched = 0;
         await fetchHits(current);
       }
-      while (start + take > current.hits.length && more()) await fetchHits(current);
-      const hitsDone = start + take >= current.hits.length && !more();
+      const shares = mlShares(content, mlTypes(content));
+      const unused = (type) => current.hits.filter((hit, i) => !current.used.has(i) && (!type || hit.type === type)).length;
+      const short = () => unused() < take || Object.entries(shares).some(([type, share]) => unused(type) < Math.round(take * share));
+      for (let extra = 0; extra < 3 && short() && more(); extra++) await fetchHits(current);
+      const picked = pickByShare(current.hits, current.used, take, shares);
+      const hitsDone = unused() === 0 && !more();
       current.pool = current.pool || [];
       const randomPage = async () => {
         if (explore === 0 || hitsDone) return [];
-        const page = { page: current.page + 1, per_page: explore, sort: `random_${seed}`, direction: "ASC" };
-        return content.markers
-          ? (await query(MARKERS, { filter: page, markerFilter: markerFilter(wanted([], [], [], null), content) })).findSceneMarkers.scene_markers.map(fromMarker)
-          : (await query(IMAGES, { filter: page, imageFilter: imageFilter(wanted([], [], [], null), content) })).findImages.images.map(fromImage);
+        const imageWeight = content.images ? mixWeight(content.mix, "images") : 0;
+        const markerWeight = content.markers ? mixWeight(content.mix, "markers") : 0;
+        if (imageWeight + markerWeight === 0) return [];
+        const images = Math.round(explore * imageWeight / (imageWeight + markerWeight));
+        const page = (size) => ({ page: current.page + 1, per_page: size, sort: `random_${seed}`, direction: "ASC" });
+        const [markers, imagePosts] = await Promise.all([
+          explore - images > 0
+            ? query(MARKERS, { filter: page(explore - images), markerFilter: markerFilter(wanted([], [], [], null), content) }).then((data) => data.findSceneMarkers.scene_markers.map(fromMarker))
+            : [],
+          images > 0
+            ? query(IMAGES, { filter: page(images), imageFilter: imageFilter(wanted([], [], [], null), content) }).then((data) => data.findImages.images.map(fromImage))
+            : [],
+        ]);
+        return [...markers, ...imagePosts];
       };
-      const [found, random] = await Promise.all([byIds(current.hits.slice(start, start + take)), randomPage()]);
+      const [found, random] = await Promise.all([byIds(picked), randomPage()]);
       let next = found.filter((post) => !isExcluded(post, content));
       if (feed.key === "foryou") {
         const seen = seenIds();
@@ -648,7 +688,7 @@
       }
       const finished = hitsDone && !(current.pool || []).length;
       const have = new Set(next.map((post) => post.key));
-      return { next: mixIn(next, random.filter((post) => !have.has(post.key))), finished };
+      return { next: spreadKinds(mixIn(next, random.filter((post) => !have.has(post.key)))), finished };
     }, [feed, content, seed, byIds, query, settings, fetchHits]);
 
     const loadMore = useCallback(async () => {
@@ -907,7 +947,7 @@
 
     const still = !playback && !failed;
     useEffect(() => {
-      if (!active || paused || !autoScroll || (autoScroll.mode !== "interval" && !still)) return undefined;
+      if (!active || paused || !autoScroll || !still) return undefined;
       const timer = setTimeout(onDone, autoScroll.seconds * 1000);
       return () => clearTimeout(timer);
     }, [active, paused, autoScroll, onDone, still]);
@@ -919,11 +959,16 @@
       const start = playback.from - playback.offset;
       return { from: start, length: (playback.to != null ? playback.to - playback.offset : duration) - start };
     };
+    const played = useRef(0);
+    useEffect(() => { played.current = 0; }, [active]);
     const finishedOnce = () => {
-      if (autoScroll?.mode === "loop" && active) onDone();
+      if (!autoScroll || !active) return;
+      if (autoScroll.mode === "loop" || played.current >= autoScroll.seconds) onDone();
     };
     const onTimeUpdate = (event) => {
       const element = event.currentTarget;
+      const delta = element.currentTime - lastTime.current;
+      if (active && delta > 0 && delta < 1) played.current += delta;
       if (!playback.native && playback.to != null && element.currentTime + playback.offset >= playback.to) {
         element.currentTime = playback.from - playback.offset;
         finishedOnce();
@@ -1373,7 +1418,7 @@
             h(Form.Control, {
               as: "select", className: "sg-number", value: settings.reelAutoScrollMode === "interval" ? "interval" : "loop",
               onChange: (event) => onSave({ reelAutoScrollMode: event.target.value }),
-            }, h("option", { value: "loop" }, "after each loop"), h("option", { value: "interval" }, "every N seconds")),
+            }, h("option", { value: "loop" }, "after each loop"), h("option", { value: "interval" }, "after at least N seconds")),
             settings.reelAutoScrollMode === "interval" && number("reelAutoScrollInterval", 10, 1, 600)),
           h("label", { className: "sg-settings-row" }, h("span", null, "Snippet length (s)"), number("randomSnippetDuration", SNIPPET, 1, 600)),
           h("label", { className: "sg-settings-row" }, h("span", null, "For you: explore %"), number("forYouExplore", 20, 0, 50)),
