@@ -28,10 +28,11 @@
   const SEEN_MAX = 500;
   const FULL_KEY = "stashgifs-page-full";
   const FAVORITE_TAG = "StashGifs Favorite";
+  const BOOKMARK_TAG = "Stashgifs bookmark";
   const newSeed = () => Math.floor(Math.random() * 2 ** 31);
   const appUrl = () => new URL("plugin/stashgifs/assets/app/", document.baseURI).href;
 
-  const PERFORMER_PARTS = "id name gender image_path birthdate tags { id name }";
+  const PERFORMER_PARTS = "id name gender image_path birthdate rating100 stash_ids { stash_id } tags { id name }";
   const SCENE_FIELDS = `id title date rating100 o_counter play_count paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name } performers { ${PERFORMER_PARTS} } tags { id name }`;
   const MARKERS = gql(`query StashGifsMarkers($filter: FindFilterType, $markerFilter: SceneMarkerFilterType, $ids: [ID!]) {
     findSceneMarkers(filter: $filter, scene_marker_filter: $markerFilter, ids: $ids) {
@@ -166,7 +167,8 @@
   }
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
-    "showOCountButton", "showRatingButton", "showViewCountBadge", "showProductionAge"];
+    "showOCountButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
+    "showPerformerEmbellishment", "autoHideSearchBar", "themeAccent"];
 
   function displayOf(settings) {
     return {
@@ -178,6 +180,9 @@
       rating: settings.showRatingButton !== false,
       views: settings.showViewCountBadge !== false,
       age: settings.showProductionAge === true,
+      title: settings.showSceneTitle === true,
+      bookmark: settings.showBookmarkButton === true,
+      tiers: settings.showPerformerEmbellishment === true,
       sceneTags: settings.showSceneTags === true,
       performerTags: settings.showPerformerTags === true,
     };
@@ -879,11 +884,15 @@
   }
 
   function useFavoriteTag(client) {
+    return useNamedTag(client, FAVORITE_TAG);
+  }
+
+  function useNamedTag(client, name) {
     const cached = useRef(null);
     const [known, setKnown] = useState(null);
     useEffect(() => {
       let live = true;
-      client.query({ query: FIND_TAG, variables: { name: FAVORITE_TAG } })
+      client.query({ query: FIND_TAG, variables: { name } })
         .then((result) => {
           const tag = result.data.findTags.tags[0];
           if (tag && live) {
@@ -896,11 +905,11 @@
     }, [client]);
     const ensure = useCallback(async () => {
       if (cached.current) return cached.current;
-      const result = await client.mutate({ mutation: CREATE_TAG, variables: { name: FAVORITE_TAG } });
+      const result = await client.mutate({ mutation: CREATE_TAG, variables: { name } });
       cached.current = result.data.tagCreate.id;
       setKnown(cached.current);
       return cached.current;
-    }, [client]);
+    }, [client, name]);
     return { favoriteId: known, ensureFavorite: ensure };
   }
 
@@ -963,12 +972,70 @@
     return age >= 0 ? `${age}${date ? "*" : ""}` : null;
   }
 
-  function PerformerBadge({ performer, date, showAge }) {
+  const TIERS = [[100, "rainbow"], [96, "diamond"], [80, "platinum"], [65, "gold"], [50, "silver"], [1, "bronze"]];
+  const TIER_COLOURS = {
+    bronze: ["#F0997B", 1, "#F5C4B3", "#F0997B"], silver: ["#B4B2A9", 2, "#D3D1C7", "#B4B2A9"], gold: ["#EF9F27", 2, "#FAC775", "#EF9F27"],
+    platinum: ["#5DCAA5", 2, "#9FE1CB", "#5DCAA5"], diamond: ["#85B7EB", 2, "#B5D4F4", "#85B7EB"], rainbow: ["#FF5252", 2, "#FF5252", "#FF5252"],
+  };
+  const WREATH = {
+    bronze: [[36, 3.5, 6]],
+    silver: [[34, 3.5, 6], [54, 3.2, 5.5]],
+    gold: [[32, 3.5, 6], [52, 3.2, 5.5], [72, 2.9, 5]],
+    platinum: [[30, 3.5, 6], [50, 3.2, 5.5], [70, 2.9, 5], [90, 2.6, 4.5]],
+    diamond: [[28, 3.5, 6], [48, 3.2, 5.5], [68, 2.9, 5], [88, 2.6, 4.5], [108, 2.3, 4]],
+    rainbow: [[26, 3.5, 6], [46, 3.2, 5.5], [66, 2.9, 5], [86, 2.6, 4.5], [106, 2.3, 4], [126, 2, 3.5]],
+  };
+  const RAINBOW = ["#FF5252", "#FF9800", "#FFEB3B", "#4CAF50", "#2196F3", "#9C27B0"];
+  const tierOf = (rating100) => (rating100 ? TIERS.find(([floor]) => rating100 >= floor)?.[1] : undefined);
+
+  function TierAvatar({ performer, tier, verified }) {
+    const [ring, ringWidth, leafA, leafB] = TIER_COLOURS[tier];
+    const rainbow = tier === "rainbow";
+    const clip = `sg-tier-${performer.id}`;
+    const leaves = WREATH[tier].flatMap(([angle, rx, ry], index) => {
+      const fill = rainbow ? RAINBOW[index % RAINBOW.length] : index % 2 === 0 ? leafA : leafB;
+      return [angle, -angle].map((turn) => h("g", { key: `${index}:${turn}`, transform: `rotate(${turn})` },
+        h("ellipse", { cx: 0, cy: 22.5, rx, ry, fill })));
+    });
+    const segment = (2 * Math.PI * 18) / 12;
+    return h("svg", { className: "sg-tier", width: 58, height: 58, viewBox: "0 0 58 58", role: "img", "aria-label": `${tier} tier` },
+      h("g", { transform: "translate(29 29)" },
+        leaves,
+        rainbow
+          ? RAINBOW.map((colour, index) => h("circle", {
+            key: colour, r: 18, fill: "none", stroke: colour, strokeWidth: ringWidth,
+            strokeDasharray: `${segment.toFixed(2)} ${(segment * 5).toFixed(2)}`, strokeDashoffset: (-(segment * index)).toFixed(2),
+          }))
+          : h("circle", { r: 19, fill: "none", stroke: ring, strokeWidth: ringWidth }),
+        h("defs", null, h("clipPath", { id: clip }, h("circle", { r: 18 }))),
+        h("circle", { r: 18, fill: "#6b5a52" }),
+        performer.image_path
+          ? h("image", { x: -18, y: -18, width: 36, height: 36, clipPath: `url(#${clip})`, preserveAspectRatio: "xMidYMid slice", href: performer.image_path })
+          : h("text", { x: 0, y: 6, textAnchor: "middle", fontSize: 16, fontWeight: 600, fill: "#fff" }, performer.name.charAt(0).toUpperCase()),
+        verified && h("g", null,
+          h("circle", { cx: 13.5, cy: 13.5, r: 7.5, fill: "#e8621f", stroke: "#000", strokeWidth: 2 }),
+          h("path", { d: "M10 13.6 L12.4 16 L17 11.2", fill: "none", stroke: "#fff", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" }))));
+  }
+
+  const plainClick = (event) => event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+  const filterOnClick = (onFilter, kind, item) => onFilter && ((event) => {
+    if (!plainClick(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onFilter(kind, item);
+  });
+
+  function PerformerBadge({ performer, date, showAge, tiers, onFilter }) {
     const age = showAge ? ageOf(performer.birthdate, date) : null;
+    const tier = tiers ? tierOf(performer.rating100) : undefined;
+    const verified = (performer.stash_ids || []).length > 0;
     return h(Badge, { className: "tag-item tag-link sg-performer", variant: "secondary", "data-sort-name": performer.name },
-      h(Link, { to: `/performers/${performer.id}` },
+      h(Link, { to: `/performers/${performer.id}`, onClickCapture: filterOnClick(onFilter, "performers", performer), title: onFilter ? `Filter by ${performer.name} (Ctrl+click opens the performer)` : undefined },
         h("div", null,
-          performer.image_path && h("img", { className: "sg-performer-image", src: performer.image_path, alt: "", loading: "lazy" }),
+          tier ? h(TierAvatar, { performer, tier, verified })
+            : performer.image_path && h("span", { className: "sg-performer-photo" },
+              h("img", { className: "sg-performer-image", src: performer.image_path, alt: "", loading: "lazy" }),
+              verified && h("span", { className: "sg-verified", title: "On StashDB" }, h(Icon, { icon: Solid.faCheck }))),
           performer.name,
           age && h("span", { className: "sg-performer-age" }, `(${age})`))));
   }
@@ -1055,12 +1122,13 @@
   }
 
   function Post({ post, active, upNext, near, far, paused, muted, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar,
-    onTogglePause, onToggleMute, onSimilar, onDone, register, actions }) {
+    bookmarkId, ensureBookmark, onFilter, onTogglePause, onToggleMute, onSimilar, onDone, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const [rating, setRating] = useState(post.rating100);
     const [oCount, setOCount] = useState(post.oCount);
     const [tags, setTags] = useState(post.ownTags);
+    const [sceneTags, setSceneTags] = useState(post.scene?.tags || []);
     const [people, setPeople] = useState(post.performers);
     const [editing, setEditing] = useState(false);
     useEffect(() => { if (!active) setEditing(false); }, [active]);
@@ -1212,6 +1280,33 @@
         toast.error(e);
       }
     };
+    const bookmarkable = display.bookmark && Boolean(post.scene);
+    const bookmarkTags = post.target.type === "scene" ? tags : sceneTags;
+    const bookmarked = Boolean(bookmarkId) && bookmarkTags.some((tag) => tag.id === bookmarkId);
+    const toggleBookmark = async () => {
+      if (!post.scene) return;
+      try {
+        const tagId = await ensureBookmark();
+        const next = bookmarkTags.some((tag) => tag.id === tagId)
+          ? bookmarkTags.filter((tag) => tag.id !== tagId)
+          : [...bookmarkTags, { id: tagId, name: BOOKMARK_TAG }];
+        if (post.target.type === "scene") {
+          await saveTags(next);
+          return;
+        }
+        const before = sceneTags;
+        setSceneTags(next);
+        try {
+          const variables = { id: post.scene.id, tags: next.map((tag) => tag.id) };
+          setSceneTags((await client.mutate({ mutation: SCENE_TAGS, variables })).data.sceneUpdate.tags);
+        } catch (e) {
+          setSceneTags(before);
+          throw e;
+        }
+      } catch (e) {
+        toast.error(e);
+      }
+    };
     const toggleEdit = () => setEditing((was) => !was);
     const similar = () => canSimilar && onSimilar(post);
 
@@ -1265,14 +1360,17 @@
         h(Icon, { icon: Solid.faPlay })),
       h("div", { className: "sg-reel-info" },
         h("div", { className: "sg-post-title" },
-          post.title && h(Link, { to: post.link }, post.title),
-          display.studio && post.studio && h(Link, { className: "sg-studio", to: `/studios/${post.studio.id}` }, post.studio.name)),
+          display.title && post.title && h(Link, { to: post.link }, post.title),
+          display.studio && post.studio && h(Link, {
+            className: "sg-studio", to: `/studios/${post.studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", post.studio),
+            title: `Filter by ${post.studio.name} (Ctrl+click opens the studio)`,
+          }, post.studio.name)),
         performers.length > 0 && h("div", { className: "sg-post-row" },
-          performers.map((performer) => h(PerformerBadge, { key: performer.id, performer, date: post.date, showAge: display.age }))),
+          performers.map((performer) => h(PerformerBadge, { key: performer.id, performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter }))),
         shownTags.length > 0 && h("div", { className: "sg-post-row" },
-          shownTags.map((tag) => TagLink
-            ? h(TagLink, { key: tag.id, tag, linkType: post.tagLinkType })
-            : h(Badge, { key: tag.id, className: "tag-item", variant: "secondary" }, tag.name))),
+          shownTags.map((tag) => h("span", { key: tag.id, className: "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag), title: `Filter by ${tag.name} (Ctrl+click opens the tag)` },
+            TagLink ? h(TagLink, { tag, linkType: post.tagLinkType })
+              : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name)))),
         editing && h("div", { className: "sg-edit" },
           TagSelect && h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" }),
           PerformerSelect && h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),
@@ -1281,6 +1379,10 @@
           variant: "secondary", className: `sg-round sg-favorite${favorite ? " sg-on" : ""}`, onClick: toggleFavorite,
           title: favorite ? "Remove from favorites (L)" : "Favorite (L)", "aria-pressed": String(favorite),
         }, h(Icon, { icon: Solid.faHeart })),
+        bookmarkable && h(Button, {
+          variant: "secondary", className: `sg-round sg-bookmark${bookmarked ? " sg-on" : ""}`, onClick: toggleBookmark,
+          title: bookmarked ? "Remove from bookmarks" : "Add to bookmarks", "aria-pressed": String(bookmarked),
+        }, h(Icon, { icon: Solid.faBookmark })),
         h(Button, {
           variant: "secondary", className: `sg-round sg-edit-button${editing ? " sg-on" : ""}`, onClick: toggleEdit,
           title: editing ? "Done editing (E)" : "Edit tags and performers (E)", "aria-pressed": String(editing),
@@ -1305,10 +1407,11 @@
   const MemoPost = React.memo(Post);
   const MemoFeed = React.memo(Feed);
 
-  function Feed({ feed, tags, performers, studios, seed, hd, autoScroll, settings, display, excluded, canSimilar, onSimilar }) {
+  function Feed({ feed, tags, performers, studios, seed, hd, autoScroll, settings, display, excluded, canSimilar, onSimilar, onFilter }) {
     const client = useApolloClient();
     const { items, loading, done, error, loadMore, signature, restored } = useFeed(client, feed, tags, performers, studios, seed, settings, excluded);
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
+    const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
     const scroller = useRef(null);
     const { active, register } = useActivePost(scroller);
     const [muted, setMuted] = useState(true);
@@ -1382,7 +1485,7 @@
       items.map((post, index) => h(MemoPost, {
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key, muted,
         hd, maxRes: Number(settings.maxResolution) || 0, toEnd: settings.playMarkersToEnd === true, autoScroll, display,
-        favoriteId, ensureFavorite, canSimilar,
+        favoriteId, ensureFavorite, canSimilar, bookmarkId, ensureBookmark, onFilter,
         onTogglePause: togglePause, onToggleMute: toggleMute, onSimilar, onDone: goNext, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
@@ -1546,13 +1649,19 @@
       ["showOCountButton", "O-count", true],
       ["showViewCountBadge", "View count", true],
       ["showRatingButton", "Rating", true],
-    ]],
+      ["showSceneTitle", "Title", false],
+      ["showBookmarkButton", "Bookmark", false],
+    ], "Bookmark adds the scene to your “Stashgifs bookmark” tag. Clicking a tag, performer or studio filters the feed; Ctrl+click opens its Stash page."],
     ["Show performers", [
       ["showMalePerformers", "Male", true],
       ["showFemalePerformers", "Female", true],
       ["showOtherGenderPerformers", "Other", true],
       ["showProductionAge", "Age", false],
-    ], "Other covers trans, intersex and non-binary. Performers without a gender set are always shown. Age is at the time of the scene or image when it has a date (marked *)."],
+      ["showPerformerEmbellishment", "Tier badges", false],
+    ], "Tier badges ring rated performers by their rating. Other covers trans, intersex and non-binary. Performers without a gender set are always shown. Age is at the time of the scene or image when it has a date (marked *)."],
+    ["Browsing", [
+      ["autoHideSearchBar", "Auto-hide search bar", true],
+    ], "Hides the bar while you scroll down; it comes back when you scroll up."],
     ["Tags", [
       ["showSceneTags", "Scene / image tags", false],
       ["showPerformerTags", "Performer tags", false],
@@ -1766,6 +1875,32 @@
       setter(values);
       if (values.length > 0) leaveMl();
     };
+    const [barHidden, setBarHidden] = useState(false);
+    const autoHide = settings.autoHideSearchBar !== false;
+    useEffect(() => {
+      const element = root.current;
+      setBarHidden(false);
+      if (!element || !autoHide) return undefined;
+      let last = 0;
+      const onScroll = (event) => {
+        if (!event.target.classList?.contains("sg-reel-scroller")) return;
+        const top = event.target.scrollTop;
+        if (Math.abs(top - last) < 8) return;
+        setBarHidden(top > last && top > 40);
+        last = top;
+      };
+      element.addEventListener("scroll", onScroll, { capture: true, passive: true });
+      return () => element.removeEventListener("scroll", onScroll, { capture: true });
+    }, [autoHide]);
+    const filterBy = useRef(null);
+    filterBy.current = (kind, item) => {
+      const setter = kind === "tags" ? setTags : kind === "performers" ? setPerformers : setStudios;
+      const entry = { id: item.id, name: item.name };
+      setter((list) => (list.some((value) => value.id === entry.id) ? list.filter((value) => value.id !== entry.id) : [...list, entry]));
+      if (special?.kind === "filter") setSpecial(null);
+      leaveMl();
+    };
+    const onFilter = useCallback((kind, item) => filterBy.current(kind, item), []);
     const add = (setter, item) => setter((list) => (list.some((entry) => entry.id === item.id) ? list : [...list, item]));
     const openSaved = (key) => {
       if (!key) return;
@@ -1831,7 +1966,7 @@
     }, name);
 
     return h("div", { className: `sg-reel${full ? " sg-reel--full" : ""}`, ref: root, style: { "--sg-accent": settings.themeAccent || "#4fa3d1" } },
-      h("div", { className: "sg-reel-bar" },
+      h("div", { className: `sg-reel-bar${barHidden && !filtersOpen && !settingsOpen ? " sg-bar-hidden" : ""}` },
         h("div", { className: "sg-panel" },
         h("div", { className: "sg-panel-row" },
         h("div", { className: "sg-tabs", role: "tablist" },
@@ -1880,7 +2015,7 @@
       ready ? h(MemoFeed, {
         feed, tags, performers, studios, seed, hd, settings: feedSettings, display, excluded,
         autoScroll: autoScrollSetting,
-        canSimilar: Boolean(caps?.similar), onSimilar: showSimilar,
+        canSimilar: Boolean(caps?.similar), onSimilar: showSimilar, onFilter,
       })
         : h("div", { className: "sg-reel-note" }, LoadingIndicator ? h(LoadingIndicator) : null),
       settingsOpen && h(SettingsDialog, { settings, onSave: saveSettings, onClose: () => setSettingsOpen(false), hd, onHd: changeHd, forYou: Boolean(caps?.forYou), savedFilters: savedFilters || [] }));

@@ -131,7 +131,7 @@ body.sg-reel-full {
 
 .sg-tab[aria-selected="true"] {
   color: #fff;
-  border-bottom-color: #fff;
+  border-bottom-color: var(--sg-accent, #fff);
 }
 
 .sg-panel-actions {
@@ -334,7 +334,7 @@ body.sg-reel-full {
 .sg-progress-fill {
   width: 100%;
   height: 3px;
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--sg-accent, rgba(255, 255, 255, 0.85));
   transform: scaleX(0);
   transform-origin: left;
 }
@@ -653,3 +653,47 @@ body.sg-reel-full {
 }
 
 .sg-settings .sg-feed-select { width: auto; max-width: 14rem; }
+
+.sg-reel-bar {
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.sg-reel-bar.sg-bar-hidden:not(:focus-within) {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+
+.sg-reel-bar.sg-bar-hidden:not(:focus-within) * {
+  pointer-events: none;
+}
+
+.sg-performer-photo {
+  position: relative;
+  display: inline-flex;
+}
+
+.sg-verified {
+  position: absolute;
+  right: 0.35rem;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid #000;
+  background: #e8621f;
+  color: #fff;
+  font-size: 7px;
+}
+
+.sg-tier {
+  margin: -9px 0.15rem -9px -9px;
+  flex-shrink: 0;
+}
+
+.sg-bookmark.sg-on,
+.sg-bookmark.sg-on:hover,
+.sg-bookmark.sg-on:focus {
+  color: var(--sg-accent, #4fa3d1);
+}
