@@ -98,6 +98,9 @@
     sceneMarkerUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
   }`);
 
+  const MARKER_TITLES = gql(`query StashGifsMarkerTitles($q: String!) {
+    findSceneMarkers(filter: { q: $q, per_page: 20 }) { scene_markers { id title } }
+  }`);
   const SUGGEST = gql(`query StashGifsSuggest($q: String, $sort: String, $direction: SortDirectionEnum) {
     findTags(filter: { q: $q, per_page: 8, sort: $sort, direction: $direction }) { tags { id name } }
     findPerformers(filter: { q: $q, per_page: 8, sort: $sort, direction: $direction }) { performers { id name image_path } }
@@ -425,6 +428,7 @@
       views: settings.showViewCountBadge !== false,
       age: settings.showProductionAge === true,
       title: settings.showSceneTitle === true,
+      markerTitles: settings.searchMarkersByName === true,
       bookmark: settings.showBookmarkButton === true,
       tiers: settings.showPerformerEmbellishment === true,
       sceneTags: settings.showSceneTags === true,
@@ -704,8 +708,9 @@
     return (windows ? "(?i)" : "") + "^" + prefix + separator;
   }
 
-  function wanted(tags, performers, studios, search) {
+  function wanted(tags, performers, studios, search, markerName) {
     return {
+      markerName: markerName || search?.markerName || null,
       tagIds: [...new Set([...idsOf(search?.tags), ...tags.map((tag) => tag.id)])],
       performerIds: [...new Set([...idsOf(search?.performers), ...performers.map((performer) => performer.id)])],
       studioIds: [...new Set([...idsOf(search?.studios), ...studios.map((studio) => studio.id)])],
@@ -795,7 +800,7 @@
   function fromMarker(marker) {
     const scene = marker.scene;
     return {
-      key: `marker:${marker.id}`, kind: "marker", seenKey: `marker:${marker.id}`,
+      key: `marker:${marker.id}`, kind: "marker", seenKey: `marker:${marker.id}`, markerTitle: marker.title || null,
       title: marker.title || scene.title || marker.primary_tag.name, date: scene.date || null,
       scene, start: marker.seconds, end: marker.end_seconds ?? null, clip: marker.stream, poster: marker.screenshot,
       shownTags: [marker.primary_tag, ...marker.tags.filter((tag) => tag.id !== marker.primary_tag.id)],
@@ -890,10 +895,10 @@
   const kept = { page: null, feed: null };
   const keptFresh = (entry) => entry && Date.now() - entry.at < KEEP_MS;
 
-  function useFeed(client, feed, tags, performers, studios, seed, settings, excluded) {
+  function useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded) {
     const content = useMemo(() => contentOf(settings, excluded), [settings, excluded]);
-    const signature = useMemo(() => JSON.stringify([feed, idsOf(tags.map((t) => [t.id])), idsOf(performers.map((p) => [p.id])), idsOf(studios.map((s) => [s.id])), seed, content]),
-      [feed, tags, performers, studios, seed, content]);
+    const signature = useMemo(() => JSON.stringify([feed, idsOf(tags.map((t) => [t.id])), idsOf(performers.map((p) => [p.id])), idsOf(studios.map((s) => [s.id])), markerName, seed, content]),
+      [feed, tags, performers, studios, markerName, seed, content]);
     const restored = keptFresh(kept.feed) && kept.feed.signature === signature ? kept.feed : null;
     const [items, setItems] = useState(() => restored?.items ?? []);
     const [loading, setLoading] = useState(false);
@@ -970,32 +975,37 @@
     }, [source, query, content, feed]);
 
     const loadPlain = useCallback(async (current) => {
-      const want = wanted(tags, performers, studios, feed.search);
+      const want = wanted(tags, performers, studios, feed.search, markerName);
+      const titled = want.markerName?.trim().toLowerCase();
+      const others = !titled;
       const [markers, shortform, snippets, previews, images] = await Promise.all([
-        source(current, "markers", content.markers, (page) => query(MARKERS, { filter: page, markerFilter: markerFilter(want, content) })
-          .then((data) => ({ list: data.findSceneMarkers.scene_markers.map(fromMarker), count: data.findSceneMarkers.count }))),
-        source(current, "shortform", content.shortform, (page) => query(SCENES, { filter: page, sceneFilter: shortFormFilter(want, content) })
+        source(current, "markers", content.markers || !others, (page) => query(MARKERS, { filter: titled ? { ...page, q: want.markerName } : page, markerFilter: markerFilter(want, content) })
+          .then((data) => ({
+            list: data.findSceneMarkers.scene_markers.filter((marker) => !titled || (marker.title || "").trim().toLowerCase() === titled).map(fromMarker),
+            count: data.findSceneMarkers.count,
+          }))),
+        source(current, "shortform", content.shortform && others, (page) => query(SCENES, { filter: page, sceneFilter: shortFormFilter(want, content) })
           .then((data) => ({
             list: data.findScenes.scenes.filter((scene) => sceneDuration(scene) > 0).map((scene) => fromScene(scene, "shortform", 0, 0)),
             count: data.findScenes.count,
           }))),
-        source(current, "snippets", content.snippets, (page) => query(SCENES, { filter: page, sceneFilter: longSceneFilter(want, content, true) })
+        source(current, "snippets", content.snippets && others, (page) => query(SCENES, { filter: page, sceneFilter: longSceneFilter(want, content, true) })
           .then((data) => ({
             list: data.findScenes.scenes.map((scene) => fromScene(scene, "snippet", randomStart(scene), content.snippetLength)),
             count: data.findScenes.count,
           }))),
-        source(current, "previews", content.previews, (page) => query(SCENES, { filter: page, sceneFilter: longSceneFilter(want, content, false) })
+        source(current, "previews", content.previews && others, (page) => query(SCENES, { filter: page, sceneFilter: longSceneFilter(want, content, false) })
           .then((data) => ({
             list: data.findScenes.scenes.filter((scene) => scene.paths.preview).map((scene) => fromScene(scene, "preview", 0, 0)),
             count: data.findScenes.count,
           }))),
-        source(current, "images", content.images, (page) => query(IMAGES, { filter: page, imageFilter: imageFilter(want, content) })
+        source(current, "images", content.images && others, (page) => query(IMAGES, { filter: page, imageFilter: imageFilter(want, content) })
           .then((data) => ({ list: data.findImages.images.map(fromImage), count: data.findImages.count }))),
       ]);
       const next = mixContent(shuffled([...markers, ...shortform, ...snippets]), previews, images);
       const finished = Object.values(current.sources).every((status) => status.done);
       return { next, finished };
-    }, [source, query, content, tags, performers, studios, feed, seed]);
+    }, [source, query, content, tags, performers, studios, markerName, feed, seed]);
 
     const fetchHits = useCallback(async (current) => {
       const types = mlTypes(content);
@@ -1047,10 +1057,10 @@
         const page = (size) => ({ page: current.page + 1, per_page: size, sort: `random_${seed}`, direction: "ASC" });
         const [markers, imagePosts] = await Promise.all([
           explore - images > 0
-            ? query(MARKERS, { filter: page(explore - images), markerFilter: markerFilter(wanted([], [], [], null), content) }).then((data) => data.findSceneMarkers.scene_markers.map(fromMarker))
+            ? query(MARKERS, { filter: page(explore - images), markerFilter: markerFilter(wanted([], [], [], null, null), content) }).then((data) => data.findSceneMarkers.scene_markers.map(fromMarker))
             : [],
           images > 0
-            ? query(IMAGES, { filter: page(images), imageFilter: imageFilter(wanted([], [], [], null), content) }).then((data) => data.findImages.images.map(fromImage))
+            ? query(IMAGES, { filter: page(images), imageFilter: imageFilter(wanted([], [], [], null, null), content) }).then((data) => data.findImages.images.map(fromImage))
             : [],
         ]);
         return [...markers, ...imagePosts];
@@ -1987,6 +1997,10 @@
       h("div", { className: "sg-reel-info" },
         h("div", { className: "sg-post-title" },
           display.title && post.title && h(Link, { to: post.link }, post.title),
+          display.markerTitles && post.markerTitle && h("button", {
+            type: "button", className: "sg-marker-title", onClick: () => onFilter?.("marker", { name: post.markerTitle }),
+            title: `Show markers named ${post.markerTitle}`,
+          }, h(Icon, { icon: Solid.faPlay }), post.markerTitle),
           display.studio && post.studio && h(Link, {
             className: "sg-studio", to: `/studios/${post.studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", post.studio),
             title: `Filter by ${post.studio.name} (Ctrl+click opens the studio)`,
@@ -2079,9 +2093,9 @@
   const MemoPost = React.memo(Post);
   const MemoFeed = React.memo(Feed);
 
-  function Feed({ feed, tags, performers, studios, seed, hd, autoScroll, settings, display, excluded, canSimilar, onSimilar, onFilter, held, faces }) {
+  function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, settings, display, excluded, canSimilar, onSimilar, onFilter, held, faces }) {
     const client = useApolloClient();
-    const { items, loading, done, error, loadMore, signature, restored } = useFeed(client, feed, tags, performers, studios, seed, settings, excluded);
+    const { items, loading, done, error, loadMore, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
     const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
     const scroller = useRef(null);
@@ -2295,12 +2309,39 @@
     }, h(Icon, { icon: Solid.faCircleArrowUp }));
   }
 
-  function SearchBox({ inputRef, visual, saved, hides, selected, onPick }) {
+  function useMarkerTitles(client, text, on) {
+    const [found, setFound] = useState({ text: null, titles: [] });
+    useEffect(() => {
+      const q = text.trim();
+      if (!on || !q) return undefined;
+      let live = true;
+      const timer = setTimeout(() => {
+        client.query({ query: MARKER_TITLES, variables: { q } })
+          .then(({ data }) => {
+            const titles = new Map();
+            for (const marker of data.findSceneMarkers.scene_markers) {
+              const title = marker.title?.trim();
+              if (title && !titles.has(title.toLowerCase())) titles.set(title.toLowerCase(), title);
+            }
+            if (live) setFound({ text: q, titles: [...titles.values()].slice(0, 6) });
+          })
+          .catch(() => {});
+      }, 200);
+      return () => {
+        live = false;
+        clearTimeout(timer);
+      };
+    }, [client, text, on]);
+    return on && found.text === text.trim() ? found.titles : [];
+  }
+
+  function SearchBox({ inputRef, visual, saved, hides, selected, markerTitles, onPick }) {
     const client = useApolloClient();
     const [text, setText] = useState("");
     const [open, setOpen] = useState(false);
     const [highlight, setHighlight] = useState(0);
     const found = useSuggestions(client, text);
+    const titles = useMarkerTitles(client, text, markerTitles);
     const q = text.trim();
     const needle = q.toLowerCase();
     const hidden = (kind) => visual && hides[kind] === true;
@@ -2327,13 +2368,18 @@
       if (q && performers.length > 0) sections.push(["Performers", performers]);
       if (q && studios.length > 0) sections.push(["Studios", studios]);
     }
+    if (titles.length > 0) {
+      sections.push(["Marker titles", titles.map((title) => ({
+        kind: "marker", key: title, label: title, icon: Solid.faPlay, on: selected.marker === title.toLowerCase(),
+      }))]);
+    }
     const options = sections.flatMap(([, list]) => list);
     useEffect(() => setHighlight(0), [q, options.length]);
 
     const pick = (option) => {
       if (!option) return;
       onPick(option);
-      if (["tag", "performer", "studio", "favorites"].includes(option.kind)) return;
+      if (["tag", "performer", "studio", "marker", "favorites"].includes(option.kind)) return;
       setText("");
       setOpen(false);
       inputRef.current?.blur();
@@ -2664,13 +2710,15 @@
     const [tags, setTags] = useState(back?.tags ?? []);
     const [performers, setPerformers] = useState(back?.performers ?? []);
     const [studios, setStudios] = useState(back?.studios ?? []);
+    const [markerName, setMarkerName] = useState(back?.markerName ?? null);
+    const [naming, setNaming] = useState(false);
     const [seed, setSeed] = useState(() => back?.seed ?? newSeed());
     const [hd, setHd] = useState(() => localStorage.getItem(HD_KEY) !== "false");
     const [autoScroll, setAutoScroll] = useState(() => back?.autoScroll ?? settings.reelAutoScroll === true);
     useEffect(() => { if (settingsLoaded && !back) setAutoScroll(settings.reelAutoScroll === true); }, [settingsLoaded]);
     useEffect(() => {
-      kept.page = { chosen, special, tags, performers, studios, seed, autoScroll, at: Date.now() };
-    }, [chosen, special, tags, performers, studios, seed, autoScroll]);
+      kept.page = { chosen, special, tags, performers, studios, markerName, seed, autoScroll, at: Date.now() };
+    }, [chosen, special, tags, performers, studios, markerName, seed, autoScroll]);
     useEffect(() => () => {
       const left = Date.now();
       if (kept.page) Object.assign(kept.page, { at: left, entry: location.key });
@@ -2741,6 +2789,7 @@
         setTags([]);
         setPerformers([]);
         setStudios([]);
+        setMarkerName(null);
       }
       setChosen(key);
     };
@@ -2756,6 +2805,7 @@
       setTags([]);
       setPerformers([]);
       setStudios([]);
+      setMarkerName(null);
       setChosen("foryou");
     }, [mlOn, settingsLoaded]);
     const showSimilar = useCallback((post) => setSpecial({ kind: "similar", post }), []);
@@ -2785,6 +2835,12 @@
     }, [autoHide]);
     const filterBy = useRef(null);
     filterBy.current = (kind, item) => {
+      if (kind === "marker") {
+        setMarkerName((was) => (was?.toLowerCase() === item.name.toLowerCase() ? null : item.name));
+        if (special?.kind === "filter") setSpecial(null);
+        leaveMl();
+        return;
+      }
       const setter = kind === "tags" ? setTags : kind === "performers" ? setPerformers : setStudios;
       const entry = { id: item.id, name: item.name };
       setter((list) => (list.some((value) => value.id === entry.id) ? list.filter((value) => value.id !== entry.id) : [...list, entry]));
@@ -2797,6 +2853,7 @@
       setTags([]);
       setPerformers([]);
       setStudios([]);
+      setMarkerName(null);
       if (tabs.some((tab) => tab.key === key)) {
         openFeed(key);
         return;
@@ -2807,6 +2864,7 @@
         setTags(pairsToItems(search.tags));
         setPerformers(pairsToItems(search.performers));
         setStudios(pairsToItems(search.studios));
+        setMarkerName(search.markerName || null);
         setSpecial(null);
         setChosen(plainFeed);
         return;
@@ -2828,9 +2886,11 @@
         setTags([]);
         setPerformers([]);
         setStudios([]);
+        setMarkerName(null);
         setSpecial({ kind: "find", text: option.text });
       } else if (option.kind === "saved") openSaved(option.key);
       else if (option.kind === "favorites") toggleFavorites();
+      else if (option.kind === "marker") filterBy.current("marker", { name: option.key });
       else filterBy.current(`${option.kind}s`, option.item);
     };
     const searchHides = {
@@ -2843,10 +2903,25 @@
       studio: new Set(studios.map((item) => String(item.id))),
     };
     selected.favorites = tags.some((item) => item.name === FAVORITE_TAG);
+    selected.marker = markerName?.toLowerCase() ?? null;
+    const saveSearch = (name) => {
+      setNaming(false);
+      const clean = name.trim();
+      if (!clean) return;
+      const pairs = (list) => list.map((item) => [Number(item.id), item.name]);
+      const existing = settings.savedSearches || [];
+      const same = existing.find((search) => search.name.trim().toLowerCase() === clean.toLowerCase());
+      const entry = {
+        id: same?.id ?? crypto.randomUUID(), name: clean,
+        tags: pairs(tags), performers: pairs(performers), studios: pairs(studios), ...(markerName ? { markerName } : {}),
+      };
+      saveSettings({ savedSearches: same ? existing.map((search) => (search === same ? entry : search)) : [...existing, entry] });
+    };
     const chips = [
       ...tags.map((item) => ({ item, kind: "tag", remove: () => setTags((list) => list.filter((entry) => entry.id !== item.id)) })),
       ...performers.map((item) => ({ item, kind: "performer", remove: () => setPerformers((list) => list.filter((entry) => entry.id !== item.id)) })),
       ...studios.map((item) => ({ item, kind: "studio", remove: () => setStudios((list) => list.filter((entry) => entry.id !== item.id)) })),
+      ...(markerName ? [{ item: { id: markerName, name: markerName }, kind: "marker", remove: () => setMarkerName(null) }] : []),
     ];
 
     const LoadingIndicator = component("LoadingIndicator");
@@ -2878,7 +2953,7 @@
             type: "button", role: "tab", className: "sg-tab sg-tab-similar", "aria-selected": "true", onClick: () => setSpecial(null),
             title: special.kind === "find" ? "Leave the visual search" : special.kind === "filter" ? "Leave this saved filter" : "Leave More like this",
           }, special.kind === "filter" ? `${special.name} ` : h("span", { className: "sg-ml-text" }, special.kind === "find" ? `“${special.text}”` : "More like this"), " ", h(Icon, { icon: Solid.faXmark }))),
-        h(SearchBox, { inputRef: searchInput, visual: Boolean(caps?.search), saved: savedOptions, hides: searchHides, selected, onPick: pickSearch }),
+        h(SearchBox, { inputRef: searchInput, visual: Boolean(caps?.search), saved: savedOptions, hides: searchHides, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch }),
         h("div", { className: "sg-panel-actions" },
             h(Button, {
               variant: "secondary", className: "sg-icon-button", active: full, onClick: toggleFull,
@@ -2895,11 +2970,24 @@
             h(UpdateHint, { data: packages.data }))),
         chips.length > 0 && h("div", { className: "sg-chips" },
           chips.map(({ item, kind, remove }) => h(Badge, { key: `${kind}:${item.id}`, variant: "secondary", className: "tag-item sg-chip" },
-            item.name,
+            kind === "marker" && h(Icon, { icon: Solid.faPlay }), item.name,
             h("button", { type: "button", className: "sg-chip-remove", onClick: remove, "aria-label": `Remove ${item.name}` },
-              h(Icon, { icon: Solid.faXmark }))))))),
+              h(Icon, { icon: Solid.faXmark })))),
+          naming
+            ? h("input", {
+              type: "text", className: "form-control sg-save-name", placeholder: "Name this search", autoFocus: true, "aria-label": "Name this search",
+              onKeyDown: (event) => {
+                if (event.key === "Enter") saveSearch(event.currentTarget.value);
+                else if (event.key === "Escape") setNaming(false);
+                else return;
+                event.preventDefault();
+              },
+              onBlur: () => setNaming(false),
+            })
+            : h("button", { type: "button", className: "badge badge-secondary sg-chip sg-save-search", onClick: () => setNaming(true), title: "Save this search" },
+              h(Icon, { icon: Solid.faBookmark }), "Save")))),
       ready ? h(MemoFeed, {
-        feed, tags, performers, studios, seed, hd, settings: feedSettings, display, excluded,
+        feed, tags, performers, studios, markerName, seed, hd, settings: feedSettings, display, excluded,
         autoScroll: autoScrollSetting,
         canSimilar: Boolean(caps?.similar), onSimilar: showSimilar, onFilter, held: settingsOpen || interacting, faces,
       })

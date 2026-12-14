@@ -521,6 +521,35 @@ body.sg-reel-full {
   gap: 0.35rem;
 }
 
+.sg-save-search {
+  border: 0;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.sg-save-search:hover { opacity: 1; }
+
+.sg-save-name {
+  width: 12rem;
+  height: 1.6rem;
+  padding: 0 0.5rem;
+  font-size: 0.8rem;
+}
+
+.sg-marker-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sg-marker-title svg { font-size: 0.7em; opacity: 0.8; }
+
 .sg-chip-remove {
   border: 0;
   background: none;
