@@ -9,6 +9,19 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [9.1.0] - 2026-12-14
+
+### Features
+
+- Search, For you and More like this no longer stop after 600 results: they load 100 at a time as you scroll, and the first posts show sooner (needs StashNet 0.21 or later; with an older StashNet they stop after 100)
+- For you keeps part of each page for posts you've never watched, here or in Stash (Settings → ML → For you: never watched, default 20%)
+- For you counts scenes you played in Stash as watched
+- When a new StashGifs is out, the Settings button gets a dot, and Settings has an Update button that updates StashGifs through Stash and reloads
+
+### Bug Fixes
+
+- The end of the feed no longer links to Buy me a coffee
+
 ## [9.0.0] - 2026-12-13
 
 ### Features
