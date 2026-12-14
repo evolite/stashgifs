@@ -884,3 +884,5 @@ body.sg-reel-full {
 }
 .sg-gallery .sg-score { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); font-size: 0.9rem; }
 .sg-stashnet-link { color: inherit; text-decoration: underline; }
+.sg-requires { font-size: 0.85em; font-weight: normal; opacity: 0.75; }
+.sg-requires a { color: inherit; text-decoration: underline; }

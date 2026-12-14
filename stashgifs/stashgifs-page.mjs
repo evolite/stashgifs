@@ -2249,7 +2249,10 @@
     return [
       ["ML", [
         ["ML", [
-          sw("mlEnabled", "ML features", "For you, visual search, More like this and suggestions. Turn off to hide them all.", true),
+          sw("mlEnabled", "ML features", "For you, visual search, More like this and suggestions. Turn off to hide them all.", true, {
+            heading: h(React.Fragment, null, "ML features ", h("span", { className: "sg-requires" }, "(requires ",
+              h(Link, { to: STASHNET_PATH, onClick: (event) => event.stopPropagation() }, "StashNet"), ")")),
+          }),
           number("forYouExplore", "For you: random (%)", "How much of For you is picked at random, so it learns what else you like: 0–50, default 20.", 20, 0, 50, { sub: true, when: on("mlEnabled", true) }),
           number("forYouNew", "For you: never watched (%)", "How much of For you is kept for posts you have never watched, here or in Stash: 0–50, default 20. The rest follows your taste.", 20, 0, 50,
             { sub: true, when: on("mlEnabled", true) }),
@@ -2270,7 +2273,7 @@
           sw("aiHideSearchBarStudios", "No studios in the search bar", "The search bar leaves out studios.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
           sw("aiHideSearchBarSaved", "No saved filters in the search bar", "The search bar leaves out Favorites and your saved filters.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
         ]],
-      ], `StashNet ${forYou ? "is installed" : "isn't installed"}. Suggestions and the search bar options apply in the full app; the GIFs page doesn't have them yet.`],
+      ], withStashNetLinks(`StashNet ${forYou ? "is installed" : "isn't installed"}.`)],
       ["Content", [
         ["Content", [
           sw("includeMarkersInFeed", "Markers", "Scene marker clips.", true),
@@ -2332,7 +2335,7 @@
           })),
         ]],
         ["Search", [
-          sw("searchMarkersByName", "Marker title search", "Find markers by title; marker posts show their title. In the full app only, for now."),
+          sw("searchMarkersByName", "Marker title search", "Find markers by title; marker posts show their title."),
           sw("includeSubtags", "Include sub-hierarchy", "Tag and studio searches include child tags and studios."),
           sw("showSceneTags", "Scene / image tags", "Also match the scene’s tags, and show them on marker posts."),
           sw("showPerformerTags", "Performer tags", "Also match performers’ tags, and show them on posts."),
@@ -2348,7 +2351,7 @@
             [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
         ]],
         ["Theme", [
-          row("themePreset", "Preset", "A ready-made palette. Inside Stash only the accent is used; Stash's theme sets the rest.", () => select(preset,
+          row("themePreset", "Preset", "A ready-made palette.", () => select(preset,
             [...THEME_PRESETS.map(([id, label]) => [id, label]), ["custom", "Custom"]],
             (id) => { const found = THEME_PRESETS.find(([presetId]) => presetId === id); if (found) setColours(found[2], id); }, "Theme preset")),
           ...THEME_LABELS.map(([label, hint], index) => row(THEME_KEYS[index], label, hint, () => h("div", { className: "sg-settings-inline" },
@@ -2371,7 +2374,7 @@
     const className = item.sub ? "sg-settings-sub" : "";
     if (item.kind === "switch" && BooleanSetting) {
       return h(BooleanSetting, {
-        id: `sg-setting-${item.key}`, className, heading: item.label, subHeading: item.hint || undefined,
+        id: `sg-setting-${item.key}`, className, heading: item.heading ?? item.label, subHeading: item.hint || undefined,
         checked: (settings[item.key] ?? item.fallback) === true, onChange: (value) => onSave({ [item.key]: value }),
       });
     }
@@ -2383,8 +2386,8 @@
         ? h(Form.Check, { id: `sg-setting-${item.key}`, type: "switch", checked: (settings[item.key] ?? item.fallback) === true, onChange: (event) => onSave({ [item.key]: event.target.checked }) })
         : item.render();
     return Setting
-      ? h(Setting, { id: `sg-row-${item.key}`, className, heading: item.label, subHeading: item.hint || undefined }, control)
-      : h("div", { className: `setting ${className}` }, h("div", null, h("h3", null, item.label), item.hint && h("div", { className: "sub-heading" }, item.hint)), h("div", null, control));
+      ? h(Setting, { id: `sg-row-${item.key}`, className, heading: item.heading ?? item.label, subHeading: item.hint || undefined }, control)
+      : h("div", { className: `setting ${className}` }, h("div", null, h("h3", null, item.heading ?? item.label), item.hint && h("div", { className: "sub-heading" }, item.hint)), h("div", null, control));
   }
 
   const matches = (item, query) => `${item.label} ${item.hint || ""} ${(item.items || []).map(([, label]) => label).join(" ")}`.toLowerCase().includes(query);
