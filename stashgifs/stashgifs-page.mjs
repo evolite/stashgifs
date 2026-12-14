@@ -2398,13 +2398,14 @@
           (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(PerformerBadge, { key: performer.id, performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter })),
           !allPeople && performers.length > PERFORMER_LIMIT && h(MoreToggle, { count: performers.length - PERFORMER_LIMIT, noun: "performers", onClick: () => setAllPeople(true) }),
           handles.map((entry) => h(HandleChip, { key: `handle:${entry.handle}`, entry })),
-          h("button", {
-            type: "button", className: `sg-placeholder${faces ? " sg-placeholder-ml" : ""}${people.length > 0 ? " sg-subtle" : ""}`,
-            onClick: faces ? askFaces : () => setEditing(true),
-            title: faces ? "Who's this?" : "Add performer", "aria-label": faces ? "Suggest performers" : "Add performer",
-          },
-            h("span", { className: "sg-placeholder-circle", "aria-hidden": "true" }, h("span", { className: faces ? "sg-ml-text" : "" }, faces ? "?" : "+")),
-            display.placeholderText && h("span", { className: "sg-placeholder-text" }, faces ? h(TypedText, { text: "Who's this?", active }) : "Add performer"))),
+          h(Badge, { className: `tag-item tag-link sg-performer sg-placeholder${faces ? " sg-placeholder-ml" : ""}${people.length > 0 ? " sg-subtle" : ""}`, variant: "secondary" },
+            h("button", {
+              type: "button", onClick: faces ? askFaces : () => setEditing(true),
+              title: faces ? "Who's this?" : "Add performer", "aria-label": faces ? "Suggest performers" : "Add performer",
+            },
+              h("div", null,
+                h("span", { className: "sg-placeholder-circle", "aria-hidden": "true" }, h("span", { className: faces ? "sg-ml-text" : "" }, faces ? "?" : "+")),
+                display.placeholderText && h("span", { className: "sg-placeholder-text" }, faces ? h(TypedText, { text: "Who's this?", active }) : "Add performer"))))),
         (shownTags.length > 0 || suggesting) && h("div", { className: "sg-post-row" },
           (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map(tagChip),
           !allTags && shownTags.length > TAG_LIMIT && h("button", {

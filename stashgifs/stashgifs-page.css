@@ -1246,27 +1246,29 @@ body.sg-reel-full {
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
 }
 
-.sg-placeholder {
+.sg-reel-info .sg-performer > button > div {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  align-self: flex-start;
-  margin: 0 1rem 0.3rem 0;
+}
+.sg-placeholder > button {
   padding: 0;
   border: 0;
   background: none;
   color: rgba(255, 255, 255, 0.62);
-  font-size: 15px;
-  font-weight: 500;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+  font: inherit;
+  text-shadow: inherit;
   cursor: pointer;
-  transition: opacity 0.15s ease, color 0.15s ease;
+  transition: color 0.15s ease;
 }
+.sg-placeholder { transition: opacity 0.15s ease; }
 .sg-placeholder.sg-subtle { opacity: 0.45; }
 .sg-placeholder:hover,
-.sg-placeholder:focus-visible { opacity: 1; color: #fff; }
+.sg-placeholder:focus-within { opacity: 1; }
+.sg-placeholder > button:hover,
+.sg-placeholder > button:focus-visible { color: #fff; }
 .sg-placeholder-circle {
   position: relative;
+  margin-right: 0.5rem;
   width: 40px;
   height: 40px;
   flex-shrink: 0;
@@ -1282,8 +1284,8 @@ body.sg-reel-full {
   line-height: 1;
   text-shadow: none;
 }
-.sg-placeholder:hover .sg-placeholder-circle,
-.sg-placeholder:focus-visible .sg-placeholder-circle { border-color: var(--sg-accent, var(--primary, #137cbd)); color: var(--sg-accent, var(--primary, #137cbd)); }
+.sg-placeholder > button:hover .sg-placeholder-circle,
+.sg-placeholder > button:focus-visible .sg-placeholder-circle { border-color: var(--sg-accent, var(--primary, #137cbd)); color: var(--sg-accent, var(--primary, #137cbd)); }
 .sg-placeholder-ml .sg-placeholder-circle {
   border: 0;
   padding: 2px;
