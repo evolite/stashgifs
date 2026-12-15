@@ -36,11 +36,11 @@
   const LOGO_MIN_RATIO = 1.6;
   const studioLogo = (studio) => (studio.image_path && !studio.image_path.includes("default=true") ? studio.image_path : null);
 
-  function StudioLogo({ studio, pop = false, fallback }) {
+  function StudioLogo({ studio, pop = false }) {
     const src = studioLogo(studio);
     const [shape, setShape] = useState(null);
     const known = shape?.src === src ? shape.kind : null;
-    if (!src || known === "broken") return fallback;
+    if (!src || known === "broken") return h("span", { className: `sg-studio-mark sg-studio-text${pop ? " sg-studio-pop" : ""}`, title: studio.name }, h("span", { className: "sg-studio-name" }, studio.name));
     return h("span", { className: `sg-studio-mark${known === "square" ? " sg-studio-square" : ""}${pop ? " sg-studio-pop" : ""}` }, h("img", {
       className: `sg-studio-logo${known ? " sg-ready" : ""}`, src, alt: studio.name, title: studio.name,
       onLoad: (event) => setShape({ src, kind: event.currentTarget.naturalWidth >= LOGO_MIN_RATIO * event.currentTarget.naturalHeight ? "wide" : "square" }),
@@ -747,13 +747,13 @@
             h(StudioSelect, { isMulti: false, creatable: false, values: studio ? [studio] : [], onSelect: (items) => pickStudio(items[0] ?? null), noSelectionString: "Set studio", menuPlacement: "top" })),
           !editing && display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
             className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
-          }, h(StudioLogo, { studio, fallback: studio.name }))),
+          }, h(StudioLogo, { studio }))),
           !editing && studioGuess && h("button", {
-            type: "button", className: `sg-studio-suggested${studioLogo(studio || {}) ? " sg-studio-box" : ""}`, onClick: takeStudio,
+            type: "button", className: "sg-studio-suggested", onClick: takeStudio,
             title: `The watermark says ${studioGuess.name}${studioGuess.id ? "" : ", not in your Stash yet"}. Click to ${studioGuess.id ? "" : "add it and "}${studio ? `make it the studio instead of ${studio.name}` : "set it as the studio"}.`,
             "aria-label": `Set studio to ${studioGuess.name}`,
           }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"),
-            h(StudioLogo, { studio: studioGuess, pop: true, fallback: h("span", { className: "sg-studio-name" }, studioGuess.name) })),
+            h(StudioLogo, { studio: studioGuess, pop: true })),
           !editing && newStudioSite && h("a", {
             className: "sg-studio-new", href: `${newStudioSite.origin}/studios/${encodeURIComponent(studioGuess.stash_id)}`, target: "_blank", rel: "noopener noreferrer",
             title: `${studioGuess.name} on ${newStudioSite.label}: not in your Stash yet. Click the studio to add it.`,

@@ -374,6 +374,18 @@ body.sg-reel-full {
   padding: 3px 10px;
 }
 
+.sg-reel-info .sg-studio-mark.sg-studio-text {
+  width: auto;
+  min-width: var(--sg-logo-width);
+  max-width: 14em;
+}
+
+.sg-studio-text .sg-studio-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .sg-reel-info .sg-studio-mark.sg-studio-square {
   width: var(--sg-logo-square);
   height: var(--sg-logo-square);
@@ -1294,23 +1306,11 @@ body.sg-reel-full {
   cursor: pointer;
 }
 
-.sg-reel-info .sg-studio-box {
-  gap: 0.25em;
-  width: auto;
-  height: auto;
-  min-height: var(--sg-logo-height);
-  min-width: var(--sg-logo-width);
-  max-width: 12em;
-  padding: 3px 0;
-}
-
 .sg-reel-info .sg-studio-suggested {
   display: inline-flex;
   align-items: center;
   gap: 0.25em;
 }
-
-.sg-reel-info .sg-studio-box:has(.sg-studio-pop) { padding: 0; max-width: none; }
 
 .sg-studio-pop .sg-studio-logo.sg-ready { animation: sg-studio-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
 
@@ -1319,12 +1319,6 @@ body.sg-reel-full {
 }
 
 @media (prefers-reduced-motion: reduce) { .sg-studio-pop .sg-studio-logo.sg-ready { animation: none; } }
-
-.sg-studio-box .sg-studio-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 .sg-studio-suggested:hover,
 .sg-studio-suggested:focus-visible { color: var(--sg-on-video); }

@@ -290,6 +290,18 @@ body.sg-reel-full {
   padding: 3px 10px;
 }
 
+.sg-reel-info .sg-studio-mark.sg-studio-text {
+  width: auto;
+  min-width: var(--sg-logo-width);
+  max-width: 14em;
+}
+
+.sg-studio-text .sg-studio-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .sg-reel-info .sg-studio-mark.sg-studio-square {
   width: var(--sg-logo-square);
   height: var(--sg-logo-square);
