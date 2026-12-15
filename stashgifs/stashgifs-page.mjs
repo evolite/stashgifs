@@ -1384,8 +1384,9 @@
     return extra([settings.defaultFilter]);
   }
 
-  function feedTabs(settings, forYou, savedFilters) {
+  function feedTabs(settings, forYou, savedFilters, favorite) {
     const tabs = chosenFeeds(settings).flatMap((key) => {
+      if (key === "favorites") return favorite ? [{ key, name: "Favorites", search: { tags: [[favorite.id, favorite.name]] } }] : [];
       if (key.startsWith("search:")) {
         const search = (settings.savedSearches || []).find((saved) => `search:${saved.id}` === key);
         return search ? [{ key, name: search.name, search }] : [];
@@ -3498,6 +3499,7 @@
     const FILTER_KINDS = { SCENE_MARKERS: "markers", SCENES: "scenes", IMAGES: "images" };
     const feedChoices = (index) => [
       ["", "None"],
+      ["favorites", "Favorites"],
       ["My searches (all types)", (settings.savedSearches || []).map((search) => [`search:${search.id}`, search.name])],
       ["Stash filters (one type each)", (savedFilters || []).map((saved) => [`filter:${saved.id}`, `${saved.name} (${FILTER_KINDS[saved.mode]})`])],
     ];
@@ -3811,7 +3813,15 @@
       window.addEventListener("keydown", onKey);
       return () => window.removeEventListener("keydown", onKey);
     }, [full, toggleFull, toggleHd, toggleAuto, showSettings]);
-    const tabs = useMemo(() => (caps === undefined || savedFilters === undefined ? [] : feedTabs(feedSettings, caps.forYou, savedFilters)), [caps, feedSettings, savedFilters]);
+    const wantsFavorites = chosenFeeds(feedSettings).includes("favorites");
+    const [favoriteFeed, setFavoriteFeed] = useState(null);
+    useEffect(() => {
+      if (!wantsFavorites || favoriteFeed) return;
+      client.query({ query: FIND_TAG, variables: { name: FAVORITE_TAG } })
+        .then((result) => setFavoriteFeed(result.data.findTags.tags[0] ?? null))
+        .catch(() => {});
+    }, [wantsFavorites, favoriteFeed, client]);
+    const tabs = useMemo(() => (caps === undefined || savedFilters === undefined ? [] : feedTabs(feedSettings, caps.forYou, savedFilters, favoriteFeed)), [caps, feedSettings, savedFilters, favoriteFeed]);
     const tabKey = chosen ?? tabs[0]?.key ?? null;
     useEffect(() => {
       if (!mlOn && (special?.kind === "similar" || special?.kind === "find")) setSpecial(null);

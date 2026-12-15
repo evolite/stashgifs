@@ -120,8 +120,9 @@
     return extra([settings.defaultFilter]);
   }
 
-  function feedTabs(settings, forYou, savedFilters) {
+  function feedTabs(settings, forYou, savedFilters, favorite) {
     const tabs = chosenFeeds(settings).flatMap((key) => {
+      if (key === "favorites") return favorite ? [{ key, name: "Favorites", search: { tags: [[favorite.id, favorite.name]] } }] : [];
       if (key.startsWith("search:")) {
         const search = (settings.savedSearches || []).find((saved) => `search:${saved.id}` === key);
         return search ? [{ key, name: search.name, search }] : [];
