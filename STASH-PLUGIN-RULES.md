@@ -1,7 +1,7 @@
 # Stash plugin rules
 
-How plugin UI for Stash is built in this project (and in StashNet). Follow these for every change to the GIFs page
-or any other page that runs inside Stash.
+How the GIFs page is built. It's a viewer: media first, controls floating over it. The general rules are also the
+`stash-viewer-plugin` skill; StashNet is a tool page with its own style (`stash-tool-plugin`).
 
 ## Native first
 
