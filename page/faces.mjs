@@ -99,8 +99,9 @@
     key: profile.url, className: "sg-faces-profile", href: profile.url, target: "_blank", rel: "noopener noreferrer", title: `Open @${profile.handle} on ${profile.host}`,
   }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }), ` @${profile.handle}`, h("span", { className: "sg-faces-profile-host" }, profile.host));
   const marked = (line, name) => {
-    const at = name ? line.toLowerCase().indexOf(name.toLowerCase()) : -1;
-    return at < 0 ? line : [line.slice(0, at), h("mark", { key: "name" }, line.slice(at, at + name.length)), line.slice(at + name.length)];
+    const words = new Set(textKey(name).length > 0 ? String(name).split(/\s+/).map(textKey).filter((word) => word.length >= 3) : []);
+    if (words.size === 0) return line;
+    return line.split(/(\s+)/).map((part, index) => (words.has(textKey(part)) ? h("mark", { key: index }, part) : part));
   };
   const readOnScreen = (seen, name) => seen.length > 0 && h("details", { key: "read", className: "sg-faces-read", open: true },
     h("summary", null, "Read on screen"),
