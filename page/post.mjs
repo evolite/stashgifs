@@ -41,6 +41,70 @@
       : h("svg", { viewBox: "0 0 36 36", focusable: "false" }, h("path", { fill: "currentColor", d: SWEAT_DROPS })));
   }
 
+  const recentMarkerTags = () => {
+    const list = readJSON(RECENT_MARKER_TAGS_KEY, []);
+    return Array.isArray(list) ? list.filter((tag) => tag?.id && tag.name) : [];
+  };
+  const rememberMarkerTag = (tag) => {
+    const next = [{ id: tag.id, name: tag.name }, ...recentMarkerTags().filter((was) => String(was.id) !== String(tag.id))].slice(0, 20);
+    localStorage.setItem(RECENT_MARKER_TAGS_KEY, JSON.stringify(next));
+  };
+
+  async function tagNamed(client, name) {
+    const found = (await client.query({ query: FIND_TAG, variables: { name } })).data.findTags.tags[0];
+    return found ? found.id : (await client.mutate({ mutation: CREATE_TAG, variables: { name } })).data.tagCreate.id;
+  }
+
+  function MarkerButton({ post }) {
+    const client = useApolloClient();
+    const toast = api.hooks.useToast();
+    const [open, setOpen] = useState(false);
+    const [made, setMade] = useState(null);
+    const [busy, setBusy] = useState(false);
+    const target = useRef(null);
+    const TagSelect = component("TagSelect");
+    const make = async (tag) => {
+      if (!tag || busy) return;
+      setBusy(true);
+      try {
+        const own = await tagNamed(client, MARKER_TAG).catch(() => null);
+        const input = {
+          title: "", scene_id: post.scene.id, primary_tag_id: tag.id, tag_ids: own ? [own] : [],
+          seconds: Math.round(post.start * 10) / 10, end_seconds: post.end == null ? null : Math.round(post.end * 10) / 10,
+        };
+        await client.mutate({ mutation: CREATE_MARKER, variables: { input } });
+        rememberMarkerTag(tag);
+        setMade(tag.name);
+        setOpen(false);
+        toast.success(`Marker made: ${tag.name}`);
+      } catch (e) {
+        toast.error(e);
+      } finally {
+        setBusy(false);
+      }
+    };
+    const hide = (event) => {
+      if (event?.target?.closest?.(".react-select__menu")) return;
+      setOpen(false);
+    };
+    const recent = recentMarkerTags().slice(0, RECENT_MARKER_TAGS);
+    return h(React.Fragment, null,
+      h(Button, {
+        ref: target, variant: "secondary", className: `sg-round sg-mark${made ? " sg-on" : ""}`,
+        onClick: () => setOpen((was) => !was), title: made ? `Marker made: ${made}. Click to make another` : "Make a marker of this clip", "aria-expanded": String(open),
+      }, h(AppIcon, { icon: Solid.faLocationDot || Solid.faMapMarkerAlt })),
+      h(Overlay, { target: target.current, show: open, placement: "left", rootClose: true, onHide: hide },
+        (props) => h(Popover, { ...props, id: "sg-mark-popover", className: "sg-rating-popover sg-mark-popover sg-glass" },
+          h(Popover.Content, null,
+            h("div", { className: "sg-mark-title" }, "Make a marker"),
+            recent.length > 0 && h("div", { className: "sg-mark-recent" },
+              recent.map((tag) => h(Button, { key: tag.id, variant: "secondary", size: "sm", disabled: busy, onClick: () => make(tag) }, tag.name))),
+            TagSelect && h(TagSelect, {
+              isMulti: false, creatable: true, values: [], isDisabled: busy, noSelectionString: "Pick its tag",
+              onSelect: (items) => make(items[0]),
+            })))));
+  }
+
   function RatingButton({ value100, onChange }) {
     const [open, setOpen] = useState(false);
     const target = useRef(null);
@@ -757,6 +821,7 @@
           variant: "secondary", className: `sg-round sg-edit-button${editing ? " sg-on" : ""}`, onClick: toggleEdit,
           title: editing ? "Done editing (E)" : "Edit tags and performers (E)", "aria-pressed": String(editing),
         }, h(Icon, { icon: Solid.faPen })),
+        post.kind === "snippet" && h(MarkerButton, { post }),
         canSimilar && h(Button, { variant: "secondary", className: "sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)" },
           h(AppIcon, { icon: Solid.faWandMagicSparkles })),
         display.views && views != null && h(Button, { variant: "secondary", className: "sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} times` },

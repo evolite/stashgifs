@@ -31,6 +31,9 @@
   const SEEN_MAX = 500;
   const FAVORITE_TAG = "StashGifs Favorite";
   const BOOKMARK_TAG = "Stashgifs bookmark";
+  const MARKER_TAG = "StashGifs Marker";
+  const RECENT_MARKER_TAGS_KEY = "stashgifs-recent-marker-tags";
+  const RECENT_MARKER_TAGS = 6;
   const PERFORMER_LIMIT = 3;
   const newSeed = () => Math.floor(Math.random() * 2 ** 31);
   const appUrl = () => new URL("plugin/stashgifs/assets/app/", document.baseURI).href;
@@ -101,6 +104,9 @@
     findTags(tag_filter: { name: { value: $name, modifier: EQUALS } }, filter: { per_page: 1 }) { tags { id name } }
   }`);
   const CREATE_TAG = gql(`mutation StashGifsCreateTag($name: String!) { tagCreate(input: { name: $name }) { id name } }`);
+  const CREATE_MARKER = gql(`mutation StashGifsCreateMarker($input: SceneMarkerCreateInput!) {
+    sceneMarkerCreate(input: $input) { id primary_tag { id name } }
+  }`);
   const MARKER_TAGS = gql(`mutation StashGifsMarkerTags($id: ID!, $tags: [ID!]) {
     sceneMarkerUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
   }`);

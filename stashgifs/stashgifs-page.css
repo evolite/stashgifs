@@ -541,6 +541,30 @@ body.sg-reel-full {
 }
 .sg-reel-actions .btn.sg-round.sg-edit-button.sg-on { color: var(--sg-accent); }
 
+.sg-reel-actions .btn.sg-mark.sg-on,
+.sg-reel-actions .btn.sg-mark.sg-on:hover,
+.sg-reel-actions .btn.sg-mark.sg-on:focus {
+  color: var(--sg-accent);
+}
+
+.sg-mark-popover .popover-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 16rem;
+  padding: 0.6rem 0.7rem;
+}
+
+.sg-mark-title {
+  font-weight: 600;
+}
+
+.sg-mark-recent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
 .sg-search {
   position: relative;
   width: 260px;
