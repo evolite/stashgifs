@@ -131,7 +131,6 @@
   animation: sg-ring-turn 6s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) { .sg-rating-full { animation: none; } }
-.sg-lite .sg-rating-full { animation: none; }
 
 .sg-reel-actions .btn.sg-bookmark.sg-on,
 .sg-reel-actions .btn.sg-bookmark.sg-on:hover,

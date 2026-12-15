@@ -2,17 +2,6 @@
 .sg-requires { font-size: 0.85em; font-weight: normal; opacity: 0.75; }
 .sg-requires a { color: inherit; text-decoration: underline; }
 
-.sg-lite .sg-reel :not(.spinner-border),
-.sg-lite .sg-reel ::before,
-.sg-lite .sg-reel ::after,
-.sg-lite .sg-faces :not(.spinner-border),
-.sg-lite .sg-settings :not(.spinner-border) {
-  animation: none !important;
-  transition: none !important;
-  backdrop-filter: none !important;
-}
-.sg-lite .sg-reel-info .tag-item.badge:not(.sg-performer) { background: var(--sg-scrim); }
-
 .sg-volume { position: relative; display: flex; justify-content: center; }
 .sg-volume-pop {
   position: absolute;
@@ -88,10 +77,6 @@
   .sg-ml-text { animation: none; }
 }
 
-.sg-lite .sg-ml::before,
-.sg-lite .sg-ml::after { display: none; }
-.sg-lite .sg-ml-text { background: none; color: var(--sg-accent); }
-
 .sg-tag-suggested {
   border: 0;
   padding: 0;
@@ -122,7 +107,6 @@
 
 .sg-tag-caret.sg-held { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .sg-tag-caret { animation: none; } }
-.sg-lite .sg-tag-caret { animation: none; }
 
 .sg-studio-doubted { text-decoration: line-through var(--sg-on-video-faint); }
 
@@ -233,7 +217,6 @@
 @property --sg-ring-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes sg-ring-turn { to { --sg-ring-turn: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .sg-placeholder-ml .sg-placeholder-circle { animation: none; } }
-.sg-lite .sg-placeholder-ml .sg-placeholder-circle { animation: none; background: var(--sg-on-video-muted); }
 
 .sg-placeholder.sg-appear { animation: sg-appear 0.35s ease-out 0.5s both; }
 @keyframes sg-appear { from { opacity: 0; transform: translateX(-6px); } }
@@ -293,7 +276,6 @@
   .sg-dropped .sg-performer-image, .sg-dropped .sg-face-initial, .sg-dropped .sg-face, .sg-dropped-name { animation: none; }
   .sg-dropped .sg-verified { animation: none; }
 }
-.sg-lite .sg-dropped .sg-face { animation: none; }
 
 .sg-reel-info .sg-added,
 .sg-reel-info .sg-added a { animation: sg-added 1.2s ease-out both; }

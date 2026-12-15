@@ -78,9 +78,3 @@
   background: var(--sg-pill-bg);
   color: var(--sg-on-video);
 }
-
-.sg-lite .sg-glass,
-.sg-lite.sg-glass {
-  backdrop-filter: none;
-  background: var(--sg-surface);
-}

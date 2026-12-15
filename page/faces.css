@@ -206,8 +206,6 @@
   box-shadow: var(--sg-soft-shadow);
 }
 .sg-gallery .sg-score { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); font-size: 0.9rem; }
-.sg-lite .sg-faces-sweep { display: none; }
-.sg-lite .sg-faces-details { background: var(--sg-surface); }
 .sg-faces-ring:not(.sg-faces-unknown) {
   border-color: transparent;
   background: conic-gradient(from 0deg, var(--sg-ml-stops)) border-box;
@@ -215,7 +213,6 @@
   mask: radial-gradient(farthest-side, transparent calc(100% - 4px), var(--sg-black) calc(100% - 3px));
   animation: sg-ml-spin 2.5s linear infinite;
 }
-.sg-lite .sg-faces-ring:not(.sg-faces-unknown) { background: none; -webkit-mask: none; mask: none; border-color: var(--sg-on-video); }
 .sg-faces-mini {
   display: block;
   margin: 0 0 0.6rem;
