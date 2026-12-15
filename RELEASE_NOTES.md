@@ -6,10 +6,18 @@ Written by hand for each release, user-facing changes only (new things, visible 
 would notice). Internal work (refactors, API changes, performance plumbing, tests, CI) does not belong here:
 the commit-derived history is in CHANGELOG.md.
 
-To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
+To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top. Start it with `### Highlights`: one to four short
+bullets about the main things only. The GIFs page shows just those in its "What's new" card (a test fails without
+them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
 ## [10.0.0] - 2026-12-15
+
+### Highlights
+
+- GIFs is now a page inside Stash, with filters in the search box. The standalone app is still a setting away
+- "Is this?" suggests performers from faces and names on screen, and suggested tags type themselves out
+- For you learns from what you watch, and performers get rating rings
 
 ### Features
 

@@ -73,6 +73,52 @@
 
   const usePluginPackages = api.utils?.StashService?.useInstalledPluginPackages ?? (() => ({}));
 
+  const SEEN_VERSION_KEY = "stashgifs-last-seen-version";
+  const RELEASES_URL = "https://github.com/evolite/stashgifs/releases";
+  const versionAbove = (a, b) => {
+    const [pa, pb] = [a, b].map((version) => String(version).split(".").map((part) => Number.parseInt(part, 10) || 0));
+    const at = [0, 1, 2].find((index) => (pa[index] ?? 0) !== (pb[index] ?? 0));
+    return at !== undefined && (pa[at] ?? 0) > (pb[at] ?? 0);
+  };
+  const readSeenVersion = () => {
+    try { return localStorage.getItem(SEEN_VERSION_KEY); } catch { return null; }
+  };
+  const writeSeenVersion = (version) => {
+    try { localStorage.setItem(SEEN_VERSION_KEY, version); } catch { }
+  };
+
+  function WhatsNew() {
+    const notes = WHATS_NEW;
+    const [seen, setSeen] = useState(readSeenVersion);
+    const [open, setOpen] = useState(false);
+    const target = useRef(null);
+    useEffect(() => {
+      if (notes && !seen) {
+        writeSeenVersion(notes.version);
+        setSeen(notes.version);
+      }
+    }, [notes, seen]);
+    if (!notes?.items.length || !seen || !versionAbove(notes.version, seen)) return null;
+    const done = () => {
+      setOpen(false);
+      writeSeenVersion(notes.version);
+      setSeen(notes.version);
+    };
+    return h(React.Fragment, null,
+      h(Button, {
+        ref: target, variant: "secondary", className: "sg-icon-button sg-whats-new-button", active: open,
+        onClick: () => (open ? done() : setOpen(true)), title: `What's new in StashGifs ${notes.version}`, "aria-expanded": String(open),
+      }, h(Icon, { icon: Solid.faGift })),
+      h(Overlay, { target: target.current, show: open, placement: "bottom", rootClose: true, onHide: done },
+        (props) => h(Popover, { ...props, id: "sg-whats-new", className: "sg-whats-new" },
+          h(Popover.Content, null,
+            h("div", { className: "sg-whats-new-title" }, "What's new in ", h("strong", null, notes.version)),
+            h("ul", null, notes.items.map((item) => h("li", { key: item }, withStashNetLinks(item)))),
+            h("div", { className: "sg-whats-new-foot" },
+              h("a", { href: `${RELEASES_URL}/tag/v${notes.version}`, target: "_blank", rel: "noopener noreferrer" }, "All release notes"),
+              h(Button, { variant: "primary", size: "sm", onClick: done }, "Got it"))))));
+  }
+
   function UpdateHint({ data }) {
     const mine = data?.installedPackages?.find((p) => p.package_id === "stashgifs");
     const source = mine?.source_package;
@@ -767,6 +813,7 @@
               variant: "secondary", className: "sg-icon-button", active: settingsOpen, title: "Settings",
               onClick: () => setSettingsOpen(true),
             }, h(AppIcon, { icon: Solid.faEllipsis })),
+            h(WhatsNew),
             h(UpdateHint, { data: packages.data }))),
         chips.length > 0 && h("div", { className: "sg-chips" },
           chips.map(({ item, kind, remove }) => h(Badge, { key: `${kind}:${item.id}`, variant: "secondary", className: "tag-item sg-chip" },
