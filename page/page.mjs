@@ -1,11 +1,9 @@
   const NEEDED = ["Scenes", "SceneMarkerList", "Tags", "Performers", "Studios", "TagLink", "PerformerSelect", "StudioSelect"];
 
-  function useFullScreen() {
-    const [full, setFull] = useState(() => localStorage.getItem(FULL_KEY) === "1");
-    const toggle = useCallback(() => setFull((was) => {
-      localStorage.setItem(FULL_KEY, was ? "0" : "1");
-      return !was;
-    }), []);
+  function useFullScreen(start) {
+    const [full, setFull] = useState(false);
+    const toggle = useCallback(() => setFull((was) => !was), []);
+    useEffect(() => { if (start !== null) setFull(start); }, [start]);
     useEffect(() => {
       document.body.classList.toggle("sg-reel-full", full);
       return () => document.body.classList.remove("sg-reel-full");
@@ -420,10 +418,13 @@
         ]],
       ]],
       ["Display", [
+        ["Page", [
+          sw("openFullScreen", "Open full screen", "Hide Stash's menu around the feed when the page opens. Switch any time with the button or the , key.", true),
+        ]],
         ["Posts", [
           chips("showOnPosts", "Show on posts", "Title is the scene or image title above the performers. Bookmark adds the scene to your “Stashgifs bookmark” tag in Stash.",
             [["showSceneTitle", "Title", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
-          chips("performerExtras", "Performer extras", "Age is the age at production (marked *) when the date is known. Tier badges are laurels on avatars, based on rating.",
+          chips("performerExtras", "Performer extras", "Age is the age at production (marked *) when the date is known. Rating rings fill around the photo by the performer's rating.",
             [["showProductionAge", "Age", false], ["showStudioChips", "Studio", true], ["showPerformerEmbellishment", "Rating rings", false]]),
           chips("showPerformers", "Show performers", "Other covers trans, intersex and non-binary. Performers without a gender set are always shown.",
             [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
@@ -560,7 +561,7 @@
       if (kept.feed) kept.feed.at = left;
     }, []);
     const autoScrollSetting = useMemo(() => (autoScroll ? autoScrollOf(feedSettings) : null), [autoScroll, feedSettings]);
-    const [full, toggleFull] = useFullScreen();
+    const [full, toggleFull] = useFullScreen(settingsLoaded ? settings.openFullScreen !== false : null);
     const root = useRef(null);
     useFitBelowNav(root, full);
 

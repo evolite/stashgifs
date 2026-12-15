@@ -27,7 +27,6 @@
   const MUTE_KEY = "stashgifs-globalMuteState";
   const SEEN_KEY = "stashgifs-seen-ids";
   const SEEN_MAX = 500;
-  const FULL_KEY = "stashgifs-page-full";
   const FAVORITE_TAG = "StashGifs Favorite";
   const BOOKMARK_TAG = "Stashgifs bookmark";
   const PERFORMER_LIMIT = 3;
