@@ -709,7 +709,7 @@
               h("div", null,
                 h("span", { className: "sg-face", "aria-hidden": "true" },
                   h("span", { className: "sg-placeholder-circle" }, h("span", { className: faces && !editing ? "sg-ml-text" : "sg-placeholder-mark" }, faces && !editing ? "?" : "+"))),
-                display.placeholderText && !editing && (people.length === 0 || suggestedName) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active: active && faces.auto, still: "Who's this?", target: suggestedName }) : "Add performer")))),
+                (faces || display.placeholderText) && !editing && (people.length === 0 || suggestedName) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active: active && faces.auto, still: "Who's this?", target: suggestedName }) : "Add performer")))),
           editing && PerformerSelect && h("div", { className: "sg-edit sg-edit-inline sg-edit-people" },
             h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),
         h("div", { className: "sg-post-row" },

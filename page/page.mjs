@@ -441,7 +441,7 @@
             () => select(fullScreenMode(settings), [["full", "Full screen"], ["normal", "With Stash's menu"], ["remember", "As I left it"]], save("fullScreenStart"), "Open")),
         ]],
         ["Posts", [
-          sw("showPerformerPlaceholderText", "Performer circle text", "Shows \"Add performer\", or \"Who's this?\" with ML, next to the empty circle after the performers.", true),
+          sw("showPerformerPlaceholderText", "Performer circle text", "Shows \"Add performer\" next to the empty circle after the performers. With ML performer suggestions on, \"Who's this?\" always shows there.", true),
           chips("showOnPosts", "Show on posts", "Title is the scene or image title above the performers. Bookmark adds the scene to your “Stashgifs bookmark” tag in Stash.",
             [["showSceneTitle", "Title", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
           chips("performerExtras", "Performer extras", "Age is the age at production (marked *) when the date is known. Rating rings fill around the photo by the performer's rating.",

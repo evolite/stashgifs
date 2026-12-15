@@ -78,7 +78,7 @@ Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/m
 | Setting | What it does | Default |
 |---|---|---|
 | Open | Full screen, With Stash's menu, or As I left it. | Full screen |
-| Performer circle text | Shows "Add performer", or "Who's this?" with ML, next to the empty circle after the performers. | On |
+| Performer circle text | Shows "Add performer" next to the empty circle after the performers. With ML performer suggestions on, "Who's this?" always shows there. | On |
 | Title | Shows the scene or image title above the performers. | Off |
 | Bookmark | Shows the bookmark button (your "Stashgifs bookmark" tag). | Off |
 | O-count | Shows the O-count button on posts. | On |
