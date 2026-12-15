@@ -34,6 +34,8 @@
   --sg-glass-bg: color-mix(in srgb, var(--sg-surface) 88%, transparent);
   --sg-glass-blur: blur(12px);
   --sg-glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --sg-tour-ring: color-mix(in srgb, var(--sg-accent) 55%, transparent);
+  --sg-tour-shadow: var(--sg-glass-shadow), 0 0 28px color-mix(in srgb, var(--sg-accent) 30%, transparent);
   --sg-pill-height: 36px;
   --sg-meta-size: 14px;
   --sg-performer-size: 15px;

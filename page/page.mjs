@@ -148,29 +148,35 @@
       ? withStashNetLinks("For you, More like this, search by what's in the picture and performer suggestions come with StashNet. Install it whenever you like; there's nothing else to set up.")
       : "ML is on: For you learns what you like, the wand finds more like the post you're watching, and search understands what's in the picture. Nothing to set up.";
     return [
-      { title: "Take a quick tour?", text: "See the feeds, search, ML and settings in about a minute.", skip: "No", next: "Yes" },
-      { target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. Everything is always on the right; pick up to two more in Settings. Click the open tab again for a fresh shuffle." },
-      { target: ".sg-search", placement: "bottom", title: "Search", text: "Find tags, performers, studios and saved filters. Press / to jump here." },
-      ...(stashNet && !ml ? [] : [{ title: "ML", text: mlText, next: "OK" }]),
-      { target: ".sg-reel-actions", placement: "left", title: "Your buttons", text: "Use these to interact with the post: like it, bookmark it, edit its tags and performers, add an O, rate it, or open it in Stash. Hover a button to see its key." },
-      ...(similar ? [{ target: ".sg-similar", placement: "left", title: "More like this", text: "The wand fills the feed with posts that look like this one. S does the same." }] : []),
-      { target: ".sg-reel-info", placement: "top", title: "Performers and tags", text: faces
+      { icon: Solid.faCompass, title: "Take a quick tour?", text: "See the feeds, search, ML and settings in about a minute.", skip: "No", next: "Yes" },
+      { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. Everything is always on the right; pick up to two more in Settings. Click the open tab again for a fresh shuffle." },
+      { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", text: "Find tags, performers, studios and saved filters. Press / to jump here." },
+      ...(stashNet && !ml ? [] : [{ icon: Solid.faWandMagicSparkles, title: "ML", text: mlText, next: "OK" }]),
+      { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", text: "Use these to interact with the post: like it, bookmark it, edit its tags and performers, add an O, rate it, or open it in Stash. Hover a button to see its key." },
+      ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", text: "The wand fills the feed with posts that look like this one. S does the same." }] : []),
+      { icon: Solid.faTags, target: ".sg-reel-info", placement: "top", title: "Performers and tags", text: faces
         ? "Click a performer, tag or studio to filter the feed. Click the ? circle and ML suggests who's in the post; + adds a tag."
         : "Click a performer, tag or studio to filter the feed. The circle adds a performer; + adds a tag." },
-      { target: ".sg-settings-button", placement: "bottom", title: "Settings", text: "Everything else lives in Settings. Click the gear.", click: true },
-      ...SETTINGS_TOUR.map(([section, text]) => ({ section, title: section, text })),
+      { icon: Solid.faGear, target: ".sg-settings-button", placement: "bottom", title: "Settings", text: "Everything else lives in Settings. Click the gear.", click: true },
+      ...SETTINGS_TOUR.map(([section, text]) => ({ icon: Solid.faSliders, section, title: section, text })),
     ];
   }
 
   function TourCard({ steps, index, onIndex }) {
     const step = steps[index];
     const last = index === steps.length - 1;
-    return h("div", { className: "sg-tour-body" },
-      h("div", { className: "sg-tour-head" }, h("strong", null, step.title), index > 0 && h("span", { className: "sg-tour-count" }, `${index} / ${steps.length - 1}`)),
-      h("p", null, step.text),
-      h("div", { className: "sg-tour-foot" },
-        h(Button, { variant: "link", size: "sm", onClick: () => onIndex(null) }, step.skip ?? "Skip tour"),
-        h(Button, { variant: "primary", size: "sm", onClick: () => onIndex(last ? null : index + 1) }, step.next ?? (last ? "Done" : "Next"))));
+    const count = steps.length - 1;
+    return h(React.Fragment, null,
+      h("div", { className: "sg-tour-progress", "aria-hidden": "true" }, h("span", { style: { width: `${(index / count) * 100}%` } })),
+      h("div", { key: index, className: "sg-tour-body" },
+        h("div", { className: "sg-tour-head" },
+          h("span", { className: "sg-tour-icon", "aria-hidden": "true" }, h(Icon, { icon: step.icon || Solid.faCircleInfo })),
+          h("strong", null, step.title),
+          index > 0 && h("span", { className: "sg-tour-count" }, `${index} / ${count}`)),
+        h("p", null, step.text),
+        h("div", { className: "sg-tour-foot" },
+          h(Button, { variant: "link", size: "sm", onClick: () => onIndex(null) }, step.skip ?? "Skip tour"),
+          h(Button, { variant: "primary", size: "sm", onClick: () => onIndex(last ? null : index + 1) }, step.next ?? (last ? "Done" : "Next")))));
   }
 
   function Tour({ steps, index, onIndex }) {
@@ -206,11 +212,11 @@
     if (target === undefined || step.section) return null;
     const body = h(TourCard, { steps, index, onIndex });
     if (!target) {
-      return h(Modal, { show: true, centered: true, size: "sm", onHide: () => onIndex(null), className: "sg-tour-modal", contentClassName: "sg-glass" },
+      return h(Modal, { show: true, centered: true, size: "sm", onHide: () => onIndex(null), className: "sg-tour-modal", contentClassName: "sg-glass sg-tour-card" },
         h(Modal.Body, null, body));
     }
     return h(Overlay, { target, show: true, placement: step.placement, popperConfig: { modifiers: [{ name: "offset", options: { offset: [0, 14] } }, { name: "preventOverflow", options: { padding: 12 } }, { name: "flip", options: { padding: 12 } }] } },
-      (props) => h(Popover, { ...props, id: "sg-tour", className: "sg-tour sg-glass" }, h(Popover.Content, null, body)));
+      (props) => h(Popover, { ...props, id: "sg-tour", className: "sg-tour sg-tour-card sg-glass" }, h(Popover.Content, null, body)));
   }
 
   function UpdateHint({ data }) {
@@ -596,12 +602,12 @@
                   ? h("dl", { className: "sg-shortcuts" }, items.map((item) => h(React.Fragment, { key: item.key }, h("dt", null, item.render()), h("dd", null, item.label))))
                   : h(Card, null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave })))))))))),
       h(Modal.Footer, null,
+        tour && h("div", { className: "sg-tour sg-tour-card sg-tour-dock sg-glass" }, tour),
         h("span", { className: "sg-settings-hint" }, version && h("span", { className: "sg-version" }, `StashGifs ${version} · `), "Shared with the full app and saved in Stash."),
         h(Button, { variant: "link", onClick: onTour }, "Take the tour"),
         h("a", { className: "btn btn-link", href: "https://discourse.stashapp.cc/t/stashgifs-social-media-style-browsing-experience", target: "_blank", rel: "noreferrer" }, "Discourse"),
         h("a", { className: "btn btn-link", href: "https://github.com/evolite/stashgifs", target: "_blank", rel: "noreferrer" }, "GitHub"),
-        h(Button, { variant: "primary", onClick: onClose }, "Done")),
-      tour && h("div", { className: "sg-tour sg-tour-dock sg-glass" }, tour));
+        h(Button, { variant: "primary", onClick: onClose }, "Done")));
   }
 
   function StashGifsPage() {
