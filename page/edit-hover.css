@@ -34,7 +34,7 @@
 }
 .sg-edit .react-select__multi-value__label * { display: inline; background: none !important; color: inherit !important; }
 .sg-edit .react-select__multi-value__label::before { content: "#"; color: var(--sg-accent); }
-.sg-edit .sg-edit-people .react-select__multi-value__label::before { content: none; }
+.sg-edit.sg-edit-people .react-select__multi-value__label::before { content: none; }
 .sg-edit .react-select__multi-value__remove {
   padding: 0 0 0 2px;
   border-radius: 50%;

@@ -2644,9 +2644,9 @@
             "aria-label": `Set studio to ${studioGuess.name}`,
           }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"), " ", studioGuess.name)),
         h("div", { className: "sg-post-row" },
-          (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
+          !editing && (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
             h(PerformerBadge, { performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, dropped: performer.id === droppedId }))),
-          !allPeople && performers.length > PERFORMER_LIMIT && h(MoreToggle, { count: performers.length - PERFORMER_LIMIT, noun: "performers", onClick: () => setAllPeople(true) }),
+          !editing && !allPeople && performers.length > PERFORMER_LIMIT && h(MoreToggle, { count: performers.length - PERFORMER_LIMIT, noun: "performers", onClick: () => setAllPeople(true) }),
           h(Badge, { key: `placeholder:${placeholderKey}`, className: `tag-item tag-link sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}${faces ? " sg-placeholder-ml" : ""}${people.length > 0 && !suggestedName && !editing ? " sg-subtle" : ""}${editing ? " sg-on" : ""}`, variant: "secondary" },
             h("button", {
               type: "button", onClick: faces && !editing ? askFaces : toggleEdit, "aria-pressed": String(editing),
@@ -2656,20 +2656,20 @@
                 h("span", { className: "sg-face", "aria-hidden": "true" },
                   h("span", { className: "sg-placeholder-circle" }, h("span", { className: faces && !editing ? "sg-ml-text" : "sg-placeholder-mark" }, faces && !editing ? "?" : "+"))),
                 display.placeholderText && !editing && (people.length === 0 || suggestedName) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active, still: "Who's this?", target: suggestedName }) : "Add performer")))),
-          editing && PerformerSelect && h("div", { className: "sg-edit sg-edit-people" },
+          editing && PerformerSelect && h("div", { className: "sg-edit sg-edit-inline sg-edit-people" },
             h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),
         h("div", { className: "sg-post-row" },
-          (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map((tag) => tagChip(tag)),
-          !allTags && shownTags.length > TAG_LIMIT && h("button", {
+          !editing && (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map((tag) => tagChip(tag)),
+          !editing && !allTags && shownTags.length > TAG_LIMIT && h("button", {
             type: "button", className: "sg-show-all", onClick: () => setAllTags(true), title: `Show all ${shownTags.length} tags`,
           }, `${shownTags.length - TAG_LIMIT} more`),
+          editing && TagSelect && !tagSearchHidden && h("div", { className: "sg-edit sg-edit-inline" },
+            h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" })),
           !tagSearchHidden && h("button", {
             type: "button", className: `sg-add-tag${editing ? " sg-on" : ""}`, onClick: toggleEdit,
             title: editing ? "Done editing (E)" : "Add tags (E)", "aria-label": editing ? "Done editing" : "Add tags", "aria-pressed": String(editing),
           }, "+"),
-          suggesting && suggestions),
-        editing && TagSelect && !tagSearchHidden && h("div", { className: "sg-edit" },
-          h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" }))),
+          suggesting && suggestions)),
       h("div", { className: "sg-reel-actions" },
         h(Button, {
           variant: "secondary", className: `sg-round sg-favorite${favorite ? " sg-on" : ""}`, onClick: toggleFavorite,

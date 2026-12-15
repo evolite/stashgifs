@@ -835,7 +835,7 @@ body.sg-reel-full {
   max-width: 36rem;
   text-shadow: none;
 }
-.sg-edit.sg-edit-people { flex: 1 1 14rem; align-self: center; min-width: 0; margin-top: 0; }
+.sg-edit.sg-edit-inline { flex: 1 1 14rem; align-self: center; min-width: 0; margin-top: 0; }
 
 .sg-reel-note .LoadingIndicator {
   height: auto;
@@ -1673,7 +1673,7 @@ body.sg-reel-full {
 }
 .sg-edit .react-select__multi-value__label * { display: inline; background: none !important; color: inherit !important; }
 .sg-edit .react-select__multi-value__label::before { content: "#"; color: var(--sg-accent); }
-.sg-edit .sg-edit-people .react-select__multi-value__label::before { content: none; }
+.sg-edit.sg-edit-people .react-select__multi-value__label::before { content: none; }
 .sg-edit .react-select__multi-value__remove {
   padding: 0 0 0 2px;
   border-radius: 50%;
