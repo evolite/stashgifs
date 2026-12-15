@@ -822,6 +822,13 @@ body.sg-reel-full {
   height: 1.4em;
 }
 
+.sg-app-icon .fa-icon,
+.sg-app-icon > span {
+  margin: 0;
+  color: inherit;
+  line-height: 0;
+}
+
 .sg-panel-actions .sg-app-icon svg {
   width: 1.25em;
   height: 1.25em;
