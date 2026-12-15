@@ -295,9 +295,11 @@ body.sg-reel-full {
   }
 
   .sg-panel-actions .btn.sg-icon-button {
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
   }
+
+  .sg-tab[aria-selected="true"] { max-width: none; }
 
   .sg-chips {
     padding: 0 0 0.15rem;
@@ -607,25 +609,31 @@ body.sg-reel-full {
     cursor: pointer;
   }
 
-  .sg-reel-bar .sg-search:not(:focus-within) .sg-search-hint { display: none; }
-  .sg-reel-bar .sg-search:not(:focus-within) .sg-search-input::placeholder { color: transparent; }
+  .sg-reel-bar .sg-search:not(:focus-within, .sg-has-text) .sg-search-hint { display: none; }
+  .sg-reel-bar .sg-search:not(:focus-within, .sg-has-text) .sg-search-input::placeholder { color: transparent; }
 
-  .sg-reel-bar .sg-search:focus-within {
+  .sg-reel-bar .sg-search:is(:focus-within, .sg-has-text) {
     width: 260px;
   }
 
-  .sg-reel-bar .sg-search:focus-within .sg-search-icon {
+  .sg-reel-bar .sg-search:is(:focus-within, .sg-has-text) .sg-search-icon {
     left: 0.85rem;
     transform: translateY(-50%);
   }
 
-  .sg-reel-bar .sg-search:focus-within .sg-search-input.form-control {
+  .sg-reel-bar .sg-search:is(:focus-within, .sg-has-text) .sg-search-input.form-control {
     padding: 0 0.9rem 0 2.25rem;
     color: var(--sg-on-video);
     cursor: text;
   }
 
-  .sg-panel-row:has(.sg-search:focus-within) .sg-tabs { display: none; }
+  .sg-tabs {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0.25rem 0;
+  }
 }
 
 .sg-search {
@@ -1198,6 +1206,7 @@ body.sg-reel-full {
 .sg-faces-who { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; flex-grow: 1; }
 .sg-faces-lead,
 .sg-faces-source { font-size: 0.8rem; color: var(--sg-on-video-soft); }
+.sg-faces-lead { display: flex; justify-content: space-between; gap: 0.75rem; }
 .sg-faces-name {
   margin: 0;
   font-size: 1.35rem;

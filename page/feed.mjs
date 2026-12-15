@@ -482,7 +482,7 @@
     const loadSaved = useCallback(async (current) => {
       if (!current.saved) {
         const saved = (await query(SAVED_FILTER, { id: feed.savedFilter.id })).findSavedFilter;
-        if (!saved) throw new Error("This saved filter was deleted in Stash. Pick another feed in Settings → Feeds.");
+        if (!saved) throw new Error("This Stash filter was deleted. Pick another feed in Settings → Feeds.");
         current.saved = saved;
       }
       const { mode, object_filter: objectFilter, find_filter: findFilter } = current.saved;
@@ -903,8 +903,8 @@
         onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onSoundBlocked: soundBlocked, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
-        error ? h(React.Fragment, null, h("span", { className: "text-danger" }, error), " ", h(Button, { variant: "link", size: "sm", onClick: () => setError(null) }, "Try again"))
+        error ? h(React.Fragment, null, h("span", { className: "text-danger" }, withStashNetLinks(error)), " ", h(Button, { variant: "link", size: "sm", onClick: () => setError(null) }, "Try again"))
           : loading ? (LoadingIndicator ? h(LoadingIndicator, { message: "" }) : null)
-            : items.length === 0 ? "Nothing here yet." : "You've seen everything here."),
+            : items.length === 0 ? (tags.length + performers.length + studios.length > 0 || markerName ? "Nothing matches these filters. Remove one above to see more." : "Nothing here yet.") : "You've seen everything here."),
       !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));
   }

@@ -492,7 +492,14 @@
     }
     return stashNets.get(client);
   }
-  const askStashNet = (client, args) => stashNetOf(client).ask(args);
+  const STASHNET_WAIT_MS = 60000;
+  const askStashNet = (client, args) => {
+    let timer;
+    const late = new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(new Error("StashNet didn't answer. Check that it's running in Stash, then try again.")), STASHNET_WAIT_MS);
+    });
+    return Promise.race([stashNetOf(client).ask(args), late]).finally(() => clearTimeout(timer));
+  };
 
   const FACE_PROBLEMS = {
     plugin_missing: "Performer suggestions need the StashNet plugin.",
@@ -996,7 +1003,7 @@
               "aria-label": "The face in this frame",
             }, h("img", { src: frame.src, alt: "", className: frame.whole ? "sg-contain" : "", draggable: false }))),
           h("div", { className: "sg-faces-who" },
-            !shown.picked && h("span", { className: "sg-faces-lead" }, ["Is this ", h("strong", { key: "why", style: { color: scored ? scoreText(shown.score) : undefined } }, `· ${why}`)]),
+            !shown.picked && h("span", { className: "sg-faces-lead" }, ["Is this", h("strong", { key: "why", style: { color: scored ? scoreText(shown.score) : undefined } }, why)]),
             h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}${shown.picked ? "" : "?"}`),
             (camRead || shown.profiles) && h("div", { className: "sg-faces-profiles" },
               camRead && h("span", { className: "sg-faces-profile sg-faces-cam", title: "A cam recording: a cam site's overlay is on screen" }, h(Icon, { icon: Solid.faVideo }), " Cam"),
@@ -1746,7 +1753,7 @@
     const loadSaved = useCallback(async (current) => {
       if (!current.saved) {
         const saved = (await query(SAVED_FILTER, { id: feed.savedFilter.id })).findSavedFilter;
-        if (!saved) throw new Error("This saved filter was deleted in Stash. Pick another feed in Settings → Feeds.");
+        if (!saved) throw new Error("This Stash filter was deleted. Pick another feed in Settings → Feeds.");
         current.saved = saved;
       }
       const { mode, object_filter: objectFilter, find_filter: findFilter } = current.saved;
@@ -2167,9 +2174,9 @@
         onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onSoundBlocked: soundBlocked, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
-        error ? h(React.Fragment, null, h("span", { className: "text-danger" }, error), " ", h(Button, { variant: "link", size: "sm", onClick: () => setError(null) }, "Try again"))
+        error ? h(React.Fragment, null, h("span", { className: "text-danger" }, withStashNetLinks(error)), " ", h(Button, { variant: "link", size: "sm", onClick: () => setError(null) }, "Try again"))
           : loading ? (LoadingIndicator ? h(LoadingIndicator, { message: "" }) : null)
-            : items.length === 0 ? "Nothing here yet." : "You've seen everything here."),
+            : items.length === 0 ? (tags.length + performers.length + studios.length > 0 || markerName ? "Nothing matches these filters. Remove one above to see more." : "Nothing here yet.") : "You've seen everything here."),
       !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));
   }
 
@@ -3090,12 +3097,15 @@
     ["Shortcuts", "Every keyboard shortcut. Buttons show theirs when you hover them."],
   ];
 
+  const hasKeys = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const keyHint = (text) => (hasKeys() ? ` ${text}` : "");
+
   function tourSteps({ similar, faces }) {
     return [
       { icon: Solid.faCompass, title: "Take a quick tour?", text: "See the feeds, search, posts and settings in about a minute.", skip: "No", next: "Yes" },
       { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. For you (with ML) and Everything are always there; pick up to two more in Settings. Click the open tab again for a fresh shuffle." },
-      { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", text: "Find tags, performers, studios and saved filters. Press / to jump here." },
-      { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", text: "Use these to interact with the post: like it, bookmark it, edit its tags and performers, add an O, rate it, or open it in Stash. Hover a button to see its key." },
+      { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", text: `Find tags, performers, studios and saved filters.${keyHint("Press / to jump here.")}` },
+      { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", text: `Use these to interact with the post: like it, bookmark it, edit its tags and performers, add an O, rate it, or open it in Stash.${keyHint("Hover a button to see its key.")}` },
       ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", text: "The wand fills the feed with posts that look like this one. S does the same." }] : []),
       { icon: Solid.faTags, target: ".sg-reel-info", placement: "top", title: "Performers and tags", text: faces
         ? "Click a performer, tag or studio to filter the feed. Click the ? circle and ML suggests who's in the post; + adds a tag."
@@ -3343,9 +3353,9 @@
       .filter((entry) => !q || entry.name.toLowerCase().includes(needle))
       .map((entry) => ({ kind: "saved", key: entry.key, label: entry.name, icon: entry.icon }));
     if (!q) {
-      if (!hidden("saved")) sections.push(["Saved", [{ kind: "favorites", label: "Favorites", icon: Solid.faHeart, on: selected.favorites }, ...savedOptions]]);
+      if (!hidden("saved")) sections.push(["Favorites and saved", [{ kind: "favorites", label: "Favorites", icon: Solid.faHeart, on: selected.favorites }, ...savedOptions]]);
     } else {
-      if (savedOptions.length > 0) sections.push(["Saved", savedOptions.slice(0, 6)]);
+      if (savedOptions.length > 0) sections.push(["Saved", savedOptions]);
       if (visual) sections.push(["Visual search", [{ kind: "find", text: q, label: `Find “${q}”`, icon: Solid.faWandMagicSparkles }]]);
     }
     if (found.text === q) {
@@ -3386,28 +3396,33 @@
     };
 
     let index = -1;
-    return h("div", { className: "sg-search" },
+    const listId = "sg-search-list";
+    const showMenu = open && options.length > 0;
+    return h("div", { className: `sg-search${text ? " sg-has-text" : ""}` },
       h(Icon, { icon: Solid.faMagnifyingGlass, className: "sg-search-icon" }),
       visual && !text && h("span", { className: "sg-search-hint", "aria-hidden": "true" }, "Search ", h("span", { className: "sg-ml-text" }, "anything")),
       h("input", {
         ref: inputRef, type: "search", className: "form-control sg-pill sg-search-input", value: text,
         placeholder: visual ? "" : "Search tags, performers, studios",
         "aria-label": visual ? "Search anything" : "Search", autoComplete: "off",
+        role: "combobox", "aria-expanded": String(showMenu), "aria-controls": listId, "aria-autocomplete": "list",
+        "aria-activedescendant": showMenu ? `${listId}-${highlight}` : undefined,
         onChange: (event) => { setText(event.target.value); setOpen(true); },
         onFocus: () => setOpen(true),
         onBlur: () => setOpen(false),
         onKeyDown,
       }),
-      open && options.length > 0 && h("div", { className: "dropdown-menu show sg-search-menu sg-glass", onMouseDown: (event) => event.preventDefault() },
+      showMenu && h("div", { id: listId, role: "listbox", "aria-label": "Search results", className: "dropdown-menu show sg-search-menu sg-glass", onMouseDown: (event) => event.preventDefault() },
         sections.map(([title, list]) => h(React.Fragment, { key: title },
-          h("h6", { className: "dropdown-header" }, title),
+          h("h6", { className: "dropdown-header", role: "presentation" }, title),
           list.map((option) => {
             index += 1;
             const mine = index;
             return h("button", {
               key: `${option.kind}:${option.item?.id ?? option.key ?? option.text}`,
               type: "button", className: `dropdown-item sg-search-item${mine === highlight ? " active" : ""}${option.on ? " sg-picked" : ""}`,
-              "aria-pressed": option.on === undefined ? undefined : String(option.on), title: option.label,
+              id: `${listId}-${mine}`, role: "option", "aria-selected": String(mine === highlight), tabIndex: -1, title: option.label,
+              "aria-label": option.on ? `${option.label} (on)` : undefined,
               ref: mine === highlight ? (element) => element?.scrollIntoView({ block: "nearest" }) : undefined,
               onMouseEnter: () => setHighlight(mine), onClick: () => pick(option),
             },
@@ -3534,7 +3549,7 @@
             { sub: true, off: mlOff || !on("aiPerformerSuggestions") }),
         ]],
         ["Tags and studios", [
-          sw("aiTagSuggestions", "Suggest tags and studio while playing", "Once per post, shows tags from similar posts under the real tags, and the studio a watermark names next to the studio; click one to add it.", false, { off: mlOff }),
+          sw("aiTagSuggestions", "Suggest tags and studios while playing", "Once per post, shows tags from similar posts under the real tags, and the studio a watermark names next to the studio; click one to add it.", false, { off: mlOff }),
           sw("aiAutoStudio", "Set the studio automatically", "When a post has no studio and its watermark names one, set it without asking.", false, { sub: true, off: mlOff || !on("aiTagSuggestions") }),
         ]],
         ["Adding", [
@@ -3557,7 +3572,7 @@
           row("shortFormFolder", "Short video folder", "If you set a folder or pick tags, shorts must match the folder or at least one selected tag.",
             () => h(TextSetting, { value: settings.shortFormFolder || "", placeholder: "/media/shorts", onCommit: (text) => onSave({ shortFormFolder: text.trim() }) }),
             { sub: true, when: on("includeShortForm", true) }),
-          row("shortFormTags", "Short video tags", "", () => TagSelect && h(TagSelect, {
+          row("shortFormTags", "Short video tags", "Shorts must have at least one of these tags (or be in the short video folder).", () => TagSelect && h(TagSelect, {
             isMulti: true, values: settings.shortFormTags || [], noSelectionString: "None", className: "sg-settings-picker",
             onSelect: (items) => onSave({ shortFormTags: items.map(({ id, name }) => ({ id, name })) }),
           }), { sub: true, when: on("includeShortForm", true) }),
@@ -3593,7 +3608,7 @@
             () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
               select(value, feedChoices(index), (next) => pickFeed(index, next), `Feed ${index + 1}`))),
               (settings.savedSearches || []).length + (savedFilters || []).length === 0 && h("p", { className: "sg-settings-empty" },
-                "Add a filter to create a new feed: use Save in the search box, or save a marker, scene or image filter in Stash."))),
+                "Nothing to pick yet: add tags or performers in the search box and click Save, or save a marker, scene or image filter in Stash."))),
         ]],
         ["Show", [
           sw("unratedOnly", "Unrated only", "Only content without a rating. Markers use their scene’s rating."),
@@ -3716,7 +3731,8 @@
                   ? h("dl", { className: "sg-shortcuts" }, items.map((item) => h(React.Fragment, { key: item.key }, h("dt", null, item.render()), h("dd", null, item.label))))
                   : h(Card, null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave })))))))))),
       h(Modal.Footer, null,
-        h("span", { className: "sg-settings-hint" }, version && h("span", { className: "sg-version" }, `StashGifs ${version} · `),
+        h("span", { className: "sg-settings-hint" }, version && h("span", { className: "sg-version" }, `StashGifs ${version} (`,
+            h("a", { href: `${RELEASES_URL}/tag/v${version}`, target: "_blank", rel: "noopener noreferrer" }, "what's new"), ") · "),
           update && h(React.Fragment, null, h(Link, { className: "sg-update", to: "/settings?tab=plugins", onClick: onClose }, `StashGifs ${update} is available`), " · "),
           "Shared with the full app and saved in Stash."),
         h(Button, { variant: "link", onClick: onTour }, "Take the tour"),
@@ -3726,6 +3742,7 @@
   }
 
   function StashGifsPage() {
+    const toast = api.hooks.useToast();
     const loadable = api.loadableComponents;
     const loadingComponents = api.hooks.useLoadComponents(NEEDED.map((name) => loadable[name]).filter(Boolean));
     const client = useApolloClient();
@@ -3999,6 +4016,7 @@
         tags: pairs(tags), performers: pairs(performers), studios: pairs(studios), ...(markerName ? { markerName } : {}),
       };
       saveSettings({ savedSearches: same ? existing.map((search) => (search === same ? entry : search)) : [...existing, entry] });
+      toast.success(same ? `Updated the saved search “${clean}”` : `Saved “${clean}”`);
     };
     const chips = [
       ...tags.map((item) => ({ item, kind: "tag", remove: () => setTags((list) => list.filter((entry) => entry.id !== item.id)) })),

@@ -500,7 +500,7 @@
               "aria-label": "The face in this frame",
             }, h("img", { src: frame.src, alt: "", className: frame.whole ? "sg-contain" : "", draggable: false }))),
           h("div", { className: "sg-faces-who" },
-            !shown.picked && h("span", { className: "sg-faces-lead" }, ["Is this ", h("strong", { key: "why", style: { color: scored ? scoreText(shown.score) : undefined } }, `· ${why}`)]),
+            !shown.picked && h("span", { className: "sg-faces-lead" }, ["Is this", h("strong", { key: "why", style: { color: scored ? scoreText(shown.score) : undefined } }, why)]),
             h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}${shown.picked ? "" : "?"}`),
             (camRead || shown.profiles) && h("div", { className: "sg-faces-profiles" },
               camRead && h("span", { className: "sg-faces-profile sg-faces-cam", title: "A cam recording: a cam site's overlay is on screen" }, h(Icon, { icon: Solid.faVideo }), " Cam"),

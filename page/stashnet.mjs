@@ -70,4 +70,11 @@
     }
     return stashNets.get(client);
   }
-  const askStashNet = (client, args) => stashNetOf(client).ask(args);
+  const STASHNET_WAIT_MS = 60000;
+  const askStashNet = (client, args) => {
+    let timer;
+    const late = new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(new Error("StashNet didn't answer. Check that it's running in Stash, then try again.")), STASHNET_WAIT_MS);
+    });
+    return Promise.race([stashNetOf(client).ask(args), late]).finally(() => clearTimeout(timer));
+  };

@@ -39,6 +39,7 @@
 .sg-faces-who { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; flex-grow: 1; }
 .sg-faces-lead,
 .sg-faces-source { font-size: 0.8rem; color: var(--sg-on-video-soft); }
+.sg-faces-lead { display: flex; justify-content: space-between; gap: 0.75rem; }
 .sg-faces-name {
   margin: 0;
   font-size: 1.35rem;
