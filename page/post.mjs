@@ -488,7 +488,15 @@
       if (!element || length <= 0) return;
       const rect = event.currentTarget.getBoundingClientRect();
       const share = rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0;
-      element.currentTime = from + Math.min(1, Math.max(0, share)) * length;
+      const clamped = Math.min(1, Math.max(0, share));
+      element.currentTime = from + clamped * length;
+      if (fill.current) fill.current.style.transform = `scaleX(${clamped})`;
+    };
+    const grab = (event) => {
+      if (event.button === 0) event.currentTarget.setPointerCapture(event.pointerId);
+    };
+    const drag = (event) => {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) seek(event);
     };
 
     const rate = (value) => {
@@ -786,7 +794,7 @@
             h(AppIcon, { icon: muted ? Solid.faVolumeXmark : Solid.faVolumeHigh }))),
         h(Link, { className: "btn btn-secondary sg-round sg-open", to: post.link, title: isImage ? "Open the image" : "Open the scene", "aria-label": isImage ? "Open the image" : "Open the scene" },
           h(AppIcon, { icon: Solid.faUpRightFromSquare }))),
-      playback && h("div", { className: "sg-progress", onClick: seek, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
+      playback && h("div", { className: "sg-progress", onClick: seek, onPointerDown: grab, onPointerMove: drag, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
         h("div", { className: "sg-progress-fill", ref: fill })),
       asking && !asking.later && h(FaceDialog, {
         load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: () => closeFaces(), onLater: checkLater, onNo: noFace, declinedBefore: asking.declined, tagged: people.length, onShown: setSuggested,

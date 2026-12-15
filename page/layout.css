@@ -239,7 +239,7 @@ body.sg-reel-full {
   left: 0;
   right: var(--sg-reel-reserve);
   bottom: 0;
-  padding: 3rem 1rem 1.25rem;
+  padding: 3rem 1rem var(--sg-seek-hit);
   isolation: isolate;
   text-shadow: var(--sg-on-video-shadow);
   pointer-events: none;
@@ -363,10 +363,12 @@ body.sg-reel-full {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 14px;
+  height: var(--sg-seek-hit);
   display: flex;
   align-items: flex-end;
   cursor: pointer;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .sg-progress-fill {
