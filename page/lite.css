@@ -30,6 +30,7 @@
 .sg-lite .sg-studio.sg-added .sg-studio-logo.sg-ready { animation: none; }
 
 .sg-lite .sg-faces-sweep { display: none; }
+.sg-lite .sg-faces-backdrop { display: none; }
 .sg-lite .sg-faces-details { background: var(--sg-surface); }
 .sg-lite .sg-faces-ring:not(.sg-faces-unknown) { background: none; -webkit-mask: none; mask: none; border-color: var(--sg-on-video); }
 

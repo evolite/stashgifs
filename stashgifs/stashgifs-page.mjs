@@ -1258,6 +1258,7 @@
       lines && tool("read", h(Icon, { icon: Solid.faFont }), info === "read" ? "Hide what was read on screen" : "Read on screen"));
     const readPanel = info === "read" && lines && h("div", { key: "read", className: "sg-faces-details sg-faces-read" }, h("h3", null, "Read on screen"), lines);
     const card = (photo, bottom, ...overlays) => h("div", { className: "sg-faces-card" },
+      preview && h("img", { key: "backdrop", className: "sg-faces-backdrop", src: preview, alt: "", "aria-hidden": "true", draggable: false }),
       photo, ...overlays, h("div", { className: "sg-faces-bottom" }, ...bottom, footer));
     const still = (bottom, scanning = false) => card(h("div", { className: "sg-faces-still" },
       preview && h("img", { src: preview, alt: "", draggable: false }),

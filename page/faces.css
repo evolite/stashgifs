@@ -5,7 +5,10 @@
 .sg-faces-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: min(40rem, calc(100dvh - 3.5rem)); }
 .sg-faces-card > .sg-gallery,
 .sg-faces-card > .sg-faces-still { position: absolute; inset: 0; padding: 0; aspect-ratio: auto; }
-.sg-faces-card .sg-gallery-frame { height: 100%; aspect-ratio: auto; border-radius: 0; }
+.sg-faces-card .sg-gallery-frame { height: 100%; aspect-ratio: auto; border-radius: 0; background: none; }
+.sg-faces-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: var(--sg-backdrop-filter); transform: scale(1.2); animation: sg-faces-drift 14s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes sg-faces-drift { from { transform: scale(1.2) translate(-2%, -1%); } to { transform: scale(1.3) translate(2%, 1%); } }
+@media (prefers-reduced-motion: reduce) { .sg-faces-backdrop { animation: none; } }
 .sg-faces-bottom { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 0.75rem; padding: 7rem 0.85rem 0.85rem; background: var(--sg-fade-card); color: var(--sg-on-video); pointer-events: none; }
 .sg-faces-bottom > .sg-faces-answer,
 .sg-faces-bottom > .sg-faces-actions { pointer-events: auto; }
