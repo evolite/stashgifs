@@ -101,7 +101,14 @@
   }
 
   const textKey = (text) => String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-  const NOTHING_WRITTEN = { people: [], text: "" };
+  const NOTHING_WRITTEN = { people: [], text: "", seen: [] };
+  const SEEN_MAX = 60;
+  const seenOn = (read) => {
+    const handles = [...new Set((read.handles || []).map((handle) => `@${handle.handle}`))];
+    const words = handles.length > 0 ? handles.join(" ") : (read.text || []).join(" ").replace(/\s+/g, " ").trim();
+    return words ? [words.length > SEEN_MAX ? `${words.slice(0, SEEN_MAX - 1)}…` : words] : [];
+  };
+  const withSeen = (matches, seen) => Object.assign(matches, { seen: seen || [] });
 
 
   async function writtenPerformers(client, item) {
@@ -117,7 +124,7 @@
       if (fullName(entry) || (entry.key.length >= 8 && !insideLonger(entry))) people.set(String(entry.id), entry.name);
     }
     for (const handle of read.handles || []) if (handle.performer) people.set(String(handle.performer.id), handle.performer.name);
-    return { people: [...people].map(([id, name]) => ({ id, name })), text: textKey((read.text || []).join(" ")) };
+    return { people: [...people].map(([id, name]) => ({ id, name })), text: textKey((read.text || []).join(" ")), seen: seenOn(read) };
   }
 
   function withWritten(matches, written, frame, exclude, people, sureScore) {
@@ -130,7 +137,7 @@
     const skip = new Set([...exclude.map(String), ...flagged.filter((match) => match.local).map((match) => String(match.id))]);
     const extra = sure ? [] : written.people.filter((person) => !skip.has(person.id) && !onPost({ ...person, stash_ids: [] }, people))
       .map((person) => ({ ...person, local: true, score: null, written: true, frames: [smallFrame(frame)] }));
-    return [...flagged.filter((match) => match.written), ...extra, ...flagged.filter((match) => !match.written)].slice(0, FACE_LIMIT);
+    return withSeen([...flagged.filter((match) => match.written), ...extra, ...flagged.filter((match) => !match.written)].slice(0, FACE_LIMIT), written.seen);
   }
 
   async function identifyFrame(client, frame, exclude, item, people, reading) {
@@ -434,7 +441,8 @@
           h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : declined.length > 0 ? "That was everyone" : tagged > 0 ? (tagged === 1 ? "The performer is already added" : "All performers are already added") : "No one recognised"),
           h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error)
             : declined.length > 0 ? "Said No by mistake? Undo brings them back."
-              : tagged > 0 ? "Do you disagree?" : "Think you can do better?"))));
+              : tagged > 0 ? "Do you disagree?" : "Think you can do better?",
+          !state.error && state.matches?.seen?.length > 0 && h("span", { className: "sg-faces-source sg-faces-read" }, "Read on screen: ", h("q", null, state.matches.seen[0]))))));
     } else {
       const frame = shown.frames[frameAt] ?? shown.frames[0];
       const scored = shown.score != null;

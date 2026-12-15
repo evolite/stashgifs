@@ -381,7 +381,7 @@
             autoPaused.current = true;
             onSetPaused(post.key, true);
           }
-          setAsking({ load: () => Promise.resolve(found.filter((match) => !rejected.current.has(match.id))), auto: true });
+          setAsking({ load: () => Promise.resolve(fresh(found)), auto: true });
         } catch (error) {
           console.debug("ML auto check failed", error);
         } finally {
@@ -508,7 +508,7 @@
     const peopleRef = useRef(people);
     peopleRef.current = people;
     const excludedFaces = () => [...peopleRef.current.map((performer) => performer.id), ...rejected.current];
-    const fresh = (matches) => matches.filter((match) => !rejected.current.has(match.id));
+    const fresh = (matches) => withSeen(matches.filter((match) => !rejected.current.has(match.id)), matches.seen);
     const askFaces = () => {
       if (askingRef.current?.later) {
         setAsking({ ...askingRef.current, later: false });
