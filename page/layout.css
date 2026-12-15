@@ -284,12 +284,23 @@ body.sg-reel-full {
 
 .sg-reel-info .sg-studio a { color: inherit; }
 
+.sg-reel-info .sg-studio-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 84px;
+  height: 26px;
+  padding: 3px 10px;
+  border-radius: var(--sg-pill-radius);
+  background: var(--sg-pill-bg);
+}
+
 .sg-studio-logo {
   display: block;
-  height: 14px;
-  max-width: 72px;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  object-position: left center;
   filter: var(--sg-logo-shadow);
 }
 
