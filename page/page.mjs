@@ -551,7 +551,7 @@
           "Shared with the full app and saved in Stash."),
         h(Button, { variant: "link", onClick: onTour }, "Take the tour"),
         h("a", { className: "btn btn-link", href: DISCOURSE_URL, target: "_blank", rel: "noreferrer" }, "Discourse"),
-        h("a", { className: "btn btn-link", href: "https://github.com/evolite/stashgifs", target: "_blank", rel: "noreferrer" }, "GitHub"),
+        h("a", { className: "btn btn-link", href: "https://github.com/evolite/stashgifs/issues/new", target: "_blank", rel: "noreferrer" }, "Report an issue"),
         h(Button, { variant: "primary", onClick: onClose }, "Done")));
   }
 

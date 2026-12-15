@@ -100,7 +100,7 @@
   }
 
   const textKey = (text) => String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-  const NOTHING_WRITTEN = { people: [], text: "", seen: [] };
+  const NOTHING_WRITTEN = { people: [], text: "", seen: [], profiles: [] };
   const READ_MAX = 60;
   const seenOn = (read) => {
     const handles = [...new Set((read.handles || []).map((handle) => `@${handle.handle}`))];
@@ -137,8 +137,18 @@
       if (fullName(entry) || (entry.key.length >= 8 && !insideLonger(entry))) people.set(String(entry.id), entry.name);
     }
     for (const handle of read.handles || []) if (handle.performer) people.set(String(handle.performer.id), handle.performer.name);
-    return { people: [...people].map(([id, name]) => ({ id, name })), text: textKey((read.text || []).join(" ")), seen: seenOn(read) };
+    const profiles = (read.handles || []).filter((handle) => handle.url).map((handle) => ({
+      handle: handle.handle, host: handle.host, url: handle.url, id: handle.performer ? String(handle.performer.id) : null,
+      stashIds: (handle.new_performer?.stash_ids || []).map((id) => id.stash_id),
+    }));
+    return { people: [...people].map(([id, name]) => ({ id, name })), text: textKey((read.text || []).join(" ")), seen: seenOn(read), profiles };
   }
+
+  const profilesOf = (match, profiles) => {
+    const ids = new Set((match.stash_ids || []).map((id) => id.stash_id));
+    const found = profiles.filter((profile) => (match.local && profile.id === String(match.id)) || profile.stashIds.some((id) => ids.has(id)));
+    return found.length > 0 ? { ...match, profiles: found } : match;
+  };
 
   function withWritten(matches, written, frame, exclude, people, sureScore) {
     const named = new Set(written.people.map((person) => person.id));
@@ -150,7 +160,8 @@
     const skip = new Set([...exclude.map(String), ...flagged.filter((match) => match.local).map((match) => String(match.id))]);
     const extra = sure ? [] : written.people.filter((person) => !skip.has(person.id) && !onPost({ ...person, stash_ids: [] }, people))
       .map((person) => ({ ...person, local: true, score: null, written: true, frames: [smallFrame(frame)] }));
-    return withSeen([...flagged.filter((match) => match.written), ...extra, ...flagged.filter((match) => !match.written)].slice(0, FACE_LIMIT), written.seen);
+    const ordered = [...flagged.filter((match) => match.written), ...extra, ...flagged.filter((match) => !match.written)].slice(0, FACE_LIMIT);
+    return withSeen(ordered.map((match) => profilesOf(match, written.profiles)), written.seen);
   }
 
   async function identifyFrame(client, frame, exclude, item, people, reading) {
@@ -489,6 +500,9 @@
           h("div", { className: "sg-faces-who" },
             !shown.picked && h("span", { className: "sg-faces-lead" }, ["Is this ", h("strong", { key: "why", style: { color: scored ? scoreText(shown.score) : undefined } }, `· ${why}`)]),
             h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}?`),
+            shown.profiles && h("div", { className: "sg-faces-profiles" }, shown.profiles.map((profile) => h("a", {
+              key: profile.url, className: "sg-faces-profile", href: profile.url, target: "_blank", rel: "noopener noreferrer", title: `Open @${profile.handle} on ${profile.host}`,
+            }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }), ` @${profile.handle}`, h("span", { className: "sg-faces-profile-host" }, profile.host)))),
             !shown.picked && readLine)),
         info && details.length > 0 && h("div", { className: "sg-faces-details" },
           h("h3", null, matchName(shown)),
@@ -499,7 +513,7 @@
     const answering = loading || shown;
     const undoButton = declined.length > 0 && h(Button, {
       variant: "link", className: "sg-faces-undo", onClick: undo,
-      title: `Undo No on ${matchName(declined.at(-1).match)} (U)`, "aria-label": `Undo No on ${matchName(declined.at(-1).match)} (U)`,
+      title: `Undo No on ${matchName(declined.at(-1))} (U)`, "aria-label": `Undo No on ${matchName(declined.at(-1))} (U)`,
     }, h(Icon, { icon: Solid.faRotateLeft }), " Undo");
     return h(Modal, { show: true, onHide: away, centered: true, keyboard: false, restoreFocus: false, className: "sg-faces", "aria-label": "Is this performer" },
       h(Modal.Body, { "aria-busy": String(loading) },
