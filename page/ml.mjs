@@ -425,7 +425,7 @@
           h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : declined.length > 0 ? "That was everyone" : tagged > 0 ? "No one new" : "No one recognised"),
           h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error)
             : declined.length > 0 ? "Said No by mistake? Undo brings them back."
-              : tagged > 0 ? `No one in this frame besides the ${tagged === 1 ? "performer" : "performers"} already on this post.` : "Think you can do better? Click the ? to search."))));
+              : tagged > 0 ? `No one in this frame besides the ${tagged === 1 ? "performer" : "performers"} already on this post.` : "Think you can do better?"))));
     } else {
       const frame = shown.frames[frameAt] ?? shown.frames[0];
       const scored = shown.score != null;
