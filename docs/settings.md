@@ -10,18 +10,33 @@ Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/m
 |---|---|---|
 | ML features | Turns all ML features on or off. | On |
 | — For you mix | What each page of For you is made of: **Your taste**, **New to you** (your taste, never watched) and **Surprise** (anything from your library). Pick Familiar (80 / 10 / 10), Balanced (60 / 20 / 20) or Explore (40 / 30 / 30), or Custom to set New to you and Surprise yourself (0–50 each). | Balanced |
-| — Suggest tags and studio while playing | Suggests tags from similar posts and the studio a watermark names. | Off |
-| — Set the studio automatically | Sets the studio when a post has none and its watermark names one. | Off |
-| — Add only from suggestions | Hides the search when you add tags or performers. | Off |
-| — Search shows | Tags, Performers, Studios and Saved filters in the search box. Turn one off to search by what is in the picture instead. | All |
 
 ### Performers
 
 | Setting | What it does | Default |
 |---|---|---|
 | Placeholder text | Shows "Who's this?" or "Add performer" next to the empty circle after the performers. | On |
-| Suggest performers | Off, When I ask, or Automatically (also asks by itself when it recognizes someone new). Needs ML. | Off |
+| Suggest performers | Off, When I ask, or Automatically (also asks by itself when it recognizes someone new). | Off |
 | — Match confidence (%) | How sure a face match must be to be suggested (25–95). Try 40–60. | 40 |
+
+### Tags and studios
+
+| Setting | What it does | Default |
+|---|---|---|
+| Suggest tags and studio while playing | Suggests tags from similar posts and the studio a watermark names. | Off |
+| — Set the studio automatically | Sets the studio when a post has none and its watermark names one. | Off |
+
+### Adding
+
+| Setting | What it does | Default |
+|---|---|---|
+| Add only from suggestions | Hides the search when you add tags or performers; pick from the ML suggestions instead. | Off |
+
+### Search
+
+| Setting | What it does | Default |
+|---|---|---|
+| Search shows | Tags, Performers, Studios and Saved filters in the search box. Turn one off to search by what is in the picture instead. | All |
 
 ## Content
 

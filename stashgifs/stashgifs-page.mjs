@@ -3200,15 +3200,6 @@
           }),
           row("forYouMix", "For you mix", "What each page of For you is made of. Your taste: posts like the ones you watch and like. New to you: also your taste, but never watched. Surprise: anything from your library, so it learns what else you like.",
             () => h(ForYouMix, { settings, onSave }), { sub: true, off: mlOff }),
-          sw("aiTagSuggestions", "Suggest tags and studio while playing", "Once per post, shows tags from similar posts under the real tags, and the studio a watermark names next to the studio; click one to add it.", false, { sub: true, off: mlOff }),
-          sw("aiAutoStudio", "Set the studio automatically", "When a post has no studio and its watermark names one, set it without asking.", false, { sub: true, off: mlOff || !on("aiTagSuggestions") }),
-          row("suggestionsOnly", "Add only from suggestions", "Hides the search when you add tags or performers; pick from the ML suggestions instead.",
-            () => h(Form.Check, { id: "sg-setting-suggestionsOnly", type: "switch", checked: on("aiHideTagSearch") && on("aiHidePerformerSearch"),
-              onChange: (event) => onSave({ aiHideTagSearch: event.target.checked, aiHidePerformerSearch: event.target.checked }) }),
-            { sub: true, off: mlOff || !(on("aiTagSuggestions") || on("aiPerformerSuggestions")) }),
-          chips("searchShows", "Search shows", "Turn one off to search by what is in the picture instead.",
-            [["aiHideSearchBarTags", "Tags", false, true], ["aiHideSearchBarPerformers", "Performers", false, true], ["aiHideSearchBarStudios", "Studios", false, true], ["aiHideSearchBarSaved", "Saved filters", false, true]],
-            { sub: true, off: mlOff }),
         ]],
         ["Performers", [
           sw("showPerformerPlaceholderText", "Placeholder text", "Shows \"Who's this?\" or \"Add performer\" next to the empty circle after the performers.", true),
@@ -3217,6 +3208,21 @@
               (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), { off: mlOff }),
           number("aiAutoThreshold", "Match confidence (%)", "How sure a face match must be to be suggested, in the pop-up and when you ask: 25–95, default 40. Try 40–60; lower finds more but is wrong more often.", 40, 25, 95,
             { sub: true, off: mlOff || !on("aiPerformerSuggestions") }),
+        ]],
+        ["Tags and studios", [
+          sw("aiTagSuggestions", "Suggest tags and studio while playing", "Once per post, shows tags from similar posts under the real tags, and the studio a watermark names next to the studio; click one to add it.", false, { off: mlOff }),
+          sw("aiAutoStudio", "Set the studio automatically", "When a post has no studio and its watermark names one, set it without asking.", false, { sub: true, off: mlOff || !on("aiTagSuggestions") }),
+        ]],
+        ["Adding", [
+          row("suggestionsOnly", "Add only from suggestions", "Hides the search when you add tags or performers; pick from the ML suggestions instead.",
+            () => h(Form.Check, { id: "sg-setting-suggestionsOnly", type: "switch", checked: on("aiHideTagSearch") && on("aiHidePerformerSearch"),
+              onChange: (event) => onSave({ aiHideTagSearch: event.target.checked, aiHidePerformerSearch: event.target.checked }) }),
+            { off: mlOff || !(on("aiTagSuggestions") || on("aiPerformerSuggestions")) }),
+        ]],
+        ["Search", [
+          chips("searchShows", "Search shows", "Turn one off to search by what is in the picture instead.",
+            [["aiHideSearchBarTags", "Tags", false, true], ["aiHideSearchBarPerformers", "Performers", false, true], ["aiHideSearchBarStudios", "Studios", false, true], ["aiHideSearchBarSaved", "Saved filters", false, true]],
+            { off: mlOff }),
         ]],
       ], withStashNetLinks(`StashNet ${forYou ? "is installed" : "isn't installed"}.`)],
       ["Content", [
