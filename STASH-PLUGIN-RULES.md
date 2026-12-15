@@ -1,0 +1,90 @@
+# Stash plugin rules
+
+How plugin UI for Stash is built in this project (and in StashNet). Follow these for every change to the GIFs page
+or any other page that runs inside Stash.
+
+## Native first
+
+- **Use Stash's own parts before writing your own.** `PluginApi.components` (TagLink, PerformerCard, StudioCard,
+  HoverPopover, Icon, LoadingIndicator, TagSelect, PerformerSelect, StudioSelect, SweatDrops, …),
+  `PluginApi.libraries` (react-bootstrap, ReactRouterDOM, Apollo, react-intl, Font Awesome, Mousetrap),
+  `PluginApi.GQL` hooks, `PluginApi.utils.StashService` and `PluginApi.hooks.useToast`. Write your own only when
+  Stash has nothing for it, and say why.
+- **Navigation goes through Stash's router**: `Link` from ReactRouterDOM for anything inside Stash. Plain `<a href>`
+  only for other sites, opened in a new tab.
+- **Data goes through Stash's Apollo client**, so the page shares Stash's cache. No raw `fetch` to GraphQL.
+- **Icons come from Font Awesome**, the set Stash ships, through Stash's `Icon`: regular for an outline/off state,
+  solid for on. Stash's only icon of its own is the O-counter's `SweatDrops`; use that component for O-counts. No
+  hand-drawn SVG icons.
+- **Hover cards are Stash's**: tags use TagLink's card; performers and studios use HoverPopover with PerformerCard
+  and StudioCard.
+- **Numbers follow Stash's language** through react-intl (`useIntl().formatNumber`).
+- **Follow Stash's settings** where they apply: hidden genders, rating system (stars or decimal), language, and the
+  user's plugin settings.
+- **Prefer the platform over hand-rolled JS** (CSS over script, browser behaviour over custom handlers).
+
+## Follow the user's theme
+
+- **Every colour and corner comes from the active Stash theme.** The page reads them at runtime from Stash's own
+  elements (`themeLook`) into `--sg-accent`, `--sg-on-accent`, `--sg-surface`, `--sg-text`, `--sg-muted`,
+  `--sg-danger`, `--sg-radius`. Use those, each with a fallback. Need another value? Add a probe; don't hard-code it.
+- **Never assume Bootstrap's defaults.** Themes restyle `.btn`, `.card`, `.modal-content`, `.dropdown-menu` without
+  setting `--primary`, so `--primary` alone comes out the wrong colour.
+- **Re-read the theme when stylesheets load**: theme CSS can arrive after the page starts.
+- **Square themes are valid**: a radius of 0 is a real value, not "missing".
+- **Fixed colours only where the theme can't apply**: white text and dark shading drawn over video, the red-to-green
+  match %, and the deliberate ML colour ring.
+- **No hard-coded fonts.** Inherit the theme's typography.
+- **Scope every override** to the page's own classes. Never restyle `.btn`, `.card`, `.popover` etc. globally, and
+  avoid `!important` fights with the theme.
+- **Popups that leave the page** (popovers rendered into `<body>`) are styled through a body class the page sets
+  while it is open, so they match the page and nothing else.
+- **One panel look**: menus, popovers, the rating picker, hover cards and the What's new card share the same frosted,
+  theme-coloured panel with the theme's radius and no arrow.
+
+## Behaviour
+
+- **Respect reduced motion and weak devices**: every animation has a `prefers-reduced-motion` fallback, and "lite"
+  mode drops blur and continuous animation.
+- **Don't interrupt watching**: typing in the search box doesn't pause the post; hover cards don't pause it; a click
+  that closes a card doesn't also pause it.
+- **Filtering always shows Everything**: clicking a tag, performer or studio, or picking one in search, switches to
+  the Everything feed. Everything is always the rightmost tab; users choose up to two more.
+- **Saved filters keep their own sort order.** Random sorts get a fresh shuffle per visit.
+- **Things that drop into place must share one box**: an element that replaces another (a new performer into the
+  "Who's this?" circle) uses exactly the same box rules, so nothing jumps.
+- **Suggestions follow the user's choices**: hidden genders aren't suggested, one confidence setting covers every
+  suggestion, and performers are suggested by name, never by @handle.
+- **Keep it simple**: fewer conditionals and less state; remove a condition before adding one.
+
+## Words
+
+- Say **ML**, not AI.
+- Every visible "StashNet" links to the StashNet page (`/plugins/stashnet`). Tooltips can't hold links, so don't name
+  StashNet there.
+- No parity disclaimers ("only in the full app", "not on the page yet") anywhere in the UI. Describe what a setting
+  does.
+- Plain, short UI text: "OK" over "Close" for an empty result; typed guesses end with "?".
+
+## Settings
+
+- Settings live in Stash's plugin config and are shared with the standalone app. `configurePlugin` replaces the whole
+  map, so anything that saves must keep keys it doesn't own.
+- localStorage keys the app also uses stay the same (seen history, HD, mute, last-seen version).
+
+## Code and shipping
+
+- **The page and the old app are separate.** Never import, bundle or build app code (`src/`) into the page; write
+  features fresh. They share only settings. The app will be deleted.
+- **The page source is `page/`**, in parts by area. `pnpm run build:page` joins them into the single
+  `stashgifs/stashgifs-page.mjs` and `.css` that Stash loads. Never edit the built files.
+- **Tests guard the build**: stale built files, parts that use something before it is declared, hand-drawn icons, and
+  missing release highlights all fail `pnpm test`.
+- **pnpm only.** Run `pnpm test` before every push. No explanatory comments in source.
+- **Commit and push finished work** without asking. Ask before releases, tags or visibility changes.
+- **Deploy to the live Stash** from the `~/Projects/stashgifs-live` worktree with `./deploy-local.sh`; the user
+  hard-refreshes. Another session may be using the main checkout, so never switch its branch, never reset it, and
+  push only your own commits.
+- **Releases** follow [RELEASING.md](RELEASING.md). Each release's notes start with `### Highlights`: one to four short
+  bullets, the main things only. The page's What's new card shows just those, with a link to the GitHub release.
+- **Measure before calling something faster**: the local profiler records real timings from the live Stash.
