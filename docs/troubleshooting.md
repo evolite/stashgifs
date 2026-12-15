@@ -18,6 +18,10 @@ If you see **Nothing here yet.**, check:
 
 Install [StashNet](https://github.com/evolite/stashnet). If the ML settings are greyed out, turn on **Settings → ML → ML features**.
 
+## Why is there no For you tab?
+
+For you needs StashNet's visual search index. Build it on the StashNet page (**Settings → Tools → StashNet**), then reload the GIFs page. See [how For you learns](using/ml.md#how-it-learns).
+
 ## How do I get Stash's menu back?
 
 Press <kbd>,</kbd> or click the full screen button. To change how the page opens, set **Settings → Display → Page → Open**.

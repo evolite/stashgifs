@@ -4,7 +4,17 @@ They need [StashNet](https://github.com/evolite/stashnet). Once it's installed t
 
 ## For you
 
-A feed that learns from what you watch. It's added as a tab when ML turns on; move or remove it in **Settings → Filters & search → Feeds**. **Settings → ML → For you mix** sets what each page is made of:
+A feed picked for you. It's the first tab once StashNet has indexed your content (build the visual search index on the StashNet page); until then it doesn't show.
+
+### How it learns
+
+- **What you like in Stash**: scenes and images rated above 3 stars or with an O. StashNet finds posts that look like them in its visual search index, so the better you rate, the better it gets.
+- **What you watch here**: posts you watch through count for their tags and performers; posts you skip count against them. This orders the picks, and a post you watch through brings a few look-alikes into the next pages. It's kept in your browser, so each browser learns on its own.
+- Until you've liked something, For you shows the same mix as Everything.
+
+### What each page is made of
+
+**Settings → ML → For you mix** sets the parts:
 
 - **Your taste**: posts like the ones you watch and like.
 - **Not seen lately**: also your taste, but posts you've never watched, then the ones you haven't watched in the longest time. Scenes played in Stash in the last week don't count.

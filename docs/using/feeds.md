@@ -4,7 +4,7 @@ Feeds are the tabs above the reel.
 
 ## Tabs
 
-**For you** is always the first tab while ML is on: picked for you by ML (see [ML features](ml.md)). Until you've liked something it shows the same mix as Everything. **Everything** is always the last tab.
+**For you** is always the first tab while ML is on, once StashNet has indexed your content: picked for you by ML (see [how it learns](ml.md#how-it-learns)). Until you've liked something it shows the same mix as Everything. **Everything** is always the last tab.
 
 Between them go up to two feeds of your own. At first they are two of your saved Stash filters, picked at random; change them in **Settings → Filters & search → Feeds**:
 
