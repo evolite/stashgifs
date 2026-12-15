@@ -212,6 +212,8 @@
 .sg-whats-new-title { font-size: 1rem; margin-bottom: 0.5rem; }
 .sg-whats-new ul { margin: 0 0 0.75rem; padding-left: 1.1rem; font-size: 0.875rem; line-height: 1.45; }
 .sg-whats-new li + li { margin-top: 0.35rem; }
+.sg-whats-new-update { margin: 0 0 0.75rem; font-size: 0.9rem; }
+.sg-whats-new-update a { color: var(--sg-accent); }
 .sg-whats-new-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
 .sg-whats-new-foot a { color: var(--sg-muted); font-size: 0.85rem; }
 .sg-whats-new-actions { display: flex; align-items: center; gap: 0.25rem; }

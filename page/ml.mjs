@@ -233,11 +233,14 @@
       read = answer && !answer.problem ? answer.items?.[0] : null;
     }
     let guess = read?.guess?.sure && read.guess.id !== studio?.id ? read.guess : null;
-    if (guess && studio && !read.studio?.host) {
+    if (guess) {
       const family = await client.query({ query: STUDIO_FAMILY, variables: { id: guess.id } }).catch(() => null);
       const found = family?.data?.findStudio;
-      const related = found && (found.parent_studio?.id === studio.id || found.child_studios.some((child) => child.id === studio.id));
-      if (related || guess.how !== "watermark") guess = null;
+      if (found?.image_path) guess = { ...guess, image_path: found.image_path };
+      if (studio && !read.studio?.host) {
+        const related = found && (found.parent_studio?.id === studio.id || found.child_studios.some((child) => child.id === studio.id));
+        if (related || guess.how !== "watermark") guess = null;
+      }
     }
     const known = read?.new_studio;
     const newStudio = !guess && known && !sameName(known.name, studio?.name) ? { ...known, id: null } : null;

@@ -89,22 +89,31 @@
     try { localStorage.setItem(SEEN_VERSION_KEY, version); } catch { }
   };
 
-  function WhatsNew({ onTour }) {
+  function useWhatsNew() {
     const notes = WHATS_NEW;
     const [seen, setSeen] = useState(readSeenVersion);
-    const [open, setOpen] = useState(false);
-    const target = useRef(null);
     useEffect(() => {
       if (notes && !seen) {
         writeSeenVersion(notes.version);
         setSeen(notes.version);
       }
     }, [notes, seen]);
-    if (!notes?.items.length || !seen || !versionAbove(notes.version, seen)) return null;
-    const done = () => {
-      setOpen(false);
+    const pending = Boolean(notes?.items.length && seen && versionAbove(notes.version, seen));
+    const markSeen = () => {
       writeSeenVersion(notes.version);
       setSeen(notes.version);
+    };
+    return { notes, pending, markSeen };
+  }
+
+  function WhatsNew({ whatsNew, update, onTour }) {
+    const { notes, pending, markSeen } = whatsNew;
+    const [open, setOpen] = useState(false);
+    const target = useRef(null);
+    if (!pending) return null;
+    const done = () => {
+      setOpen(false);
+      markSeen();
     };
     return h(React.Fragment, null,
       h(Button, {
@@ -116,6 +125,8 @@
           h(Popover.Content, null,
             h("div", { className: "sg-whats-new-title" }, "What's new in ", h("strong", null, notes.version)),
             h("ul", null, notes.items.map((item) => h("li", { key: item }, withStashNetLinks(item)))),
+            update && h("p", { className: "sg-whats-new-update" }, "StashGifs ", h("strong", null, update), " is out too: ",
+              h(Link, { to: "/settings?tab=plugins", onClick: done }, "update it in Settings → Plugins"), "."),
             h("div", { className: "sg-whats-new-foot" },
               h("a", { href: `${RELEASES_URL}/tag/v${notes.version}`, target: "_blank", rel: "noopener noreferrer" }, "All release notes"),
               h("span", { className: "sg-whats-new-actions" },
@@ -554,6 +565,7 @@
     const ready = !loadingComponents && feed !== null;
     const running = usePlugins().data?.plugins?.find((plugin) => plugin.id === "stashgifs")?.version;
     const update = useUpdate(client, running);
+    const whatsNew = useWhatsNew();
     const barReady = ready && settingsLoaded;
     const tabsRef = useRef(null);
     useEffect(() => {
@@ -622,11 +634,11 @@
               title: autoScroll ? "Auto-scroll on (A)" : "Auto-scroll off (A)", "aria-label": "Auto-scroll", "aria-pressed": String(autoScroll),
             }, h(Icon, { icon: Solid.faAnglesDown })),
             h(Button, {
-              variant: "secondary", className: `sg-icon-button sg-settings-button${update ? " sg-has-update" : ""}`, active: showSettings,
+              variant: "secondary", className: `sg-icon-button sg-settings-button${update && !whatsNew.pending ? " sg-has-update" : ""}`, active: showSettings,
               title: update ? `Settings · StashGifs ${update} is available` : "Settings", "aria-label": "Settings",
               onClick: () => setSettingsOpen(true),
             }, h(Icon, { icon: Solid.faGear || Solid.faCog })),
-            h(WhatsNew, { onTour: () => setTourStep(1) }))),
+            h(WhatsNew, { whatsNew, update, onTour: () => setTourStep(1) }))),
         chips.length > 0 && h("div", { className: "sg-chips" },
           chips.map(({ item, kind, remove }) => h(Badge, { key: `${kind}:${item.id}`, variant: "secondary", className: "tag-item sg-pill sg-chip" },
             kind === "marker" && h(Icon, { icon: Solid.faPlay }), item.name,

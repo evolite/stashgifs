@@ -90,7 +90,7 @@
     findStudios(studio_filter: $filter, filter: { per_page: 1 }) { studios { id name image_path } }
   }`);
   const CREATE_STUDIO = gql(`mutation StashGifsCreateStudio($input: StudioCreateInput!) { studioCreate(input: $input) { id name image_path } }`);
-  const STUDIO_FAMILY = gql(`query StashGifsStudioFamily($id: ID!) { findStudio(id: $id) { id parent_studio { id } child_studios { id } } }`);
+  const STUDIO_FAMILY = gql(`query StashGifsStudioFamily($id: ID!) { findStudio(id: $id) { id image_path parent_studio { id } child_studios { id } } }`);
   const IMAGE_TAGS = gql(`mutation StashGifsImageTags($id: ID!, $tags: [ID!]) {
     imageUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
   }`);
@@ -736,11 +736,14 @@
       read = answer && !answer.problem ? answer.items?.[0] : null;
     }
     let guess = read?.guess?.sure && read.guess.id !== studio?.id ? read.guess : null;
-    if (guess && studio && !read.studio?.host) {
+    if (guess) {
       const family = await client.query({ query: STUDIO_FAMILY, variables: { id: guess.id } }).catch(() => null);
       const found = family?.data?.findStudio;
-      const related = found && (found.parent_studio?.id === studio.id || found.child_studios.some((child) => child.id === studio.id));
-      if (related || guess.how !== "watermark") guess = null;
+      if (found?.image_path) guess = { ...guess, image_path: found.image_path };
+      if (studio && !read.studio?.host) {
+        const related = found && (found.parent_studio?.id === studio.id || found.child_studios.some((child) => child.id === studio.id));
+        if (related || guess.how !== "watermark") guess = null;
+      }
     }
     const known = read?.new_studio;
     const newStudio = !guess && known && !sameName(known.name, studio?.name) ? { ...known, id: null } : null;
@@ -2666,6 +2669,8 @@
     const showLogo = Boolean(studio && studioLogo(studio)) && logoShape !== `square:${studioLogo(studio)}`;
     const studioGuess = display.studioSuggest && readOut?.studio && readOut.studio.id !== studio?.id && !sameName(readOut.studio.name, studio?.name) ? readOut.studio : null;
     const [studioAdded, setStudioAdded] = useState(false);
+    const [guessShape, setGuessShape] = useState(null);
+    const guessLogo = studioGuess && studioLogo(studioGuess) && guessShape !== `square:${studioLogo(studioGuess)}` ? studioLogo(studioGuess) : null;
     const takeStudio = async () => {
       const before = studio;
       try {
@@ -3008,7 +3013,13 @@
             type: "button", className: `sg-studio-suggested${showLogo ? " sg-studio-box" : ""}`, onClick: takeStudio,
             title: `The watermark says ${studioGuess.name}${studioGuess.id ? "" : ", not in your Stash yet"}. Click to ${studioGuess.id ? "" : "add it and "}${studio ? `make it the studio instead of ${studio.name}` : "set it as the studio"}.`,
             "aria-label": `Set studio to ${studioGuess.name}`,
-          }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"), " ", h("span", { className: "sg-studio-name" }, studioGuess.name))),
+          }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"), guessLogo
+            ? h("span", { className: "sg-studio-mark sg-studio-pop" }, h("img", {
+              className: `sg-studio-logo${guessShape === guessLogo ? " sg-ready" : ""}`, src: guessLogo, alt: studioGuess.name,
+              onLoad: (event) => setGuessShape(event.currentTarget.naturalWidth >= LOGO_MIN_RATIO * event.currentTarget.naturalHeight ? guessLogo : `square:${guessLogo}`),
+              onError: () => setGuessShape(`square:${guessLogo}`),
+            }))
+            : h("span", { className: "sg-studio-name" }, studioGuess.name))),
         h("div", { className: "sg-post-row" },
           !editing && (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
             h(PerformerBadge, { performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, dropped: performer.id === droppedId }))),
@@ -3583,22 +3594,31 @@
     try { localStorage.setItem(SEEN_VERSION_KEY, version); } catch { }
   };
 
-  function WhatsNew({ onTour }) {
+  function useWhatsNew() {
     const notes = WHATS_NEW;
     const [seen, setSeen] = useState(readSeenVersion);
-    const [open, setOpen] = useState(false);
-    const target = useRef(null);
     useEffect(() => {
       if (notes && !seen) {
         writeSeenVersion(notes.version);
         setSeen(notes.version);
       }
     }, [notes, seen]);
-    if (!notes?.items.length || !seen || !versionAbove(notes.version, seen)) return null;
-    const done = () => {
-      setOpen(false);
+    const pending = Boolean(notes?.items.length && seen && versionAbove(notes.version, seen));
+    const markSeen = () => {
       writeSeenVersion(notes.version);
       setSeen(notes.version);
+    };
+    return { notes, pending, markSeen };
+  }
+
+  function WhatsNew({ whatsNew, update, onTour }) {
+    const { notes, pending, markSeen } = whatsNew;
+    const [open, setOpen] = useState(false);
+    const target = useRef(null);
+    if (!pending) return null;
+    const done = () => {
+      setOpen(false);
+      markSeen();
     };
     return h(React.Fragment, null,
       h(Button, {
@@ -3610,6 +3630,8 @@
           h(Popover.Content, null,
             h("div", { className: "sg-whats-new-title" }, "What's new in ", h("strong", null, notes.version)),
             h("ul", null, notes.items.map((item) => h("li", { key: item }, withStashNetLinks(item)))),
+            update && h("p", { className: "sg-whats-new-update" }, "StashGifs ", h("strong", null, update), " is out too: ",
+              h(Link, { to: "/settings?tab=plugins", onClick: done }, "update it in Settings → Plugins"), "."),
             h("div", { className: "sg-whats-new-foot" },
               h("a", { href: `${RELEASES_URL}/tag/v${notes.version}`, target: "_blank", rel: "noopener noreferrer" }, "All release notes"),
               h("span", { className: "sg-whats-new-actions" },
@@ -4048,6 +4070,7 @@
     const ready = !loadingComponents && feed !== null;
     const running = usePlugins().data?.plugins?.find((plugin) => plugin.id === "stashgifs")?.version;
     const update = useUpdate(client, running);
+    const whatsNew = useWhatsNew();
     const barReady = ready && settingsLoaded;
     const tabsRef = useRef(null);
     useEffect(() => {
@@ -4116,11 +4139,11 @@
               title: autoScroll ? "Auto-scroll on (A)" : "Auto-scroll off (A)", "aria-label": "Auto-scroll", "aria-pressed": String(autoScroll),
             }, h(Icon, { icon: Solid.faAnglesDown })),
             h(Button, {
-              variant: "secondary", className: `sg-icon-button sg-settings-button${update ? " sg-has-update" : ""}`, active: showSettings,
+              variant: "secondary", className: `sg-icon-button sg-settings-button${update && !whatsNew.pending ? " sg-has-update" : ""}`, active: showSettings,
               title: update ? `Settings · StashGifs ${update} is available` : "Settings", "aria-label": "Settings",
               onClick: () => setSettingsOpen(true),
             }, h(Icon, { icon: Solid.faGear || Solid.faCog })),
-            h(WhatsNew, { onTour: () => setTourStep(1) }))),
+            h(WhatsNew, { whatsNew, update, onTour: () => setTourStep(1) }))),
         chips.length > 0 && h("div", { className: "sg-chips" },
           chips.map(({ item, kind, remove }) => h(Badge, { key: `${kind}:${item.id}`, variant: "secondary", className: "tag-item sg-pill sg-chip" },
             kind === "marker" && h(Icon, { icon: Solid.faPlay }), item.name,

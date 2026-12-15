@@ -361,6 +361,8 @@
     const showLogo = Boolean(studio && studioLogo(studio)) && logoShape !== `square:${studioLogo(studio)}`;
     const studioGuess = display.studioSuggest && readOut?.studio && readOut.studio.id !== studio?.id && !sameName(readOut.studio.name, studio?.name) ? readOut.studio : null;
     const [studioAdded, setStudioAdded] = useState(false);
+    const [guessShape, setGuessShape] = useState(null);
+    const guessLogo = studioGuess && studioLogo(studioGuess) && guessShape !== `square:${studioLogo(studioGuess)}` ? studioLogo(studioGuess) : null;
     const takeStudio = async () => {
       const before = studio;
       try {
@@ -703,7 +705,13 @@
             type: "button", className: `sg-studio-suggested${showLogo ? " sg-studio-box" : ""}`, onClick: takeStudio,
             title: `The watermark says ${studioGuess.name}${studioGuess.id ? "" : ", not in your Stash yet"}. Click to ${studioGuess.id ? "" : "add it and "}${studio ? `make it the studio instead of ${studio.name}` : "set it as the studio"}.`,
             "aria-label": `Set studio to ${studioGuess.name}`,
-          }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"), " ", h("span", { className: "sg-studio-name" }, studioGuess.name))),
+          }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"), guessLogo
+            ? h("span", { className: "sg-studio-mark sg-studio-pop" }, h("img", {
+              className: `sg-studio-logo${guessShape === guessLogo ? " sg-ready" : ""}`, src: guessLogo, alt: studioGuess.name,
+              onLoad: (event) => setGuessShape(event.currentTarget.naturalWidth >= LOGO_MIN_RATIO * event.currentTarget.naturalHeight ? guessLogo : `square:${guessLogo}`),
+              onError: () => setGuessShape(`square:${guessLogo}`),
+            }))
+            : h("span", { className: "sg-studio-name" }, studioGuess.name))),
         h("div", { className: "sg-post-row" },
           !editing && (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
             h(PerformerBadge, { performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, dropped: performer.id === droppedId }))),
