@@ -9,15 +9,17 @@ Feeds are the tabs above the reel.
 Between them go up to two feeds of your own. At first they are two of your saved Stash filters, picked at random; change them in **Settings → Filters & search → Feeds**:
 
 - **My searches (all types)**: a search you saved on the GIFs page.
-- **Stash filters (markers or images)**: a saved marker or image filter from Stash.
+- **Stash filters (one type each)**: a saved marker, scene or image filter from Stash. Scenes play as short clips.
+
+With nothing saved yet, the Feeds setting says how to add a feed.
 
 ### My searches or Stash filters?
 
 | | My searches | Stash filters |
 |---|---|---|
-| Made where | On the GIFs page: pick tags, performers, studios or a marker title in [search](search.md), then **Save** | On Stash's **Markers** or **Images** page |
+| Made where | On the GIFs page: pick tags, performers, studios or a marker title in [search](search.md), then **Save** | On Stash's **Markers**, **Scenes** or **Images** page |
 | Filter by | Tags, performers, studios and marker title | Anything Stash can filter on: rating, date, resolution and more |
-| Shows | Every type you have on in **Settings → Content**, mixed: markers, shorts, images, random clips, scene previews | One type: markers for a marker filter, images for an image filter |
+| Shows | Every type you have on in **Settings → Content**, mixed: markers, shorts, images, random clips, scene previews | One type: markers, scenes (as random clips) or images |
 | Order | Shuffled | The filter's own sort order from Stash |
 | Saved in | StashGifs settings | Stash |
 

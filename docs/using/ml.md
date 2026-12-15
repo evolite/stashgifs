@@ -8,7 +8,7 @@ A feed picked for you. It's the first tab once StashNet has indexed your content
 
 ### How it learns
 
-- **What you like in Stash**: scenes and images rated above 3 stars or with an O. StashNet finds posts that look like them in its visual search index, so the better you rate, the better it gets.
+- **What you like**: anything you heart here, and scenes and images rated above 3 stars or with an O in Stash. StashNet finds posts that look like them in its visual search index, so the better you rate, the better it gets.
 - **What you watch here**: posts you watch through count for their tags and performers; posts you skip count against them. This orders the picks, and a post you watch through brings a few look-alikes into the next pages. It's kept in your browser, so each browser learns on its own.
 - Until you've liked something, For you shows the same mix as Everything.
 

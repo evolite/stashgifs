@@ -3391,7 +3391,7 @@
             () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
               select(value, feedChoices(index), (next) => pickFeed(index, next), `Feed ${index + 1}`))),
               (settings.savedSearches || []).length + (savedFilters || []).length === 0 && h("p", { className: "sg-settings-empty" },
-                "Nothing saved yet: use Save in the search box, or save a marker, scene or image filter in Stash."))),
+                "Add a filter to create a new feed: use Save in the search box, or save a marker, scene or image filter in Stash."))),
         ]],
         ["Show", [
           sw("unratedOnly", "Unrated only", "Only content without a rating. Markers use their scene’s rating."),
