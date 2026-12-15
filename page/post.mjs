@@ -749,16 +749,22 @@
           !editing && display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
             className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
           }, h(StudioLogo, { studio }))),
-          !editing && studioGuess && h("button", {
+          !editing && studioGuess && studioGuess.id && h("button", {
             type: "button", className: "sg-studio-suggested", onClick: takeStudio,
-            title: `The watermark says ${studioGuess.name}${studioGuess.id ? "" : ", not in your Stash yet"}. Click to ${studioGuess.id ? "" : "add it and "}${studio ? `make it the studio instead of ${studio.name}` : "set it as the studio"}.`,
+            title: `The watermark says ${studioGuess.name}. Click to ${studio ? `make it the studio instead of ${studio.name}` : "set it as the studio"}.`,
             "aria-label": `Set studio to ${studioGuess.name}`,
           }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"),
             h(StudioLogo, { studio: studioGuess, pop: true })),
-          !editing && newStudioSite && h("a", {
-            className: "sg-studio-new", href: `${newStudioSite.origin}/studios/${encodeURIComponent(studioGuess.stash_id)}`, target: "_blank", rel: "noopener noreferrer",
-            title: `${studioGuess.name} on ${newStudioSite.label}: not in your Stash yet. Click the studio to add it.`,
-          }, `New · ${newStudioSite.label} `, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }))),
+          !editing && studioGuess && !studioGuess.id && h("span", { className: "sg-studio-pitch" },
+            h("button", {
+              type: "button", onClick: takeStudio, "aria-label": `Add ${studioGuess.name} to Stash and set it as the studio`,
+              title: `The watermark says ${studioGuess.name}, not in your Stash yet. Click to add it and ${studio ? `make it the studio instead of ${studio.name}` : "set it as the studio"}.`,
+            }, `+ ${studioGuess.name}`),
+            h("span", { className: "sg-studio-pitch-new" }, "New"),
+            newStudioSite && h("a", {
+              className: "sg-studio-pitch-link", href: `${newStudioSite.origin}/studios/${encodeURIComponent(studioGuess.stash_id)}`, target: "_blank", rel: "noopener noreferrer",
+              title: `Open ${studioGuess.name} on ${newStudioSite.label}`, "aria-label": `Open ${studioGuess.name} on ${newStudioSite.label}`,
+            }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt })))),
         h("div", { className: "sg-post-row" },
           !editing && (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
             h(PerformerBadge, { performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, dropped: performer.id === droppedId }))),

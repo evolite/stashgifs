@@ -49,7 +49,7 @@ Turn it on with **Settings → ML → Suggest performers**.
 Turn it on with **Settings → ML → Suggest tags and studio while playing**.
 
 - While a post plays, suggested tags type out after its tags, and a studio a watermark names shows next to the studio. Click one to add it.
-- A watermark of a studio you don't have yet (one StashNet knows from StashDB) is suggested too: clicking it adds the studio to Stash, with its StashDB link and websites, and sets it. A **New · StashDB** link next to it opens the studio on StashDB first, so you can check it before adding. **Set the studio automatically** never adds a new studio on its own.
+- A watermark of a studio you don't have yet (one StashNet knows from StashDB) is suggested too: clicking it adds the studio to Stash, with its StashDB link and websites, and sets it. It shows as one pill, **+ name** with a **NEW** mark; the round ↗ in it opens the studio on StashDB first, so you can check it before adding. **Set the studio automatically** never adds a new studio on its own.
 - **Set the studio automatically** fills in an empty studio without asking.
 
 ## Privacy

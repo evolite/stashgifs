@@ -1325,22 +1325,25 @@ body.sg-reel-full {
 .sg-studio-suggested:hover,
 .sg-studio-suggested:focus-visible { color: var(--sg-on-video); }
 
-.sg-studio-new {
+.sg-studio-pitch {
   display: inline-flex;
   align-items: center;
-  gap: 0.3em;
-  margin-left: 0.4em;
-  padding: 0.15em 0.55em;
+  gap: 0.4em;
+  margin-left: 0.5em;
+  padding: 0.2em 0.3em 0.2em 0.7em;
+  border: 1px solid var(--sg-accent);
   border-radius: var(--sg-pill-radius);
-  background: var(--sg-pill-bg);
-  color: var(--sg-on-video-soft);
-  font-size: 0.75rem;
+  background: var(--sg-accent-soft);
+  color: var(--sg-on-video);
+  font-size: var(--sg-meta-size);
   line-height: 1.3;
-  text-decoration: none;
 }
-.sg-studio-new:hover,
-.sg-studio-new:focus-visible { color: var(--sg-on-video); text-decoration: none; }
-.sg-studio-new svg { width: 0.7em; }
+.sg-studio-pitch button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
+.sg-studio-pitch-new { padding: 0.05em 0.45em; border-radius: var(--sg-radius-small); background: var(--sg-accent); color: var(--sg-on-accent); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.sg-studio-pitch-link { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--sg-scrim); color: var(--sg-on-video); }
+.sg-studio-pitch-link:hover,
+.sg-studio-pitch-link:focus-visible { color: var(--sg-on-video); background: var(--sg-hover); }
+.sg-studio-pitch-link svg { width: 0.65em; }
 
 .sg-tag-divider {
   line-height: 1;
