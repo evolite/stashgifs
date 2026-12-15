@@ -1,0 +1,27 @@
+# Troubleshooting
+
+Quick fixes for common problems.
+
+## Why is there no sound when the page opens?
+
+Posts start muted. Press <kbd>M</kbd> to turn sound on, or turn on **Settings → Playback → Start with sound**.
+
+## Why is the feed empty?
+
+If you see **Nothing here yet.**, check:
+
+- **Settings → Content:** the content types you want are on.
+- **Settings → Filters & search:** **Unrated only** is off.
+- **Excluded tags** (same section) don't hide everything. The default is `VR`.
+
+## Why do the ML features not work?
+
+Install [StashNet](https://github.com/evolite/stashnet), then turn on **Settings → ML → ML features**.
+
+## How do I get Stash's menu back?
+
+Press <kbd>,</kbd> or click the full screen button. To stop the page from opening full screen, turn off **Settings → Display → Page → Open full screen**.
+
+## Where are my settings saved?
+
+In Stash. The settings are shared with the standalone app.

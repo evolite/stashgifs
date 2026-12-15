@@ -6,6 +6,8 @@
 
 **Get started:** in Stash, open **Settings → Plugins → Available Plugins**, add the source `https://surging9143.codeberg.page/index.yml` and install **StashGifs**. Then click **GIFs** in the top bar.
 
+**Docs:** [evolite.github.io/stashgifs](https://evolite.github.io/stashgifs/): feeds, search, posts, ML features, settings and shortcuts.
+
 Optional ML features come from [StashNet](https://github.com/evolite/stashnet): turn them on in StashGifs' **Settings → ML**.
 
 StashGifs is [MIT licensed](LICENSE).

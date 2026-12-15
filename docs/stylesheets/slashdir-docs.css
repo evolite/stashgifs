@@ -1,0 +1,62 @@
+/* slashdir (Vesper) look for the StashGifs docs: maps the theme's variables to the --sd-* tokens from
+   ../assets/slashdir/slashdir.css. Dark only, as the design system has no light tokens yet. No hex values here. */
+
+@font-face { font-family: Sora; font-weight: 400; font-style: normal; font-display: swap; src: url("../assets/slashdir/fonts/sora-400.woff2") format("woff2"); }
+@font-face { font-family: Sora; font-weight: 600; font-style: normal; font-display: swap; src: url("../assets/slashdir/fonts/sora-600.woff2") format("woff2"); }
+@font-face { font-family: "Martian Mono"; font-weight: 400; font-style: normal; font-display: swap; src: url("../assets/slashdir/fonts/martian-mono-400.woff2") format("woff2"); }
+
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: var(--sd-bg);
+  --md-default-fg-color: var(--sd-text);
+  --md-default-fg-color--light: var(--sd-muted);
+  --md-default-fg-color--lighter: var(--sd-muted);
+  --md-default-fg-color--lightest: var(--sd-line);
+  --md-typeset-color: var(--sd-text);
+
+  /* the header is a surface, not an accent fill: one accent per screen */
+  --md-primary-fg-color: var(--sd-surface);
+  --md-primary-fg-color--light: var(--sd-raised);
+  --md-primary-fg-color--dark: var(--sd-surface);
+  --md-primary-bg-color: var(--sd-text);
+  --md-primary-bg-color--light: var(--sd-muted);
+
+  --md-accent-fg-color: var(--sd-accent);
+  --md-accent-fg-color--transparent: color-mix(in srgb, var(--sd-accent) 12%, transparent);
+  --md-accent-bg-color: var(--sd-on-accent);
+  --md-typeset-a-color: var(--sd-accent);
+
+  --md-code-bg-color: var(--sd-raised);
+  --md-code-fg-color: var(--sd-text);
+
+  --md-footer-bg-color: var(--sd-surface);
+  --md-footer-bg-color--dark: var(--sd-bg);
+  --md-footer-fg-color: var(--sd-text);
+  --md-footer-fg-color--light: var(--sd-muted);
+  --md-footer-fg-color--lighter: var(--sd-muted);
+
+  --md-typeset-table-color: var(--sd-line);
+  --md-admonition-bg-color: var(--sd-surface);
+  --md-text-font-family: var(--sd-font-sans);
+  --md-code-font-family: var(--sd-font-mono);
+}
+
+body, input { font-family: var(--sd-font-sans); }
+code, kbd, pre, samp { font-family: var(--sd-font-mono); }
+.md-typeset h1, .md-typeset h2, .md-typeset h3 { font-weight: 600; color: var(--sd-text); }
+.md-typeset h2 { padding-top: .8em; border-top: 1px solid var(--sd-line); }
+.md-typeset hr:has(+ h2) { display: none; } /* the h2 draws its own rule */
+
+.md-header, .md-tabs { border-bottom: 1px solid var(--sd-line); box-shadow: none; }
+.md-search__form { background-color: var(--sd-raised); border-radius: var(--sd-radius-sm); }
+.md-typeset code, .md-typeset pre > code { border-radius: var(--sd-radius-sm); }
+.md-typeset .admonition, .md-typeset details {
+  border: 1px solid var(--sd-line); border-radius: var(--sd-radius-md); box-shadow: none;
+}
+.md-typeset table:not([class]) { border: 1px solid var(--sd-line); border-radius: var(--sd-radius-sm); }
+
+/* status colours mean state only: the admonitions that show state keep them, the rest use the line colour */
+.md-typeset .admonition.success, .md-typeset details.success { border-color: var(--sd-status-ok); }
+.md-typeset .admonition.warning, .md-typeset details.warning { border-color: var(--sd-status-warn); }
+.md-typeset .admonition.note, .md-typeset .admonition.info, .md-typeset .admonition.tip { border-color: var(--sd-line); }
+
+:focus-visible { outline: 2px solid var(--sd-accent); outline-offset: 1px; }

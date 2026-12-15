@@ -1,0 +1,26 @@
+# Feeds
+
+Feeds are the tabs above the reel.
+
+## Tabs
+
+**Everything** is always the last tab. You can add up to two feeds before it in **Settings → Filters & search → Feeds**:
+
+- **For you**: picked for you by ML (see [ML features](ml.md)).
+- **My searches**: a search you saved.
+- **Stash filters**: a saved marker or image filter from Stash.
+
+Click a tab to open that feed. Click the active tab again for a new shuffle.
+
+## Filters
+
+- Click a tag, performer or studio on a post, or pick one in [search](search.md): the feed switches to **Everything** with that filter.
+- Remove the last filter and you're back on the feed you were on.
+
+## Sort
+
+A Stash filter keeps its sort order from Stash. A random sort reshuffles on each visit.
+
+## Auto-scroll
+
+Press <kbd>A</kbd> to move on to the next post by itself. To have it on from the start: **Settings → Playback → Auto-scroll**.

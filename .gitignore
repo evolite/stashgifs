@@ -56,3 +56,6 @@ GEMINI.md
 .clinerules
 .github/copilot-instructions.md
 .aider*
+
+# Docs build output
+site/

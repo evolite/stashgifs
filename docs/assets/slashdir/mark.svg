@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><clipPath id="a"><path d="M-10 -10H63.17L18.83 110H-10z"/></clipPath><clipPath id="b"><path d="M83.17 -10H110V110H38.83z"/></clipPath><rect fill="#B49BFF" x="4" y="4" width="92" height="92" rx="18" clip-path="url(#a)"/><rect fill="#B49BFF" x="4" y="4" width="92" height="92" rx="18" clip-path="url(#b)"/></svg>

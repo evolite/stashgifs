@@ -1,0 +1,49 @@
+site_name: StashGifs
+site_description: One endless, looping feed of your Stash library
+site_url: https://evolite.github.io/stashgifs/
+repo_url: https://github.com/evolite/stashgifs
+repo_name: evolite/stashgifs
+edit_uri: edit/master/docs/
+
+theme:
+  name: material
+  variant: classic
+  logo: assets/slashdir/mark.svg
+  favicon: favicon.svg
+  font: false
+  palette:
+    - scheme: slate
+      primary: custom
+      accent: custom
+  features:
+    - navigation.sections
+    - navigation.instant
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - content.action.edit
+    - toc.follow
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - Installation: getting-started/installation.md
+  - Using StashGifs:
+      - Feeds: using/feeds.md
+      - Search and filters: using/search.md
+      - Posts: using/posts.md
+      - ML features: using/ml.md
+      - Keyboard shortcuts: using/shortcuts.md
+  - Settings: settings.md
+  - Troubleshooting: troubleshooting.md
+
+extra_css:
+  - assets/slashdir/slashdir.css
+  - stylesheets/slashdir-docs.css
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
