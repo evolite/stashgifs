@@ -1260,7 +1260,7 @@
     }, icon);
     const tools = (hasDetails) => (hasDetails || lines) && h("div", { key: "tools", className: "sg-faces-tools" },
       hasDetails && tool("info", "i", info === "info" ? "Hide details (I)" : "Details (I)"),
-      lines && tool("read", h(Icon, { icon: Solid.faFont }), info === "read" ? "Hide what was read on screen" : "Read on screen"));
+      lines && tool("read", h(Icon, { icon: info === "read" ? Solid.faClosedCaptioning : (Regular.faClosedCaptioning || Solid.faClosedCaptioning) }), info === "read" ? "Hide what was read on screen" : "Read on screen"));
     const readPanel = info === "read" && lines && h("div", { key: "read", className: "sg-faces-details sg-faces-read" }, h("h3", null, "Read on screen"), lines);
     const card = (photo, bottom, ...overlays) => h("div", { className: "sg-faces-card" },
       preview && h("img", { key: "backdrop", className: "sg-faces-backdrop", src: preview, alt: "", "aria-hidden": "true", draggable: false }),
