@@ -376,10 +376,14 @@ body.sg-reel-full {
 .sg-star {
   border: 0;
   background: none;
-  padding: 1px;
+  padding: 2px 1px;
   line-height: 0;
   cursor: pointer;
+  transition: transform 0.12s ease;
 }
+
+.sg-star:hover { transform: scale(1.18); }
+.sg-star:focus-visible { outline: 2px solid var(--sg-accent, var(--primary, #137cbd)); outline-offset: 1px; border-radius: 4px; }
 
 .sg-star svg {
   width: 1.25rem;
@@ -388,7 +392,7 @@ body.sg-reel-full {
 }
 
 .sg-star-back {
-  fill: rgba(255, 255, 255, 0.85);
+  fill: rgba(255, 255, 255, 0.2);
 }
 
 .sg-reel-actions .btn.sg-rate.sg-on,
@@ -400,11 +404,25 @@ body.sg-reel-full {
 .sg-rating-popover {
   max-width: none;
   z-index: 1070;
+  margin-right: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--sg-radius, 18px);
+  background: rgba(0, 0, 0, 0.72);
+  background: color-mix(in srgb, var(--sg-surface, #141418) 88%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  color: var(--sg-text, #fff);
 }
 
+.sg-rating-popover > .arrow { display: none; }
+
 .sg-rating-popover .popover-body {
-  padding: 0.4rem 0.5rem;
+  padding: 0.45rem 0.7rem;
+  color: inherit;
 }
+
+.sg-lite .sg-rating-popover { backdrop-filter: none; background: var(--sg-surface, #141418); }
+@media (prefers-reduced-motion: reduce) { .sg-star { transition: none; } .sg-star:hover { transform: none; } }
 
 .sg-star-front {
   fill: gold;
