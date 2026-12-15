@@ -2343,6 +2343,18 @@
 
   const LOGO_MIN_RATIO = 1.6;
   const studioLogo = (studio) => (studio.image_path && !studio.image_path.includes("default=true") ? studio.image_path : null);
+
+  function StudioLogo({ studio, pop = false, fallback }) {
+    const src = studioLogo(studio);
+    const [shape, setShape] = useState(null);
+    const known = shape?.src === src ? shape.kind : null;
+    if (!src || known === "broken") return fallback;
+    return h("span", { className: `sg-studio-mark${known === "square" ? " sg-studio-square" : ""}${pop ? " sg-studio-pop" : ""}` }, h("img", {
+      className: `sg-studio-logo${known ? " sg-ready" : ""}`, src, alt: studio.name, title: studio.name,
+      onLoad: (event) => setShape({ src, kind: event.currentTarget.naturalWidth >= LOGO_MIN_RATIO * event.currentTarget.naturalHeight ? "wide" : "square" }),
+      onError: () => setShape({ src, kind: "broken" }),
+    }));
+  }
   const AppIcon = ({ icon }) => h("span", { className: "sg-app-icon", "aria-hidden": "true" }, h(Icon, { icon }));
 
   function OCountIcon() {
@@ -2665,12 +2677,9 @@
       }, 2000);
       return () => clearTimeout(timer);
     }, [reading, active, paused, readOut]);
-    const [logoShape, setLogoShape] = useState(null);
-    const showLogo = Boolean(studio && studioLogo(studio)) && logoShape !== `square:${studioLogo(studio)}`;
     const studioGuess = display.studioSuggest && readOut?.studio && readOut.studio.id !== studio?.id && !sameName(readOut.studio.name, studio?.name) ? readOut.studio : null;
     const [studioAdded, setStudioAdded] = useState(false);
-    const [guessShape, setGuessShape] = useState(null);
-    const guessLogo = studioGuess && studioLogo(studioGuess) && guessShape !== `square:${studioLogo(studioGuess)}` ? studioLogo(studioGuess) : null;
+
     const takeStudio = async () => {
       const before = studio;
       try {
@@ -3003,23 +3012,14 @@
             title: `Show markers named ${post.markerTitle}`,
           }, h(Icon, { icon: Solid.faPlay }), post.markerTitle),
           display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
-            className: `sg-studio${showLogo ? " sg-studio-mark" : ""}${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
-          }, showLogo ? h("img", {
-            className: `sg-studio-logo${logoShape === studioLogo(studio) ? " sg-ready" : ""}`, src: studioLogo(studio), alt: studio.name, title: studio.name,
-            onLoad: (event) => setLogoShape(event.currentTarget.naturalWidth >= LOGO_MIN_RATIO * event.currentTarget.naturalHeight ? studioLogo(studio) : `square:${studioLogo(studio)}`),
-            onError: () => setLogoShape(`square:${studioLogo(studio)}`),
-          }) : studio.name)),
+            className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
+          }, h(StudioLogo, { studio, fallback: studio.name }))),
           studioGuess && h("button", {
-            type: "button", className: `sg-studio-suggested${showLogo ? " sg-studio-box" : ""}`, onClick: takeStudio,
+            type: "button", className: `sg-studio-suggested${studioLogo(studio || {}) ? " sg-studio-box" : ""}`, onClick: takeStudio,
             title: `The watermark says ${studioGuess.name}${studioGuess.id ? "" : ", not in your Stash yet"}. Click to ${studioGuess.id ? "" : "add it and "}${studio ? `make it the studio instead of ${studio.name}` : "set it as the studio"}.`,
             "aria-label": `Set studio to ${studioGuess.name}`,
-          }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"), guessLogo
-            ? h("span", { className: "sg-studio-mark sg-studio-pop" }, h("img", {
-              className: `sg-studio-logo${guessShape === guessLogo ? " sg-ready" : ""}`, src: guessLogo, alt: studioGuess.name,
-              onLoad: (event) => setGuessShape(event.currentTarget.naturalWidth >= LOGO_MIN_RATIO * event.currentTarget.naturalHeight ? guessLogo : `square:${guessLogo}`),
-              onError: () => setGuessShape(`square:${guessLogo}`),
-            }))
-            : h("span", { className: "sg-studio-name" }, studioGuess.name))),
+          }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"),
+            h(StudioLogo, { studio: studioGuess, pop: true, fallback: h("span", { className: "sg-studio-name" }, studioGuess.name) }))),
         h("div", { className: "sg-post-row" },
           !editing && (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
             h(PerformerBadge, { performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, dropped: performer.id === droppedId }))),
@@ -3747,10 +3747,8 @@
     const showMenu = open && options.length > 0;
     return h("div", { className: `sg-search${text ? " sg-has-text" : ""}` },
       h(Icon, { icon: Solid.faMagnifyingGlass, className: "sg-search-icon" }),
-      visual && !text && h("span", { className: "sg-search-hint", "aria-hidden": "true" }, "Search ", h("span", { className: "sg-ml-text" }, "anything")),
       h("input", {
         ref: inputRef, type: "search", className: "form-control sg-pill sg-search-input", value: text,
-        placeholder: visual ? "" : "Search tags, performers, studios",
         "aria-label": visual ? "Search anything" : "Search", autoComplete: "off",
         role: "combobox", "aria-expanded": String(showMenu), "aria-controls": listId, "aria-autocomplete": "list",
         "aria-activedescendant": showMenu ? `${listId}-${highlight}` : undefined,

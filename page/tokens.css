@@ -38,6 +38,7 @@
   --sg-tour-ring: color-mix(in srgb, var(--sg-accent) 55%, transparent);
   --sg-tour-shadow: var(--sg-glass-shadow), 0 0 28px color-mix(in srgb, var(--sg-accent) 30%, transparent);
   --sg-pill-height: 36px;
+  --sg-search-height: 32px;
   --sg-meta-size: 14px;
   --sg-performer-size: 15px;
   --sg-pill-bg: rgba(255, 255, 255, 0.08);

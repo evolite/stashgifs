@@ -242,10 +242,8 @@
     const showMenu = open && options.length > 0;
     return h("div", { className: `sg-search${text ? " sg-has-text" : ""}` },
       h(Icon, { icon: Solid.faMagnifyingGlass, className: "sg-search-icon" }),
-      visual && !text && h("span", { className: "sg-search-hint", "aria-hidden": "true" }, "Search ", h("span", { className: "sg-ml-text" }, "anything")),
       h("input", {
         ref: inputRef, type: "search", className: "form-control sg-pill sg-search-input", value: text,
-        placeholder: visual ? "" : "Search tags, performers, studios",
         "aria-label": visual ? "Search anything" : "Search", autoComplete: "off",
         role: "combobox", "aria-expanded": String(showMenu), "aria-controls": listId, "aria-autocomplete": "list",
         "aria-activedescendant": showMenu ? `${listId}-${highlight}` : undefined,

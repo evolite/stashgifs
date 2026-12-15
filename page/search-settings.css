@@ -1,6 +1,6 @@
 .sg-search {
   position: relative;
-  width: 260px;
+  width: 180px;
   flex-shrink: 1;
   min-width: 120px;
 }
@@ -19,8 +19,9 @@
 
 .sg-search-input.form-control {
   padding: 0 0.9rem 0 2.25rem;
+  height: var(--sg-search-height);
   font-size: 0.9rem;
-  line-height: var(--sg-pill-height);
+  line-height: var(--sg-search-height);
   letter-spacing: normal;
   word-spacing: normal;
   text-indent: 0;
@@ -31,12 +32,6 @@
   border-color: var(--sg-accent);
   box-shadow: none;
   color: var(--sg-on-video);
-}
-
-.sg-search-input::placeholder {
-  color: var(--sg-on-video-soft);
-  letter-spacing: normal;
-  opacity: 1;
 }
 
 .sg-search-input::-webkit-search-decoration {

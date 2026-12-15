@@ -38,6 +38,7 @@
   --sg-tour-ring: color-mix(in srgb, var(--sg-accent) 55%, transparent);
   --sg-tour-shadow: var(--sg-glass-shadow), 0 0 28px color-mix(in srgb, var(--sg-accent) 30%, transparent);
   --sg-pill-height: 36px;
+  --sg-search-height: 32px;
   --sg-meta-size: 14px;
   --sg-performer-size: 15px;
   --sg-pill-bg: rgba(255, 255, 255, 0.08);
@@ -375,6 +376,12 @@ body.sg-reel-full {
   padding: 3px 10px;
 }
 
+.sg-reel-info .sg-studio-mark.sg-studio-square {
+  width: 46px;
+  height: 46px;
+  padding: 2px;
+}
+
 .sg-studio-logo {
   display: block;
   width: 100%;
@@ -609,8 +616,6 @@ body.sg-reel-full {
     cursor: pointer;
   }
 
-  .sg-reel-bar .sg-search:not(:focus-within, .sg-has-text) .sg-search-hint { display: none; }
-  .sg-reel-bar .sg-search:not(:focus-within, .sg-has-text) .sg-search-input::placeholder { color: transparent; }
 
   .sg-reel-bar .sg-search:is(:focus-within, .sg-has-text) {
     width: 260px;
@@ -638,7 +643,7 @@ body.sg-reel-full {
 
 .sg-search {
   position: relative;
-  width: 260px;
+  width: 180px;
   flex-shrink: 1;
   min-width: 120px;
 }
@@ -657,8 +662,9 @@ body.sg-reel-full {
 
 .sg-search-input.form-control {
   padding: 0 0.9rem 0 2.25rem;
+  height: var(--sg-search-height);
   font-size: 0.9rem;
-  line-height: var(--sg-pill-height);
+  line-height: var(--sg-search-height);
   letter-spacing: normal;
   word-spacing: normal;
   text-indent: 0;
@@ -669,12 +675,6 @@ body.sg-reel-full {
   border-color: var(--sg-accent);
   box-shadow: none;
   color: var(--sg-on-video);
-}
-
-.sg-search-input::placeholder {
-  color: var(--sg-on-video-soft);
-  letter-spacing: normal;
-  opacity: 1;
 }
 
 .sg-search-input::-webkit-search-decoration {
@@ -1251,17 +1251,6 @@ body.sg-reel-full {
   0%, 35% { background-position: 150% 0, 0 0; }
   100% { background-position: -50% 0, 0 0; }
 }
-.sg-search-hint {
-  position: absolute;
-  left: 2.25rem;
-  top: 0;
-  z-index: 1;
-  line-height: 36px;
-  font-size: 0.9rem;
-  color: var(--sg-on-video-soft);
-  pointer-events: none;
-  white-space: nowrap;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .sg-ml::before, .sg-ml::after { animation-duration: 16s; }
@@ -1321,6 +1310,8 @@ body.sg-reel-full {
 .sg-reel-info .sg-studio-box {
   gap: 0.25em;
   width: auto;
+  height: auto;
+  min-height: 26px;
   min-width: 84px;
   max-width: 12em;
   padding: 3px 0;

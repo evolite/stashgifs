@@ -298,6 +298,12 @@ body.sg-reel-full {
   padding: 3px 10px;
 }
 
+.sg-reel-info .sg-studio-mark.sg-studio-square {
+  width: 46px;
+  height: 46px;
+  padding: 2px;
+}
+
 .sg-studio-logo {
   display: block;
   width: 100%;
@@ -532,8 +538,6 @@ body.sg-reel-full {
     cursor: pointer;
   }
 
-  .sg-reel-bar .sg-search:not(:focus-within, .sg-has-text) .sg-search-hint { display: none; }
-  .sg-reel-bar .sg-search:not(:focus-within, .sg-has-text) .sg-search-input::placeholder { color: transparent; }
 
   .sg-reel-bar .sg-search:is(:focus-within, .sg-has-text) {
     width: 260px;
