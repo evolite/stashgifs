@@ -205,7 +205,7 @@
       return h(Modal, { show: true, centered: true, size: "sm", onHide: () => onIndex(null), className: "sg-tour-modal", contentClassName: "sg-glass" },
         h(Modal.Body, null, body));
     }
-    return h(Overlay, { target, show: true, placement: step.placement ?? "auto" },
+    return h(Overlay, { target, show: true, placement: step.placement ?? "auto", popperConfig: { modifiers: [{ name: "offset", options: { offset: [0, 14] } }] } },
       (props) => h(Popover, { ...props, id: "sg-tour", className: "sg-tour sg-glass" }, h(Popover.Content, null, body)));
   }
 
