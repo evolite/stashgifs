@@ -709,7 +709,9 @@
               h("div", null,
                 h("span", { className: "sg-face", "aria-hidden": "true" },
                   h("span", { className: "sg-placeholder-circle" }, h("span", { className: faces && !editing ? "sg-ml-text" : "sg-placeholder-mark" }, faces && !editing ? "?" : "+"))),
-                display.placeholderText && (people.length === 0 || suggestedName) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active, still: "Who's this?", target: suggestedName }) : "Add performer"))))),
+                display.placeholderText && !editing && (people.length === 0 || suggestedName) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active, still: "Who's this?", target: suggestedName }) : "Add performer")))),
+          editing && PerformerSelect && h("div", { className: "sg-edit sg-edit-people" },
+            h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),
         h("div", { className: "sg-post-row" },
           (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map((tag) => tagChip(tag)),
           !allTags && shownTags.length > TAG_LIMIT && h("button", {
@@ -720,9 +722,8 @@
             title: editing ? "Done editing (E)" : "Add tags (E)", "aria-label": editing ? "Done editing" : "Add tags", "aria-pressed": String(editing),
           }, "+"),
           suggesting && suggestions),
-        editing && h("div", { className: "sg-edit" },
-          TagSelect && !tagSearchHidden && h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" }),
-          PerformerSelect && h("div", { className: "sg-edit-people" }, h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" })))),
+        editing && TagSelect && !tagSearchHidden && h("div", { className: "sg-edit" },
+          h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" }))),
       h("div", { className: "sg-reel-actions" },
         h(Button, {
           variant: "secondary", className: `sg-round sg-favorite${favorite ? " sg-on" : ""}`, onClick: toggleFavorite,
