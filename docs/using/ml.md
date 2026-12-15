@@ -8,9 +8,9 @@ A feed picked for you. It's the first tab while ML is on.
 
 ### How it learns
 
-- **What you like**: anything you heart here, and scenes and images rated above 3 stars or with an O in Stash. StashNet finds posts that look like them in its visual search index, so the better you rate, the better it gets.
+- **What you like**: anything you heart here, and scenes and images with an O or rated 9.0 or more (4.5 stars) in Stash. StashNet finds posts that look like them in its visual search index, so the better you rate, the better it gets.
 - **What you watch here**, in any feed: a post you watch to the end or loop counts as liked by how it looks, and brings a few look-alikes into the next pages. Skipping counts for nothing. The next For you page sends them to StashNet, which keeps them for everyone using this Stash.
-- **What you rate one star**: For you leaves out posts that look almost the same and shows look-alikes later. Rate it higher again to undo.
+- **What you rate low**: like a net promoter score, a rating of 6.0 or less (3 stars) is a dislike, the lower the stronger. For you shows posts that look like it later, and at 2.0 or less (1 star) leaves out ones that look almost the same. A rating in between counts for nothing. A low rating wins over O's.
 - StashNet keeps how each of these looks, so they still count after you delete the post. **Forget my taste** under Visual search on **Settings → Tools → StashNet** clears them.
 - Until you've liked something, and while StashNet is still indexing, For you shows the same mix as Everything. In a small library, once it has shown every pick it carries on with that mix too.
 
