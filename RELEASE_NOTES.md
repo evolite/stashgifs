@@ -11,6 +11,38 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [10.1.0] - 2026-12-15
+
+### Highlights
+
+- New settings: start with sound, open full screen, and set the studio from a watermark automatically
+- A What's new card after updates, and performers linked to StashDB show a check
+- Cleaner look: one style for menus and fields, all icons from Font Awesome, and your theme's colors and corners
+
+### Features
+
+- Start with sound (Settings → Playback): posts play with sound when the page opens, and fall back to muted if the browser blocks it
+- Open full screen (Settings → Display → Page, on by default): the page opens without Stash's menu around it; the button and the , key still switch it
+- Set the studio automatically: when a post has no studio and its watermark names one, it's set without asking
+- A studio or suggested tag you add flashes briefly; a performer added from "Is this?" drops into place with a glow
+- Performers linked to StashDB show a small check on their photo
+- After an update, a gift button in the top bar shows the new version's highlights, with a link to the release
+- The settings window shows the running StashGifs version
+- Everything is always the last tab, and you pick up to two feeds before it. Filtering switches to Everything; removing the last filter goes back to the feed you were on
+- Hovering a performer or studio shows Stash's own card, like tags
+- The visual search, saved filter and More like this tab shows just its name
+- Typed performer guesses are calmer and end with a "?"
+- Extra performers show "N more", like tags, and the settings button is a gear
+
+### Bug Fixes
+
+- Follows your theme's corner radius and colors more faithfully, including yellow and orange accents and square themes
+- The filter chips, Save button and search box share one style; the rating picker and menus share one panel look
+- No lighter strip behind the buttons on a post
+- The volume panel no longer stays open after clicking the sound button
+- A performer added from "Is this?" lands exactly in the circle instead of jumping
+- Keyboard focus shows an outline on the top bar, tabs and the "Is this?" card
+
 ## [10.0.0] - 2026-12-15
 
 ### Highlights

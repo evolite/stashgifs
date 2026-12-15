@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"10.0.0","items":["GIFs is now a page inside Stash, with filters in the search box. The standalone app is still a setting away","\"Is this?\" suggests performers from faces and names on screen, and suggested tags type themselves out","For you learns from what you watch, and performers get rating rings"]};
+  const WHATS_NEW = {"version":"10.1.0","items":["New settings: start with sound, open full screen, and set the studio from a watermark automatically","A What's new card after updates, and performers linked to StashDB show a check","Cleaner look: one style for menus and fields, all icons from Font Awesome, and your theme's colors and corners"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
