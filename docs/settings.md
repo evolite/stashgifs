@@ -9,7 +9,7 @@ Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/m
 | Setting | What it does | Default |
 |---|---|---|
 | ML features | Turns all ML features on or off. | On |
-| — For you mix | What each page of For you is made of: **Your taste**, **New to you** (your taste, never watched) and **Surprise** (anything from your library). Pick Familiar (80 / 10 / 10), Balanced (60 / 20 / 20) or Explore (40 / 30 / 30), or Custom to set New to you and Surprise yourself (0–50 each). | Balanced |
+| — For you mix | What each page of For you is made of: **Your taste**, **Not seen lately** (your taste, never watched or not in a while) and **Surprise** (anything from your library). Pick Familiar (80 / 10 / 10), Balanced (60 / 20 / 20) or Explore (40 / 30 / 30), or Custom to set Not seen lately and Surprise yourself (0–50 each). | Balanced |
 
 ### Performers
 

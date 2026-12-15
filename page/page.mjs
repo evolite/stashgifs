@@ -298,7 +298,7 @@
   function ForYouMix({ settings, onSave }) {
     const fresh = mixShare(settings, "forYouNew");
     const surprise = mixShare(settings, "forYouExplore");
-    const parts = [["taste", "Your taste", 100 - fresh - surprise], ["new", "New to you", fresh], ["surprise", "Surprise", surprise]];
+    const parts = [["taste", "Your taste", 100 - fresh - surprise], ["new", "Not seen lately", fresh], ["surprise", "Surprise", surprise]];
     const preset = MIX_PRESETS.find(([, , n, e]) => n === fresh && e === surprise)?.[0];
     const [custom, setCustom] = useState(!preset);
     const choose = (value) => {
@@ -315,7 +315,7 @@
       h("ul", { className: "sg-mix-legend" }, parts.map(([key, label, share]) => h("li", { key },
         h("span", { className: `sg-mix-dot sg-mix-${key}`, "aria-hidden": "true" }), `${label} ${share}%`))),
       custom && h("div", { className: "sg-mix-custom" },
-        [["forYouNew", "New to you (%)", fresh], ["forYouExplore", "Surprise (%)", surprise]].map(([key, label, value]) => h("label", { key },
+        [["forYouNew", "Not seen lately (%)", fresh], ["forYouExplore", "Surprise (%)", surprise]].map(([key, label, value]) => h("label", { key },
           h("span", null, label), h(NumberInput, { value, min: 0, max: 50, label, onCommit: (next) => onSave({ [key]: next }) })))));
   }
 
@@ -352,7 +352,7 @@
             heading: h(React.Fragment, null, "ML features ", h("span", { className: "sg-requires" }, "(requires ",
               h(Link, { to: STASHNET_PATH, onClick: (event) => event.stopPropagation() }, "StashNet"), ")")),
           }),
-          row("forYouMix", "For you mix", "What each page of For you is made of. Your taste: posts like the ones you watch and like. New to you: also your taste, but never watched. Surprise: anything from your library, so it learns what else you like.",
+          row("forYouMix", "For you mix", "What each page of For you is made of. Your taste: posts like the ones you watch and like. Not seen lately: also your taste, but never watched or not in a while. Surprise: anything from your library, so it learns what else you like.",
             () => h(ForYouMix, { settings, onSave }), { sub: true, off: mlOff }),
         ]],
         ["Performers", [

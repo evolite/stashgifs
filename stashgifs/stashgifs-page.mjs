@@ -14,6 +14,8 @@
 
   const PATH = "/plugins/stashgifs";
   const PAGE = 12;
+  const RECENT_SEEN = 100;
+  const RECENT_PLAY_MS = 7 * 24 * 60 * 60 * 1000;
   const ML_PAGE = 100;
   const MIN_STASHNET_API = 2;
   const EXTRA_FEEDS = 2;
@@ -36,7 +38,7 @@
   const appUrl = () => new URL("plugin/stashgifs/assets/app/", document.baseURI).href;
 
   const PERFORMER_PARTS = "id name gender image_path birthdate rating100 stash_ids { stash_id } tags { id name }";
-  const SCENE_FIELDS = `id title date rating100 o_counter play_count paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name } performers { ${PERFORMER_PARTS} } tags { id name }`;
+  const SCENE_FIELDS = `id title date rating100 o_counter play_count last_played_at paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name } performers { ${PERFORMER_PARTS} } tags { id name }`;
   const MARKERS = gql(`query StashGifsMarkers($filter: FindFilterType, $markerFilter: SceneMarkerFilterType, $ids: [ID!]) {
     findSceneMarkers(filter: $filter, scene_marker_filter: $markerFilter, ids: $ids) {
       count
@@ -265,6 +267,7 @@
   }
 
   const seenIds = () => new Set(readJSON(SEEN_KEY, []));
+  const seenOrder = () => new Map(readJSON(SEEN_KEY, []).map((key, index) => [key, index]));
   function markSeen(key) {
     const seen = readJSON(SEEN_KEY, []).filter((entry) => entry !== key);
     seen.push(key);
@@ -1421,7 +1424,7 @@
       ownTags: marker.tags, tagLinkType: "scene_marker",
       target: { type: "marker", id: marker.id }, similar: { type: "marker", id: marker.id },
       performers: scene.performers || [], studio: scene.studio, link: sceneLink(scene, marker.seconds),
-      rating100: scene.rating100 ?? null, oCount: scene.o_counter ?? 0, playCount: scene.play_count ?? 0,
+      rating100: scene.rating100 ?? null, oCount: scene.o_counter ?? 0, playCount: scene.play_count ?? 0, lastPlayed: Date.parse(scene.last_played_at) || 0,
     };
   }
 
@@ -1433,7 +1436,7 @@
       shownTags: scene.tags || [], ownTags: scene.tags || [], tagLinkType: "scene",
       target: { type: "scene", id: scene.id }, similar: { type: "scene", id: scene.id, at: Math.floor(start) },
       performers: scene.performers || [], studio: scene.studio, link: sceneLink(scene, start),
-      rating100: scene.rating100 ?? null, oCount: scene.o_counter ?? 0, playCount: scene.play_count ?? 0,
+      rating100: scene.rating100 ?? null, oCount: scene.o_counter ?? 0, playCount: scene.play_count ?? 0, lastPlayed: Date.parse(scene.last_played_at) || 0,
     };
   }
 
@@ -1684,15 +1687,23 @@
       const [found, random] = await Promise.all([byIds(picked), randomPage()]);
       let next = found.filter((post) => !isExcluded(post, content));
       if (feed.key === "foryou") {
-        const seen = seenIds();
+        const seen = seenOrder();
         const newShare = Math.min(50, Math.max(0, Number(settings.forYouNew ?? 20))) / 100;
-        const unwatched = (post) => !(post.seenKey && seen.has(post.seenKey)) && !(post.kind !== "image" && post.playCount > 0);
+        const staleness = (post) => {
+          const local = post.seenKey ? seen.get(post.seenKey) : undefined;
+          const played = post.kind !== "image" && post.playCount > 0;
+          if (local === undefined) return !played ? [0, 0] : post.lastPlayed < Date.now() - RECENT_PLAY_MS ? [1, post.lastPlayed] : null;
+          return local < seen.size - RECENT_SEEN ? [2, local] : null;
+        };
         current.pool.push(...next);
         rankByTaste(current.pool);
-        const fresh = [];
-        for (let i = 0; i < current.pool.length && fresh.length < Math.round(PAGE * newShare); i++) {
-          if (unwatched(current.pool[i])) fresh.push(...current.pool.splice(i--, 1));
-        }
+        const fresh = current.pool.map((post, rank) => ({ post, rank, age: staleness(post) }))
+          .filter(({ age }) => age)
+          .sort((a, b) => a.age[0] - b.age[0] || a.age[1] - b.age[1] || a.rank - b.rank)
+          .slice(0, Math.round(PAGE * newShare))
+          .map(({ post }) => post);
+        const taken = new Set(fresh);
+        current.pool = current.pool.filter((post) => !taken.has(post));
         next = [...current.pool.splice(0, Math.max(0, take - fresh.length)), ...fresh];
       }
       const finished = hitsDone && !(current.pool || []).length;
@@ -3144,7 +3155,7 @@
   function ForYouMix({ settings, onSave }) {
     const fresh = mixShare(settings, "forYouNew");
     const surprise = mixShare(settings, "forYouExplore");
-    const parts = [["taste", "Your taste", 100 - fresh - surprise], ["new", "New to you", fresh], ["surprise", "Surprise", surprise]];
+    const parts = [["taste", "Your taste", 100 - fresh - surprise], ["new", "Not seen lately", fresh], ["surprise", "Surprise", surprise]];
     const preset = MIX_PRESETS.find(([, , n, e]) => n === fresh && e === surprise)?.[0];
     const [custom, setCustom] = useState(!preset);
     const choose = (value) => {
@@ -3161,7 +3172,7 @@
       h("ul", { className: "sg-mix-legend" }, parts.map(([key, label, share]) => h("li", { key },
         h("span", { className: `sg-mix-dot sg-mix-${key}`, "aria-hidden": "true" }), `${label} ${share}%`))),
       custom && h("div", { className: "sg-mix-custom" },
-        [["forYouNew", "New to you (%)", fresh], ["forYouExplore", "Surprise (%)", surprise]].map(([key, label, value]) => h("label", { key },
+        [["forYouNew", "Not seen lately (%)", fresh], ["forYouExplore", "Surprise (%)", surprise]].map(([key, label, value]) => h("label", { key },
           h("span", null, label), h(NumberInput, { value, min: 0, max: 50, label, onCommit: (next) => onSave({ [key]: next }) })))));
   }
 
@@ -3198,7 +3209,7 @@
             heading: h(React.Fragment, null, "ML features ", h("span", { className: "sg-requires" }, "(requires ",
               h(Link, { to: STASHNET_PATH, onClick: (event) => event.stopPropagation() }, "StashNet"), ")")),
           }),
-          row("forYouMix", "For you mix", "What each page of For you is made of. Your taste: posts like the ones you watch and like. New to you: also your taste, but never watched. Surprise: anything from your library, so it learns what else you like.",
+          row("forYouMix", "For you mix", "What each page of For you is made of. Your taste: posts like the ones you watch and like. Not seen lately: also your taste, but never watched or not in a while. Surprise: anything from your library, so it learns what else you like.",
             () => h(ForYouMix, { settings, onSave }), { sub: true, off: mlOff }),
         ]],
         ["Performers", [

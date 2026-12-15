@@ -333,7 +333,7 @@
       ownTags: marker.tags, tagLinkType: "scene_marker",
       target: { type: "marker", id: marker.id }, similar: { type: "marker", id: marker.id },
       performers: scene.performers || [], studio: scene.studio, link: sceneLink(scene, marker.seconds),
-      rating100: scene.rating100 ?? null, oCount: scene.o_counter ?? 0, playCount: scene.play_count ?? 0,
+      rating100: scene.rating100 ?? null, oCount: scene.o_counter ?? 0, playCount: scene.play_count ?? 0, lastPlayed: Date.parse(scene.last_played_at) || 0,
     };
   }
 
@@ -345,7 +345,7 @@
       shownTags: scene.tags || [], ownTags: scene.tags || [], tagLinkType: "scene",
       target: { type: "scene", id: scene.id }, similar: { type: "scene", id: scene.id, at: Math.floor(start) },
       performers: scene.performers || [], studio: scene.studio, link: sceneLink(scene, start),
-      rating100: scene.rating100 ?? null, oCount: scene.o_counter ?? 0, playCount: scene.play_count ?? 0,
+      rating100: scene.rating100 ?? null, oCount: scene.o_counter ?? 0, playCount: scene.play_count ?? 0, lastPlayed: Date.parse(scene.last_played_at) || 0,
     };
   }
 
@@ -596,15 +596,23 @@
       const [found, random] = await Promise.all([byIds(picked), randomPage()]);
       let next = found.filter((post) => !isExcluded(post, content));
       if (feed.key === "foryou") {
-        const seen = seenIds();
+        const seen = seenOrder();
         const newShare = Math.min(50, Math.max(0, Number(settings.forYouNew ?? 20))) / 100;
-        const unwatched = (post) => !(post.seenKey && seen.has(post.seenKey)) && !(post.kind !== "image" && post.playCount > 0);
+        const staleness = (post) => {
+          const local = post.seenKey ? seen.get(post.seenKey) : undefined;
+          const played = post.kind !== "image" && post.playCount > 0;
+          if (local === undefined) return !played ? [0, 0] : post.lastPlayed < Date.now() - RECENT_PLAY_MS ? [1, post.lastPlayed] : null;
+          return local < seen.size - RECENT_SEEN ? [2, local] : null;
+        };
         current.pool.push(...next);
         rankByTaste(current.pool);
-        const fresh = [];
-        for (let i = 0; i < current.pool.length && fresh.length < Math.round(PAGE * newShare); i++) {
-          if (unwatched(current.pool[i])) fresh.push(...current.pool.splice(i--, 1));
-        }
+        const fresh = current.pool.map((post, rank) => ({ post, rank, age: staleness(post) }))
+          .filter(({ age }) => age)
+          .sort((a, b) => a.age[0] - b.age[0] || a.age[1] - b.age[1] || a.rank - b.rank)
+          .slice(0, Math.round(PAGE * newShare))
+          .map(({ post }) => post);
+        const taken = new Set(fresh);
+        current.pool = current.pool.filter((post) => !taken.has(post));
         next = [...current.pool.splice(0, Math.max(0, take - fresh.length)), ...fresh];
       }
       const finished = hitsDone && !(current.pool || []).length;

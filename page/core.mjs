@@ -12,6 +12,8 @@
 
   const PATH = "/plugins/stashgifs";
   const PAGE = 12;
+  const RECENT_SEEN = 100;
+  const RECENT_PLAY_MS = 7 * 24 * 60 * 60 * 1000;
   const ML_PAGE = 100;
   const MIN_STASHNET_API = 2;
   const EXTRA_FEEDS = 2;
@@ -34,7 +36,7 @@
   const appUrl = () => new URL("plugin/stashgifs/assets/app/", document.baseURI).href;
 
   const PERFORMER_PARTS = "id name gender image_path birthdate rating100 stash_ids { stash_id } tags { id name }";
-  const SCENE_FIELDS = `id title date rating100 o_counter play_count paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name } performers { ${PERFORMER_PARTS} } tags { id name }`;
+  const SCENE_FIELDS = `id title date rating100 o_counter play_count last_played_at paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name } performers { ${PERFORMER_PARTS} } tags { id name }`;
   const MARKERS = gql(`query StashGifsMarkers($filter: FindFilterType, $markerFilter: SceneMarkerFilterType, $ids: [ID!]) {
     findSceneMarkers(filter: $filter, scene_marker_filter: $markerFilter, ids: $ids) {
       count
@@ -263,6 +265,7 @@
   }
 
   const seenIds = () => new Set(readJSON(SEEN_KEY, []));
+  const seenOrder = () => new Map(readJSON(SEEN_KEY, []).map((key, index) => [key, index]));
   function markSeen(key) {
     const seen = readJSON(SEEN_KEY, []).filter((entry) => entry !== key);
     seen.push(key);
