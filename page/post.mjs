@@ -460,6 +460,7 @@
     }, [faces, active, held, hasPlayback, client, post, onSetPaused]);
     useEffect(() => {
       if (active) return;
+      stopLookingAgain();
       setAsking(null);
       setSuggested(null);
     }, [active]);
@@ -625,6 +626,32 @@
         autoPaused.current = false;
         onSetPaused(post.key, false);
       }
+    };
+    const lookAgain = useRef(null);
+    const [searchingAgain, setSearchingAgain] = useState(false);
+    const stopLookingAgain = () => {
+      clearTimeout(lookAgain.current);
+      setSearchingAgain(false);
+    };
+    useEffect(() => () => clearTimeout(lookAgain.current), []);
+    const noFace = (rest, declined) => {
+      const preview = askingRef.current?.preview ?? null;
+      closeFaces();
+      stopLookingAgain();
+      if (rest.length === 0) return;
+      const wait = LOOK_AGAIN_MS + Math.random() * LOOK_AGAIN_MS;
+      quietUntil.current = Date.now() + wait + AUTO_EVERY;
+      setSearchingAgain(true);
+      lookAgain.current = setTimeout(() => {
+        setSearchingAgain(false);
+        if (askingRef.current || editingRef.current) return;
+        const element = video.current;
+        if (element && !element.paused) {
+          autoPaused.current = true;
+          onSetPaused(post.key, true);
+        }
+        setAsking({ load: () => Promise.resolve(fresh(rest)), preview, declined, auto: true });
+      }, wait);
     };
     const checkLater = () => {
       closedAt.current = Date.now();
@@ -796,7 +823,7 @@
               h("div", null,
                 h("span", { className: "sg-face", "aria-hidden": "true" },
                   h("span", { className: "sg-placeholder-circle" }, h("span", { className: faces && !editing ? "sg-ml-text" : "sg-placeholder-mark" }, faces && !editing ? "?" : "+"))),
-                (faces || display.placeholderText) && !editing && (people.length === 0 || suggestedName) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active: active && faces.auto, paused, still: "Who's this?", target: suggestedName }) : "Add performer")))),
+                (faces || display.placeholderText) && !editing && (people.length === 0 || suggestedName || searchingAgain) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active: active && (faces.auto || searchingAgain), paused, still: "Who's this?", target: suggestedName }) : "Add performer")))),
           editing && PerformerSelect && h("div", { className: "sg-edit sg-edit-inline sg-edit-people" },
             h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),
         h("div", { className: "sg-post-row" },
@@ -845,7 +872,7 @@
       playback && h("div", { className: "sg-progress", onClick: seek, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
         h("div", { className: "sg-progress-fill", ref: fill })),
       asking && !asking.later && h(FaceDialog, {
-        load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: () => closeFaces(), onLater: checkLater, tagged: people.length, onShown: setSuggested,
+        load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: () => closeFaces(), onLater: checkLater, onNo: noFace, declinedBefore: asking.declined, tagged: people.length, onShown: setSuggested,
         onReject: (id) => rejected.current.add(id),
         onUnreject: (id) => rejected.current.delete(id),
       }));

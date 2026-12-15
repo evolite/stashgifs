@@ -10,7 +10,7 @@
   const MAX_EDGE = 1280;
   const FACE_LIMIT = 3;
   const HANDLE_SURE = 0.9;
-  const LOOK_AGAIN_MS = 700;
+  const LOOK_AGAIN_MS = 3000;
   const TAG_LIMIT = 8;
   const AUTO_EVERY = 2500;
   const AUTO_FIRST = 500;
@@ -343,16 +343,15 @@
     return failed ? label : h("img", { src, alt: label, onError: () => setFailed(true) });
   }
 
-  function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onUnreject, onClose, onLater, tagged = 0, onShown }) {
+  function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onUnreject, onNo, onClose, onLater, tagged = 0, onShown, declinedBefore = [] }) {
     const client = useApolloClient();
     const [state, setState] = useState({ matches: null, error: null });
-    const [looking, setLooking] = useState(false);
     const [frameAt, setFrameAt] = useState(0);
     const [lookAt, setLookAt] = useState(0);
     const [looks, setLooks] = useState([]);
     const [details, setDetails] = useState([]);
     const [info, setInfo] = useState(false);
-    const [declined, setDeclined] = useState([]);
+    const [declined, setDeclined] = useState(declinedBefore);
     const [searching, setSearching] = useState(false);
     const [seen, setSeen] = useState([]);
     const readLine = seen.length > 0 && h("span", { className: "sg-faces-source sg-faces-read" }, "Read on screen: ", h("q", null, seen[0]));
@@ -369,7 +368,7 @@
     }, [load]);
 
     const matches = state.matches || [];
-    const shown = looking ? undefined : matches[0];
+    const shown = matches[0];
     useEffect(() => {
       for (const match of matches.slice(1)) {
         matchLooks(client, match).then((found) => {
@@ -377,11 +376,7 @@
         }, () => {});
       }
     }, [client, state.matches]);
-    useEffect(() => {
-      if (!looking) return undefined;
-      const timer = setTimeout(() => setLooking(false), LOOK_AGAIN_MS + Math.random() * LOOK_AGAIN_MS);
-      return () => clearTimeout(timer);
-    }, [looking]);
+
     useEffect(() => {
       setLookAt(0);
       if (!shown) return undefined;
@@ -408,20 +403,16 @@
       }] });
     };
     const no = () => {
-      if (looking) return undefined;
       if (!shown) return declined.length > 0 && onClose();
       if (shown.picked) return onClose();
       onReject(shown.id);
-      setDeclined([...declined, shown]);
-      setState({ matches: matches.slice(1), error: null });
-      setLooking(true);
+      return onNo(withSeen(matches.slice(1), seen), [...declined, shown]);
     };
     const undo = () => {
       const last = declined.at(-1);
       if (!last) return;
       onUnreject(last.id);
       setDeclined(declined.slice(0, -1));
-      setLooking(false);
       setState({ matches: [last, ...matches], error: null });
     };
     const away = () => (shown && onLater ? onLater() : onClose());
@@ -449,7 +440,7 @@
         preview && h("img", { src: preview, alt: "", draggable: false }),
         scanning && h("div", { className: "sg-faces-sweep", "aria-hidden": "true" })),
       children);
-    const loading = (!state.error && !state.matches) || looking;
+    const loading = !state.error && !state.matches;
     let body;
     if (loading) {
       body = still([
