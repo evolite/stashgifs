@@ -130,8 +130,9 @@
             performer.image_path
               ? h("img", { className: "sg-performer-image", src: performer.image_path, alt: "", loading: "lazy" })
               : h("span", { className: "sg-face-initial", "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
-            rated && h(RatingRing, { rating100: performer.rating100 })),
-          performer.name,
+            rated && h(RatingRing, { rating100: performer.rating100 }),
+            dropped && h("span", { className: "sg-dropped-check", "aria-hidden": "true" }, h(Icon, { icon: Solid.faCheck }))),
+          dropped ? h("span", { className: "sg-dropped-name" }, performer.name) : performer.name,
           age && h("span", { className: "sg-performer-age" }, `(${age})`))));
   }
 

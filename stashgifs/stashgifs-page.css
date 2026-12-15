@@ -27,6 +27,8 @@
   --sg-fade-bottom: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
   --sg-fade-bottom-strong: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
   --sg-soft-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  --sg-success-glow: 0 0 0 0 color-mix(in srgb, var(--sg-accent) 75%, transparent);
+  --sg-success-glow-out: 0 0 0 14px transparent;
 
   --sg-glass-bg: color-mix(in srgb, var(--sg-surface) 88%, transparent);
   --sg-glass-blur: blur(12px);
@@ -1496,10 +1498,47 @@ body.sg-reel-full {
 .sg-dropped .sg-face-initial { animation: sg-drop-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 @keyframes sg-drop-in { from { opacity: 0; transform: translateY(-16px) scale(0.55); } }
 @keyframes sg-ring-out { to { opacity: 0; transform: scale(1.2); } }
+.sg-dropped .sg-face { border-radius: 50%; animation: sg-success-glow 0.9s ease-out 0.4s 2 both; }
+@keyframes sg-success-glow {
+  from { box-shadow: var(--sg-success-glow); }
+  to { box-shadow: var(--sg-success-glow-out); }
+}
+.sg-dropped-check {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--sg-surface);
+  border-radius: 50%;
+  background: var(--sg-accent);
+  color: var(--sg-on-accent);
+  font-size: 9px;
+  text-shadow: none;
+  animation: sg-check-pop 2.4s cubic-bezier(0.2, 1.6, 0.4, 1) 0.35s both;
+}
+@keyframes sg-check-pop {
+  0% { opacity: 0; transform: scale(0); }
+  15% { opacity: 1; transform: scale(1.15); }
+  25%, 80% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.6); }
+}
+.sg-dropped-name { animation: sg-name-flash 1.6s ease-out 0.35s both; }
+@keyframes sg-name-flash {
+  from { color: var(--sg-accent); }
+  to { color: var(--sg-on-video); }
+}
 @media (prefers-reduced-motion: reduce) {
   .sg-dropped .sg-face::before { display: none; }
-  .sg-dropped .sg-performer-image, .sg-dropped .sg-face-initial { animation: none; }
+  .sg-dropped .sg-performer-image, .sg-dropped .sg-face-initial, .sg-dropped .sg-face, .sg-dropped-name { animation: none; }
+  .sg-dropped-check { animation: sg-check-fade 2.4s step-end both; }
 }
+@keyframes sg-check-fade { to { opacity: 0; } }
+.sg-lite .sg-dropped .sg-face { animation: none; }
 
 .sg-edit .react-select__control {
   min-height: 40px;

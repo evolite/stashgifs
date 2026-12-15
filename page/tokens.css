@@ -27,6 +27,8 @@
   --sg-fade-bottom: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
   --sg-fade-bottom-strong: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
   --sg-soft-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  --sg-success-glow: 0 0 0 0 color-mix(in srgb, var(--sg-accent) 75%, transparent);
+  --sg-success-glow-out: 0 0 0 14px transparent;
 
   --sg-glass-bg: color-mix(in srgb, var(--sg-surface) 88%, transparent);
   --sg-glass-blur: blur(12px);
