@@ -50,7 +50,6 @@ body.sg-reel-full {
   height: 100%;
   object-fit: contain;
   background: transparent;
-  cursor: pointer;
 }
 
 .sg-under {
