@@ -93,6 +93,18 @@ jobs:
       - name: Test
         run: pnpm test
 
+      # StashNet's client (page/stashnet.mjs, src/vendor/stashnet-client.ts) must be what StashNet's kit makes now
+      - uses: actions/checkout@v6
+        with:
+          repository: evolite/stashnet
+          path: .stashnet
+          sparse-checkout: kit
+      - name: StashNet client is current
+        run: |
+          python3 .stashnet/kit/sync.py --client page/stashnet.mjs --check
+          python3 .stashnet/kit/sync.py --client src/vendor/stashnet-client.ts --check
+          rm -rf .stashnet
+
       - name: Build
         run: pnpm run build
 

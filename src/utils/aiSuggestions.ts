@@ -4,6 +4,7 @@ import { THEME } from '../utils.js';
 import { HELP_SVG, VERIFIED_SVG, WARNING_SVG } from '../icons.js';
 import { getStashBaseUrl } from './baseUrl.js';
 import { setTextWithStashNetLink, stashNetLink, stashNetPageUrl } from './stashNetLink.js';
+import { stashNetProblem } from '../vendor/stashnet-client.js';
 
 export { stashNetPageUrl } from './stashNetLink.js';
 
@@ -140,7 +141,7 @@ export function problemMessage(problem: FaceProblem, mlUrl?: string, version?: s
     case 'nothing_liked':
       return 'Rate or O-count a few scenes or images first, so StashNet knows what you like.';
     default:
-      return `StashNet reports: ${String(problem)}.`;
+      return stashNetProblem(String(problem)).text;
   }
 }
 

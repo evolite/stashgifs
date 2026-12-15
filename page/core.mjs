@@ -97,7 +97,6 @@
   }`);
   const PLUGIN_CONFIG = gql(`query StashGifsConfig { configuration { plugins } }`);
   const CONFIGURE = gql(`mutation StashGifsConfigure($input: Map!) { configurePlugin(plugin_id: "stashgifs", input: $input) }`);
-  const ASK_STASHNET = gql(`mutation StashGifsAsk($args: Map) { runPluginOperation(plugin_id: "stashnet", args: $args) }`);
   const FIND_TAG = gql(`query StashGifsFindTag($name: String!) {
     findTags(tag_filter: { name: { value: $name, modifier: EQUALS } }, filter: { per_page: 1 }) { tags { id name } }
   }`);
@@ -118,9 +117,6 @@
     findPerformers(filter: { q: $q, per_page: 25, sort: $sort, direction: $direction }) { performers { id name image_path } }
     findStudios(filter: { q: $q, per_page: 25, sort: $sort, direction: $direction }) { studios { id name } }
   }`);
-
-  const askStashNet = (client, args) => client.mutate({ mutation: ASK_STASHNET, variables: { args } })
-    .then((result) => result.data.runPluginOperation);
 
   const PERSON_FIELDS = PERFORMER_PARTS;
   const FIND_PERFORMER = gql(`query StashGifsFindPerformer($filter: PerformerFilterType) {
