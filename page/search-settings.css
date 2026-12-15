@@ -231,7 +231,8 @@
 .sg-settings-content .setting .sub-heading { font-size: 0.78rem; margin: 0.1rem 0 0; opacity: 0.7; }
 .sg-settings-content .setting.sg-settings-sub { padding-left: 1.5rem; }
 .sg-settings-content .setting.sg-settings-sub2 { padding-left: 3rem; }
-.sg-settings-control { min-width: 0; margin: 0; padding: 0; border: 0; }
+.sg-settings-control { display: flex; justify-content: flex-end; min-width: 0; margin: 0; padding: 0; border: 0; }
+.sg-settings-content .setting .custom-switch { margin-right: -0.5rem; }
 .sg-settings-content .setting.sg-settings-off { opacity: 0.45; }
 .sg-settings-off .custom-control-input:disabled:checked ~ .custom-control-label::before { border-color: var(--sg-accent); background-color: var(--sg-accent); }
 .sg-settings-content .form-control { height: calc(1.5em + 0.5rem + 2px); padding: 0.25rem 0.5rem; font-size: 0.875rem; }
@@ -255,6 +256,19 @@
 .sg-settings-number { width: 6rem; }
 .sg-settings-picker { width: 20rem; max-width: 100%; color: var(--sg-black); }
 .sg-settings-stack { display: grid; gap: 0.5rem; }
+.sg-mix { display: grid; gap: 0.5rem; width: 16rem; max-width: 100%; }
+.sg-mix .sg-settings-field { width: 100%; }
+.sg-mix-bar { display: flex; gap: 2px; height: 10px; overflow: hidden; border-radius: var(--sg-pill-radius); background: var(--sg-pill-bg); }
+.sg-mix-bar > span { flex-basis: 0; transition: flex-grow 0.25s ease; }
+.sg-mix-taste { background: var(--sg-accent); }
+.sg-mix-new { background: color-mix(in srgb, var(--sg-accent) 50%, var(--sg-surface)); }
+.sg-mix-surprise { background: var(--sg-muted); }
+.sg-mix-legend { display: grid; gap: 0.15rem; margin: 0; padding: 0; list-style: none; font-size: 0.8rem; }
+.sg-mix-legend li { display: flex; align-items: center; gap: 0.4rem; }
+.sg-mix-dot { width: 0.6rem; height: 0.6rem; flex: 0 0 auto; border-radius: 50%; }
+.sg-mix-custom { display: grid; gap: 0.4rem; }
+.sg-mix-custom label { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0; font-size: 0.85rem; }
+@media (prefers-reduced-motion: reduce) { .sg-mix-bar > span { transition: none; } }
 .sg-settings-inline { display: flex; align-items: center; gap: 0.6rem; }
 .sg-settings-hint { font-size: 0.8rem; opacity: 0.65; margin: 0; }
 .sg-settings .modal-footer .sg-settings-hint { margin: 0 auto 0 0; }

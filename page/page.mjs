@@ -389,6 +389,33 @@
     });
   }
 
+  const MIX_PRESETS = [["familiar", "Familiar", 10, 10], ["balanced", "Balanced", 20, 20], ["explore", "Explore", 30, 30]];
+  const mixShare = (settings, key) => Math.min(50, Math.max(0, Number(settings[key] ?? 20) || 0));
+
+  function ForYouMix({ settings, onSave }) {
+    const fresh = mixShare(settings, "forYouNew");
+    const surprise = mixShare(settings, "forYouExplore");
+    const parts = [["taste", "Your taste", 100 - fresh - surprise], ["new", "New to you", fresh], ["surprise", "Surprise", surprise]];
+    const preset = MIX_PRESETS.find(([, , n, e]) => n === fresh && e === surprise)?.[0];
+    const [custom, setCustom] = useState(!preset);
+    const choose = (value) => {
+      const pick = MIX_PRESETS.find(([key]) => key === value);
+      setCustom(!pick);
+      if (pick) onSave({ forYouNew: pick[2], forYouExplore: pick[3] });
+    };
+    return h("div", { className: "sg-mix" },
+      h(Form.Control, { as: "select", className: "input-control sg-settings-field", value: custom ? "custom" : preset, "aria-label": "For you mix", onChange: (event) => choose(event.target.value) },
+        MIX_PRESETS.map(([key, name, n, e]) => h("option", { key, value: key }, `${name} (${100 - n - e} / ${n} / ${e})`)),
+        h("option", { value: "custom" }, "Custom")),
+      h("div", { className: "sg-mix-bar", role: "img", "aria-label": parts.map(([, label, share]) => `${label} ${share}%`).join(", ") },
+        parts.map(([key, , share]) => share > 0 && h("span", { key, className: `sg-mix-${key}`, style: { flexGrow: share } }))),
+      h("ul", { className: "sg-mix-legend" }, parts.map(([key, label, share]) => h("li", { key },
+        h("span", { className: `sg-mix-dot sg-mix-${key}`, "aria-hidden": "true" }), `${label} ${share}%`))),
+      custom && h("div", { className: "sg-mix-custom" },
+        [["forYouNew", "New to you (%)", fresh], ["forYouExplore", "Surprise (%)", surprise]].map(([key, label, value]) => h("label", { key },
+          h("span", null, label), h(NumberInput, { value, min: 0, max: 50, label, onCommit: (next) => onSave({ [key]: next }) })))));
+  }
+
   function settingsSections({ settings, onSave, hd, onHd, forYou, savedFilters }) {
     const on = (key, fallback) => (settings[key] ?? fallback) === true;
     const save = (key) => (value) => onSave({ [key]: value });
@@ -422,9 +449,8 @@
             heading: h(React.Fragment, null, "ML features ", h("span", { className: "sg-requires" }, "(requires ",
               h(Link, { to: STASHNET_PATH, onClick: (event) => event.stopPropagation() }, "StashNet"), ")")),
           }),
-          number("forYouExplore", "For you: random (%)", "How much of For you is picked at random, so it learns what else you like: 0–50, default 20.", 20, 0, 50, { sub: true, off: mlOff }),
-          number("forYouNew", "For you: never watched (%)", "How much of For you is kept for posts you have never watched, here or in Stash: 0–50, default 20. The rest follows your taste.", 20, 0, 50,
-            { sub: true, off: mlOff }),
+          row("forYouMix", "For you mix", "What each page of For you is made of. Your taste: posts like the ones you watch and like. New to you: also your taste, but never watched. Surprise: anything from your library, so it learns what else you like.",
+            () => h(ForYouMix, { settings, onSave }), { sub: true, off: mlOff }),
           sw("aiTagSuggestions", "Suggest tags and studio while playing", "Once per post, shows tags from similar posts under the real tags, and the studio a watermark names next to the studio; click one to add it.", false, { sub: true, off: mlOff }),
           sw("aiAutoStudio", "Set the studio automatically", "When a post has no studio and its watermark names one, set it without asking.", false, { sub: true, off: mlOff || !on("aiTagSuggestions") }),
           row("suggestionsOnly", "Add only from suggestions", "Hides the search when you add tags or performers; pick from the ML suggestions instead.",
