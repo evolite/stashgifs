@@ -477,8 +477,11 @@
     };
   }
 
+  const usePlugins = api.GQL?.usePluginsQuery ?? (() => ({}));
+
   function SettingsDialog(props) {
     const { settings, onSave, onClose } = props;
+    const version = usePlugins().data?.plugins?.find((plugin) => plugin.id === "stashgifs")?.version;
     const sections = settingsSections(props);
     const [current, setCurrent] = useState(() => (sections.some(([name]) => name === lastSection) ? lastSection : sections[0][0]));
     const [search, setSearch] = useState("");
@@ -510,7 +513,7 @@
                   ? h("dl", { className: "sg-shortcuts" }, items.map((item) => h(React.Fragment, { key: item.key }, h("dt", null, item.render()), h("dd", null, item.label))))
                   : h(Card, null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave })))))))))),
       h(Modal.Footer, null,
-        h("span", { className: "sg-settings-hint" }, "Shared with the full app and saved in Stash."),
+        h("span", { className: "sg-settings-hint" }, version && h("span", { className: "sg-version" }, `StashGifs ${version} · `), "Shared with the full app and saved in Stash."),
         h("a", { className: "btn btn-link", href: "https://discourse.stashapp.cc/t/stashgifs-social-media-style-browsing-experience", target: "_blank", rel: "noreferrer" }, "Discourse"),
         h("a", { className: "btn btn-link", href: "https://github.com/evolite/stashgifs", target: "_blank", rel: "noreferrer" }, "GitHub"),
         h("a", { className: "btn btn-link", href: appUrl(), target: "_blank", rel: "noopener" }, "Open the full app"),
