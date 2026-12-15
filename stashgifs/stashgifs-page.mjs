@@ -788,11 +788,7 @@
     };
     const no = () => {
       if (!shown) return declined.length > 0 && onClose();
-      if (shown.picked) {
-        setState({ matches: matches.filter((match) => match !== shown), error: null });
-        setCurrent(0);
-        return;
-      }
+      if (shown.picked) return onClose();
       onReject(shown.id);
       setDeclined([...declined, { match: shown, at: matches.indexOf(shown) }]);
       setState({ matches: matches.filter((match) => match !== shown), error: null });
