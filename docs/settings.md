@@ -1,6 +1,6 @@
 # Settings
 
-Open them with the gear button in the top bar. They're saved in Stash. Use the search box at the top to find one. **Take the tour** at the bottom starts the [tour](getting-started/installation.md#take-the-tour) again.
+Open them with the gear button in the top bar. They're saved in Stash. Use the search box at the top to find one. A row with a chevron opens to show its sub-settings. **Take the tour** at the bottom starts the [tour](getting-started/installation.md#take-the-tour) again.
 
 ## ML
 
@@ -75,7 +75,6 @@ Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/m
 
 ## Display
 
-Show on posts, Performer extras and Show performers are groups: click one to open its switches.
 
 | Setting | What it does | Default |
 |---|---|---|

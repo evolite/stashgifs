@@ -214,29 +214,30 @@
     const className = [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off"].filter(Boolean).join(" ");
     const checked = ((settings[item.key] ?? item.fallback) === true) !== Boolean(item.inverted);
     const flip = (value) => onSave({ [item.key]: value !== Boolean(item.inverted) });
+    const control = () => h("fieldset", { className: "sg-settings-control", disabled: item.off, onClick: (event) => event.stopPropagation() }, item.kind === "switch"
+      ? h(Form.Check, { id: `sg-setting-${item.key}`, type: "switch", checked, onChange: (event) => flip(event.target.checked) })
+      : item.render());
+    const children = item.kind === "chips"
+      ? item.items.map(([key, label, fallback, inverted = false]) => ({ key, label, kind: "switch", fallback, inverted, sub: item.sub ? 2 : true, off: item.off }))
+      : item.children;
+    if (children?.length) {
+      const rows = children.map((child) => h(SettingsRow, { key: child.key, item: child, settings, onSave, searching }));
+      const top = item.kind === "chips" ? null : control();
+      return SettingGroup
+        ? h(SettingGroup, {
+          key: searching ? "open" : "shut", collapsible: true, collapsedDefault: !searching, topLevel: top,
+          settingProps: { id: `sg-row-${item.key}`, className, heading: item.heading ?? item.label, subHeading: item.hint || undefined },
+        }, rows)
+        : h(React.Fragment, null, h(SettingsRow, { item: { ...item, kind: "row", children: null, render: () => top }, settings, onSave }), rows);
+    }
     if (item.kind === "switch" && BooleanSetting && !item.off) {
       return h(BooleanSetting, {
         id: `sg-setting-${item.key}`, className, heading: item.heading ?? item.label, subHeading: item.hint || undefined, checked, onChange: flip,
       });
     }
-    if (item.kind === "chips") {
-      const switches = item.items.map(([key, label, fallback, inverted = false]) => h(SettingsRow, {
-        key, settings, onSave, item: { key, label, kind: "switch", fallback, inverted, sub: item.sub ? 2 : true, off: item.off },
-      }));
-      return SettingGroup
-        ? h(SettingGroup, {
-          key: searching ? "open" : "shut", collapsible: true, collapsedDefault: !searching,
-          settingProps: { id: `sg-row-${item.key}`, className, heading: item.heading ?? item.label, subHeading: item.hint || undefined },
-        }, switches)
-        : h(React.Fragment, null, h(SettingsRow, { item: { ...item, kind: "row", render: () => null }, settings, onSave }), switches);
-    }
-    const input = item.kind === "switch"
-        ? h(Form.Check, { id: `sg-setting-${item.key}`, type: "switch", checked, onChange: (event) => flip(event.target.checked) })
-        : item.render();
-    const control = h("fieldset", { className: "sg-settings-control", disabled: item.off }, input);
     return Setting
-      ? h(Setting, { id: `sg-row-${item.key}`, className, heading: item.heading ?? item.label, subHeading: item.hint || undefined }, control)
-      : h("div", { className: `setting ${className}` }, h("div", null, h("h3", null, item.heading ?? item.label), item.hint && h("div", { className: "sub-heading" }, item.hint)), h("div", null, control));
+      ? h(Setting, { id: `sg-row-${item.key}`, className, heading: item.heading ?? item.label, subHeading: item.hint || undefined }, control())
+      : h("div", { className: `setting ${className}` }, h("div", null, h("h3", null, item.heading ?? item.label), item.hint && h("div", { className: "sub-heading" }, item.hint)), h("div", null, control()));
   }
 
   const matches = (item, query) => `${item.label} ${item.hint || ""} ${(item.items || []).map(([, label]) => label).join(" ")}`.toLowerCase().includes(query);
@@ -274,13 +275,21 @@
     const show = (name) => { lastSection = name; setCurrent(name); setSearch(""); };
     const open = (name) => { show(name); if (section) onSection(name); };
     useEffect(() => { if (section) show(section); }, [section]);
-    const visible = (item) => item.when !== false && (!query || matches(item, query));
+    const hit = (item) => !query || matches(item, query);
+    const shownChildren = (item) => (item.children || []).filter((child) => child.when !== false && (hit(item) || hit(child)));
+    const visible = (item) => item.when !== false && (hit(item) || shownChildren(item).length > 0);
+    const nest = (items) => items.reduce((out, item) => {
+      const parent = out[out.length - 1];
+      if (item.sub && parent) parent.children = [...(parent.children || []), item];
+      else out.push({ ...item });
+      return out;
+    }, []);
     const shown = (query ? sections : sections.filter(([name]) => name === current))
-      .map(([name, groups, note]) => [name, groups.map(([title, items]) => [title, items.filter(visible)]).filter(([, items]) => items.length > 0), note])
+      .map(([name, groups, note]) => [name, groups.map(([title, items]) => [title, nest(items).filter(visible).map((item) => ({ ...item, children: shownChildren(item) }))])
+        .filter(([, items]) => items.length > 0), note])
       .filter(([, groups]) => groups.length > 0);
     return h(Modal, { show: true, onHide: onClose, size: "xl", scrollable: true, enforceFocus: !section, restoreFocusOptions: { preventScroll: true }, className: section ? "sg-settings sg-settings-touring" : "sg-settings" },
       h(Modal.Header, { closeButton: true },
-        h(Modal.Title, null, "StashGifs settings"),
         h(Form.Control, {
           type: "search", className: "sg-settings-search", placeholder: "Search settings", value: search, "aria-label": "Search settings",
           onChange: (event) => setSearch(event.target.value),
