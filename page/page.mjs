@@ -516,7 +516,6 @@
         h("span", { className: "sg-settings-hint" }, version && h("span", { className: "sg-version" }, `StashGifs ${version} · `), "Shared with the full app and saved in Stash."),
         h("a", { className: "btn btn-link", href: "https://discourse.stashapp.cc/t/stashgifs-social-media-style-browsing-experience", target: "_blank", rel: "noreferrer" }, "Discourse"),
         h("a", { className: "btn btn-link", href: "https://github.com/evolite/stashgifs", target: "_blank", rel: "noreferrer" }, "GitHub"),
-        h("a", { className: "btn btn-link", href: appUrl(), target: "_blank", rel: "noopener" }, "Open the full app"),
         h(Button, { variant: "primary", onClick: onClose }, "Done")));
   }
 
