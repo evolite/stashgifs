@@ -543,7 +543,11 @@
           ? { mode: "search", text: feed.text, ...page }
           : { mode: "similar", item: feed.item, ...page };
       const answer = await askStashNet(client, args);
-      if (answer?.problem) throw new Error(`StashNet: ${answer.problem}`);
+      if (answer?.problem && feed.key === "foryou" && COLD_START.has(answer.problem)) {
+        current.cold = true;
+        return;
+      }
+      if (answer?.problem) throw new Error(feedProblem(answer.problem));
       const results = answer?.results || [];
       current.fetched += results.length;
       current.total = results.length ? answer?.total : current.fetched;
@@ -559,6 +563,7 @@
     }, [client, feed, content, seed]);
 
     const loadMl = useCallback(async (current) => {
+      if (current.cold) return loadPlain(current);
       const explore = feed.key === "foryou" ? Math.round(PAGE * feed.explore) : 0;
       const take = PAGE - explore;
       const more = () => current.total !== undefined && current.fetched < current.total;
@@ -567,6 +572,7 @@
         current.used = new Set();
         current.fetched = 0;
         await fetchHits(current);
+        if (current.cold) return loadPlain(current);
       }
       const shares = mlShares(mlTypes(content));
       const unused = (type) => current.hits.filter((hit, i) => !current.used.has(i) && (!type || hit.type === type)).length;
@@ -618,7 +624,7 @@
       const finished = hitsDone && !(current.pool || []).length;
       const have = new Set(next.map((post) => post.key));
       return { next: spreadKinds(mixIn(next, random.filter((post) => !have.has(post.key)))), finished };
-    }, [feed, content, seed, byIds, query, settings, fetchHits]);
+    }, [feed, content, seed, byIds, query, settings, fetchHits, loadPlain]);
 
     const loadMore = useCallback(async () => {
       const current = state.current;
@@ -633,7 +639,7 @@
           const page = feed.ml ? await loadMl(current) : feed.savedFilter ? await loadSaved(current) : await loadPlain(current);
           if (state.current !== current) return;
           finished = page.finished;
-          if (feed.ml) current.page += 1;
+          if (feed.ml && !current.cold) current.page += 1;
           next = page.next.filter((post) => !current.shown.has(post.key));
         }
         const pinned = new Set([...performers.map((performer) => performer.id), ...idsOf(feed.search?.performers)]);

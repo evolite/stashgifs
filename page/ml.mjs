@@ -11,6 +11,14 @@
     unreadable: "StashNet can't read a picture from this item.",
   };
   const faceProblem = (problem) => FACE_PROBLEMS[problem] ?? `StashNet reports: ${problem}.`;
+  const FEED_PROBLEMS = {
+    index_empty: "StashNet hasn't indexed anything yet. Build the index on the StashNet page.",
+    search_off: "Visual search is turned off on the StashNet page.",
+    search_model: "Immich ML can't run the search model.",
+    not_indexed: "StashNet hasn't indexed this post yet.",
+  };
+  const feedProblem = (problem) => FEED_PROBLEMS[problem] ?? faceProblem(problem);
+  const COLD_START = new Set(["nothing_liked", "index_empty"]);
   const MAX_EDGE = 1280;
   const FACE_LIMIT = 3;
   const TAG_LIMIT = 8;
