@@ -805,8 +805,6 @@
           display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
             className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
           }, studioLogo(studio) ? h("img", { className: "sg-studio-logo", src: studioLogo(studio), alt: studio.name, title: studio.name }) : studio.name)),
-          readOut?.cam && h("span", { className: "sg-cam", title: "A cam recording: a cam site's overlay is on screen" },
-            h(Icon, { icon: Solid.faVideo }), "Cam"),
           studioGuess && h("button", {
             type: "button", className: "sg-studio-suggested", onClick: takeStudio,
             title: `The watermark says ${studioGuess.name}${studioGuess.id ? "" : ", not in your Stash yet"}. Click to ${studioGuess.id ? "" : "add it and "}${studio ? `make it the studio instead of ${studio.name}` : "set it as the studio"}.`,
@@ -873,7 +871,7 @@
       playback && h("div", { className: "sg-progress", onClick: seek, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
         h("div", { className: "sg-progress-fill", ref: fill })),
       asking && !asking.later && h(FaceDialog, {
-        load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: () => closeFaces(), onLater: checkLater, onNo: noFace, declinedBefore: asking.declined, tagged: people.length, onShown: setSuggested,
+        load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: () => closeFaces(), onLater: checkLater, onNo: noFace, declinedBefore: asking.declined, cam: readOut?.cam === true, tagged: people.length, onShown: setSuggested,
         onReject: (id) => rejected.current.add(id),
         onUnreject: (id) => rejected.current.delete(id),
       }));

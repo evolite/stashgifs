@@ -532,18 +532,6 @@
 .sg-faces-read { display: block; margin-top: 0.2rem; overflow-wrap: anywhere; pointer-events: auto; user-select: text; cursor: text; }
 .sg-faces-read q { color: var(--sg-on-video); }
 
-.sg-cam {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3em;
-  line-height: 1;
-  padding: 0.2em 0.55em;
-  border-radius: var(--sg-pill-radius);
-  background: var(--sg-pill-bg);
-  color: var(--sg-on-video);
-  font-size: var(--sg-meta-size);
-}
-
 .sg-faces-profiles { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.15rem 0 0.1rem; }
 .sg-faces-profile {
   display: inline-flex;
@@ -559,4 +547,5 @@
 .sg-faces-profile:hover,
 .sg-faces-profile:focus-visible { color: var(--sg-on-video); background: var(--sg-hover); text-decoration: none; }
 .sg-faces-profile svg { width: 0.7em; opacity: 0.8; }
+.sg-faces-cam svg { width: 0.9em; }
 .sg-faces-profile-host { color: var(--sg-on-video-soft); }

@@ -354,7 +354,7 @@
     return failed ? label : h("img", { src, alt: label, onError: () => setFailed(true) });
   }
 
-  function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onUnreject, onNo, onClose, onLater, tagged = 0, onShown, declinedBefore = [] }) {
+  function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onUnreject, onNo, onClose, onLater, tagged = 0, onShown, declinedBefore = [], cam = false }) {
     const client = useApolloClient();
     const [state, setState] = useState({ matches: null, error: null });
     const [frameAt, setFrameAt] = useState(0);
@@ -500,7 +500,9 @@
           h("div", { className: "sg-faces-who" },
             !shown.picked && h("span", { className: "sg-faces-lead" }, ["Is this ", h("strong", { key: "why", style: { color: scored ? scoreText(shown.score) : undefined } }, `· ${why}`)]),
             h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}?`),
-            shown.profiles && h("div", { className: "sg-faces-profiles" }, shown.profiles.map((profile) => h("a", {
+            (cam || shown.profiles) && h("div", { className: "sg-faces-profiles" },
+              cam && h("span", { className: "sg-faces-profile sg-faces-cam", title: "A cam recording: a cam site's overlay is on screen" }, h(Icon, { icon: Solid.faVideo }), " Camgirl"),
+              (shown.profiles || []).map((profile) => h("a", {
               key: profile.url, className: "sg-faces-profile", href: profile.url, target: "_blank", rel: "noopener noreferrer", title: `Open @${profile.handle} on ${profile.host}`,
             }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }), ` @${profile.handle}`, h("span", { className: "sg-faces-profile-host" }, profile.host)))),
             !shown.picked && readLine)),

@@ -286,8 +286,8 @@ body.sg-reel-full {
 
 .sg-studio-logo {
   display: block;
-  height: 18px;
-  max-width: 96px;
+  height: 14px;
+  max-width: 72px;
   object-fit: contain;
   object-position: left center;
   filter: var(--sg-logo-shadow);

@@ -40,7 +40,7 @@ Turn it on with **Settings → ML → Suggest performers**.
 - **Let me check** (<kbd>M</kbd>, or click outside the dialog) puts the suggestion in a small card at the bottom left and lets the post play on. Click the card or the circle to answer.
 - **No one recognised?** Click the **?** to search for them, or type a new name to add them to Stash.
 - **Match confidence** sets how sure a match must be before it's suggested.
-- When the suggested performer's handle is written on screen, a chip under the name links to that profile (for example **@ann_rose onlyfans**).
+- When the suggested performer's handle is written on screen, a chip under the name links to that profile (for example **@ann_rose onlyfans**). A **Camgirl** chip there marks a cam recording: a cam site's overlay (Lovense) is on screen.
 - A face whose account handle is written on screen (with StashNet's text reading on) counts as at least 90% sure, comes first and reads **@handle on screen**.
 
 ## Suggested tags and studio
@@ -48,7 +48,6 @@ Turn it on with **Settings → ML → Suggest performers**.
 Turn it on with **Settings → ML → Suggest tags and studio while playing**.
 
 - While a post plays, suggested tags type out after its tags, and a studio a watermark names shows next to the studio. Click one to add it.
-- A **Cam** chip next to the studio marks a cam recording: a cam site's overlay (Lovense) is on screen.
 - A watermark of a studio you don't have yet (one StashNet knows from StashDB) is suggested too: clicking it adds the studio to Stash, with its StashDB link and websites, and sets it.
 - **Set the studio automatically** fills in an empty studio without asking.
 
