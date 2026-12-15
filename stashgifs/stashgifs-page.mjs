@@ -501,6 +501,7 @@
   const COLD_START = new Set(["nothing_liked", "index_empty"]);
   const MAX_EDGE = 1280;
   const FACE_LIMIT = 3;
+  const HANDLE_SURE = 0.9;
   const TAG_LIMIT = 8;
   const AUTO_EVERY = 2500;
   const AUTO_FIRST = 500;
@@ -572,7 +573,8 @@
     found.forEach((face, index) => {
       const own = crops[index];
       const frames = own ? [own, ...others.filter((crop) => crop !== own), whole] : [whole, ...others];
-      for (const match of face.matches || []) {
+      for (const found of face.matches || []) {
+        const match = found.handle ? { ...found, score: Math.max(found.score, HANDLE_SURE) } : found;
         if (skip.has(match.id) || onPost(match, people) || (best.get(match.id)?.score ?? -1) >= match.score) continue;
         best.set(match.id, { ...match, frames });
       }
@@ -631,7 +633,7 @@
 
   function withWritten(matches, written, frame, exclude, people, sureScore) {
     const named = new Set(written.people.map((person) => person.id));
-    const nameShown = (match) => (match.local && named.has(String(match.id)))
+    const nameShown = (match) => Boolean(match.handle) || (match.local && named.has(String(match.id)))
       || (textKey(match.name).length >= 6 && written.text.includes(textKey(match.name)));
     const flagged = matches.map((match) => (nameShown(match) ? { ...match, written: true } : match))
       .filter((match) => match.written || match.score >= sureScore);
@@ -959,7 +961,7 @@
       const scored = shown.score != null;
       const score = scored ? Math.round(shown.score * 100) : 100;
       const ring = scored ? scoreColor(shown.score) : "var(--sg-accent, var(--primary, #137cbd))";
-      const why = [scored && `${score}% match`, shown.written && "name on screen"].filter(Boolean).join(" · ");
+      const why = [scored && `${score}% match`, shown.written && (shown.handle ? `@${shown.handle} on screen` : "name on screen")].filter(Boolean).join(" · ");
       body = h("div", { className: "sg-faces-card" },
         h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, sources: h(MatchSources, { match: shown }) }),
         matches.length > 1 && h("div", { className: "sg-faces-dots" },

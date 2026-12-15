@@ -40,6 +40,7 @@ Turn it on with **Settings → ML → Suggest performers**.
 - **Let me check** (<kbd>M</kbd>, or click outside the dialog) puts the suggestion in a small card at the bottom left and lets the post play on. Click the card or the circle to answer.
 - **No one recognised?** Click the **?** to search for them, or type a new name to add them to Stash.
 - **Match confidence** sets how sure a match must be before it's suggested.
+- A face whose account handle is written on screen (with StashNet's text reading on) counts as at least 90% sure, comes first and reads **@handle on screen**.
 
 ## Suggested tags and studio
 
