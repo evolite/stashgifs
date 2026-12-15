@@ -381,7 +381,7 @@
             autoPaused.current = true;
             onSetPaused(post.key, true);
           }
-          setAsking({ load: () => Promise.resolve(found), auto: true });
+          setAsking({ load: () => Promise.resolve(found.filter((match) => !rejected.current.has(match.id))), auto: true });
         } catch (error) {
           console.debug("ML auto check failed", error);
         } finally {
@@ -393,7 +393,11 @@
         clearInterval(timer);
       };
     }, [faces, active, held, hasPlayback, client, post, onSetPaused]);
-    useEffect(() => { if (!active) setAsking(null); }, [active]);
+    useEffect(() => {
+      if (active) return;
+      setAsking(null);
+      setSuggested(null);
+    }, [active]);
     useEffect(() => {
       if (!active || paused || !autoScroll || !still || editing || asking) return undefined;
       const timer = setTimeout(onDone, autoScroll.seconds * 1000);
@@ -504,13 +508,18 @@
     const peopleRef = useRef(people);
     peopleRef.current = people;
     const excludedFaces = () => [...peopleRef.current.map((performer) => performer.id), ...rejected.current];
+    const fresh = (matches) => matches.filter((match) => !rejected.current.has(match.id));
     const askFaces = () => {
+      if (askingRef.current?.later) {
+        setAsking({ ...askingRef.current, later: false });
+        return;
+      }
       const frame = captureFrame(box.current);
       const exclude = excludedFaces();
       const item = faceItemOf(post, video.current, playback);
       setAsking({
         preview: frame ? frame.toDataURL("image/jpeg", 0.8) : null,
-        load: () => (frame ? identifyFrame(client, frame, exclude, item, peopleRef.current, faces) : Promise.reject(new Error(NO_FRAME))),
+        load: once(() => (frame ? identifyFrame(client, frame, exclude, item, peopleRef.current, faces) : Promise.reject(new Error(NO_FRAME))), fresh),
       });
     };
     const [suggested, setSuggested] = useState(null);
@@ -547,6 +556,14 @@
         if (was?.auto) quietUntil.current = Date.now() + QUIET_AFTER_CLOSE;
         return null;
       });
+      if (autoPaused.current) {
+        autoPaused.current = false;
+        onSetPaused(post.key, false);
+      }
+    };
+    const checkLater = () => {
+      closedAt.current = Date.now();
+      setAsking((was) => was && { ...was, later: true });
       if (autoPaused.current) {
         autoPaused.current = false;
         onSetPaused(post.key, false);
@@ -683,6 +700,9 @@
       paused && playback && !held && h("button", { type: "button", className: "sg-paused", onClick: tapPause, "aria-label": "Play" },
         h(Icon, { icon: Solid.faPlay })),
       h("div", { className: "sg-reel-info", ref: info },
+        asking?.later && suggested && h("button", { type: "button", className: "sg-faces-mini sg-glass", onClick: askFaces, title: `Is this ${suggested.name}? Click to answer` },
+          suggested.image_url && h("img", { src: suggested.image_url, alt: "" }),
+          h("span", null, h("span", { className: "sg-faces-mini-lead" }, "Is this"), h("strong", null, `${suggested.name}?`))),
         h("div", { className: "sg-post-title" },
           display.title && post.title && h(Link, { to: post.link }, post.title),
           display.markerTitles && post.markerTitle && h("button", {
@@ -752,8 +772,8 @@
           h(AppIcon, { icon: Solid.faUpRightFromSquare }))),
       playback && h("div", { className: "sg-progress", onClick: seek, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
         h("div", { className: "sg-progress-fill", ref: fill })),
-      asking && h(FaceDialog, {
-        load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: () => closeFaces(), tagged: people.length, onShown: setSuggested,
+      asking && !asking.later && h(FaceDialog, {
+        load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: () => closeFaces(), onLater: checkLater, tagged: people.length, onShown: setSuggested,
         onReject: (id) => rejected.current.add(id),
         onUnreject: (id) => rejected.current.delete(id),
       }));

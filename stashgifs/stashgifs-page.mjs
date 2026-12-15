@@ -289,6 +289,10 @@
   const PERF_LOG = localStorage.getItem("stashgifs-page-perf") === "1";
   const perf = (...parts) => { if (PERF_LOG) console.info("[StashGifs]", ...parts); };
 
+  const once = (run, keep) => {
+    let found;
+    return () => (found ??= run()).then(keep);
+  };
   const wrapStep = (length, step) => (index) => (length < 2 ? index : (index + step + length) % length);
 
   const visible = (colour) => Boolean(colour) && colour !== "transparent" && !/^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(colour);
@@ -734,7 +738,7 @@
     return failed ? label : h("img", { src, alt: label, onError: () => setFailed(true) });
   }
 
-  function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onUnreject, onClose, tagged = 0, onShown }) {
+  function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onUnreject, onClose, onLater, tagged = 0, onShown }) {
     const client = useApolloClient();
     const [state, setState] = useState({ matches: null, error: null });
     const [current, setCurrent] = useState(0);
@@ -788,7 +792,7 @@
       setCurrent(at);
     };
     const actions = useRef({});
-    actions.current = { yes, no, undo, maybe: onClose, close: () => (info ? setInfo(false) : onClose()), info: () => details.length > 0 && setInfo((was) => !was), look: (step) => setLookAt(wrapStep(looks.length, step)), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
+    actions.current = { yes, no, undo, maybe: onLater || onClose, close: () => (info ? setInfo(false) : onClose()), info: () => details.length > 0 && setInfo((was) => !was), look: (step) => setLookAt(wrapStep(looks.length, step)), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
 
     useEffect(() => {
       const onKey = (event) => {
@@ -879,10 +883,10 @@
         ? h("div", { className: `sg-faces-answer${loading ? " sg-faces-waiting" : ""}` },
           h("div", { className: "sg-faces-later" },
             undoButton,
-            h(Button, { variant: "link", className: "sg-faces-maybe", onClick: onClose, disabled: loading, title: "Maybe (M)" }, "Not sure, ask me later")),
+            h(Button, { variant: "link", className: "sg-faces-maybe", onClick: onLater || onClose, disabled: loading, title: "Let me check (M)" }, "Let me check")),
           h("div", { className: "sg-faces-split" },
-            h("button", { type: "button", className: "sg-faces-no", onClick: no, disabled: loading, title: "No (N)" }, h(Icon, { icon: Solid.faXmark }), " No"),
-            h("button", { type: "button", className: "sg-faces-yes", onClick: yes, disabled: loading, title: "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }), " Yes")))
+            h(Button, { variant: "secondary", className: "sg-faces-no", onClick: no, disabled: loading, title: "No (N)" }, h(Icon, { icon: Solid.faXmark }), " No"),
+            h(Button, { variant: "primary", className: "sg-faces-yes", onClick: yes, disabled: loading, title: "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }), " Yes")))
         : h("div", { className: "sg-faces-actions" }, undoButton, h(Button, { variant: "secondary", className: "sg-faces-close", onClick: onClose }, "OK")));
   }
 
@@ -2370,7 +2374,7 @@
             autoPaused.current = true;
             onSetPaused(post.key, true);
           }
-          setAsking({ load: () => Promise.resolve(found), auto: true });
+          setAsking({ load: () => Promise.resolve(found.filter((match) => !rejected.current.has(match.id))), auto: true });
         } catch (error) {
           console.debug("ML auto check failed", error);
         } finally {
@@ -2382,7 +2386,11 @@
         clearInterval(timer);
       };
     }, [faces, active, held, hasPlayback, client, post, onSetPaused]);
-    useEffect(() => { if (!active) setAsking(null); }, [active]);
+    useEffect(() => {
+      if (active) return;
+      setAsking(null);
+      setSuggested(null);
+    }, [active]);
     useEffect(() => {
       if (!active || paused || !autoScroll || !still || editing || asking) return undefined;
       const timer = setTimeout(onDone, autoScroll.seconds * 1000);
@@ -2493,13 +2501,18 @@
     const peopleRef = useRef(people);
     peopleRef.current = people;
     const excludedFaces = () => [...peopleRef.current.map((performer) => performer.id), ...rejected.current];
+    const fresh = (matches) => matches.filter((match) => !rejected.current.has(match.id));
     const askFaces = () => {
+      if (askingRef.current?.later) {
+        setAsking({ ...askingRef.current, later: false });
+        return;
+      }
       const frame = captureFrame(box.current);
       const exclude = excludedFaces();
       const item = faceItemOf(post, video.current, playback);
       setAsking({
         preview: frame ? frame.toDataURL("image/jpeg", 0.8) : null,
-        load: () => (frame ? identifyFrame(client, frame, exclude, item, peopleRef.current, faces) : Promise.reject(new Error(NO_FRAME))),
+        load: once(() => (frame ? identifyFrame(client, frame, exclude, item, peopleRef.current, faces) : Promise.reject(new Error(NO_FRAME))), fresh),
       });
     };
     const [suggested, setSuggested] = useState(null);
@@ -2536,6 +2549,14 @@
         if (was?.auto) quietUntil.current = Date.now() + QUIET_AFTER_CLOSE;
         return null;
       });
+      if (autoPaused.current) {
+        autoPaused.current = false;
+        onSetPaused(post.key, false);
+      }
+    };
+    const checkLater = () => {
+      closedAt.current = Date.now();
+      setAsking((was) => was && { ...was, later: true });
       if (autoPaused.current) {
         autoPaused.current = false;
         onSetPaused(post.key, false);
@@ -2672,6 +2693,9 @@
       paused && playback && !held && h("button", { type: "button", className: "sg-paused", onClick: tapPause, "aria-label": "Play" },
         h(Icon, { icon: Solid.faPlay })),
       h("div", { className: "sg-reel-info", ref: info },
+        asking?.later && suggested && h("button", { type: "button", className: "sg-faces-mini sg-glass", onClick: askFaces, title: `Is this ${suggested.name}? Click to answer` },
+          suggested.image_url && h("img", { src: suggested.image_url, alt: "" }),
+          h("span", null, h("span", { className: "sg-faces-mini-lead" }, "Is this"), h("strong", null, `${suggested.name}?`))),
         h("div", { className: "sg-post-title" },
           display.title && post.title && h(Link, { to: post.link }, post.title),
           display.markerTitles && post.markerTitle && h("button", {
@@ -2741,8 +2765,8 @@
           h(AppIcon, { icon: Solid.faUpRightFromSquare }))),
       playback && h("div", { className: "sg-progress", onClick: seek, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
         h("div", { className: "sg-progress-fill", ref: fill })),
-      asking && h(FaceDialog, {
-        load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: () => closeFaces(), tagged: people.length, onShown: setSuggested,
+      asking && !asking.later && h(FaceDialog, {
+        load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: () => closeFaces(), onLater: checkLater, tagged: people.length, onShown: setSuggested,
         onReject: (id) => rejected.current.add(id),
         onUnreject: (id) => rejected.current.delete(id),
       }));

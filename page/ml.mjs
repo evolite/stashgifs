@@ -323,7 +323,7 @@
     return failed ? label : h("img", { src, alt: label, onError: () => setFailed(true) });
   }
 
-  function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onUnreject, onClose, tagged = 0, onShown }) {
+  function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onUnreject, onClose, onLater, tagged = 0, onShown }) {
     const client = useApolloClient();
     const [state, setState] = useState({ matches: null, error: null });
     const [current, setCurrent] = useState(0);
@@ -377,7 +377,7 @@
       setCurrent(at);
     };
     const actions = useRef({});
-    actions.current = { yes, no, undo, maybe: onClose, close: () => (info ? setInfo(false) : onClose()), info: () => details.length > 0 && setInfo((was) => !was), look: (step) => setLookAt(wrapStep(looks.length, step)), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
+    actions.current = { yes, no, undo, maybe: onLater || onClose, close: () => (info ? setInfo(false) : onClose()), info: () => details.length > 0 && setInfo((was) => !was), look: (step) => setLookAt(wrapStep(looks.length, step)), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
 
     useEffect(() => {
       const onKey = (event) => {
@@ -468,10 +468,10 @@
         ? h("div", { className: `sg-faces-answer${loading ? " sg-faces-waiting" : ""}` },
           h("div", { className: "sg-faces-later" },
             undoButton,
-            h(Button, { variant: "link", className: "sg-faces-maybe", onClick: onClose, disabled: loading, title: "Maybe (M)" }, "Not sure, ask me later")),
+            h(Button, { variant: "link", className: "sg-faces-maybe", onClick: onLater || onClose, disabled: loading, title: "Let me check (M)" }, "Let me check")),
           h("div", { className: "sg-faces-split" },
-            h("button", { type: "button", className: "sg-faces-no", onClick: no, disabled: loading, title: "No (N)" }, h(Icon, { icon: Solid.faXmark }), " No"),
-            h("button", { type: "button", className: "sg-faces-yes", onClick: yes, disabled: loading, title: "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }), " Yes")))
+            h(Button, { variant: "secondary", className: "sg-faces-no", onClick: no, disabled: loading, title: "No (N)" }, h(Icon, { icon: Solid.faXmark }), " No"),
+            h(Button, { variant: "primary", className: "sg-faces-yes", onClick: yes, disabled: loading, title: "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }), " Yes")))
         : h("div", { className: "sg-faces-actions" }, undoButton, h(Button, { variant: "secondary", className: "sg-faces-close", onClick: onClose }, "OK")));
   }
 

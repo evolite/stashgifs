@@ -287,6 +287,10 @@
   const PERF_LOG = localStorage.getItem("stashgifs-page-perf") === "1";
   const perf = (...parts) => { if (PERF_LOG) console.info("[StashGifs]", ...parts); };
 
+  const once = (run, keep) => {
+    let found;
+    return () => (found ??= run()).then(keep);
+  };
   const wrapStep = (length, step) => (index) => (length < 2 ? index : (index + step + length) % length);
 
   const visible = (colour) => Boolean(colour) && colour !== "transparent" && !/^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(colour);
