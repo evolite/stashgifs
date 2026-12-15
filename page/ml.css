@@ -323,7 +323,6 @@
 .sg-reel-actions .btn.sg-round.sg-ml { filter: none; }
 
 .sg-ml-text {
-  --sg-ml-colours: var(--sg-ml-colours);
   font-weight: 700;
   background: var(--sg-shine), var(--sg-ml-colours);
   background-size: 300% 100%, 100% 100%;
