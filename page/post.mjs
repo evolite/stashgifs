@@ -806,10 +806,10 @@
             className: `sg-studio${studioLogo(studio) ? " sg-studio-mark" : ""}${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
           }, studioLogo(studio) ? h("img", { className: "sg-studio-logo", src: studioLogo(studio), alt: studio.name, title: studio.name }) : studio.name)),
           studioGuess && h("button", {
-            type: "button", className: "sg-studio-suggested", onClick: takeStudio,
+            type: "button", className: `sg-studio-suggested${studio && studioLogo(studio) ? " sg-studio-box" : ""}`, onClick: takeStudio,
             title: `The watermark says ${studioGuess.name}${studioGuess.id ? "" : ", not in your Stash yet"}. Click to ${studioGuess.id ? "" : "add it and "}${studio ? `make it the studio instead of ${studio.name}` : "set it as the studio"}.`,
             "aria-label": `Set studio to ${studioGuess.name}`,
-          }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"), " ", studioGuess.name)),
+          }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"), " ", h("span", { className: "sg-studio-name" }, studioGuess.name))),
         h("div", { className: "sg-post-row" },
           !editing && (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
             h(PerformerBadge, { performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, dropped: performer.id === droppedId }))),

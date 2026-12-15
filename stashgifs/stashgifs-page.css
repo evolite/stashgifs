@@ -361,8 +361,10 @@ body.sg-reel-full {
 
 .sg-reel-info .sg-studio a { color: inherit; }
 
-.sg-reel-info .sg-studio-mark {
+.sg-reel-info .sg-studio-mark,
+.sg-reel-info .sg-studio-box {
   display: inline-flex;
+  align-self: center;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
@@ -1524,6 +1526,20 @@ body.sg-reel-full {
   font-weight: normal;
   font-size: var(--sg-meta-size);
   cursor: pointer;
+}
+
+.sg-reel-info .sg-studio-box {
+  gap: 0.25em;
+  width: auto;
+  min-width: 84px;
+  max-width: 12em;
+  padding: 3px 0;
+}
+
+.sg-studio-box .sg-studio-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sg-studio-suggested:hover,

@@ -284,8 +284,10 @@ body.sg-reel-full {
 
 .sg-reel-info .sg-studio a { color: inherit; }
 
-.sg-reel-info .sg-studio-mark {
+.sg-reel-info .sg-studio-mark,
+.sg-reel-info .sg-studio-box {
   display: inline-flex;
+  align-self: center;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
