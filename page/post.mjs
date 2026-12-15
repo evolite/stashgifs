@@ -383,6 +383,17 @@
     const studioGuess = display.studioSuggest && readOut?.studio && readOut.studio.id !== studio?.id && !sameName(readOut.studio.name, studio?.name) ? readOut.studio : null;
     const [studioAdded, setStudioAdded] = useState(false);
 
+    const optimistic = async (set, before, next, save) => {
+      set(next);
+      try {
+        await save();
+        return true;
+      } catch (e) {
+        set(before);
+        toast.error(e);
+        return false;
+      }
+    };
     const saveStudio = async (next) => {
       const isImage = readItem.type === "image";
       const result = await client.mutate({ mutation: isImage ? IMAGE_STUDIO : SCENE_STUDIO, variables: { id: readItem.id, studio: next?.id ?? null } });
@@ -404,16 +415,8 @@
       }
     };
     const pickStudio = async (next) => {
-      const before = studio;
-      setStudio(next);
-      setStudioAdded(Boolean(next) && next.id !== before?.id);
-      try {
-        await saveStudio(next);
-      } catch (e) {
-        setStudioAdded(false);
-        setStudio(before);
-        toast.error(e);
-      }
+      setStudioAdded(Boolean(next) && next.id !== studio?.id);
+      if (!await optimistic(setStudio, studio, next, () => saveStudio(next))) setStudioAdded(false);
     };
     const autoStudioTried = useRef(false);
     useEffect(() => {
@@ -547,44 +550,35 @@
         })
         .catch((e) => toast.error(e));
     };
-    const saveTags = async (next) => {
-      const before = tags;
-      setTags(next);
-      try {
-        const variables = { id: post.target.id, tags: next.map((tag) => tag.id) };
-        if (post.target.type === "marker") {
-          setTags((await client.mutate({ mutation: MARKER_TAGS, variables })).data.sceneMarkerUpdate.tags);
-        } else if (post.target.type === "image") {
-          setTags((await client.mutate({ mutation: IMAGE_TAGS, variables })).data.imageUpdate.tags);
-        } else {
-          setTags((await client.mutate({ mutation: SCENE_TAGS, variables })).data.sceneUpdate.tags);
-        }
-      } catch (e) {
-        setTags(before);
-        toast.error(e);
+    const saveTags = (next) => optimistic(setTags, tags, next, async () => {
+      const variables = { id: post.target.id, tags: next.map((tag) => tag.id) };
+      if (post.target.type === "marker") {
+        setTags((await client.mutate({ mutation: MARKER_TAGS, variables })).data.sceneMarkerUpdate.tags);
+      } else if (post.target.type === "image") {
+        setTags((await client.mutate({ mutation: IMAGE_TAGS, variables })).data.imageUpdate.tags);
+      } else {
+        setTags((await client.mutate({ mutation: SCENE_TAGS, variables })).data.sceneUpdate.tags);
       }
+    });
+    const [addedTagIds, setAddedTagIds] = useState(() => new Set());
+    const addTags = (next) => {
+      const had = new Set(tags.map((tag) => String(tag.id)));
+      const added = next.filter((tag) => !had.has(String(tag.id))).map((tag) => String(tag.id));
+      if (added.length > 0) setAddedTagIds((was) => new Set([...was, ...added]));
+      return saveTags(next);
     };
-    const savePerformers = async (next) => {
-      const before = people;
-      setPeople(next);
-      try {
-        const variables = { id: isImage ? post.target.id : post.scene.id, performers: next.map((performer) => performer.id) };
-        const saved = isImage
-          ? (await client.mutate({ mutation: IMAGE_PERFORMERS, variables })).data.imageUpdate.performers
-          : (await client.mutate({ mutation: SCENE_PERFORMERS, variables })).data.sceneUpdate.performers;
-        const order = next.map((performer) => String(performer.id));
-        const place = (performer) => {
-          const at = order.indexOf(String(performer.id));
-          return at < 0 ? order.length : at;
-        };
-        setPeople([...saved].sort((a, b) => place(a) - place(b)).map((performer) => keepImage(performer, next.find((shown) => String(shown.id) === String(performer.id)))));
-        return true;
-      } catch (e) {
-        setPeople(before);
-        toast.error(e);
-        return false;
-      }
-    };
+    const savePerformers = (next) => optimistic(setPeople, people, next, async () => {
+      const variables = { id: isImage ? post.target.id : post.scene.id, performers: next.map((performer) => performer.id) };
+      const saved = isImage
+        ? (await client.mutate({ mutation: IMAGE_PERFORMERS, variables })).data.imageUpdate.performers
+        : (await client.mutate({ mutation: SCENE_PERFORMERS, variables })).data.sceneUpdate.performers;
+      const order = next.map((performer) => String(performer.id));
+      const place = (performer) => {
+        const at = order.indexOf(String(performer.id));
+        return at < 0 ? order.length : at;
+      };
+      setPeople([...saved].sort((a, b) => place(a) - place(b)).map((performer) => keepImage(performer, next.find((shown) => String(shown.id) === String(performer.id)))));
+    });
     const peopleRef = useRef(people);
     peopleRef.current = people;
     const suggestedName = suggested?.name ?? null;
@@ -797,12 +791,12 @@
           editing && PerformerSelect && h("div", { className: "sg-edit sg-edit-inline sg-edit-people" },
             h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => addPicked(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),
         h("div", { className: "sg-post-row" },
-          !editing && (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map((tag) => tagChip(tag)),
+          !editing && (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map((tag) => tagChip(tag, addedTagIds.has(String(tag.id)))),
           !editing && !allTags && shownTags.length > TAG_LIMIT && h("button", {
             type: "button", className: "sg-show-all", onClick: () => setAllTags(true), title: `Show ${shownTags.length - TAG_LIMIT} more tags`,
           }, `${shownTags.length - TAG_LIMIT} more`),
           editing && TagSelect && !tagSearchHidden && h("div", { className: "sg-edit sg-edit-inline" },
-            h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" })),
+            h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => addTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" })),
           !tagSearchHidden && h("button", {
             type: "button", className: `sg-add-tag${editing ? " sg-on" : ""}`, onClick: toggleEdit,
             title: editing ? "Done editing (E)" : "Add tags (E)", "aria-label": editing ? "Done editing" : "Add tags", "aria-pressed": String(editing),
