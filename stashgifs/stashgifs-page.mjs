@@ -227,6 +227,7 @@
       markerTitles: settings.searchMarkersByName === true,
       tagSuggest: settings.mlEnabled !== false && settings.aiTagSuggestions === true,
       studioSuggest: settings.mlEnabled !== false && settings.aiTagSuggestions === true,
+      studioAuto: settings.mlEnabled !== false && settings.aiTagSuggestions === true && settings.aiAutoStudio === true,
       placeholderText: settings.showPerformerPlaceholderText !== false,
       hideTagSearch: settings.aiHideTagSearch === true,
       bookmark: settings.showBookmarkButton === true,
@@ -2250,6 +2251,7 @@
       return () => clearTimeout(timer);
     }, [reading, active, paused, readOut]);
     const studioGuess = display.studioSuggest && readOut?.studio && readOut.studio.id !== studio?.id ? readOut.studio : null;
+    const [studioAdded, setStudioAdded] = useState(false);
     const takeStudio = async () => {
       const before = studio;
       const next = { id: studioGuess.id, name: studioGuess.name };
@@ -2258,11 +2260,18 @@
         const isImage = readItem.type === "image";
         const result = await client.mutate({ mutation: isImage ? IMAGE_STUDIO : SCENE_STUDIO, variables: { id: readItem.id, studio: next.id } });
         setStudio((isImage ? result.data.imageUpdate : result.data.sceneUpdate).studio);
+        setStudioAdded(true);
       } catch (e) {
         setStudio(before);
         toast.error(e);
       }
     };
+    const autoStudioTried = useRef(false);
+    useEffect(() => {
+      if (!display.studioAuto || !studioGuess || studio || autoStudioTried.current) return;
+      autoStudioTried.current = true;
+      void takeStudio();
+    }, [display.studioAuto, studioGuess?.id, studio]);
     const fill = useRef(null);
     const lastTime = useRef(0);
     const resolved = playbackOf(post, hd || broken, toEnd, sourceIndex, maxRes);
@@ -2558,11 +2567,11 @@
         .map((tag) => (kept(tag) ? { ...tag, added: true } : tag)) : [];
     const suggesting = tagsLooking || Array.isArray(suggestedTags);
     const tagSearchHidden = display.tagSuggest && display.hideTagSearch && canSimilar;
-    const tagChip = (tag) => h("span", { key: tag.id, className: "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag) },
+    const tagChip = (tag, added = false) => h("span", { key: tag.id, className: added ? "sg-tag sg-added" : "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag) },
       TagLink ? h(TagLink, { tag, linkType: post.tagLinkType })
         : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name));
     const suggestions = h(SuggestedTags, {
-      looking: tagsLooking, tags: newTags, renderAdded: tagChip, divided: shownTags.length > 0,
+      looking: tagsLooking, tags: newTags, renderAdded: (tag) => tagChip(tag, true), divided: shownTags.length > 0,
       onAdd: (tag) => {
         setAdopted((was) => new Set([...was, String(tag.id)]));
         saveTags([...tags, { id: tag.id, name: tag.name }]);
@@ -2618,7 +2627,7 @@
             title: `Show markers named ${post.markerTitle}`,
           }, h(Icon, { icon: Solid.faPlay }), post.markerTitle),
           display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
-            className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
+            className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
           }, studio.name)),
           studioGuess && h("button", {
             type: "button", className: "sg-studio-suggested", onClick: takeStudio,
@@ -2639,7 +2648,7 @@
                   h("span", { className: "sg-placeholder-circle" }, h("span", { className: faces ? "sg-ml-text" : "" }, faces ? "?" : "+"))),
                 display.placeholderText && (people.length === 0 || suggestedName) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active, still: "Who's this?", target: suggestedName }) : "Add performer"))))),
         h("div", { className: "sg-post-row" },
-          (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map(tagChip),
+          (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map((tag) => tagChip(tag)),
           !allTags && shownTags.length > TAG_LIMIT && h("button", {
             type: "button", className: "sg-show-all", onClick: () => setAllTags(true), title: `Show all ${shownTags.length} tags`,
           }, `${shownTags.length - TAG_LIMIT} more`),
@@ -3036,6 +3045,7 @@
         ["Search", [
           sw("aiSearch", "Visual search", "Search by what is in the picture, and show More like this on posts.", false, { when: on("mlEnabled", true) }),
           sw("aiTagSuggestions", "Suggest tags and studio while playing", "Once per post, shows tags from similar posts under the real tags, and the studio a watermark names next to the studio; click one to add it.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
+          sw("aiAutoStudio", "Set the studio automatically", "When a post has no studio and its watermark names one, set it without asking.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") && on("aiTagSuggestions") }),
           sw("aiHideTagSearch", "Hide tag search", "Hides the + for adding tags; add tags from the suggestions instead.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") && on("aiTagSuggestions") }),
           sw("aiHideSearchBarTags", "No tags in the search bar", "The search bar leaves out tags, so you search by what is in the picture.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
           sw("aiHideSearchBarPerformers", "No performers in the search bar", "The search bar leaves out performers.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),

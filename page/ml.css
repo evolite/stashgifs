@@ -540,3 +540,13 @@
   .sg-dropped .sg-verified { animation: none; }
 }
 .sg-lite .sg-dropped .sg-face { animation: none; }
+
+.sg-reel-info .sg-added,
+.sg-reel-info .sg-added a { animation: sg-added 1.2s ease-out both; }
+@keyframes sg-added {
+  from { color: var(--sg-accent); text-shadow: var(--sg-added-glow); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-reel-info .sg-added,
+  .sg-reel-info .sg-added a { animation: none; }
+}

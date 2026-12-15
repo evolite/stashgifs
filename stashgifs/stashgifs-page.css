@@ -29,6 +29,7 @@
   --sg-soft-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
   --sg-success-glow: 0 0 0 0 color-mix(in srgb, var(--sg-accent) 75%, transparent);
   --sg-success-glow-out: 0 0 0 14px transparent;
+  --sg-added-glow: 0 0 10px color-mix(in srgb, var(--sg-accent) 85%, transparent);
 
   --sg-glass-bg: color-mix(in srgb, var(--sg-surface) 88%, transparent);
   --sg-glass-blur: blur(12px);
@@ -1536,6 +1537,16 @@ body.sg-reel-full {
   .sg-dropped .sg-verified { animation: none; }
 }
 .sg-lite .sg-dropped .sg-face { animation: none; }
+
+.sg-reel-info .sg-added,
+.sg-reel-info .sg-added a { animation: sg-added 1.2s ease-out both; }
+@keyframes sg-added {
+  from { color: var(--sg-accent); text-shadow: var(--sg-added-glow); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-reel-info .sg-added,
+  .sg-reel-info .sg-added a { animation: none; }
+}
 
 .sg-edit .react-select__control {
   min-height: 40px;

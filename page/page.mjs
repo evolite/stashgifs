@@ -344,6 +344,7 @@
         ["Search", [
           sw("aiSearch", "Visual search", "Search by what is in the picture, and show More like this on posts.", false, { when: on("mlEnabled", true) }),
           sw("aiTagSuggestions", "Suggest tags and studio while playing", "Once per post, shows tags from similar posts under the real tags, and the studio a watermark names next to the studio; click one to add it.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
+          sw("aiAutoStudio", "Set the studio automatically", "When a post has no studio and its watermark names one, set it without asking.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") && on("aiTagSuggestions") }),
           sw("aiHideTagSearch", "Hide tag search", "Hides the + for adding tags; add tags from the suggestions instead.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") && on("aiTagSuggestions") }),
           sw("aiHideSearchBarTags", "No tags in the search bar", "The search bar leaves out tags, so you search by what is in the picture.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
           sw("aiHideSearchBarPerformers", "No performers in the search bar", "The search bar leaves out performers.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),

@@ -225,6 +225,7 @@
       markerTitles: settings.searchMarkersByName === true,
       tagSuggest: settings.mlEnabled !== false && settings.aiTagSuggestions === true,
       studioSuggest: settings.mlEnabled !== false && settings.aiTagSuggestions === true,
+      studioAuto: settings.mlEnabled !== false && settings.aiTagSuggestions === true && settings.aiAutoStudio === true,
       placeholderText: settings.showPerformerPlaceholderText !== false,
       hideTagSearch: settings.aiHideTagSearch === true,
       bookmark: settings.showBookmarkButton === true,
