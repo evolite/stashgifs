@@ -7,8 +7,18 @@ Feeds are the tabs above the reel.
 **Everything** is always the last tab. Up to two feeds come before it. At first they are **For you** (with ML) and your saved Stash filters, picked at random; change them in **Settings → Filters & search → Feeds**:
 
 - **For you**: picked for you by ML (see [ML features](ml.md)). It's added for you when ML turns on.
-- **My searches**: a search you saved.
-- **Stash filters**: a saved marker or image filter from Stash.
+- **My searches (all types)**: a search you saved on the GIFs page.
+- **Stash filters (markers or images)**: a saved marker or image filter from Stash.
+
+### My searches or Stash filters?
+
+| | My searches | Stash filters |
+|---|---|---|
+| Made where | On the GIFs page: pick tags, performers, studios or a marker title in [search](search.md), then **Save** | On Stash's **Markers** or **Images** page |
+| Filter by | Tags, performers, studios and marker title | Anything Stash can filter on: rating, date, resolution and more |
+| Shows | Every type you have on in **Settings → Content**, mixed: markers, shorts, images, random clips, scene previews | One type: markers for a marker filter, images for an image filter |
+| Order | Shuffled | The filter's own sort order from Stash |
+| Saved in | StashGifs settings | Stash |
 
 Click a tab to open that feed. Click the active tab again for a new shuffle.
 
