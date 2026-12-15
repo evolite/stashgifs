@@ -1399,6 +1399,30 @@
     onFilter(kind, item);
   });
 
+  const HOVER_CARDS = {
+    performer: { query: "useFindPerformerQuery", field: "findPerformer", card: "PerformerCard", prop: "performer" },
+    studio: { query: "useFindStudioQuery", field: "findStudio", card: "StudioCard", prop: "studio" },
+  };
+
+  function HoverCardContent({ kind, id }) {
+    const spec = HOVER_CARDS[kind];
+    const { data } = api.GQL[spec.query]({ variables: { id } });
+    const Card = component(spec.card);
+    const item = data?.[spec.field];
+    if (!item || !Card) return h("div", { className: "sg-hover-card sg-hover-card-loading" });
+    return h("div", { className: `sg-hover-card ${kind}-popover-card` }, h(Card, { [spec.prop]: item, zoomIndex: 0 }));
+  }
+
+  function HoverCard({ kind, id, children }) {
+    const HoverPopover = component("HoverPopover");
+    const spec = HOVER_CARDS[kind];
+    if (!HoverPopover || !id || typeof api.GQL?.[spec.query] !== "function") return children;
+    return h(HoverPopover, {
+      className: "sg-hover", placement: "top", enterDelay: 500, leaveDelay: 100,
+      content: h(HoverCardContent, { kind, id }),
+    }, children);
+  }
+
   function PerformerBadge({ performer, date, showAge, tiers, onFilter, dropped = false }) {
     const age = showAge ? ageOf(performer.birthdate, date) : null;
     const rated = tiers && performer.rating100 > 0;
@@ -2392,17 +2416,18 @@
             type: "button", className: "sg-marker-title", onClick: () => onFilter?.("marker", { name: post.markerTitle }),
             title: `Show markers named ${post.markerTitle}`,
           }, h(Icon, { icon: Solid.faPlay }), post.markerTitle),
-          display.studio && studio && h(Link, {
+          display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
             className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
             title: `Filter by ${studio.name} (Ctrl+click opens the studio)`,
-          }, studio.name),
+          }, studio.name)),
           studioGuess && h("button", {
             type: "button", className: "sg-studio-suggested", onClick: takeStudio,
             title: studio ? `The watermark says ${studioGuess.name}. Click to make it the studio instead of ${studio.name}.` : `The watermark says ${studioGuess.name}. Click to set it as the studio.`,
             "aria-label": `Set studio to ${studioGuess.name}`,
           }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"), " ", studioGuess.name)),
         h("div", { className: "sg-post-row" },
-          (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(PerformerBadge, { key: performer.id, performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, dropped: performer.id === droppedId })),
+          (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
+            h(PerformerBadge, { performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, dropped: performer.id === droppedId }))),
           !allPeople && performers.length > PERFORMER_LIMIT && h(MoreToggle, { count: performers.length - PERFORMER_LIMIT, noun: "performers", onClick: () => setAllPeople(true) }),
           h(Badge, { key: `placeholder:${placeholderKey}`, className: `tag-item tag-link sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}${faces ? " sg-placeholder-ml" : ""}${people.length > 0 && !suggestedName ? " sg-subtle" : ""}`, variant: "secondary" },
             h("button", {

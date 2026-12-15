@@ -1437,3 +1437,18 @@ body.sg-reel-full {
 .sg-add-tag:hover,
 .sg-add-tag:focus-visible { color: var(--sg-accent, var(--primary, #137cbd)); border-color: var(--sg-accent, var(--primary, #137cbd)); }
 .sg-add-tag.sg-on { color: var(--sg-accent, var(--primary, #137cbd)); border-color: var(--sg-accent, var(--primary, #137cbd)); border-style: solid; transform: rotate(45deg); }
+
+.sg-hover {
+  display: inline-flex;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.hover-popover-content .sg-hover-card {
+  max-width: 260px;
+}
+
+.hover-popover-content .sg-hover-card-loading {
+  width: 240px;
+  height: 320px;
+}
