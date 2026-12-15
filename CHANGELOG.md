@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.3.2] - 2026-12-15
+
+### Bug Fixes
+
+- Phone tabs keep their names and scroll instead of shrinking
+
+### Features
+
+- A Cam chip next to the studio when StashNet reads a cam stream's overlay on screen
+- Who's this? shows one suggestion at a time; a No looks again for a moment and brings the next sure one, its photos already loaded
+- No in Who's this? goes back to the video; the circle keeps searching and the next sure match comes up a few seconds later, with Undo for the earlier No's
+- A visual search, More like this or Stash filter from search stays as a tab you can go back to, until the next one replaces it
+- Shorter header: search folds into a magnifier on mid-size screens, tab names stop at 12 letters, the update notice is a dot on the gear (and a link in Settings), the open tab stays in view on phones
+- Is this? links the suggested performer's profiles written on screen (StashNet's handle urls); Report an issue replaces the GitHub link in Settings; fix Undo after a No
+- Studios show their logo, small, instead of the name (the name stays when a studio has no logo)
+- The cam recording mark is a Camgirl chip in Is this? instead of next to the studio; smaller studio logos
+- Who's this? takes the cam recording mark from StashNet's text answer too, so the Camgirl chip shows without studio suggestions
+- Studio logos sit in a fixed-size round pill, scaled to fit, so wide and square logos read the same size
+- Favorites can be one of the two feed tabs
+- Studio logos drop the pill background and get a stronger shadow, so they read on bright and dark video alike
+
 ## [10.3.1] - 2026-12-15
 
 ### Bug Fixes
