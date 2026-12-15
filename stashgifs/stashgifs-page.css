@@ -725,7 +725,17 @@ body.sg-reel-full {
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
 }
 
-.sg-reel-info .sg-performer > a > div {
+.sg-reel-info .sg-performer > a,
+.sg-reel-info .sg-performer > button {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  line-height: 1;
+}
+
+.sg-reel-info .sg-performer > a > div,
+.sg-reel-info .sg-performer > button > div {
   display: inline-flex;
   align-items: center;
 }
@@ -1293,10 +1303,6 @@ body.sg-reel-full {
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
 }
 
-.sg-reel-info .sg-performer > button > div {
-  display: inline-flex;
-  align-items: center;
-}
 .sg-placeholder > button {
   padding: 0;
   border: 0;
