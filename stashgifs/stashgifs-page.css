@@ -1518,13 +1518,12 @@ body.sg-reel-full {
   color: var(--sg-on-accent);
   font-size: 9px;
   text-shadow: none;
-  animation: sg-check-pop 2.4s cubic-bezier(0.2, 1.6, 0.4, 1) 0.35s both;
+  animation: sg-check-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) 0.35s both;
 }
 @keyframes sg-check-pop {
   0% { opacity: 0; transform: scale(0); }
-  15% { opacity: 1; transform: scale(1.15); }
-  25%, 80% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 1; transform: scale(1); }
 }
 .sg-dropped-name { animation: sg-name-flash 1.6s ease-out 0.35s both; }
 @keyframes sg-name-flash {
@@ -1534,9 +1533,8 @@ body.sg-reel-full {
 @media (prefers-reduced-motion: reduce) {
   .sg-dropped .sg-face::before { display: none; }
   .sg-dropped .sg-performer-image, .sg-dropped .sg-face-initial, .sg-dropped .sg-face, .sg-dropped-name { animation: none; }
-  .sg-dropped-check { animation: sg-check-fade 2.4s step-end both; }
+  .sg-dropped-check { animation: none; }
 }
-@keyframes sg-check-fade { to { opacity: 0; } }
 .sg-lite .sg-dropped .sg-face { animation: none; }
 
 .sg-edit .react-select__control {
