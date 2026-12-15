@@ -737,7 +737,10 @@
     const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
     const scroller = useRef(null);
     const { active, register } = useActivePost(scroller);
-    const [muted, setMuted] = useState(true);
+    const startWithSound = settings?.startWithSound === true;
+    const [muted, setMuted] = useState(!startWithSound);
+    useEffect(() => setMuted(!startWithSound), [startWithSound]);
+    const soundBlocked = useCallback(() => setMuted(true), []);
     const [volume, setVolume] = useState(storedVolume);
     const changeVolume = useCallback((value) => {
       setMuted(value === 0);
@@ -886,7 +889,7 @@
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
         hd, maxRes: Number(settings.maxResolution) || 0, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
         favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
-        onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
+        onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onSoundBlocked: soundBlocked, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
         error ? h("span", { className: "text-danger" }, error)

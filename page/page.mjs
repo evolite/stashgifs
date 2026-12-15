@@ -386,6 +386,7 @@
           row("videoQuality", "Video quality", "HD plays full scenes from Stash; preview clips load fastest.", () => select(hd ? String(Number(settings.maxResolution) || 0) : "preview",
             [["preview", "Preview clips"], ["0", "HD"], ["2160", "HD up to 4K"], ["1080", "HD up to 1080p"], ["720", "HD up to 720p"], ["480", "HD up to 480p"]],
             (value) => { onHd(value !== "preview"); if (value !== "preview") onSave({ maxResolution: Number(value) }); }, "Video quality")),
+          sw("startWithSound", "Start with sound", "Posts play with sound when the page opens. If the browser blocks sound before you've clicked the page, they start muted.", false),
           sw("trackWatchHistory", "Watch history", "Update play count and resume time in Stash.", true),
         ]],
         ["Browsing", [

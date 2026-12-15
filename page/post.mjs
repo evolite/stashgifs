@@ -219,7 +219,7 @@
   }
 
   function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
-    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onToggleMute, onVolume, onSimilar, onDone, register, actions }) {
+    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onToggleMute, onSoundBlocked, onVolume, onSimilar, onDone, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const intl = useIntl();
@@ -336,8 +336,14 @@
       if (!element) return;
       element.muted = muted;
       element.volume = volume;
-      if (active && !paused) element.play().catch(() => {});
-      else element.pause();
+      if (active && !paused) {
+        element.play().catch((error) => {
+          if (error?.name !== "NotAllowedError" || element.muted) return;
+          element.muted = true;
+          onSoundBlocked?.();
+          element.play().catch(() => {});
+        });
+      } else element.pause();
     }, [active, paused, muted, volume, playback?.src, near]);
 
     const still = !playback && !failed;

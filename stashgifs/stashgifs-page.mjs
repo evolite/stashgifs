@@ -1793,7 +1793,10 @@
     const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
     const scroller = useRef(null);
     const { active, register } = useActivePost(scroller);
-    const [muted, setMuted] = useState(true);
+    const startWithSound = settings?.startWithSound === true;
+    const [muted, setMuted] = useState(!startWithSound);
+    useEffect(() => setMuted(!startWithSound), [startWithSound]);
+    const soundBlocked = useCallback(() => setMuted(true), []);
     const [volume, setVolume] = useState(storedVolume);
     const changeVolume = useCallback((value) => {
       setMuted(value === 0);
@@ -1942,7 +1945,7 @@
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
         hd, maxRes: Number(settings.maxResolution) || 0, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
         favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
-        onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
+        onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onSoundBlocked: soundBlocked, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
         error ? h("span", { className: "text-danger" }, error)
@@ -2172,7 +2175,7 @@
   }
 
   function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
-    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onToggleMute, onVolume, onSimilar, onDone, register, actions }) {
+    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onToggleMute, onSoundBlocked, onVolume, onSimilar, onDone, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const intl = useIntl();
@@ -2289,8 +2292,14 @@
       if (!element) return;
       element.muted = muted;
       element.volume = volume;
-      if (active && !paused) element.play().catch(() => {});
-      else element.pause();
+      if (active && !paused) {
+        element.play().catch((error) => {
+          if (error?.name !== "NotAllowedError" || element.muted) return;
+          element.muted = true;
+          onSoundBlocked?.();
+          element.play().catch(() => {});
+        });
+      } else element.pause();
     }, [active, paused, muted, volume, playback?.src, near]);
 
     const still = !playback && !failed;
@@ -3086,6 +3095,7 @@
           row("videoQuality", "Video quality", "HD plays full scenes from Stash; preview clips load fastest.", () => select(hd ? String(Number(settings.maxResolution) || 0) : "preview",
             [["preview", "Preview clips"], ["0", "HD"], ["2160", "HD up to 4K"], ["1080", "HD up to 1080p"], ["720", "HD up to 720p"], ["480", "HD up to 480p"]],
             (value) => { onHd(value !== "preview"); if (value !== "preview") onSave({ maxResolution: Number(value) }); }, "Video quality")),
+          sw("startWithSound", "Start with sound", "Posts play with sound when the page opens. If the browser blocks sound before you've clicked the page, they start muted.", false),
           sw("trackWatchHistory", "Watch history", "Update play count and resume time in Stash.", true),
         ]],
         ["Browsing", [
