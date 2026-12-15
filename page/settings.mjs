@@ -314,7 +314,7 @@
         h("span", { className: "sg-settings-hint" }, version && h("span", { className: "sg-version" }, `StashGifs ${version} (`,
             h("a", { href: `${RELEASES_URL}/tag/v${version}`, target: "_blank", rel: "noopener noreferrer" }, "what's new"), ") · "),
           update && h(React.Fragment, null, h(Link, { className: "sg-update", to: "/settings?tab=plugins", onClick: onClose }, `StashGifs ${update} is available`), " · "),
-          "Shared with the full app and saved in Stash."),
+          "Saved in Stash."),
         h(Button, { variant: "link", onClick: onTour }, "Take the tour"),
         h("a", { className: "btn btn-link", href: DISCOURSE_URL, target: "_blank", rel: "noreferrer" }, "Discourse"),
         h("a", { className: "btn btn-link", href: "https://github.com/evolite/stashgifs/issues/new", target: "_blank", rel: "noreferrer" }, "Report an issue"),

@@ -160,7 +160,7 @@
       return fallback;
     }
   };
-  const appSettings = () => readJSON(SETTINGS_KEY, {}) || {};
+  const localSettings = () => readJSON(SETTINGS_KEY, {}) || {};
   const sameJSON = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   function migrated(stored) {
@@ -169,9 +169,9 @@
     return settings;
   }
 
-  function useAppSettings(client) {
+  function useSettings(client) {
     const fromStash = useStashConfiguration().data?.configuration?.plugins?.stashgifs?.settings;
-    const [settings, setSettings] = useState(() => (fromStash && typeof fromStash === "object" ? migrated(fromStash) : appSettings()));
+    const [settings, setSettings] = useState(() => (fromStash && typeof fromStash === "object" ? migrated(fromStash) : localSettings()));
     const [loaded, setLoaded] = useState(false);
     const timer = useRef(null);
     useEffect(() => {

@@ -15,46 +15,12 @@ export function listFiles() {
     .filter((f) => CHECKED.test(f));
 }
 
-function scriptComments(text, offset, typescript) {
+function findComments(text) {
   const ast = parse(text, {
     sourceType: 'module',
-    plugins: typescript ? ['typescript'] : [],
     allowReturnOutsideFunction: true,
   });
-  return ast.comments.map((c) => ({ start: c.start + offset, end: c.end + offset, value: c.value }));
-}
-
-function cssComments(text) {
-  const found = [];
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (ch === '"' || ch === "'") {
-      i++;
-      while (i < text.length && text[i] !== ch) i += text[i] === '\\' ? 2 : 1;
-    } else if (ch === '/' && text[i + 1] === '*') {
-      const end = text.indexOf('*/', i + 2) + 2;
-      found.push({ start: i, end, value: text.slice(i + 2, end - 2) });
-      i = end - 1;
-    }
-  }
-  return found;
-}
-
-function htmlComments(text) {
-  const found = [];
-  for (const m of text.matchAll(/<!--([\s\S]*?)-->/g)) {
-    found.push({ start: m.index, end: m.index + m[0].length, value: m[1] });
-  }
-  for (const m of text.matchAll(/(<script(?![^>]*\bsrc=)[^>]*>)([\s\S]*?)<\/script>/g)) {
-    found.push(...scriptComments(m[2], m.index + m[1].length, false));
-  }
-  return found;
-}
-
-export function findComments(file, text) {
-  if (file.endsWith('.css')) return cssComments(text);
-  if (file.endsWith('.html')) return htmlComments(text);
-  return scriptComments(text, 0, file.endsWith('.ts'));
+  return ast.comments.map((c) => ({ start: c.start, end: c.end, value: c.value }));
 }
 
 function fillsEmptyBlock(masked, c) {
@@ -62,7 +28,7 @@ function fillsEmptyBlock(masked, c) {
 }
 
 export function disallowedComments(file, text) {
-  const comments = findComments(file, text);
+  const comments = findComments(text);
   let masked = text;
   for (const c of comments) masked = masked.slice(0, c.start) + ' '.repeat(c.end - c.start) + masked.slice(c.end);
   return comments.filter((c) => !ALLOWED.test(c.value) && !fillsEmptyBlock(masked, c));

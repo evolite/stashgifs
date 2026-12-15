@@ -25,19 +25,11 @@ describe('no comments', () => {
       'export { a, url, t };',
       '',
     ].join('\n');
-    const bad = disallowedComments('src/x.ts', source).map((c) => c.value.trim());
+    const bad = disallowedComments('scripts/x.mjs', source).map((c) => c.value.trim());
     assert.deepEqual(bad, ['prose', 'trailing', '* doc']);
     assert.equal(
-      stripComments(source, disallowedComments('src/x.ts', source)),
+      stripComments(source, disallowedComments('scripts/x.mjs', source)),
       source.replace('// prose\n', '').replace(' // trailing', '').replace('/** doc */\n', ''),
-    );
-  });
-
-  it('finds comments in CSS and HTML without touching strings', () => {
-    assert.deepEqual(disallowedComments('a.css', 'a { content: "/* no */"; } /* yes */').map((c) => c.value), [' yes ']);
-    assert.deepEqual(
-      disallowedComments('scripts/a.html', '<!-- yes --><script>let x = 1; // inline</script><script src="a.js"></script>').map((c) => c.value.trim()),
-      ['yes', 'inline'],
     );
   });
 });

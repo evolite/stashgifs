@@ -63,7 +63,7 @@ How the GIFs page is built. It's a viewer: media first, controls floating over i
 - Say **ML**, not AI.
 - Every visible "StashNet" links to the StashNet page (`/plugins/stashnet`). Tooltips can't hold links, so don't name
   StashNet there.
-- No parity disclaimers ("only in the full app", "not on the page yet") anywhere in the UI. Describe what a setting
+- No disclaimers about missing features ("not here yet") anywhere in the UI. Describe what a setting
   does.
 - Plain, short UI text: "OK" over "Close" for an empty result; typed guesses end with "?".
 

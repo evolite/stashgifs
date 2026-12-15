@@ -281,7 +281,7 @@
     const loadingComponents = api.hooks.useLoadComponents(NEEDED.map((name) => loadable[name]).filter(Boolean));
     const client = useApolloClient();
     const stashNet = useStashNet(client);
-    const [settings, saveSettings, settingsLoaded] = useAppSettings(client);
+    const [settings, saveSettings, settingsLoaded] = useSettings(client);
     const feedSettings = useFeedSettings(settings);
     const display = useMemo(() => displayOf(settings), [settings]);
     const [settingsOpen, setSettingsOpen] = useState(false);
