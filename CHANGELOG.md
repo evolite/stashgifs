@@ -5,6 +5,102 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.0.0] - 2026-12-15
+
+### Bug Fixes
+
+- Tier badge photos crop from the top so tall portraits keep the face; page tags spaced like the app
+- Closing "Is this?" or settings no longer scrolls back to an earlier post
+- The match % circle on "Is this?" was cut off at the photo's bottom edge
+- The scan line on "Is this?" stays on the photo, and is left out in light mode or with reduced motion
+- Leave the "Is this?" effects out on weak devices instead of in light mode
+- The progress bar was invisible after the theme removal
+- Accent colour follows Stash themes that only recolour buttons
+- "Is this?" no longer suggests someone already on the post
+- Edits on a post survive coming back to the feed
+- A fresh visit to the GIFs page gets a new feed; only Back restores the last one
+- The search bar appears all at once with a short fade
+- Suggested tags sit in line with the post's tags
+- Suggested tags use the same badge as the post's tags, so size and line match
+- Suggested tags show up; each types itself out in turn, then stays clickable
+- Suggested tags appear more often, and an empty answer erases the guess
+- A suggested tag you add stays where you clicked it
+- The match confidence applies to every face suggestion
+- The | goes away with the suggestions when there are none
+- Bring back filterOnClick and MoreToggle
+- The placeholder text only shows on posts without performers
+- "Is this?" says No one new when the post already has performers
+- A face match whose name is written on screen is suggested even under the confidence
+- After Yes, the typed name hands over to the performer without a double
+- Stash saved filters sorted Random shuffle anew each time
+- A Stash saved filter with its own sort keeps that exact order
+- Typing in the search box no longer pauses the post
+- Clicking the video to close "Is this?" doesn't pause it again
+- A performer added on a post with performers drops into the ring too
+- A performer you just added shows even if their gender is hidden
+- Is this? leaves out genders the page hides; one name per suggestion
+- Hide tag search hides the + after the tags too
+- Adding a performer you already have is instant, with photo, and no toast
+- Handles that are a misread of the suggested name are hidden too
+
+### Features
+
+- Settings button shows three dots, like the app
+- One centred toolbar, HD moves into settings as Video quality
+- Feeds setting, saved filters in the filter panel, performer pictures and age
+- Click to filter, bookmark, tier badges, title and auto-hide settings
+- Show 10 tags and 3 performers, then a toggle for the rest, like the app
+- ML main switch in both versions; page settings rebuilt like the app's
+- The app's icons, compact settings, pause while settings are open
+- For you follows the ML switch; GIFs page uses Stash's own shortcuts
+- 1-9 and 0 rate the post again (0 = 10); r + digits still works
+- ML performer suggestions on the GIFs page
+- ML features says it requires StashNet, with a link; no 'not here yet' notes in settings
+- "Is this?" as one card: performer photo with the face inset, dots for the other matches, round No/Yes
+- "Is this?" opens at once on the frame you're on, scanning it, and fills in the match in the same card
+- Videos pause while a search box, picker, window or popover is in use
+- "Is this?" side by side, the frame next to the performer, with the match % on the seam
+- "Is this?" back to one picture with the face inset; just "Is this" above the name
+- Performer details on "Is this?" (i), and the match % on the face circle
+- Turning ML on opens For you, adding it as a feed tab when there is room
+- No theme settings inside Stash; the page uses Stash's own colours
+- Undo a No on "Is this?" (U), and No on the last match no longer closes the window
+- A No on "Is this?" is forgotten once you scroll away from the post
+- One weak-device check for the whole page; all heavy effects off behind it
+- Follow the Stash theme's panel colour, muted text, rounded corners and text-on-accent
+- "Is this?" match % as a ring around the face that fills to the score
+- "Is this?" answers as a split No | Yes bar, with "Not sure, ask me later" above
+- "Is this?" face circle shows a tight square crop centred on the face
+- Volume slider pops out of the sound button
+- The app's ML look on everything ML
+- Show StashNet's face picture when the frame on screen has no face
+- Filters live in the search box, like the full app
+- Marker title search and Save search, like the full app
+- For you learns from watch time
+- Suggested tags while playing
+- Suggested tags ask after half a second, like face suggestions
+- Suggested tags ask after 2 seconds of playing, to spare slower ML servers
+- The suggested-tag shimmer shows from the moment a post is on screen until the suggestions arrive
+- Suggested tags look like the post's own tags, and type a guess while StashNet looks
+- Long tag lists fade out with Show all, and suggestions get their own line
+- When the suggestions are done, the # is backspaced away too
+- "Is this?" shows StashNet's face picture when the frame on screen has no face
+- "Is this?" also reads names on screen with StashNet's text reading
+- Studio suggestion from watermarks, and @handles on screen
+- Suggested tags type out right after the post's own tags again
+- Tags stop at 8 with an "N more" button, suggestions after it
+- Opens on the feed you used last instead of always For you
+- Performer placeholder with ML on and off, and a wand for More like this
+- "Who's this?" types itself out when a post comes on screen
+- Performer rating rings replace the tier wreaths
+- Who's this? types real performer names, sharing the tag typing; no StashDB tick
+- Rating rings in 20 steps on a curve, so high ratings stand apart
+- The performer placeholder types the name "Is this?" is asking about
+- A performer added from "Is this?" drops into the ring
+- A + after the tags opens the editor, and closes it again
+- No @handle chips; performers are suggested by name only
+- The GIFs page inside Stash is the default; the standalone app is the option
+
 ## [9.6.0] - 2026-12-14
 
 ### Bug Fixes
