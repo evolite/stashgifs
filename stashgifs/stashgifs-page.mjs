@@ -1608,10 +1608,8 @@
     return { ...item, at: playback.clip ? post.start + element.currentTime : element.currentTime + playback.offset };
   }
 
-  const TASTE_KEY = "stashgifs-foryou-taste";
-  const TASTE_DECAY = 0.98;
-  const TASTE_MAX = 5;
-  const TASTE_SIZE = 400;
+  const LIKES_KEY = "stashgifs-foryou-likes";
+  const LIKES_MAX = 200;
   const ECHO_SHARE = 0.3;
 
   function engagement(seconds, duration) {
@@ -1623,34 +1621,24 @@
     return seconds < 3 && watched < 0.3 ? -1 : 0;
   }
 
-  function tasteKeys(post) {
-    const tags = [...new Set((post.shownTags || []).map((tag) => String(tag.id)))];
-    const people = [...new Set((post.performers || []).map((performer) => String(performer.id)))];
-    const tagWeight = 0.5 / Math.sqrt(Math.max(tags.length, 1));
-    const personWeight = 1 / Math.sqrt(Math.max(people.length, 1));
-    return [...tags.map((id) => [`t:${id}`, tagWeight]), ...people.map((id) => [`p:${id}`, personWeight])];
-  }
-
-  const readTaste = () => new Map(Object.entries(readJSON(TASTE_KEY, {})).filter(([, value]) => Number.isFinite(value)));
-  const tasteOf = (taste, post) => tasteKeys(post).reduce((total, [key, weight]) => total + (taste.get(key) ?? 0) * weight, 0);
-
-  function learnTaste(post, score) {
-    const taste = readTaste();
-    for (const [key, value] of taste) taste.set(key, value * TASTE_DECAY);
-    for (const [key, weight] of tasteKeys(post)) taste.set(key, Math.max(-TASTE_MAX, Math.min(TASTE_MAX, (taste.get(key) ?? 0) + score * weight)));
-    const kept = [...taste].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, TASTE_SIZE);
+  function noteLike(post) {
+    if (!post.similar) return;
+    const key = `${post.similar.type}:${post.similar.id}`;
+    const list = (readJSON(LIKES_KEY, []) || []).filter((like) => `${like.type}:${like.id}` !== key);
+    list.push({ type: post.similar.type, id: String(post.similar.id), signal: "like" });
     try {
-      localStorage.setItem(TASTE_KEY, JSON.stringify(Object.fromEntries(kept)));
+      localStorage.setItem(LIKES_KEY, JSON.stringify(list.slice(-LIKES_MAX)));
     } catch {
       return;
     }
   }
-
-  function rankByTaste(posts) {
-    const taste = readTaste();
-    const size = Math.max(posts.length, 1);
-    const ranked = posts.map((post, index) => [tasteOf(taste, post) + 1 - index / size, post]).sort((a, b) => b[0] - a[0]);
-    posts.splice(0, posts.length, ...ranked.map(([, post]) => post));
+  function sentLikes(sent) {
+    const done = new Set(sent.map((like) => `${like.type}:${like.id}`));
+    try {
+      localStorage.setItem(LIKES_KEY, JSON.stringify((readJSON(LIKES_KEY, []) || []).filter((like) => !done.has(`${like.type}:${like.id}`))));
+    } catch {
+      return;
+    }
   }
 
   const SAVED_RESOLUTIONS = {
@@ -2153,12 +2141,14 @@
     const fetchHits = useCallback(async (current) => {
       const types = mlTypes(content);
       const page = { types, limit: ML_PAGE, offset: current.fetched };
+      const likes = feed.key === "foryou" ? readJSON(LIKES_KEY, []) || [] : [];
       const args = feed.key === "foryou"
-        ? { mode: "for_you", ...page, seed }
+        ? { mode: "for_you", ...page, seed, ...(likes.length > 0 && { react: likes }) }
         : feed.text
           ? { mode: "search", text: feed.text, ...page }
           : { mode: "similar", item: feed.item, ...page };
       const answer = await askStashNet(client, args);
+      if (answer && likes.length > 0) sentLikes(likes);
       if (answer?.problem && feed.key === "foryou" && COLD_START.has(answer.problem)) {
         current.cold = true;
         return;
@@ -2227,7 +2217,6 @@
           return local < seen.size - RECENT_SEEN ? [2, local] : null;
         };
         current.pool.push(...next);
-        rankByTaste(current.pool);
         const fresh = current.pool.map((post, rank) => ({ post, rank, age: staleness(post) }))
           .filter(({ age }) => age)
           .sort((a, b) => a.age[0] - b.age[0] || a.age[1] - b.age[1] || a.rank - b.rank)
@@ -2395,7 +2384,7 @@
         clearInterval(timer);
         const score = engagement(watch.seconds, watch.duration);
         if (!score) return;
-        learnTaste(post, score);
+        if (score >= 1) noteLike(post);
         if (score > 0) likedRef.current(post);
       };
     }, [activePost?.key, tracking]);
