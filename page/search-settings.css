@@ -213,6 +213,8 @@
 .sg-whats-new li + li { margin-top: 0.35rem; }
 .sg-whats-new-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .sg-whats-new-foot a { color: var(--sg-muted); font-size: 0.85rem; }
+.sg-whats-new-actions { display: flex; align-items: center; gap: 0.25rem; }
+.sg-whats-new-actions .btn-link { color: var(--sg-accent); }
 
 .sg-settings .modal-header { align-items: center; gap: 1rem; }
 .sg-settings .modal-header .sg-settings-search { max-width: 18rem; margin-left: auto; }

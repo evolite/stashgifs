@@ -2947,7 +2947,7 @@
     try { localStorage.setItem(SEEN_VERSION_KEY, version); } catch { }
   };
 
-  function WhatsNew() {
+  function WhatsNew({ onTour }) {
     const notes = WHATS_NEW;
     const [seen, setSeen] = useState(readSeenVersion);
     const [open, setOpen] = useState(false);
@@ -2976,7 +2976,9 @@
             h("ul", null, notes.items.map((item) => h("li", { key: item }, withStashNetLinks(item)))),
             h("div", { className: "sg-whats-new-foot" },
               h("a", { href: `${RELEASES_URL}/tag/v${notes.version}`, target: "_blank", rel: "noopener noreferrer" }, "All release notes"),
-              h(Button, { variant: "primary", size: "sm", onClick: done }, "Got it"))))));
+              h("span", { className: "sg-whats-new-actions" },
+                h(Button, { variant: "link", size: "sm", onClick: () => { done(); onTour(); } }, "Take the tour"),
+                h(Button, { variant: "primary", size: "sm", onClick: done }, "Got it")))))));
   }
 
   function UpdateHint({ data }) {
@@ -3737,7 +3739,7 @@
               variant: "secondary", className: "sg-icon-button sg-settings-button", active: showSettings, title: "Settings",
               onClick: () => setSettingsOpen(true),
             }, h(Icon, { icon: Solid.faGear || Solid.faCog })),
-            h(WhatsNew),
+            h(WhatsNew, { onTour: () => setTourStep(1) }),
             h(UpdateHint, { data: packages.data }))),
         chips.length > 0 && h("div", { className: "sg-chips" },
           chips.map(({ item, kind, remove }) => h(Badge, { key: `${kind}:${item.id}`, variant: "secondary", className: "tag-item sg-pill sg-chip" },
