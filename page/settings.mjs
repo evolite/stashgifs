@@ -218,7 +218,7 @@
           size("buttonSize", "Button size", "How big the buttons down the side of a post are.", 70, 160),
           chips("performerExtras", "Performer extras", "Age is the age at production (marked *) when the date is known. Rating rings fill around the photo by the performer's rating.",
             [["showProductionAge", "Age", false], ["showStudioChips", "Studio", true], ["showPerformerEmbellishment", "Rating rings", false]]),
-          chips("showPerformers", "Show performers", "Other covers trans, intersex and non-binary. Performers without a gender set are always shown.",
+          chips("showPerformers", "Show performers", "Other covers trans, intersex and non-binary. Performers without a gender set are always shown. ML performer suggestions don't suggest performers who aren't shown.",
             [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
         ]],
       ], h(ThemeNote)],
