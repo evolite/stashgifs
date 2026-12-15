@@ -1247,7 +1247,7 @@
       variant: "link", className: "sg-faces-undo", onClick: undo,
       title: `Undo No on ${matchName(declined.at(-1))} (U)`, "aria-label": `Undo No on ${matchName(declined.at(-1))} (U)`,
     }, h(Icon, { icon: Solid.faRotateLeft }), " Undo");
-    const footer = answering
+    const footer = shown && !loading ? null : answering
         ? h("div", { className: `sg-faces-answer${loading ? " sg-faces-waiting" : ""}` },
           h("div", { className: "sg-faces-later" },
             undoButton,
@@ -1314,13 +1314,17 @@
           h("div", { className: "sg-faces-who" },
             h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, shown.name,
               shown.disambiguation && h("span", { className: "sg-faces-disambiguation" }, `(${shown.disambiguation})`)),
-            !shown.picked && scored && h("div", { className: "sg-faces-chips" },
-              h("span", {
+            h("div", { className: "sg-faces-chips" }, !shown.picked && scored && h("span", {
                 className: "sg-faces-chip", style: { color: scoreText(shown.score) }, tabIndex: 0,
                 title: shown.face != null && shown.face !== shown.score
                   ? `Face match ${Math.round(shown.face * 100)}% + ${shown.handle ? `@${shown.handle}` : "name"} on screen = ${score}%`
                   : `Face match ${score}%${shown.written ? "" : ", name not read on screen"}`,
-              }, `${score}% confidence`)))),
+              }, `${score}% confidence`),
+              h(Button, { variant: "link", className: "sg-faces-check", onClick: onLater || onClose, title: "Let me check (M)" }, "Let me check"),
+              undoButton)),
+          h("div", { className: "sg-faces-round" },
+            h(Button, { variant: "secondary", className: "sg-faces-no", onClick: no, title: "No (N)", "aria-label": "No (N)" }, h(Icon, { icon: Solid.faXmark })),
+            h(Button, { variant: "primary", className: "sg-faces-yes", onClick: yes, title: "Yes (Y)", "aria-label": "Yes (Y)" }, h(Icon, { icon: Solid.faCheck })))),
       ], tools(details.length > 0), readPanel,
         info === "info" && details.length > 0 && h("div", { key: "details", className: "sg-faces-details" },
           h("h3", null, matchName(shown)),
