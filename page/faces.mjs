@@ -313,11 +313,12 @@
         const found = data.scrapeSinglePerformer.find((candidate) => candidate.remote_site_id === id.stash_id);
         return { person: found, pictures: found?.images ?? [] };
       }));
-    const settled = (await Promise.allSettled([own, ...sites])).flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
-    return {
-      pictures: [...new Set(settled.flatMap((result) => result.pictures).filter(Boolean))].slice(0, 12),
-      details: performerDetails(settled.map((result) => result.person).filter(Boolean)),
-    };
+    const gather = (results) => ({
+      pictures: [...new Set(results.flatMap((result) => result.pictures).filter(Boolean))].slice(0, 12),
+      details: performerDetails(results.map((result) => result.person).filter(Boolean)),
+    });
+    const all = Promise.allSettled([own, ...sites]).then((settled) => gather(settled.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []))));
+    return { first: own.then((result) => gather([result]), () => gather([])), all };
   }
 
   function Gallery({ pictures, index, onStep, contain, score, sources, name }) {
@@ -396,7 +397,7 @@
     const linkRow = h(LinkRow, { key: `links:${shown?.id ?? "none"}`, links: readLinks(seen, shown && !shown.picked ? shown.profiles : []) });
     useEffect(() => {
       for (const match of matches.slice(1)) {
-        matchLooks(client, match).then((found) => {
+        matchLooks(client, match).first.then((found) => {
           if (found.pictures[0]) new Image().src = found.pictures[0];
         }, () => {});
       }
@@ -405,14 +406,18 @@
     useEffect(() => {
       setLookAt(0);
       if (!shown) return undefined;
-      setLooks(shown.image_url ? [shown.image_url] : []);
+      const quick = shown.image_url || (shown.local ? `/performer/${shown.id}/image` : null);
+      setLooks(quick ? [quick] : []);
       setDetails([]);
       let live = true;
-      matchLooks(client, shown).then((found) => {
+      const show = (found) => {
         if (!live) return;
         if (found.pictures.length > 0) setLooks(found.pictures);
-        setDetails(found.details);
-      }, () => {});
+        if (found.details.length > 0) setDetails(found.details);
+      };
+      const looking = matchLooks(client, shown);
+      looking.first.then(show, () => {});
+      looking.all.then(show, () => {});
       return () => { live = false; };
     }, [client, shown]);
     useEffect(() => setFrameAt(0), [shown?.frames]);
