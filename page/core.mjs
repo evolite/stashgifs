@@ -287,42 +287,61 @@
   const wrapStep = (length, step) => (index) => (length < 2 ? index : (index + step + length) % length);
 
   const visible = (colour) => Boolean(colour) && colour !== "transparent" && !/^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(colour);
-  function readableOn(color) {
-    const [r, g, b] = (color.match(/[\d.]+/g) || []).map(Number);
-    return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? "#000" : "#fff";
-  }
+  const channels = (colour) => {
+    const [r, g, b, a = 1] = (String(colour).match(/[\d.]+/g) || []).map(Number);
+    return Number.isFinite(b) ? { r, g, b, a } : null;
+  };
+  const colourful = (colour) => {
+    const c = channels(colour);
+    return c && c.a > 0.05 && Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) > 50;
+  };
+  const solid = (colour) => {
+    const c = channels(colour);
+    return c ? `rgb(${c.r}, ${c.g}, ${c.b})` : null;
+  };
+  const firstStop = (image) => String(image).match(/rgba?\([^)]*\)/)?.[0];
+  const readableOn = (colour) => {
+    const c = channels(colour);
+    return c && 0.299 * c.r + 0.587 * c.g + 0.114 * c.b > 150 ? "#000" : "#fff";
+  };
+
+  const THEME_PROBE = '<button class="btn btn-primary">x</button><button class="btn btn-danger">x</button>'
+    + '<div class="custom-control custom-switch"><input type="checkbox" class="custom-control-input" checked><label class="custom-control-label"></label></div>'
+    + '<div class="progress"><div class="progress-bar"></div></div><span class="text-primary">x</span><span class="text-muted">x</span>'
+    + '<div class="card">x</div><div class="modal-content">x</div><div class="dropdown-menu">x</div>';
 
   function themeLook() {
-    const probe = (tag, className) => {
-      const element = document.createElement(tag);
-      element.className = className;
-      element.style.cssText = "position:absolute;visibility:hidden;pointer-events:none";
-      document.body.append(element);
-      const style = getComputedStyle(element);
-      const read = { background: style.backgroundColor, color: style.color, radius: style.borderTopLeftRadius };
-      element.remove();
-      return read;
+    const box = document.createElement("div");
+    box.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;left:-9999px";
+    box.innerHTML = THEME_PROBE;
+    document.body.append(box);
+    const read = (selector, pseudo) => getComputedStyle(box.querySelector(selector), pseudo);
+    const button = read(".btn-primary");
+    const toggle = read(".custom-control-label", "::before");
+    const knob = read(".custom-control-label", "::after");
+    const bar = read(".progress-bar");
+    const card = read(".card");
+    const surfaces = [card.backgroundColor, read(".modal-content").backgroundColor, read(".dropdown-menu").backgroundColor, getComputedStyle(document.body).backgroundColor];
+    const found = {
+      accentFromButton: channels(button.backgroundColor)?.a >= 0.6 && colourful(button.backgroundColor),
+      accents: [button.backgroundColor, toggle.backgroundColor, firstStop(toggle.backgroundImage), firstStop(knob.backgroundImage), bar.backgroundColor, firstStop(bar.backgroundImage), button.color, button.borderTopColor, read(".text-primary").color],
+      onButton: button.color,
+      muted: read(".text-muted").color,
+      danger: read(".btn-danger").backgroundColor,
+      text: card.color,
+      radius: card.borderTopLeftRadius,
     };
-    const button = probe("button", "btn btn-primary");
-    const toggle = document.createElement("div");
-    toggle.className = "custom-control custom-switch";
-    toggle.style.cssText = "position:absolute;visibility:hidden;pointer-events:none";
-    toggle.innerHTML = '<input type="checkbox" class="custom-control-input" checked><label class="custom-control-label"></label>';
-    document.body.append(toggle);
-    const on = getComputedStyle(toggle.lastElementChild, "::before").backgroundColor;
-    toggle.remove();
-    const accent = visible(on) ? on : visible(button.background) && button.background;
-    const card = probe("div", "card");
-    const muted = probe("span", "text-muted");
-    const danger = probe("button", "btn btn-danger");
+    box.remove();
+    const accent = solid(found.accentFromButton ? found.accents[0] : found.accents.find(colourful) ?? (visible(found.accents[0]) && found.accents[0]));
+    const surface = surfaces.find((colour) => channels(colour)?.a >= 0.6);
     return Object.fromEntries(Object.entries({
       "--sg-accent": accent,
-      "--sg-on-accent": accent && (accent === button.background && visible(button.color) ? button.color : readableOn(accent)),
-      "--sg-surface": visible(card.background) && card.background,
-      "--sg-text": visible(card.color) && card.color,
-      "--sg-muted": visible(muted.color) && muted.color,
-      "--sg-danger": visible(danger.background) && danger.background,
-      "--sg-radius": Number.isFinite(parseFloat(card.radius)) && card.radius,
+      "--sg-on-accent": accent && (found.accentFromButton && visible(found.onButton) ? found.onButton : readableOn(accent)),
+      "--sg-surface": surface && solid(surface),
+      "--sg-text": visible(found.text) && found.text,
+      "--sg-muted": visible(found.muted) && found.muted,
+      "--sg-danger": colourful(found.danger) && solid(found.danger),
+      "--sg-radius": Number.isFinite(parseFloat(found.radius)) && found.radius,
     }).filter(([, value]) => value));
   }
 
