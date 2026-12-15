@@ -363,11 +363,17 @@
     const [info, setInfo] = useState(false);
     const [declined, setDeclined] = useState([]);
     const [searching, setSearching] = useState(false);
+    const [seen, setSeen] = useState([]);
+    const readLine = seen.length > 0 && h("span", { className: "sg-faces-source sg-faces-read" }, "Read on screen: ", h("q", null, seen[0]));
     const PerformerSelect = component("PerformerSelect");
 
     useEffect(() => {
       let live = true;
-      load().then((matches) => live && setState({ matches, error: null }), (error) => live && setState({ matches: null, error: error.message }));
+      load().then((matches) => {
+        if (!live) return;
+        setSeen(matches?.seen || []);
+        setState({ matches, error: null });
+      }, (error) => live && setState({ matches: null, error: error.message }));
       return () => { live = false; };
     }, [load]);
 
@@ -464,7 +470,7 @@
           h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error)
             : declined.length > 0 ? "Said No by mistake? Undo brings them back."
               : tagged > 0 ? "Do you disagree?" : "Think you can do better?",
-          !state.error && state.matches?.seen?.length > 0 && h("span", { className: "sg-faces-source sg-faces-read" }, "Read on screen: ", h("q", null, state.matches.seen[0]))))));
+          !state.error && readLine))));
     } else {
       const frame = shown.frames[frameAt] ?? shown.frames[0];
       const scored = shown.score != null;
@@ -494,7 +500,8 @@
             }, h("img", { src: frame.src, alt: "", className: frame.whole ? "sg-contain" : "", draggable: false }))),
           h("div", { className: "sg-faces-who" },
             !shown.picked && h("span", { className: "sg-faces-lead" }, ["Is this ", h("strong", { key: "why", style: { color: scored ? scoreText(shown.score) : undefined } }, `· ${why}`)]),
-            h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}?`))),
+            h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}?`),
+            !shown.picked && readLine)),
         info && details.length > 0 && h("div", { className: "sg-faces-details" },
           h("h3", null, matchName(shown)),
           h("p", null, matchSource(shown)),
