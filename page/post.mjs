@@ -276,7 +276,7 @@
     return `${base}${base.includes("?") ? "&" : "?"}start=${Math.floor(seconds)}${hash ? `#${hash}` : ""}`;
   };
 
-  function playbackOf(post, useScene, toEnd, sourceIndex, maxRes) {
+  function playbackOf(post, useScene, toEnd, sourceIndex, maxRes, resumeAt = null) {
     if (post.kind === "image") return post.isVideo ? { src: post.media, from: 0, to: null, native: true, offset: 0 } : null;
     if (post.kind === "preview") return { src: post.clip, from: 0, to: null, native: true, offset: 0 };
     if (post.kind === "marker" && !useScene) return { src: post.clip, from: 0, to: null, native: true, offset: 0, clip: true };
@@ -292,7 +292,10 @@
     const source = sources[sourceIndex];
     if (!source) return { failed: true };
     const native = from === 0 && to == null;
-    if (source.transcoded) return { src: withStart(source.url, from), from, to, native, offset: from, more: sourceIndex + 1 < sources.length };
+    if (source.transcoded) {
+      const start = resumeAt ?? from;
+      return { src: withStart(source.url, start), from, to, native: native && start === from, offset: start, transcoded: true, more: sourceIndex + 1 < sources.length };
+    }
     return { src: from > 0 ? `${source.url}#t=${from}` : source.url, from, to, native, offset: 0, more: sourceIndex + 1 < sources.length };
   }
 
@@ -408,7 +411,9 @@
     }, [display.studioAuto, studioGuess?.id, studio]);
     const fill = useRef(null);
     const lastTime = useRef(0);
-    const resolved = playbackOf(post, hd || broken, toEnd, sourceIndex, maxRes);
+    const [frozen, setFrozen] = useState(null);
+    useEffect(() => { if (!active) setFrozen(null); }, [active]);
+    const resolved = playbackOf(post, hd || broken, toEnd, sourceIndex, maxRes, frozen?.at);
     const failed = Boolean(resolved?.failed);
     const playback = failed ? null : resolved;
     const playbackRef = useRef(playback);
@@ -433,6 +438,17 @@
         });
       } else element.pause();
     }, [active, paused, muted, volume, playback?.src, near]);
+
+    useEffect(() => {
+      const element = video.current;
+      if (!active || !paused || !playback?.transcoded || !element || element.readyState < 2) return;
+      const frame = captureFrame(box.current);
+      setFrozen({ at: playback.offset + element.currentTime, src: frame ? frame.toDataURL("image/jpeg", 0.9) : null });
+    }, [active, paused, playback?.src]);
+    const restart = (element) => {
+      if (playback.offset !== playback.from && playback.transcoded) setFrozen(null);
+      else element.currentTime = playback.from - playback.offset;
+    };
 
     const still = !playback && !failed;
     const editingRef = useRef(editing);
@@ -466,7 +482,7 @@
       const delta = element.currentTime - lastTime.current;
       if (active && delta > 0 && delta < 1) played.current += delta;
       if (!playback.native && playback.to != null && element.currentTime + playback.offset >= playback.to) {
-        element.currentTime = playback.from - playback.offset;
+        restart(element);
         finishedOnce();
       } else if (playback.native && element.currentTime + 0.5 < lastTime.current) {
         finishedOnce();
@@ -477,7 +493,7 @@
     };
     const onEnded = (event) => {
       if (!playback.native) {
-        event.currentTarget.currentTime = playback.from - playback.offset;
+        restart(event.currentTarget);
         if (active && !paused) event.currentTarget.play().catch(() => {});
       }
       finishedOnce();
@@ -680,16 +696,17 @@
     const views = post.playCount;
 
     let media;
-    if (playback && near) {
-      media = h(React.Fragment, null, h("img", { className: "sg-poster sg-under", src: post.poster, alt: "" }), h("video", {
+    const poster = frozen?.src ?? post.poster;
+    if (playback && near && (active || !playback.transcoded)) {
+      media = h(React.Fragment, null, h("img", { className: "sg-poster sg-under", src: poster, alt: "" }), h("video", {
         ref: videoRef,
         key: playback.src,
         src: playback.src,
-        poster: post.poster,
+        poster,
         loop: playback.native,
         playsInline: true,
         muted: true,
-        preload: active || upNext ? "auto" : "metadata",
+        preload: frozen && paused ? "none" : active || upNext ? "auto" : "metadata",
         onClick: tapPause,
         onTimeUpdate,
         onEnded,
