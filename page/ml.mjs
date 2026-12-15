@@ -357,7 +357,7 @@
       return () => { live = false; };
     }, [client, shown]);
     useEffect(() => setFrameAt(0), [shown?.frames]);
-    useEffect(() => { onShown?.(shown ?? null); }, [shown]);
+    useEffect(() => { onShown?.(shown ? { ...shown, image_url: shown.image_url || looks[0] } : null); }, [shown, looks]);
 
     const yes = () => shown && onAdd(shown);
     const no = () => {
