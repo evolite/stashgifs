@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"10.4.0","items":["Who's this? links each @handle read on screen to its profile, even when no performer matches yet","Lite mode is a setting: Automatic, On or Off","Change or clear a post's studio in edit mode, and set how big studio logos show","The seek bar is easier to grab and can be dragged"]};
+  const WHATS_NEW = {"version":"11.0.0","items":["The standalone app is gone: the GIFs page is all of StashGifs","Who's this? links each @handle read on screen to its profile, even when no performer matches yet","Lite mode is a setting: Automatic, On or Off","The seek bar is easier to grab and can be dragged"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
