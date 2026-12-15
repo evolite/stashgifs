@@ -833,9 +833,8 @@
         canSearch
           ? h("button", { type: "button", className: `sg-faces-ring sg-faces-unknown sg-faces-ask${searching ? " sg-on" : ""}`, onClick: () => setSearching((was) => !was), title: "Search for them", "aria-label": "Search for them" }, "?")
           : h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?"),
-        searching && canSearch ? h("div", { className: "sg-faces-who sg-faces-find" },
-          h("span", { className: "sg-faces-lead" }, "Who is it? Pick them, or type a new name to add them"),
-          h(PerformerSelect, { isMulti: false, creatable: true, values: [], onSelect: (items) => items[0] && onAdd({ ...items[0], local: true }), noSelectionString: "Search performers…", menuPlacement: "top", autoFocus: true }))
+        searching && canSearch ? h("div", { className: "sg-faces-who sg-faces-find sg-edit" },
+          h(PerformerSelect, { isMulti: false, creatable: true, values: [], onSelect: (items) => items[0] && onAdd({ ...items[0], local: true }), noSelectionString: "Who is it?", menuPlacement: "top", autoFocus: true }))
         : h("div", { className: "sg-faces-who", role: "status" },
           h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : declined.length > 0 ? "That was everyone" : tagged > 0 ? "No one new" : "No one recognised"),
           h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error)
