@@ -9,8 +9,7 @@ Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/m
 | Setting | What it does | Default |
 |---|---|---|
 | ML features | Turns all ML features on or off. | On |
-| — For you: random (%) | Share of For you picked at random, so it learns what else you like (0–50). | 20 |
-| — For you: never watched (%) | Share of For you kept for posts you have never watched (0–50). | 20 |
+| — For you mix | What each page of For you is made of: **Your taste**, **New to you** (your taste, never watched) and **Surprise** (anything from your library). Pick Familiar (80 / 10 / 10), Balanced (60 / 20 / 20) or Explore (40 / 30 / 30), or Custom to set New to you and Surprise yourself (0–50 each). | Balanced |
 | — Suggest tags and studio while playing | Suggests tags from similar posts and the studio a watermark names. | Off |
 | — Set the studio automatically | Sets the studio when a post has none and its watermark names one. | Off |
 | — Add only from suggestions | Hides the search when you add tags or performers. | Off |

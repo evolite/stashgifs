@@ -4,7 +4,13 @@ They need [StashNet](https://github.com/evolite/stashnet). Once it's installed t
 
 ## For you
 
-A feed that learns from what you watch. It's added as a tab when ML turns on; move or remove it in **Settings → Filters & search → Feeds**. **For you: random** and **For you: never watched** in **Settings → ML** set how much of it is picked at random or kept for posts you haven't seen.
+A feed that learns from what you watch. It's added as a tab when ML turns on; move or remove it in **Settings → Filters & search → Feeds**. **Settings → ML → For you mix** sets what each page is made of:
+
+- **Your taste**: posts like the ones you watch and like.
+- **New to you**: also your taste, but posts you've never watched.
+- **Surprise**: anything from your library, so it learns what else you like.
+
+Pick **Familiar**, **Balanced** (the default) or **Explore**, or **Custom** to set the parts yourself.
 
 ## Visual search
 
