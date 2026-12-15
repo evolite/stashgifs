@@ -774,7 +774,7 @@
   const AUTO_EVERY = 2500;
   const AUTO_FIRST = 500;
   const QUIET_AFTER_CLOSE = 30_000;
-  const QUIET_AFTER_NONE = 10_000;
+  const QUIET_AFTER_CHECK = 20_000;
 
   function captureFrame(root) {
     if (!root) return null;
@@ -1357,13 +1357,10 @@
         if (askingRef.current || editingRef.current || Date.now() < quietUntil.current) return;
         if (!hasPlayback) checkedStill = true;
         busy = true;
+        quietUntil.current = Date.now() + QUIET_AFTER_CHECK;
         try {
           const found = await autoFaces(client, box.current, excludedFaces(), faceItemOf(post, element, playbackRef.current), peopleRef.current, faces);
-          if (!live || !found || askingRef.current) return;
-          if (found.length === 0) {
-            quietUntil.current = Date.now() + QUIET_AFTER_NONE;
-            return;
-          }
+          if (!live || !found?.length || askingRef.current) return;
           if (element && !element.paused) {
             autoPaused.current = true;
             onSetPaused(post.key, true);
