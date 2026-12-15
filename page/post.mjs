@@ -123,11 +123,11 @@
   function PerformerBadge({ performer, date, showAge, tiers, onFilter, dropped = false }) {
     const age = showAge ? ageOf(performer.birthdate, date) : null;
     const rated = tiers && performer.rating100 > 0;
-    const verified = dropped || (performer.stash_ids || []).length > 0;
+    const verified = (performer.stash_ids || []).length > 0;
     return h(Badge, { className: `tag-item tag-link sg-performer${dropped ? " sg-dropped" : ""}`, variant: "secondary", "data-sort-name": performer.name },
       h(Link, { to: `/performers/${performer.id}`, onClickCapture: filterOnClick(onFilter, "performers", performer) },
         h("div", null,
-          (rated || performer.image_path || verified) && h("span", { className: "sg-face" },
+          (rated || performer.image_path || verified || dropped) && h("span", { className: "sg-face" },
             performer.image_path
               ? h("img", { className: "sg-performer-image", src: performer.image_path, alt: "", loading: "lazy" })
               : h("span", { className: "sg-face-initial", "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
