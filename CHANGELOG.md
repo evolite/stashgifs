@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.2.2] - 2026-12-15
+
+### Bug Fixes
+
+- A real suggestion finishes typing while paused; only the guessing stops
+- Rename the read-text length limit so it doesn't clash with the seen list
+- For you shows the normal feed until you've liked something, and StashNet problems read in plain words
+- Text read on screen shows each watermark once, even when frames read it slightly differently
+
+### Features
+
+- A performer picked from the search shows the normal Is this view to confirm; No goes back to the ?
+- No lead line above a picked performer
+- No on a picked performer closes the dialog
+- When no one is recognised, show the text read on screen so you can see reading works
+- For you is a fixed first tab while ML is on; Feeds picks up to two of your own between it and Everything
+- Show the text read on screen under a suggested performer too
+- The text read on screen can be selected and copied
+
 ## [10.2.1] - 2026-12-15
 
 ### Bug Fixes
