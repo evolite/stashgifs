@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.4.0] - 2026-12-15
+
+### Bug Fixes
+
+- The studio swap suggestion sits in a box like the logo, centred on the same line
+- Who's this? titles wrap instead of being cut off
+- A studio whose picture is a square photo or avatar shows its name instead of a tiny picture; a logo that fails to load does too
+- Small fixes from a review: consistent Who's this? wording, labels on icon buttons, plain-words feed errors with Try again, Played 1 time, tooltips, reduced-motion and lite fixes, search items show full names and scroll into view, docs match the page
+- The rest of the review: tablet search keeps the tabs and its text, bigger phone buttons, full name on the open phone tab, saved-search toasts, search results as an accessible list with no cap, StashNet timeout, empty-feed hint for filters, Is this line, tour key hints only with a keyboard, settings wording, release notes link
+- The update notice asks Stash for the plugin source's version again (Stash reads the index right then), not GitHub
+- The seek bar is easier to grab: a 20px hit zone (was 14px) under the same 3px line, and it can be dragged with a mouse or finger while vertical swipes still move the reel
+- Who's this? shows at least a 90% match when the face matches and the name is read on screen, like an @handle already did
+- Converted videos stop costing CPU when not watched: only the post on screen opens a stream Stash has to convert, and pausing one keeps the frame and drops the stream, picking up at the same second on play
+- Who's this? waits 20 s after every automatic check, also when nothing new was found, instead of asking StashNet every 2.5 s
+
+### Features
+
+- The update notice checks GitHub's latest release itself (kept 12 h), so it shows without clicking Check for updates first
+- A suggested studio pops in as its logo (name when it has none), the studio row is centred so logos line up with text, and What's new says when a newer StashGifs is out (the gear's dot waits until it's read)
+- Square studio logos get a bigger square box of the same area instead of the name; smaller search box without hint text
+- Edit mode can change or clear the studio with Stash's studio picker; a Studio logo size slider in Display settings
+- [**breaking**] Delete the standalone app; the GIFs page is the whole plugin. Lite mode is now a setting (Automatic, On or Off, saved per browser)
+- Who's this? links each @handle read on screen to its profile when StashNet gives a url, with the same site pill as under a matched name, so a handle with no performer still links
+
 ## [10.3.2] - 2026-12-15
 
 ### Bug Fixes
