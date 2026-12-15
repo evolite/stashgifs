@@ -14,7 +14,7 @@
   const PAGE = 12;
   const ML_PAGE = 100;
   const MIN_STASHNET_API = 2;
-  const MAX_FEEDS = 3;
+  const EXTRA_FEEDS = 2;
   const PERFORMER_GAP = 5;
   const MAX_HELD = 16;
   const HISTORY_KEEP = 30;

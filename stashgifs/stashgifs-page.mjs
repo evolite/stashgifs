@@ -15,7 +15,7 @@
   const PAGE = 12;
   const ML_PAGE = 100;
   const MIN_STASHNET_API = 2;
-  const MAX_FEEDS = 3;
+  const EXTRA_FEEDS = 2;
   const PERFORMER_GAP = 5;
   const MAX_HELD = 16;
   const HISTORY_KEEP = 30;
@@ -904,10 +904,10 @@
       text = next;
       setText(next);
     };
-    const type = async (word) => {
+    const type = async (word, pace = 60) => {
       for (let i = 1; i <= word.length && live; i++) {
         show(word.slice(0, i));
-        await wait(60 + Math.random() * 60);
+        await wait(pace + Math.random() * pace);
       }
     };
     const erase = async () => {
@@ -916,14 +916,15 @@
         await wait(30);
       }
     };
-    const guessLoop = async (words, fallback) => {
+    const guessLoop = async (words, fallback, calm = false) => {
       const pool = words.length > 0 ? words : [fallback];
       for (let last = null; live;) {
         last = pickOther(pool, last);
-        await type(last);
-        await wait(700);
+        const partly = calm && last.length > 5 && Math.random() < 0.5;
+        await type(partly ? last.slice(0, Math.max(3, Math.round(last.length * (0.35 + Math.random() * 0.45)))) : last, calm ? 110 : 60);
+        await wait(calm ? (partly ? 500 + Math.random() * 400 : 1300 + Math.random() * 700) : 700);
         await erase();
-        await wait(250);
+        await wait(calm ? 500 + Math.random() * 600 : 250);
       }
     };
     const stop = () => {
@@ -952,7 +953,7 @@
           return;
         }
         const words = await loadGuessWords(client, kind);
-        if (writer.live()) await writer.guessLoop(words, stillText);
+        if (writer.live()) await writer.guessLoop(words, stillText, kind === "performer");
       })();
       return writer.stop;
     }, [client, kind, active, still, target]);
@@ -1169,15 +1170,14 @@
   }
 
   function chosenFeeds(settings) {
-    if (Array.isArray(settings.feeds) && settings.feeds.length > 0) return [...new Set(settings.feeds)].slice(0, MAX_FEEDS);
-    const legacy = settings.defaultFilter && settings.defaultFilter !== "foryou" ? [settings.defaultFilter] : [];
-    return ["foryou", ...legacy, "all"];
+    const extra = (keys) => [...new Set(keys)].filter((key) => key && key !== "all").slice(0, EXTRA_FEEDS);
+    if (Array.isArray(settings.feeds) && settings.feeds.length > 0) return extra(settings.feeds);
+    return extra(["foryou", settings.defaultFilter]);
   }
 
   function feedTabs(settings, forYou, savedFilters) {
     const tabs = chosenFeeds(settings).flatMap((key) => {
       if (key === "foryou") return forYou ? [{ key, name: "For you" }] : [];
-      if (key === "all") return [{ key, name: "Everything" }];
       if (key.startsWith("search:")) {
         const search = (settings.savedSearches || []).find((saved) => `search:${saved.id}` === key);
         return search ? [{ key, name: search.name, search }] : [];
@@ -1188,7 +1188,7 @@
       }
       return [];
     });
-    return tabs.length > 0 ? tabs : [{ key: "all", name: "Everything" }];
+    return [...tabs, { key: "all", name: "Everything" }];
   }
 
   const idsOf = (pairs) => (pairs || []).map(([id]) => String(id));
@@ -2956,11 +2956,10 @@
 
     const TagSelect = component("TagSelect");
     const GalleryIDSelect = component("GalleryIDSelect");
-    const feedSlots = [0, 1, 2].map((index) => chosenFeeds(settings)[index] ?? "");
+    const feedSlots = Array.from({ length: EXTRA_FEEDS }, (_, index) => chosenFeeds(settings)[index] ?? "");
     const feedChoices = (index) => [
-      ...(index > 0 ? [["", "None"]] : []),
+      ["", "None"],
       ...(forYou || feedSlots[index] === "foryou" ? [["foryou", "For you"]] : []),
-      ["all", "Everything"],
       ["My searches", (settings.savedSearches || []).map((search) => [`search:${search.id}`, search.name])],
       ["Stash filters", (savedFilters || []).map((saved) => [`filter:${saved.id}`, saved.name])],
     ];
@@ -3044,9 +3043,9 @@
       ]],
       ["Filters & search", [
         ["Start", [
-          row("feeds", "Feeds", "Up to three feeds, shown as tabs at the top. The first one opens when the page starts. For you shows while ML is on.",
+          row("feeds", "Feeds", "Up to two feeds, shown as tabs before Everything, which is always there. For you shows while ML is on.",
             () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
-              select(value, feedChoices(index), (next) => pickFeed(index, next), index === 0 ? "First feed, opens at start" : `Feed ${index + 1}`))))),
+              select(value, feedChoices(index), (next) => pickFeed(index, next), `Feed ${index + 1}`))))),
         ]],
         ["Show", [
           sw("unratedOnly", "Unrated only", "Only content without a rating. Markers use their scene’s rating."),
@@ -3276,7 +3275,7 @@
       mlBefore.current = mlOn;
       if (!turnedOn) return;
       const feeds = chosenFeeds(settings);
-      if (!feeds.includes("foryou") && feeds.length < MAX_FEEDS) saveSettings({ feeds: [...feeds, "foryou"] });
+      if (!feeds.includes("foryou") && feeds.length < EXTRA_FEEDS) saveSettings({ feeds: [...feeds, "foryou"] });
       setSpecial(null);
       setTags([]);
       setPerformers([]);
@@ -3285,12 +3284,9 @@
       setChosen("foryou");
     }, [mlOn, settingsLoaded]);
     const showSimilar = useCallback((post) => setSpecial({ kind: "similar", post }), []);
-    const plainFeed = tabs.some((tab) => tab.key === "all") ? "all" : (tabs.find((tab) => tab.key !== "foryou")?.key ?? "all");
-    const leaveMl = () => {
-      if (feed?.ml) {
-        setSpecial(null);
-        setChosen(plainFeed);
-      }
+    const toEverything = () => {
+      setSpecial(null);
+      setChosen("all");
     };
     const [barHidden, setBarHidden] = useState(false);
     const autoHide = settings.autoHideSearchBar !== false;
@@ -3313,15 +3309,13 @@
     filterBy.current = (kind, item) => {
       if (kind === "marker") {
         setMarkerName((was) => (was?.toLowerCase() === item.name.toLowerCase() ? null : item.name));
-        if (special?.kind === "filter") setSpecial(null);
-        leaveMl();
+        toEverything();
         return;
       }
       const setter = kind === "tags" ? setTags : kind === "performers" ? setPerformers : setStudios;
       const entry = { id: item.id, name: item.name };
       setter((list) => (list.some((value) => value.id === entry.id) ? list.filter((value) => value.id !== entry.id) : [...list, entry]));
-      if (special?.kind === "filter") setSpecial(null);
-      leaveMl();
+      toEverything();
     };
     const onFilter = useCallback((kind, item) => filterBy.current(kind, item), []);
     const openSaved = (key) => {
@@ -3341,8 +3335,7 @@
         setPerformers(pairsToItems(search.performers));
         setStudios(pairsToItems(search.studios));
         setMarkerName(search.markerName || null);
-        setSpecial(null);
-        setChosen(plainFeed);
+        toEverything();
         return;
       }
       const saved = (savedFilters || []).find((filter) => `filter:${filter.id}` === key);

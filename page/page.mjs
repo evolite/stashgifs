@@ -267,11 +267,10 @@
 
     const TagSelect = component("TagSelect");
     const GalleryIDSelect = component("GalleryIDSelect");
-    const feedSlots = [0, 1, 2].map((index) => chosenFeeds(settings)[index] ?? "");
+    const feedSlots = Array.from({ length: EXTRA_FEEDS }, (_, index) => chosenFeeds(settings)[index] ?? "");
     const feedChoices = (index) => [
-      ...(index > 0 ? [["", "None"]] : []),
+      ["", "None"],
       ...(forYou || feedSlots[index] === "foryou" ? [["foryou", "For you"]] : []),
-      ["all", "Everything"],
       ["My searches", (settings.savedSearches || []).map((search) => [`search:${search.id}`, search.name])],
       ["Stash filters", (savedFilters || []).map((saved) => [`filter:${saved.id}`, saved.name])],
     ];
@@ -355,9 +354,9 @@
       ]],
       ["Filters & search", [
         ["Start", [
-          row("feeds", "Feeds", "Up to three feeds, shown as tabs at the top. The first one opens when the page starts. For you shows while ML is on.",
+          row("feeds", "Feeds", "Up to two feeds, shown as tabs before Everything, which is always there. For you shows while ML is on.",
             () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
-              select(value, feedChoices(index), (next) => pickFeed(index, next), index === 0 ? "First feed, opens at start" : `Feed ${index + 1}`))))),
+              select(value, feedChoices(index), (next) => pickFeed(index, next), `Feed ${index + 1}`))))),
         ]],
         ["Show", [
           sw("unratedOnly", "Unrated only", "Only content without a rating. Markers use their scene’s rating."),
@@ -587,7 +586,7 @@
       mlBefore.current = mlOn;
       if (!turnedOn) return;
       const feeds = chosenFeeds(settings);
-      if (!feeds.includes("foryou") && feeds.length < MAX_FEEDS) saveSettings({ feeds: [...feeds, "foryou"] });
+      if (!feeds.includes("foryou") && feeds.length < EXTRA_FEEDS) saveSettings({ feeds: [...feeds, "foryou"] });
       setSpecial(null);
       setTags([]);
       setPerformers([]);
@@ -596,12 +595,9 @@
       setChosen("foryou");
     }, [mlOn, settingsLoaded]);
     const showSimilar = useCallback((post) => setSpecial({ kind: "similar", post }), []);
-    const plainFeed = tabs.some((tab) => tab.key === "all") ? "all" : (tabs.find((tab) => tab.key !== "foryou")?.key ?? "all");
-    const leaveMl = () => {
-      if (feed?.ml) {
-        setSpecial(null);
-        setChosen(plainFeed);
-      }
+    const toEverything = () => {
+      setSpecial(null);
+      setChosen("all");
     };
     const [barHidden, setBarHidden] = useState(false);
     const autoHide = settings.autoHideSearchBar !== false;
@@ -624,15 +620,13 @@
     filterBy.current = (kind, item) => {
       if (kind === "marker") {
         setMarkerName((was) => (was?.toLowerCase() === item.name.toLowerCase() ? null : item.name));
-        if (special?.kind === "filter") setSpecial(null);
-        leaveMl();
+        toEverything();
         return;
       }
       const setter = kind === "tags" ? setTags : kind === "performers" ? setPerformers : setStudios;
       const entry = { id: item.id, name: item.name };
       setter((list) => (list.some((value) => value.id === entry.id) ? list.filter((value) => value.id !== entry.id) : [...list, entry]));
-      if (special?.kind === "filter") setSpecial(null);
-      leaveMl();
+      toEverything();
     };
     const onFilter = useCallback((kind, item) => filterBy.current(kind, item), []);
     const openSaved = (key) => {
@@ -652,8 +646,7 @@
         setPerformers(pairsToItems(search.performers));
         setStudios(pairsToItems(search.studios));
         setMarkerName(search.markerName || null);
-        setSpecial(null);
-        setChosen(plainFeed);
+        toEverything();
         return;
       }
       const saved = (savedFilters || []).find((filter) => `filter:${filter.id}` === key);

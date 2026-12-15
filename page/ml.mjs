@@ -529,10 +529,10 @@
       text = next;
       setText(next);
     };
-    const type = async (word) => {
+    const type = async (word, pace = 60) => {
       for (let i = 1; i <= word.length && live; i++) {
         show(word.slice(0, i));
-        await wait(60 + Math.random() * 60);
+        await wait(pace + Math.random() * pace);
       }
     };
     const erase = async () => {
@@ -541,14 +541,15 @@
         await wait(30);
       }
     };
-    const guessLoop = async (words, fallback) => {
+    const guessLoop = async (words, fallback, calm = false) => {
       const pool = words.length > 0 ? words : [fallback];
       for (let last = null; live;) {
         last = pickOther(pool, last);
-        await type(last);
-        await wait(700);
+        const partly = calm && last.length > 5 && Math.random() < 0.5;
+        await type(partly ? last.slice(0, Math.max(3, Math.round(last.length * (0.35 + Math.random() * 0.45)))) : last, calm ? 110 : 60);
+        await wait(calm ? (partly ? 500 + Math.random() * 400 : 1300 + Math.random() * 700) : 700);
         await erase();
-        await wait(250);
+        await wait(calm ? 500 + Math.random() * 600 : 250);
       }
     };
     const stop = () => {
@@ -577,7 +578,7 @@
           return;
         }
         const words = await loadGuessWords(client, kind);
-        if (writer.live()) await writer.guessLoop(words, stillText);
+        if (writer.live()) await writer.guessLoop(words, stillText, kind === "performer");
       })();
       return writer.stop;
     }, [client, kind, active, still, target]);
