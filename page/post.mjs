@@ -775,7 +775,7 @@
         display.editButton && h(Button, {
           variant: "secondary", className: `sg-round sg-edit-button${editing ? " sg-on" : ""}`, onClick: toggleEdit,
           title: editing ? "Done editing (E)" : "Edit tags and performers (E)", "aria-label": editing ? "Done editing" : "Edit tags and performers", "aria-pressed": String(editing),
-        }, h(Icon, { icon: Solid.faPen })),
+        }, h(AppIcon, { icon: Solid.faPen })),
         post.kind === "snippet" && h(MarkerButton, { post }),
         canSimilar && h(Button, { variant: "secondary", className: "sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)", "aria-label": "More like this" },
           h(AppIcon, { icon: Solid.faWandMagicSparkles })),
