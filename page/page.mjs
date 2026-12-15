@@ -345,7 +345,10 @@
       ["My searches (all types)", (settings.savedSearches || []).map((search) => [`search:${search.id}`, search.name])],
       ["Stash filters (markers or images)", (savedFilters || []).map((saved) => [`filter:${saved.id}`, saved.name])],
     ];
-    const pickFeed = (index, value) => onSave({ feeds: [...new Set(feedSlots.map((slot, slotIndex) => (slotIndex === index ? value : slot)).filter(Boolean))] });
+    const pickFeed = (index, value) => {
+      const feeds = [...new Set(feedSlots.map((slot, slotIndex) => (slotIndex === index ? value : slot)).filter(Boolean))];
+      onSave({ feeds: feeds.length > 0 ? feeds : ["all"] });
+    };
 
     return [
       ["ML", [
@@ -420,7 +423,7 @@
       ]],
       ["Filters & search", [
         ["Start", [
-          row("feeds", "Feeds", "Up to two feeds, shown as tabs before Everything, which is always there. For you shows while ML is on. My searches mix every type you have on; a Stash filter uses any Stash criteria and its own order, for markers or images only.",
+          row("feeds", "Feeds", "Up to two feeds, shown as tabs before Everything, which is always there. Pick None for both to have just Everything. For you shows while ML is on. My searches mix every type you have on; a Stash filter uses any Stash criteria and its own order, for markers or images only.",
             () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
               select(value, feedChoices(index), (next) => pickFeed(index, next), `Feed ${index + 1}`))))),
         ]],
