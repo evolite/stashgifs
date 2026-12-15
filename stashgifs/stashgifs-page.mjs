@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"10.2.3","items":["For you shows once StashNet has indexed your content, so it always has something to learn from","The docs explain how For you learns"]};
+  const WHATS_NEW = {"version":"10.3.0","items":["Saved scene filters from Stash work as feeds, playing their scenes as clips","The Feeds setting says how to add a feed when you have nothing saved yet"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;

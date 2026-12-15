@@ -11,6 +11,19 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [10.3.0] - 2026-12-15
+
+### Highlights
+
+- Saved scene filters from Stash work as feeds, playing their scenes as clips
+- The Feeds setting says how to add a feed when you have nothing saved yet
+
+### Features
+
+- Pick a saved scene filter in Settings → Filters & search → Feeds: its scenes play as random clips, in the filter's own order
+- Each Stash filter in the Feeds list shows its type: markers, scenes or images
+- With no saved searches or filters, the Feeds setting explains how to add one
+
 ## [10.2.3] - 2026-12-15
 
 ### Highlights
