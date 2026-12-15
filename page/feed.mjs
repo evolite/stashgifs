@@ -675,7 +675,7 @@
       (current.echo ||= []).push(...hits);
     }, [client, feed, content]);
 
-    return { items, loading, done, error, loadMore, liked, signature, restored: Boolean(restored) };
+    return { items, loading, done, error, retry: () => setError(null), loadMore, liked, signature, restored: Boolean(restored) };
   }
 
   function useActivePost(rootRef) {
@@ -743,7 +743,7 @@
 
   function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, settings, display, excluded, canSimilar, canRead, onSimilar, onFilter, held, faces }) {
     const client = useApolloClient();
-    const { items, loading, done, error, loadMore, liked, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
+    const { items, loading, done, error, retry, loadMore, liked, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
     const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
     const scroller = useRef(null);
@@ -903,7 +903,7 @@
         onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onSoundBlocked: soundBlocked, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
-        error ? h(React.Fragment, null, h("span", { className: "text-danger" }, withStashNetLinks(error)), " ", h(Button, { variant: "link", size: "sm", onClick: () => setError(null) }, "Try again"))
+        error ? h(React.Fragment, null, h("span", { className: "text-danger" }, withStashNetLinks(error)), " ", h(Button, { variant: "link", size: "sm", onClick: retry }, "Try again"))
           : loading ? (LoadingIndicator ? h(LoadingIndicator, { message: "" }) : null)
             : items.length === 0 ? (tags.length + performers.length + studios.length > 0 || markerName ? "Nothing matches these filters. Remove one above to see more." : "Nothing here yet.") : "You've seen everything here."),
       !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));

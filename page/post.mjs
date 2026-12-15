@@ -304,11 +304,6 @@
     }, [post, rating, oCount, tags, sceneTags, people]);
     const [editing, setEditing] = useState(false);
     useEffect(() => { if (!active) setEditing(false); }, [active]);
-    const [asking, setAsking] = useState(null);
-    const rejected = useRef(new Set());
-    useEffect(() => { if (!active) rejected.current.clear(); }, [active]);
-    const quietUntil = useRef(0);
-    const autoPaused = useRef(false);
     const [broken, setBroken] = useState(false);
     const [sourceIndex, setSourceIndex] = useState(0);
     const video = useRef(null);
@@ -416,58 +411,13 @@
     }, [active, paused, muted, volume, playback?.src, near]);
 
     const still = !playback && !failed;
-    const askingRef = useRef(asking);
-    askingRef.current = asking;
     const editingRef = useRef(editing);
     editingRef.current = editing;
     const hasPlayback = Boolean(playback);
-    useEffect(() => {
-      if (!faces?.auto || !active || held) return undefined;
-      let live = true;
-      let busy = false;
-      let played = 0;
-      let next = AUTO_FIRST;
-      let checkedStill = false;
-      const step = 250;
-      const timer = setInterval(async () => {
-        const element = video.current;
-        const playing = Boolean(element && !element.paused && element.readyState >= 2);
-        if (hasPlayback ? !playing : checkedStill) return;
-        played += step;
-        if (played < next || busy) return;
-        next = played + AUTO_EVERY;
-        if (askingRef.current || editingRef.current || Date.now() < quietUntil.current) return;
-        if (!hasPlayback) checkedStill = true;
-        busy = true;
-        try {
-          const found = await autoFaces(client, box.current, excludedFaces(), faceItemOf(post, element, playbackRef.current), peopleRef.current, faces);
-          if (!live || !found || askingRef.current) return;
-          if (found.length === 0) {
-            quietUntil.current = Date.now() + QUIET_AFTER_NONE;
-            return;
-          }
-          if (element && !element.paused) {
-            autoPaused.current = true;
-            onSetPaused(post.key, true);
-          }
-          setAsking({ load: () => Promise.resolve(fresh(found)), auto: true });
-        } catch (error) {
-          console.debug("ML auto check failed", error);
-        } finally {
-          busy = false;
-        }
-      }, step);
-      return () => {
-        live = false;
-        clearInterval(timer);
-      };
-    }, [faces, active, held, hasPlayback, client, post, onSetPaused]);
-    useEffect(() => {
-      if (active) return;
-      stopLookingAgain();
-      setAsking(null);
-      setSuggested(null);
-    }, [active]);
+    const closedAt = useRef(0);
+    const { asking, askFaces, closeFaces, noFace, checkLater, suggested, setSuggested, searchingAgain, rejected } = useWhosThis({
+      client, post, faces, active, held, box, video, playback, playbackRef, hasPlayback, people, editingRef, closedAt, onSetPaused,
+    });
     useEffect(() => {
       if (!active || paused || !autoScroll || !still || editing || asking) return undefined;
       const timer = setTimeout(onDone, autoScroll.seconds * 1000);
@@ -577,22 +527,6 @@
     };
     const peopleRef = useRef(people);
     peopleRef.current = people;
-    const excludedFaces = () => [...peopleRef.current.map((performer) => performer.id), ...rejected.current];
-    const fresh = (matches) => withSeen(matches.filter((match) => !rejected.current.has(match.id)), matches.seen, matches.cam);
-    const askFaces = () => {
-      if (askingRef.current?.later) {
-        setAsking({ ...askingRef.current, later: false });
-        return;
-      }
-      const frame = captureFrame(box.current);
-      const exclude = excludedFaces();
-      const item = faceItemOf(post, video.current, playback);
-      setAsking({
-        preview: frame ? frame.toDataURL("image/jpeg", 0.8) : null,
-        load: once(() => (frame ? identifyFrame(client, frame, exclude, item, peopleRef.current, faces) : Promise.reject(new Error(NO_FRAME))), fresh),
-      });
-    };
-    const [suggested, setSuggested] = useState(null);
     const suggestedName = suggested?.name ?? null;
     const addingFrom = useRef(null);
     const [placeholderKey, setPlaceholderKey] = useState(0);
@@ -604,7 +538,6 @@
       setSuggested(null);
       setPlaceholderKey((was) => was + 1);
     }, [people.length]);
-    const closedAt = useRef(0);
     const tapPause = () => {
       if (Date.now() - closedAt.current > 500) onTogglePause();
     };
@@ -619,52 +552,6 @@
       document.addEventListener("pointerdown", away, true);
       return () => document.removeEventListener("pointerdown", away, true);
     }, [editing]);
-    const closeFaces = (keepName = false) => {
-      closedAt.current = Date.now();
-      if (!keepName) setSuggested(null);
-      setAsking((was) => {
-        if (was?.auto) quietUntil.current = Date.now() + QUIET_AFTER_CLOSE;
-        return null;
-      });
-      if (autoPaused.current) {
-        autoPaused.current = false;
-        onSetPaused(post.key, false);
-      }
-    };
-    const lookAgain = useRef(null);
-    const [searchingAgain, setSearchingAgain] = useState(false);
-    const stopLookingAgain = () => {
-      clearTimeout(lookAgain.current);
-      setSearchingAgain(false);
-    };
-    useEffect(() => () => clearTimeout(lookAgain.current), []);
-    const noFace = (rest, declined) => {
-      const preview = askingRef.current?.preview ?? null;
-      closeFaces();
-      stopLookingAgain();
-      if (rest.length === 0) return;
-      const wait = LOOK_AGAIN_MS + Math.random() * LOOK_AGAIN_MS;
-      quietUntil.current = Date.now() + wait + AUTO_EVERY;
-      setSearchingAgain(true);
-      lookAgain.current = setTimeout(() => {
-        setSearchingAgain(false);
-        if (askingRef.current || editingRef.current) return;
-        const element = video.current;
-        if (element && !element.paused) {
-          autoPaused.current = true;
-          onSetPaused(post.key, true);
-        }
-        setAsking({ load: () => Promise.resolve(fresh(rest)), preview, declined, auto: true });
-      }, wait);
-    };
-    const checkLater = () => {
-      closedAt.current = Date.now();
-      setAsking((was) => was && { ...was, later: true });
-      if (autoPaused.current) {
-        autoPaused.current = false;
-        onSetPaused(post.key, false);
-      }
-    };
     const addMatch = async (match) => {
       setSuggested(match);
       addingFrom.current = peopleRef.current.length;

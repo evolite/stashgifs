@@ -510,21 +510,267 @@
   const faceProblem = (problem) => FACE_PROBLEMS[problem] ?? stashNetProblem(problem).text;
   const feedProblem = faceProblem;
   const COLD_START = new Set(["nothing_liked", "index_empty"]);
-  const MAX_EDGE = 1280;
-  const FACE_LIMIT = 3;
-  const HANDLE_SURE = 0.9;
-  const LOOK_AGAIN_MS = 3000;
   const TAG_LIMIT = 8;
-  const AUTO_EVERY = 2500;
-  const AUTO_FIRST = 500;
-  const QUIET_AFTER_CLOSE = 30_000;
-  const QUIET_AFTER_NONE = 10_000;
 
   function withStashNetLinks(text) {
     return text.split(/(StashNet)/).map((part, index) => (part === "StashNet"
       ? h(Link, { key: index, to: STASHNET_PATH, className: "sg-stashnet-link" }, part)
       : part));
   }
+
+  function useStashNet(client) {
+    const [caps, setCaps] = useState(() => readJSON(CAPS_KEY, null) ?? undefined);
+    useEffect(() => {
+      let live = true;
+      askStashNet(client, { mode: "health" })
+        .then((health) => {
+          const list = health && (health.api ?? 0) >= MIN_STASHNET_API ? (health.capabilities || []) : [];
+          return {
+            forYou: list.includes("for_you"), similar: list.includes("similar"), search: list.includes("search"), identify: list.includes("identify"),
+            text: list.includes("text") && health?.search?.ocr?.on === true, studio: list.includes("studio"),
+          };
+        })
+        .catch(() => ({ forYou: false, similar: false, search: false, identify: false, text: false, studio: false }))
+        .then((found) => {
+          localStorage.setItem(CAPS_KEY, JSON.stringify(found));
+          if (live) setCaps((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
+        });
+      return () => { live = false; };
+    }, [client]);
+    return caps;
+  }
+
+  const TAG_LOOKALIKES = 25;
+  const TAG_SPREAD = 0.02;
+  const TAG_MIN_SHARE = 0.15;
+  const TAG_SHOWN = 5;
+
+  async function suggestTags(client, item, root) {
+    const frame = captureFrame(root);
+    const answer = await askStashNet(client, {
+      mode: "similar", item, types: ["marker", "image"], limit: TAG_LOOKALIKES, offset: 0, ...(frame ? { image: jpegOf(frame, 0.8) } : {}),
+    });
+    const hits = (answer?.results || []).filter((hit) => hit.type === "marker" || hit.type === "image");
+    if (hits.length === 0) return [];
+    const markers = hits.filter((hit) => hit.type === "marker").map((hit) => hit.id);
+    const images = hits.filter((hit) => hit.type === "image").map((hit) => hit.id);
+    const { data } = await client.query({
+      query: ITEM_TAGS, variables: { markers, images, withMarkers: markers.length > 0, withImages: images.length > 0 },
+    });
+    const tagsOf = new Map([
+      ...(data.findSceneMarkers?.scene_markers || []).map((marker) => [`marker:${marker.id}`, [marker.primary_tag, ...marker.tags].filter(Boolean)]),
+      ...(data.findImages?.images || []).map((image) => [`image:${image.id}`, image.tags]),
+    ]);
+    const best = hits[0].score;
+    const totals = new Map();
+    let weight = 0;
+    for (const hit of hits) {
+      const score = Math.exp((hit.score - best) / TAG_SPREAD);
+      weight += score;
+      for (const tag of new Map((tagsOf.get(`${hit.type}:${hit.id}`) || []).map((tag) => [tag.id, tag])).values()) {
+        const entry = totals.get(tag.id) ?? { id: tag.id, name: tag.name, share: 0 };
+        entry.share += score;
+        totals.set(tag.id, entry);
+      }
+    }
+    return [...totals.values()].map((tag) => ({ ...tag, share: tag.share / weight })).sort((a, b) => b.share - a.share);
+  }
+
+  const GUESS_QUERIES = {
+    tag: gql(`query StashGifsGuessTags { findTags(filter: { per_page: 30, sort: "scenes_count", direction: DESC }) { tags { name } } }`),
+    performer: gql(`query StashGifsGuessPerformers { findPerformers(filter: { per_page: 30, sort: "scenes_count", direction: DESC }) { performers { name } } }`),
+  };
+  const guessWords = {};
+  const loadGuessWords = (client, kind) => (guessWords[kind] ??= client.query({ query: GUESS_QUERIES[kind] })
+    .then(({ data }) => (kind === "tag" ? data.findTags.tags : data.findPerformers.performers).map((entry) => entry.name).filter((name) => name.length <= 18))
+    .catch(() => []));
+
+  function typist(setText, start = "", held = null) {
+    let text = start;
+    let timer = null;
+    let live = true;
+    let guessing = false;
+    const sleep = (ms) => new Promise((resolve) => { timer = setTimeout(resolve, ms); });
+    const wait = async (ms) => {
+      await sleep(ms);
+      while (live && guessing && held?.current) await sleep(150);
+    };
+    const show = (next) => {
+      text = next;
+      setText(next);
+    };
+    const type = async (word, pace = 60) => {
+      for (let i = 1; i <= word.length && live; i++) {
+        show(word.slice(0, i));
+        await wait(pace + Math.random() * pace);
+      }
+    };
+    const erase = async () => {
+      for (let i = text.length - 1; i >= 0 && live; i--) {
+        show(text.slice(0, i));
+        await wait(30);
+      }
+    };
+    const guessLoop = async (words, fallback, calm = false) => {
+      const pool = words.length > 0 ? words : [fallback];
+      guessing = true;
+      for (let last = null; live;) {
+        last = pickOther(pool, last);
+        const partly = calm && last.length > 5 && Math.random() < 0.5;
+        await type(partly ? last.slice(0, Math.max(3, Math.round(last.length * (0.35 + Math.random() * 0.45)))) : last, calm ? 110 : 60);
+        await wait(calm ? (partly ? 500 + Math.random() * 400 : 1300 + Math.random() * 700) : 700);
+        await erase();
+        await wait(calm ? 500 + Math.random() * 600 : 250);
+      }
+    };
+    const stop = () => {
+      live = false;
+      clearTimeout(timer);
+    };
+    return { live: () => live, wait, show, type, erase, guessLoop, stop };
+  }
+
+  function GuessText({ kind, active, paused = false, still: stillText, target }) {
+    const client = useApolloClient();
+    const [typed, setTyped] = useState("");
+    const typedRef = useRef("");
+    const held = useRef(paused);
+    held.current = paused;
+    const still = stillMotion();
+    useEffect(() => {
+      if (!active || still) return undefined;
+      const writer = typist((text) => {
+        typedRef.current = text;
+        setTyped(text);
+      }, typedRef.current, held);
+      (async () => {
+        await writer.erase();
+        if (target) {
+          await writer.wait(150);
+          await writer.type(target);
+          return;
+        }
+        const words = await loadGuessWords(client, kind);
+        if (writer.live()) await writer.guessLoop(words, stillText, kind === "performer");
+      })();
+      return writer.stop;
+    }, [client, kind, active, still, target]);
+    if (!active || still) return h("span", null, kind === "performer" && target && !target.endsWith("?") ? `${target}?` : target || stillText);
+    return h("span", { "aria-label": target || stillText },
+      h("span", { "aria-hidden": "true" }, typed),
+      h("span", { className: `sg-tag-caret${paused && !target ? " sg-held" : ""}`, "aria-hidden": "true" }),
+      kind === "performer" && typed && !typed.endsWith("?") && h("span", { "aria-hidden": "true" }, "?"));
+  }
+
+
+  function SuggestedTags({ looking, paused = false, tags, onAdd, renderAdded, divided }) {
+    const held = useRef(paused);
+    held.current = paused;
+    const client = useApolloClient();
+    const [typed, setTyped] = useState("");
+    const [cursor, setCursor] = useState(looking ? "hash" : null);
+    const [revealed, setRevealed] = useState(() => new Set());
+    const revealedRef = useRef(revealed);
+    const typedRef = useRef("");
+    const tagsRef = useRef(tags);
+    tagsRef.current = tags;
+    const still = stillMotion();
+    const tagsKey = tags.map((tag) => tag.id).join(",");
+    useEffect(() => {
+      if (still) return undefined;
+      const writer = typist((text) => {
+        typedRef.current = text;
+        setTyped(text);
+      }, typedRef.current, held);
+      const { live, wait, show, type, erase } = writer;
+      (async () => {
+        await erase();
+        if (looking) {
+          setCursor("hash");
+          await writer.guessLoop(await loadGuessWords(client, "tag"), "looking");
+          return;
+        }
+        for (const tag of tagsRef.current) {
+          if (!live()) return;
+          if (revealedRef.current.has(tag.id)) continue;
+          setCursor("hash");
+          await type(tag.name);
+          if (!live()) return;
+          revealedRef.current = new Set([...revealedRef.current, tag.id]);
+          setRevealed(revealedRef.current);
+          show("");
+          await wait(250);
+        }
+        if (!live()) return;
+        await wait(200);
+        if (!live()) return;
+        setCursor((was) => (was ? "caret" : null));
+        await wait(450);
+        if (live()) setCursor(null);
+      })();
+      return writer.stop;
+    }, [client, looking, tagsKey, still]);
+    const wrap = (key, child) => h("span", { key, className: "sg-tag" }, h(Badge, { className: "tag-item", variant: "secondary" }, child));
+    const shown = still && !looking ? tags : tags.filter((tag) => revealed.has(tag.id));
+    const typing = still ? looking : Boolean(cursor);
+    if (shown.length === 0 && !typing) return null;
+    return h(React.Fragment, null,
+      divided && h("span", { className: "sg-tag-divider", "aria-hidden": "true" }, "|"),
+      shown.map((tag) => (tag.added ? renderAdded(tag) : wrap(`suggested:${tag.id}`, h("button", {
+        type: "button", className: "sg-tag-suggested", onClick: () => onAdd(tag),
+        title: `Suggested from similar posts (${Math.round(tag.share * 100)}% of them have it). Click to add.`, "aria-label": `Add suggested tag ${tag.name}`,
+      }, h("span", { className: "sg-ml-text" }, "#"), tag.name)))),
+      typing && wrap("typing", h("span", {
+        className: "sg-tag-suggested sg-tag-guess", title: looking ? "Looking for tags in what is on screen" : undefined,
+        "aria-label": looking ? "Looking for tags" : undefined,
+      }, cursor !== "caret" && h("span", { className: "sg-ml-text" }, "#"), h("span", { "aria-hidden": "true" }, still ? "…" : typed), h("span", { className: `sg-tag-caret${paused && looking ? " sg-held" : ""}`, "aria-hidden": "true" }))));
+  }
+
+  const readItemOf = (post) => (post.kind === "image" ? { type: "image", id: post.image.id } : post.scene ? { type: "scene", id: post.scene.id } : null);
+
+  async function readPost(client, item, studio) {
+    let answer = await askStashNet(client, { mode: "studio", item }).catch(() => null);
+    let read = answer && !answer.problem ? answer.items?.[0] : null;
+    if (!read) {
+      answer = await askStashNet(client, { mode: "text", item }).catch(() => null);
+      read = answer && !answer.problem ? answer.items?.[0] : null;
+    }
+    let guess = read?.guess?.sure && read.guess.id !== studio?.id ? read.guess : null;
+    if (guess && studio && !read.studio?.host) {
+      const family = await client.query({ query: STUDIO_FAMILY, variables: { id: guess.id } }).catch(() => null);
+      const found = family?.data?.findStudio;
+      const related = found && (found.parent_studio?.id === studio.id || found.child_studios.some((child) => child.id === studio.id));
+      if (related || guess.how !== "watermark") guess = null;
+    }
+    const known = read?.new_studio;
+    const newStudio = !guess && known && !sameName(known.name, studio?.name) ? { ...known, id: null } : null;
+    return { studio: guess ?? newStudio, replaces: guess && read.studio && !read.studio.host ? read.studio : null };
+  }
+
+  async function resolveStudio(client, wanted) {
+    if (wanted.id) return { studio: { id: wanted.id, name: wanted.name, image_path: wanted.image_path }, created: false };
+    const find = async (filter) => (await client.query({ query: FIND_STUDIO, variables: { filter }, fetchPolicy: "network-only" }))
+      .data.findStudios.studios[0];
+    const byName = (name) => find({ name: { value: name, modifier: "EQUALS" } });
+    const existing = (wanted.stash_id && await find({ stash_id_endpoint: { endpoint: wanted.endpoint, stash_id: wanted.stash_id, modifier: "EQUALS" } }))
+      || await byName(wanted.name);
+    if (existing) return { studio: existing, created: false };
+    const parent = wanted.parent ? await byName(wanted.parent) : null;
+    const input = {
+      name: wanted.name, urls: (wanted.sites || []).map((site) => `https://${site}`),
+      stash_ids: wanted.stash_id ? [{ endpoint: wanted.endpoint, stash_id: wanted.stash_id }] : [], ...(parent && { parent_id: parent.id }),
+    };
+    return { studio: (await client.mutate({ mutation: CREATE_STUDIO, variables: { input } })).data.studioCreate, created: true };
+  }
+
+  const MAX_EDGE = 1280;
+  const FACE_LIMIT = 3;
+  const HANDLE_SURE = 0.9;
+  const LOOK_AGAIN_MS = 3000;
+  const AUTO_EVERY = 2500;
+  const AUTO_FIRST = 500;
+  const QUIET_AFTER_CLOSE = 30_000;
+  const QUIET_AFTER_NONE = 10_000;
 
   function captureFrame(root) {
     if (!root) return null;
@@ -790,28 +1036,6 @@
     };
   }
 
-  function useStashNet(client) {
-    const [caps, setCaps] = useState(() => readJSON(CAPS_KEY, null) ?? undefined);
-    useEffect(() => {
-      let live = true;
-      askStashNet(client, { mode: "health" })
-        .then((health) => {
-          const list = health && (health.api ?? 0) >= MIN_STASHNET_API ? (health.capabilities || []) : [];
-          return {
-            forYou: list.includes("for_you"), similar: list.includes("similar"), search: list.includes("search"), identify: list.includes("identify"),
-            text: list.includes("text") && health?.search?.ocr?.on === true, studio: list.includes("studio"),
-          };
-        })
-        .catch(() => ({ forYou: false, similar: false, search: false, identify: false, text: false, studio: false }))
-        .then((found) => {
-          localStorage.setItem(CAPS_KEY, JSON.stringify(found));
-          if (live) setCaps((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
-        });
-      return () => { live = false; };
-    }, [client]);
-    return caps;
-  }
-
   function Gallery({ pictures, index, onStep, contain, score, sources, name }) {
     const swipe = useRef(null);
     const many = pictures.length > 1;
@@ -1038,227 +1262,126 @@
         : h("div", { className: "sg-faces-actions" }, undoButton, h(Button, { variant: "secondary", className: "sg-faces-close", onClick: onClose }, "OK")));
   }
 
-  const TAG_LOOKALIKES = 25;
-  const TAG_SPREAD = 0.02;
-  const TAG_MIN_SHARE = 0.15;
-  const TAG_SHOWN = 5;
-
-  async function suggestTags(client, item, root) {
-    const frame = captureFrame(root);
-    const answer = await askStashNet(client, {
-      mode: "similar", item, types: ["marker", "image"], limit: TAG_LOOKALIKES, offset: 0, ...(frame ? { image: jpegOf(frame, 0.8) } : {}),
-    });
-    const hits = (answer?.results || []).filter((hit) => hit.type === "marker" || hit.type === "image");
-    if (hits.length === 0) return [];
-    const markers = hits.filter((hit) => hit.type === "marker").map((hit) => hit.id);
-    const images = hits.filter((hit) => hit.type === "image").map((hit) => hit.id);
-    const { data } = await client.query({
-      query: ITEM_TAGS, variables: { markers, images, withMarkers: markers.length > 0, withImages: images.length > 0 },
-    });
-    const tagsOf = new Map([
-      ...(data.findSceneMarkers?.scene_markers || []).map((marker) => [`marker:${marker.id}`, [marker.primary_tag, ...marker.tags].filter(Boolean)]),
-      ...(data.findImages?.images || []).map((image) => [`image:${image.id}`, image.tags]),
-    ]);
-    const best = hits[0].score;
-    const totals = new Map();
-    let weight = 0;
-    for (const hit of hits) {
-      const score = Math.exp((hit.score - best) / TAG_SPREAD);
-      weight += score;
-      for (const tag of new Map((tagsOf.get(`${hit.type}:${hit.id}`) || []).map((tag) => [tag.id, tag])).values()) {
-        const entry = totals.get(tag.id) ?? { id: tag.id, name: tag.name, share: 0 };
-        entry.share += score;
-        totals.set(tag.id, entry);
+  function useWhosThis({ client, post, faces, active, held, box, video, playback, playbackRef, hasPlayback, people, editingRef, closedAt, onSetPaused }) {
+    const [asking, setAsking] = useState(null);
+    const askingRef = useRef(asking);
+    askingRef.current = asking;
+    const rejected = useRef(new Set());
+    useEffect(() => { if (!active) rejected.current.clear(); }, [active]);
+    const quietUntil = useRef(0);
+    const autoPaused = useRef(false);
+    const peopleRef = useRef(people);
+    peopleRef.current = people;
+    const excludedFaces = () => [...peopleRef.current.map((performer) => performer.id), ...rejected.current];
+    const fresh = (matches) => withSeen(matches.filter((match) => !rejected.current.has(match.id)), matches.seen, matches.cam);
+    const askFaces = () => {
+      if (askingRef.current?.later) {
+        setAsking({ ...askingRef.current, later: false });
+        return;
       }
-    }
-    return [...totals.values()].map((tag) => ({ ...tag, share: tag.share / weight })).sort((a, b) => b.share - a.share);
-  }
-
-  const GUESS_QUERIES = {
-    tag: gql(`query StashGifsGuessTags { findTags(filter: { per_page: 30, sort: "scenes_count", direction: DESC }) { tags { name } } }`),
-    performer: gql(`query StashGifsGuessPerformers { findPerformers(filter: { per_page: 30, sort: "scenes_count", direction: DESC }) { performers { name } } }`),
-  };
-  const guessWords = {};
-  const loadGuessWords = (client, kind) => (guessWords[kind] ??= client.query({ query: GUESS_QUERIES[kind] })
-    .then(({ data }) => (kind === "tag" ? data.findTags.tags : data.findPerformers.performers).map((entry) => entry.name).filter((name) => name.length <= 18))
-    .catch(() => []));
-
-  function typist(setText, start = "", held = null) {
-    let text = start;
-    let timer = null;
-    let live = true;
-    let guessing = false;
-    const sleep = (ms) => new Promise((resolve) => { timer = setTimeout(resolve, ms); });
-    const wait = async (ms) => {
-      await sleep(ms);
-      while (live && guessing && held?.current) await sleep(150);
+      const frame = captureFrame(box.current);
+      const exclude = excludedFaces();
+      const item = faceItemOf(post, video.current, playback);
+      setAsking({
+        preview: frame ? frame.toDataURL("image/jpeg", 0.8) : null,
+        load: once(() => (frame ? identifyFrame(client, frame, exclude, item, peopleRef.current, faces) : Promise.reject(new Error(NO_FRAME))), fresh),
+      });
     };
-    const show = (next) => {
-      text = next;
-      setText(next);
-    };
-    const type = async (word, pace = 60) => {
-      for (let i = 1; i <= word.length && live; i++) {
-        show(word.slice(0, i));
-        await wait(pace + Math.random() * pace);
+    const [suggested, setSuggested] = useState(null);
+    const closeFaces = (keepName = false) => {
+      closedAt.current = Date.now();
+      if (!keepName) setSuggested(null);
+      setAsking((was) => {
+        if (was?.auto) quietUntil.current = Date.now() + QUIET_AFTER_CLOSE;
+        return null;
+      });
+      if (autoPaused.current) {
+        autoPaused.current = false;
+        onSetPaused(post.key, false);
       }
     };
-    const erase = async () => {
-      for (let i = text.length - 1; i >= 0 && live; i--) {
-        show(text.slice(0, i));
-        await wait(30);
+    const lookAgain = useRef(null);
+    const [searchingAgain, setSearchingAgain] = useState(false);
+    const stopLookingAgain = () => {
+      clearTimeout(lookAgain.current);
+      setSearchingAgain(false);
+    };
+    useEffect(() => () => clearTimeout(lookAgain.current), []);
+    const noFace = (rest, declined) => {
+      const preview = askingRef.current?.preview ?? null;
+      closeFaces();
+      stopLookingAgain();
+      if (rest.length === 0) return;
+      const wait = LOOK_AGAIN_MS + Math.random() * LOOK_AGAIN_MS;
+      quietUntil.current = Date.now() + wait + AUTO_EVERY;
+      setSearchingAgain(true);
+      lookAgain.current = setTimeout(() => {
+        setSearchingAgain(false);
+        if (askingRef.current || editingRef.current) return;
+        const element = video.current;
+        if (element && !element.paused) {
+          autoPaused.current = true;
+          onSetPaused(post.key, true);
+        }
+        setAsking({ load: () => Promise.resolve(fresh(rest)), preview, declined, auto: true });
+      }, wait);
+    };
+    const checkLater = () => {
+      closedAt.current = Date.now();
+      setAsking((was) => was && { ...was, later: true });
+      if (autoPaused.current) {
+        autoPaused.current = false;
+        onSetPaused(post.key, false);
       }
     };
-    const guessLoop = async (words, fallback, calm = false) => {
-      const pool = words.length > 0 ? words : [fallback];
-      guessing = true;
-      for (let last = null; live;) {
-        last = pickOther(pool, last);
-        const partly = calm && last.length > 5 && Math.random() < 0.5;
-        await type(partly ? last.slice(0, Math.max(3, Math.round(last.length * (0.35 + Math.random() * 0.45)))) : last, calm ? 110 : 60);
-        await wait(calm ? (partly ? 500 + Math.random() * 400 : 1300 + Math.random() * 700) : 700);
-        await erase();
-        await wait(calm ? 500 + Math.random() * 600 : 250);
-      }
-    };
-    const stop = () => {
-      live = false;
-      clearTimeout(timer);
-    };
-    return { live: () => live, wait, show, type, erase, guessLoop, stop };
-  }
-
-  function GuessText({ kind, active, paused = false, still: stillText, target }) {
-    const client = useApolloClient();
-    const [typed, setTyped] = useState("");
-    const typedRef = useRef("");
-    const held = useRef(paused);
-    held.current = paused;
-    const still = stillMotion();
     useEffect(() => {
-      if (!active || still) return undefined;
-      const writer = typist((text) => {
-        typedRef.current = text;
-        setTyped(text);
-      }, typedRef.current, held);
-      (async () => {
-        await writer.erase();
-        if (target) {
-          await writer.wait(150);
-          await writer.type(target);
-          return;
+      if (!faces?.auto || !active || held) return undefined;
+      let live = true;
+      let busy = false;
+      let played = 0;
+      let next = AUTO_FIRST;
+      let checkedStill = false;
+      const step = 250;
+      const timer = setInterval(async () => {
+        const element = video.current;
+        const playing = Boolean(element && !element.paused && element.readyState >= 2);
+        if (hasPlayback ? !playing : checkedStill) return;
+        played += step;
+        if (played < next || busy) return;
+        next = played + AUTO_EVERY;
+        if (askingRef.current || editingRef.current || Date.now() < quietUntil.current) return;
+        if (!hasPlayback) checkedStill = true;
+        busy = true;
+        try {
+          const found = await autoFaces(client, box.current, excludedFaces(), faceItemOf(post, element, playbackRef.current), peopleRef.current, faces);
+          if (!live || !found || askingRef.current) return;
+          if (found.length === 0) {
+            quietUntil.current = Date.now() + QUIET_AFTER_NONE;
+            return;
+          }
+          if (element && !element.paused) {
+            autoPaused.current = true;
+            onSetPaused(post.key, true);
+          }
+          setAsking({ load: () => Promise.resolve(fresh(found)), auto: true });
+        } catch (error) {
+          console.debug("ML auto check failed", error);
+        } finally {
+          busy = false;
         }
-        const words = await loadGuessWords(client, kind);
-        if (writer.live()) await writer.guessLoop(words, stillText, kind === "performer");
-      })();
-      return writer.stop;
-    }, [client, kind, active, still, target]);
-    if (!active || still) return h("span", null, kind === "performer" && target && !target.endsWith("?") ? `${target}?` : target || stillText);
-    return h("span", { "aria-label": target || stillText },
-      h("span", { "aria-hidden": "true" }, typed),
-      h("span", { className: `sg-tag-caret${paused && !target ? " sg-held" : ""}`, "aria-hidden": "true" }),
-      kind === "performer" && typed && !typed.endsWith("?") && h("span", { "aria-hidden": "true" }, "?"));
-  }
-
-
-  function SuggestedTags({ looking, paused = false, tags, onAdd, renderAdded, divided }) {
-    const held = useRef(paused);
-    held.current = paused;
-    const client = useApolloClient();
-    const [typed, setTyped] = useState("");
-    const [cursor, setCursor] = useState(looking ? "hash" : null);
-    const [revealed, setRevealed] = useState(() => new Set());
-    const revealedRef = useRef(revealed);
-    const typedRef = useRef("");
-    const tagsRef = useRef(tags);
-    tagsRef.current = tags;
-    const still = stillMotion();
-    const tagsKey = tags.map((tag) => tag.id).join(",");
+      }, step);
+      return () => {
+        live = false;
+        clearInterval(timer);
+      };
+    }, [faces, active, held, hasPlayback, client, post, onSetPaused]);
     useEffect(() => {
-      if (still) return undefined;
-      const writer = typist((text) => {
-        typedRef.current = text;
-        setTyped(text);
-      }, typedRef.current, held);
-      const { live, wait, show, type, erase } = writer;
-      (async () => {
-        await erase();
-        if (looking) {
-          setCursor("hash");
-          await writer.guessLoop(await loadGuessWords(client, "tag"), "looking");
-          return;
-        }
-        for (const tag of tagsRef.current) {
-          if (!live()) return;
-          if (revealedRef.current.has(tag.id)) continue;
-          setCursor("hash");
-          await type(tag.name);
-          if (!live()) return;
-          revealedRef.current = new Set([...revealedRef.current, tag.id]);
-          setRevealed(revealedRef.current);
-          show("");
-          await wait(250);
-        }
-        if (!live()) return;
-        await wait(200);
-        if (!live()) return;
-        setCursor((was) => (was ? "caret" : null));
-        await wait(450);
-        if (live()) setCursor(null);
-      })();
-      return writer.stop;
-    }, [client, looking, tagsKey, still]);
-    const wrap = (key, child) => h("span", { key, className: "sg-tag" }, h(Badge, { className: "tag-item", variant: "secondary" }, child));
-    const shown = still && !looking ? tags : tags.filter((tag) => revealed.has(tag.id));
-    const typing = still ? looking : Boolean(cursor);
-    if (shown.length === 0 && !typing) return null;
-    return h(React.Fragment, null,
-      divided && h("span", { className: "sg-tag-divider", "aria-hidden": "true" }, "|"),
-      shown.map((tag) => (tag.added ? renderAdded(tag) : wrap(`suggested:${tag.id}`, h("button", {
-        type: "button", className: "sg-tag-suggested", onClick: () => onAdd(tag),
-        title: `Suggested from similar posts (${Math.round(tag.share * 100)}% of them have it). Click to add.`, "aria-label": `Add suggested tag ${tag.name}`,
-      }, h("span", { className: "sg-ml-text" }, "#"), tag.name)))),
-      typing && wrap("typing", h("span", {
-        className: "sg-tag-suggested sg-tag-guess", title: looking ? "Looking for tags in what is on screen" : undefined,
-        "aria-label": looking ? "Looking for tags" : undefined,
-      }, cursor !== "caret" && h("span", { className: "sg-ml-text" }, "#"), h("span", { "aria-hidden": "true" }, still ? "…" : typed), h("span", { className: `sg-tag-caret${paused && looking ? " sg-held" : ""}`, "aria-hidden": "true" }))));
-  }
-
-  const readItemOf = (post) => (post.kind === "image" ? { type: "image", id: post.image.id } : post.scene ? { type: "scene", id: post.scene.id } : null);
-
-  async function readPost(client, item, studio) {
-    let answer = await askStashNet(client, { mode: "studio", item }).catch(() => null);
-    let read = answer && !answer.problem ? answer.items?.[0] : null;
-    if (!read) {
-      answer = await askStashNet(client, { mode: "text", item }).catch(() => null);
-      read = answer && !answer.problem ? answer.items?.[0] : null;
-    }
-    let guess = read?.guess?.sure && read.guess.id !== studio?.id ? read.guess : null;
-    if (guess && studio && !read.studio?.host) {
-      const family = await client.query({ query: STUDIO_FAMILY, variables: { id: guess.id } }).catch(() => null);
-      const found = family?.data?.findStudio;
-      const related = found && (found.parent_studio?.id === studio.id || found.child_studios.some((child) => child.id === studio.id));
-      if (related || guess.how !== "watermark") guess = null;
-    }
-    const known = read?.new_studio;
-    const newStudio = !guess && known && !sameName(known.name, studio?.name) ? { ...known, id: null } : null;
-    return { studio: guess ?? newStudio, replaces: guess && read.studio && !read.studio.host ? read.studio : null };
-  }
-
-  async function resolveStudio(client, wanted) {
-    if (wanted.id) return { studio: { id: wanted.id, name: wanted.name, image_path: wanted.image_path }, created: false };
-    const find = async (filter) => (await client.query({ query: FIND_STUDIO, variables: { filter }, fetchPolicy: "network-only" }))
-      .data.findStudios.studios[0];
-    const byName = (name) => find({ name: { value: name, modifier: "EQUALS" } });
-    const existing = (wanted.stash_id && await find({ stash_id_endpoint: { endpoint: wanted.endpoint, stash_id: wanted.stash_id, modifier: "EQUALS" } }))
-      || await byName(wanted.name);
-    if (existing) return { studio: existing, created: false };
-    const parent = wanted.parent ? await byName(wanted.parent) : null;
-    const input = {
-      name: wanted.name, urls: (wanted.sites || []).map((site) => `https://${site}`),
-      stash_ids: wanted.stash_id ? [{ endpoint: wanted.endpoint, stash_id: wanted.stash_id }] : [], ...(parent && { parent_id: parent.id }),
-    };
-    return { studio: (await client.mutate({ mutation: CREATE_STUDIO, variables: { input } })).data.studioCreate, created: true };
+      if (active) return;
+      stopLookingAgain();
+      setAsking(null);
+      setSuggested(null);
+    }, [active]);
+    return { asking, askFaces, closeFaces, noFace, checkLater, suggested, setSuggested, searchingAgain, rejected };
   }
 
   function faceItemOf(post, element, playback) {
@@ -1946,7 +2069,7 @@
       (current.echo ||= []).push(...hits);
     }, [client, feed, content]);
 
-    return { items, loading, done, error, loadMore, liked, signature, restored: Boolean(restored) };
+    return { items, loading, done, error, retry: () => setError(null), loadMore, liked, signature, restored: Boolean(restored) };
   }
 
   function useActivePost(rootRef) {
@@ -2014,7 +2137,7 @@
 
   function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, settings, display, excluded, canSimilar, canRead, onSimilar, onFilter, held, faces }) {
     const client = useApolloClient();
-    const { items, loading, done, error, loadMore, liked, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
+    const { items, loading, done, error, retry, loadMore, liked, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
     const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
     const scroller = useRef(null);
@@ -2174,7 +2297,7 @@
         onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onSoundBlocked: soundBlocked, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
-        error ? h(React.Fragment, null, h("span", { className: "text-danger" }, withStashNetLinks(error)), " ", h(Button, { variant: "link", size: "sm", onClick: () => setError(null) }, "Try again"))
+        error ? h(React.Fragment, null, h("span", { className: "text-danger" }, withStashNetLinks(error)), " ", h(Button, { variant: "link", size: "sm", onClick: retry }, "Try again"))
           : loading ? (LoadingIndicator ? h(LoadingIndicator, { message: "" }) : null)
             : items.length === 0 ? (tags.length + performers.length + studios.length > 0 || markerName ? "Nothing matches these filters. Remove one above to see more." : "Nothing here yet.") : "You've seen everything here."),
       !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));
@@ -2486,11 +2609,6 @@
     }, [post, rating, oCount, tags, sceneTags, people]);
     const [editing, setEditing] = useState(false);
     useEffect(() => { if (!active) setEditing(false); }, [active]);
-    const [asking, setAsking] = useState(null);
-    const rejected = useRef(new Set());
-    useEffect(() => { if (!active) rejected.current.clear(); }, [active]);
-    const quietUntil = useRef(0);
-    const autoPaused = useRef(false);
     const [broken, setBroken] = useState(false);
     const [sourceIndex, setSourceIndex] = useState(0);
     const video = useRef(null);
@@ -2598,58 +2716,13 @@
     }, [active, paused, muted, volume, playback?.src, near]);
 
     const still = !playback && !failed;
-    const askingRef = useRef(asking);
-    askingRef.current = asking;
     const editingRef = useRef(editing);
     editingRef.current = editing;
     const hasPlayback = Boolean(playback);
-    useEffect(() => {
-      if (!faces?.auto || !active || held) return undefined;
-      let live = true;
-      let busy = false;
-      let played = 0;
-      let next = AUTO_FIRST;
-      let checkedStill = false;
-      const step = 250;
-      const timer = setInterval(async () => {
-        const element = video.current;
-        const playing = Boolean(element && !element.paused && element.readyState >= 2);
-        if (hasPlayback ? !playing : checkedStill) return;
-        played += step;
-        if (played < next || busy) return;
-        next = played + AUTO_EVERY;
-        if (askingRef.current || editingRef.current || Date.now() < quietUntil.current) return;
-        if (!hasPlayback) checkedStill = true;
-        busy = true;
-        try {
-          const found = await autoFaces(client, box.current, excludedFaces(), faceItemOf(post, element, playbackRef.current), peopleRef.current, faces);
-          if (!live || !found || askingRef.current) return;
-          if (found.length === 0) {
-            quietUntil.current = Date.now() + QUIET_AFTER_NONE;
-            return;
-          }
-          if (element && !element.paused) {
-            autoPaused.current = true;
-            onSetPaused(post.key, true);
-          }
-          setAsking({ load: () => Promise.resolve(fresh(found)), auto: true });
-        } catch (error) {
-          console.debug("ML auto check failed", error);
-        } finally {
-          busy = false;
-        }
-      }, step);
-      return () => {
-        live = false;
-        clearInterval(timer);
-      };
-    }, [faces, active, held, hasPlayback, client, post, onSetPaused]);
-    useEffect(() => {
-      if (active) return;
-      stopLookingAgain();
-      setAsking(null);
-      setSuggested(null);
-    }, [active]);
+    const closedAt = useRef(0);
+    const { asking, askFaces, closeFaces, noFace, checkLater, suggested, setSuggested, searchingAgain, rejected } = useWhosThis({
+      client, post, faces, active, held, box, video, playback, playbackRef, hasPlayback, people, editingRef, closedAt, onSetPaused,
+    });
     useEffect(() => {
       if (!active || paused || !autoScroll || !still || editing || asking) return undefined;
       const timer = setTimeout(onDone, autoScroll.seconds * 1000);
@@ -2759,22 +2832,6 @@
     };
     const peopleRef = useRef(people);
     peopleRef.current = people;
-    const excludedFaces = () => [...peopleRef.current.map((performer) => performer.id), ...rejected.current];
-    const fresh = (matches) => withSeen(matches.filter((match) => !rejected.current.has(match.id)), matches.seen, matches.cam);
-    const askFaces = () => {
-      if (askingRef.current?.later) {
-        setAsking({ ...askingRef.current, later: false });
-        return;
-      }
-      const frame = captureFrame(box.current);
-      const exclude = excludedFaces();
-      const item = faceItemOf(post, video.current, playback);
-      setAsking({
-        preview: frame ? frame.toDataURL("image/jpeg", 0.8) : null,
-        load: once(() => (frame ? identifyFrame(client, frame, exclude, item, peopleRef.current, faces) : Promise.reject(new Error(NO_FRAME))), fresh),
-      });
-    };
-    const [suggested, setSuggested] = useState(null);
     const suggestedName = suggested?.name ?? null;
     const addingFrom = useRef(null);
     const [placeholderKey, setPlaceholderKey] = useState(0);
@@ -2786,7 +2843,6 @@
       setSuggested(null);
       setPlaceholderKey((was) => was + 1);
     }, [people.length]);
-    const closedAt = useRef(0);
     const tapPause = () => {
       if (Date.now() - closedAt.current > 500) onTogglePause();
     };
@@ -2801,52 +2857,6 @@
       document.addEventListener("pointerdown", away, true);
       return () => document.removeEventListener("pointerdown", away, true);
     }, [editing]);
-    const closeFaces = (keepName = false) => {
-      closedAt.current = Date.now();
-      if (!keepName) setSuggested(null);
-      setAsking((was) => {
-        if (was?.auto) quietUntil.current = Date.now() + QUIET_AFTER_CLOSE;
-        return null;
-      });
-      if (autoPaused.current) {
-        autoPaused.current = false;
-        onSetPaused(post.key, false);
-      }
-    };
-    const lookAgain = useRef(null);
-    const [searchingAgain, setSearchingAgain] = useState(false);
-    const stopLookingAgain = () => {
-      clearTimeout(lookAgain.current);
-      setSearchingAgain(false);
-    };
-    useEffect(() => () => clearTimeout(lookAgain.current), []);
-    const noFace = (rest, declined) => {
-      const preview = askingRef.current?.preview ?? null;
-      closeFaces();
-      stopLookingAgain();
-      if (rest.length === 0) return;
-      const wait = LOOK_AGAIN_MS + Math.random() * LOOK_AGAIN_MS;
-      quietUntil.current = Date.now() + wait + AUTO_EVERY;
-      setSearchingAgain(true);
-      lookAgain.current = setTimeout(() => {
-        setSearchingAgain(false);
-        if (askingRef.current || editingRef.current) return;
-        const element = video.current;
-        if (element && !element.paused) {
-          autoPaused.current = true;
-          onSetPaused(post.key, true);
-        }
-        setAsking({ load: () => Promise.resolve(fresh(rest)), preview, declined, auto: true });
-      }, wait);
-    };
-    const checkLater = () => {
-      closedAt.current = Date.now();
-      setAsking((was) => was && { ...was, later: true });
-      if (autoPaused.current) {
-        autoPaused.current = false;
-        onSetPaused(post.key, false);
-      }
-    };
     const addMatch = async (match) => {
       setSuggested(match);
       addingFrom.current = peopleRef.current.length;
@@ -3176,289 +3186,6 @@
       (props) => h(Popover, { ...props, id: "sg-tour", className: "sg-tour sg-tour-card sg-glass" }, h(Popover.Content, null, body)));
   }
 
-  const NEEDED = ["Scenes", "SceneMarkerList", "Tags", "Performers", "Studios", "TagLink", "PerformerSelect", "StudioSelect"];
-
-  const fullScreenMode = (settings) => settings.fullScreenStart ?? (settings.openFullScreen === false ? "normal" : "full");
-
-  function useFullScreen(start, onChange) {
-    const [full, setFull] = useState(false);
-    const toggle = useCallback(() => {
-      setFull(!full);
-      onChange(!full);
-    }, [full, onChange]);
-    useEffect(() => { if (start !== null) setFull(start); }, [start]);
-    useEffect(() => {
-      document.body.classList.toggle("sg-reel-full", full);
-      return () => document.body.classList.remove("sg-reel-full");
-    }, [full]);
-    return [full, toggle];
-  }
-
-  function useFitBelowNav(ref, full) {
-    useEffect(() => {
-      const el = ref.current;
-      if (!el) return undefined;
-      const fit = () => {
-        el.style.height = full ? "" : `${Math.max(240, window.innerHeight - el.getBoundingClientRect().top)}px`;
-      };
-      fit();
-      window.addEventListener("resize", fit);
-      return () => window.removeEventListener("resize", fit);
-    }, [ref, full]);
-  }
-
-  function autoScrollOf(settings) {
-    const seconds = Math.min(600, Math.max(1, Number(settings.reelAutoScrollInterval) || 10));
-    return { mode: settings.reelAutoScrollMode === "interval" ? "interval" : "loop", seconds };
-  }
-
-  const pairsToItems = (pairs) => (pairs || []).map(([id, name]) => ({ id: String(id), name }));
-
-  const pickRandom = (list, count) => [...list].sort(() => Math.random() - 0.5).slice(0, count);
-
-  function bestFirst(list, text, count) {
-    const wanted = text.toLowerCase();
-    const rank = (name) => {
-      const lower = name.toLowerCase();
-      if (lower === wanted) return 0;
-      if (lower.startsWith(wanted)) return 1;
-      if (lower.split(/[^\p{L}\p{N}]+/u).some((word) => word.startsWith(wanted))) return 2;
-      return 3;
-    };
-    return list.map((entry, order) => ({ entry, order, rank: rank(entry.name) }))
-      .sort((a, b) => a.rank - b.rank || a.order - b.order).slice(0, count).map(({ entry }) => entry);
-  }
-
-  function useSuggestions(client, text) {
-    const [found, setFound] = useState({ text: null, tags: [], performers: [], studios: [] });
-    useEffect(() => {
-      const q = text.trim();
-      const variables = { ...(q && { q }), sort: "scenes_count", direction: "DESC" };
-      let live = true;
-      const timer = setTimeout(() => {
-        client.query({ query: SUGGEST, variables })
-          .then(({ data }) => live && setFound(q ? {
-            text: q, tags: bestFirst(data.findTags.tags, q, 6), performers: bestFirst(data.findPerformers.performers, q, 6), studios: bestFirst(data.findStudios.studios, q, 4),
-          } : {
-            text: q, tags: pickRandom(data.findTags.tags, 3), performers: pickRandom(data.findPerformers.performers, 3), studios: [],
-          }))
-          .catch(() => {});
-      }, q ? 200 : 0);
-      return () => {
-        live = false;
-        clearTimeout(timer);
-      };
-    }, [client, text]);
-    return found;
-  }
-
-
-  const SEEN_VERSION_KEY = "stashgifs-last-seen-version";
-  const RELEASES_URL = "https://github.com/evolite/stashgifs/releases";
-  const versionAbove = (a, b) => {
-    const [pa, pb] = [a, b].map((version) => String(version).split(".").map((part) => Number.parseInt(part, 10) || 0));
-    const at = [0, 1, 2].find((index) => (pa[index] ?? 0) !== (pb[index] ?? 0));
-    return at !== undefined && (pa[at] ?? 0) > (pb[at] ?? 0);
-  };
-  const readSeenVersion = () => {
-    try { return localStorage.getItem(SEEN_VERSION_KEY); } catch { return null; }
-  };
-  const writeSeenVersion = (version) => {
-    try { localStorage.setItem(SEEN_VERSION_KEY, version); } catch { }
-  };
-
-  function WhatsNew({ onTour }) {
-    const notes = WHATS_NEW;
-    const [seen, setSeen] = useState(readSeenVersion);
-    const [open, setOpen] = useState(false);
-    const target = useRef(null);
-    useEffect(() => {
-      if (notes && !seen) {
-        writeSeenVersion(notes.version);
-        setSeen(notes.version);
-      }
-    }, [notes, seen]);
-    if (!notes?.items.length || !seen || !versionAbove(notes.version, seen)) return null;
-    const done = () => {
-      setOpen(false);
-      writeSeenVersion(notes.version);
-      setSeen(notes.version);
-    };
-    return h(React.Fragment, null,
-      h(Button, {
-        ref: target, variant: "secondary", className: "sg-icon-button sg-whats-new-button", active: open,
-        onClick: () => (open ? done() : setOpen(true)), title: `What's new in StashGifs ${notes.version}`, "aria-label": "What's new", "aria-expanded": String(open),
-      }, h(Icon, { icon: Solid.faGift })),
-      h(Overlay, { target: target.current, show: open, placement: "bottom", rootClose: true, onHide: done },
-        (props) => h(Popover, { ...props, id: "sg-whats-new", className: "sg-whats-new sg-glass" },
-          h(Popover.Content, null,
-            h("div", { className: "sg-whats-new-title" }, "What's new in ", h("strong", null, notes.version)),
-            h("ul", null, notes.items.map((item) => h("li", { key: item }, withStashNetLinks(item)))),
-            h("div", { className: "sg-whats-new-foot" },
-              h("a", { href: `${RELEASES_URL}/tag/v${notes.version}`, target: "_blank", rel: "noopener noreferrer" }, "All release notes"),
-              h("span", { className: "sg-whats-new-actions" },
-                h(Button, { variant: "link", size: "sm", onClick: () => { done(); onTour(); } }, "Take the tour"),
-                h(Button, { variant: "primary", size: "sm", onClick: done }, "Got it")))))));
-  }
-
-  const LATEST_KEY = "stashgifs-latest-release";
-  const LATEST_FRESH_MS = 12 * 60 * 60 * 1000;
-  const LATEST_FAILED_MS = 60 * 60 * 1000;
-  const readLatest = () => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(LATEST_KEY));
-      return saved && Date.now() - saved.at < (saved.version ? LATEST_FRESH_MS : LATEST_FAILED_MS) ? saved : null;
-    } catch { return null; }
-  };
-  const writeLatest = (version) => {
-    try { localStorage.setItem(LATEST_KEY, JSON.stringify({ version, at: Date.now() })); } catch { }
-  };
-
-  function useUpdate(running) {
-    const [latest, setLatest] = useState(() => readLatest()?.version ?? null);
-    useEffect(() => {
-      if (readLatest()) return undefined;
-      let live = true;
-      fetch("https://api.github.com/repos/evolite/stashgifs/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
-        .then((response) => (response.ok ? response.json() : null))
-        .catch(() => null)
-        .then((release) => {
-          const version = release?.tag_name ? String(release.tag_name).replace(/^v/, "") : null;
-          writeLatest(version);
-          if (live) setLatest(version);
-        });
-      return () => { live = false; };
-    }, []);
-    return running && latest && versionAbove(latest, running) ? latest : null;
-  }
-
-  function useMarkerTitles(client, text, on) {
-    const [found, setFound] = useState({ text: null, titles: [] });
-    useEffect(() => {
-      const q = text.trim();
-      if (!on || !q) return undefined;
-      let live = true;
-      const timer = setTimeout(() => {
-        client.query({ query: MARKER_TITLES, variables: { q } })
-          .then(({ data }) => {
-            const titles = new Map();
-            for (const marker of data.findSceneMarkers.scene_markers) {
-              const title = marker.title?.trim();
-              if (title && !titles.has(title.toLowerCase())) titles.set(title.toLowerCase(), title);
-            }
-            if (live) setFound({ text: q, titles: [...titles.values()].slice(0, 6) });
-          })
-          .catch(() => {});
-      }, 200);
-      return () => {
-        live = false;
-        clearTimeout(timer);
-      };
-    }, [client, text, on]);
-    return on && found.text === text.trim() ? found.titles : [];
-  }
-
-  function SearchBox({ inputRef, visual, saved, hides, selected, markerTitles, onPick }) {
-    const client = useApolloClient();
-    const [text, setText] = useState("");
-    const [open, setOpen] = useState(false);
-    const [highlight, setHighlight] = useState(0);
-    const found = useSuggestions(client, text);
-    const titles = useMarkerTitles(client, text, markerTitles);
-    const q = text.trim();
-    const needle = q.toLowerCase();
-    const hidden = (kind) => visual && hides[kind] === true;
-    const entities = (kind, list, icon) => list.map((item) => ({
-      kind, item, label: item.name, icon, image: item.image_path, on: selected[kind].has(String(item.id)),
-    }));
-
-    const sections = [];
-    const savedOptions = hidden("saved") ? [] : saved
-      .filter((entry) => !q || entry.name.toLowerCase().includes(needle))
-      .map((entry) => ({ kind: "saved", key: entry.key, label: entry.name, icon: entry.icon }));
-    if (!q) {
-      if (!hidden("saved")) sections.push(["Favorites and saved", [{ kind: "favorites", label: "Favorites", icon: Solid.faHeart, on: selected.favorites }, ...savedOptions]]);
-    } else {
-      if (savedOptions.length > 0) sections.push(["Saved", savedOptions]);
-      if (visual) sections.push(["Visual search", [{ kind: "find", text: q, label: `Find “${q}”`, icon: Solid.faWandMagicSparkles }]]);
-    }
-    if (found.text === q) {
-      const tags = hidden("tags") ? [] : entities("tag", found.tags, Solid.faTag);
-      const performers = hidden("performers") ? [] : entities("performer", found.performers);
-      const studios = hidden("studios") ? [] : entities("studio", found.studios, Solid.faVideo);
-      if (!q && tags.length + performers.length > 0) sections.push(["Suggested", [...tags, ...performers]]);
-      if (q && tags.length > 0) sections.push(["Tags", tags]);
-      if (q && performers.length > 0) sections.push(["Performers", performers]);
-      if (q && studios.length > 0) sections.push(["Studios", studios]);
-    }
-    if (titles.length > 0) {
-      sections.push(["Marker titles", titles.map((title) => ({
-        kind: "marker", key: title, label: title, icon: Solid.faPlay, on: selected.marker === title.toLowerCase(),
-      }))]);
-    }
-    const options = sections.flatMap(([, list]) => list);
-    useEffect(() => setHighlight(0), [q, options.length]);
-
-    const pick = (option) => {
-      if (!option) return;
-      onPick(option);
-      if (["tag", "performer", "studio", "marker", "favorites"].includes(option.kind)) return;
-      setText("");
-      setOpen(false);
-      inputRef.current?.blur();
-    };
-    const onKeyDown = (event) => {
-      if (event.key === "ArrowDown") setHighlight((index) => Math.min(options.length - 1, index + 1));
-      else if (event.key === "ArrowUp") setHighlight((index) => Math.max(0, index - 1));
-      else if (event.key === "Enter") pick(options[highlight]);
-      else if (event.key === "Escape") {
-        setText("");
-        setOpen(false);
-        inputRef.current?.blur();
-      } else return;
-      event.preventDefault();
-    };
-
-    let index = -1;
-    const listId = "sg-search-list";
-    const showMenu = open && options.length > 0;
-    return h("div", { className: `sg-search${text ? " sg-has-text" : ""}` },
-      h(Icon, { icon: Solid.faMagnifyingGlass, className: "sg-search-icon" }),
-      visual && !text && h("span", { className: "sg-search-hint", "aria-hidden": "true" }, "Search ", h("span", { className: "sg-ml-text" }, "anything")),
-      h("input", {
-        ref: inputRef, type: "search", className: "form-control sg-pill sg-search-input", value: text,
-        placeholder: visual ? "" : "Search tags, performers, studios",
-        "aria-label": visual ? "Search anything" : "Search", autoComplete: "off",
-        role: "combobox", "aria-expanded": String(showMenu), "aria-controls": listId, "aria-autocomplete": "list",
-        "aria-activedescendant": showMenu ? `${listId}-${highlight}` : undefined,
-        onChange: (event) => { setText(event.target.value); setOpen(true); },
-        onFocus: () => setOpen(true),
-        onBlur: () => setOpen(false),
-        onKeyDown,
-      }),
-      showMenu && h("div", { id: listId, role: "listbox", "aria-label": "Search results", className: "dropdown-menu show sg-search-menu sg-glass", onMouseDown: (event) => event.preventDefault() },
-        sections.map(([title, list]) => h(React.Fragment, { key: title },
-          h("h6", { className: "dropdown-header", role: "presentation" }, title),
-          list.map((option) => {
-            index += 1;
-            const mine = index;
-            return h("button", {
-              key: `${option.kind}:${option.item?.id ?? option.key ?? option.text}`,
-              type: "button", className: `dropdown-item sg-search-item${mine === highlight ? " active" : ""}${option.on ? " sg-picked" : ""}`,
-              id: `${listId}-${mine}`, role: "option", "aria-selected": String(mine === highlight), tabIndex: -1, title: option.label,
-              "aria-label": option.on ? `${option.label} (on)` : undefined,
-              ref: mine === highlight ? (element) => element?.scrollIntoView({ block: "nearest" }) : undefined,
-              onMouseEnter: () => setHighlight(mine), onClick: () => pick(option),
-            },
-            option.image
-              ? h("img", { className: "sg-search-thumb", src: option.image, alt: "" })
-              : h(Icon, { icon: option.icon, className: "sg-search-item-icon" }),
-            h("span", { className: option.kind === "find" ? "sg-ml-text" : undefined }, option.label),
-            option.on && h(Icon, { icon: Solid.faCheck, className: "sg-search-check" }));
-          })))));
-  }
-
-
   const formatFileTypes = (types) => (!Array.isArray(types) ? DEFAULT_FILE_TYPES : types).includes("*") ? "all"
     : (Array.isArray(types) ? types : DEFAULT_FILE_TYPES).map((ext) => ext.replace(/^\./, "")).join(", ");
   const parseFileTypes = (text) => {
@@ -3764,6 +3491,289 @@
         h("a", { className: "btn btn-link", href: "https://github.com/evolite/stashgifs/issues/new", target: "_blank", rel: "noreferrer" }, "Report an issue"),
         h(Button, { variant: "primary", onClick: onClose }, "Done")));
   }
+
+  const NEEDED = ["Scenes", "SceneMarkerList", "Tags", "Performers", "Studios", "TagLink", "PerformerSelect", "StudioSelect"];
+
+  const fullScreenMode = (settings) => settings.fullScreenStart ?? (settings.openFullScreen === false ? "normal" : "full");
+
+  function useFullScreen(start, onChange) {
+    const [full, setFull] = useState(false);
+    const toggle = useCallback(() => {
+      setFull(!full);
+      onChange(!full);
+    }, [full, onChange]);
+    useEffect(() => { if (start !== null) setFull(start); }, [start]);
+    useEffect(() => {
+      document.body.classList.toggle("sg-reel-full", full);
+      return () => document.body.classList.remove("sg-reel-full");
+    }, [full]);
+    return [full, toggle];
+  }
+
+  function useFitBelowNav(ref, full) {
+    useEffect(() => {
+      const el = ref.current;
+      if (!el) return undefined;
+      const fit = () => {
+        el.style.height = full ? "" : `${Math.max(240, window.innerHeight - el.getBoundingClientRect().top)}px`;
+      };
+      fit();
+      window.addEventListener("resize", fit);
+      return () => window.removeEventListener("resize", fit);
+    }, [ref, full]);
+  }
+
+  function autoScrollOf(settings) {
+    const seconds = Math.min(600, Math.max(1, Number(settings.reelAutoScrollInterval) || 10));
+    return { mode: settings.reelAutoScrollMode === "interval" ? "interval" : "loop", seconds };
+  }
+
+  const pairsToItems = (pairs) => (pairs || []).map(([id, name]) => ({ id: String(id), name }));
+
+  const pickRandom = (list, count) => [...list].sort(() => Math.random() - 0.5).slice(0, count);
+
+  function bestFirst(list, text, count) {
+    const wanted = text.toLowerCase();
+    const rank = (name) => {
+      const lower = name.toLowerCase();
+      if (lower === wanted) return 0;
+      if (lower.startsWith(wanted)) return 1;
+      if (lower.split(/[^\p{L}\p{N}]+/u).some((word) => word.startsWith(wanted))) return 2;
+      return 3;
+    };
+    return list.map((entry, order) => ({ entry, order, rank: rank(entry.name) }))
+      .sort((a, b) => a.rank - b.rank || a.order - b.order).slice(0, count).map(({ entry }) => entry);
+  }
+
+  function useSuggestions(client, text) {
+    const [found, setFound] = useState({ text: null, tags: [], performers: [], studios: [] });
+    useEffect(() => {
+      const q = text.trim();
+      const variables = { ...(q && { q }), sort: "scenes_count", direction: "DESC" };
+      let live = true;
+      const timer = setTimeout(() => {
+        client.query({ query: SUGGEST, variables })
+          .then(({ data }) => live && setFound(q ? {
+            text: q, tags: bestFirst(data.findTags.tags, q, 6), performers: bestFirst(data.findPerformers.performers, q, 6), studios: bestFirst(data.findStudios.studios, q, 4),
+          } : {
+            text: q, tags: pickRandom(data.findTags.tags, 3), performers: pickRandom(data.findPerformers.performers, 3), studios: [],
+          }))
+          .catch(() => {});
+      }, q ? 200 : 0);
+      return () => {
+        live = false;
+        clearTimeout(timer);
+      };
+    }, [client, text]);
+    return found;
+  }
+
+
+  const SEEN_VERSION_KEY = "stashgifs-last-seen-version";
+  const RELEASES_URL = "https://github.com/evolite/stashgifs/releases";
+  const versionAbove = (a, b) => {
+    const [pa, pb] = [a, b].map((version) => String(version).split(".").map((part) => Number.parseInt(part, 10) || 0));
+    const at = [0, 1, 2].find((index) => (pa[index] ?? 0) !== (pb[index] ?? 0));
+    return at !== undefined && (pa[at] ?? 0) > (pb[at] ?? 0);
+  };
+  const readSeenVersion = () => {
+    try { return localStorage.getItem(SEEN_VERSION_KEY); } catch { return null; }
+  };
+  const writeSeenVersion = (version) => {
+    try { localStorage.setItem(SEEN_VERSION_KEY, version); } catch { }
+  };
+
+  function WhatsNew({ onTour }) {
+    const notes = WHATS_NEW;
+    const [seen, setSeen] = useState(readSeenVersion);
+    const [open, setOpen] = useState(false);
+    const target = useRef(null);
+    useEffect(() => {
+      if (notes && !seen) {
+        writeSeenVersion(notes.version);
+        setSeen(notes.version);
+      }
+    }, [notes, seen]);
+    if (!notes?.items.length || !seen || !versionAbove(notes.version, seen)) return null;
+    const done = () => {
+      setOpen(false);
+      writeSeenVersion(notes.version);
+      setSeen(notes.version);
+    };
+    return h(React.Fragment, null,
+      h(Button, {
+        ref: target, variant: "secondary", className: "sg-icon-button sg-whats-new-button", active: open,
+        onClick: () => (open ? done() : setOpen(true)), title: `What's new in StashGifs ${notes.version}`, "aria-label": "What's new", "aria-expanded": String(open),
+      }, h(Icon, { icon: Solid.faGift })),
+      h(Overlay, { target: target.current, show: open, placement: "bottom", rootClose: true, onHide: done },
+        (props) => h(Popover, { ...props, id: "sg-whats-new", className: "sg-whats-new sg-glass" },
+          h(Popover.Content, null,
+            h("div", { className: "sg-whats-new-title" }, "What's new in ", h("strong", null, notes.version)),
+            h("ul", null, notes.items.map((item) => h("li", { key: item }, withStashNetLinks(item)))),
+            h("div", { className: "sg-whats-new-foot" },
+              h("a", { href: `${RELEASES_URL}/tag/v${notes.version}`, target: "_blank", rel: "noopener noreferrer" }, "All release notes"),
+              h("span", { className: "sg-whats-new-actions" },
+                h(Button, { variant: "link", size: "sm", onClick: () => { done(); onTour(); } }, "Take the tour"),
+                h(Button, { variant: "primary", size: "sm", onClick: done }, "Got it")))))));
+  }
+
+  const LATEST_KEY = "stashgifs-latest-release";
+  const LATEST_FRESH_MS = 12 * 60 * 60 * 1000;
+  const LATEST_FAILED_MS = 60 * 60 * 1000;
+  const readLatest = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LATEST_KEY));
+      return saved && Date.now() - saved.at < (saved.version ? LATEST_FRESH_MS : LATEST_FAILED_MS) ? saved : null;
+    } catch { return null; }
+  };
+  const writeLatest = (version) => {
+    try { localStorage.setItem(LATEST_KEY, JSON.stringify({ version, at: Date.now() })); } catch { }
+  };
+
+  function useUpdate(running) {
+    const [latest, setLatest] = useState(() => readLatest()?.version ?? null);
+    useEffect(() => {
+      if (readLatest()) return undefined;
+      let live = true;
+      fetch("https://api.github.com/repos/evolite/stashgifs/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+        .then((response) => (response.ok ? response.json() : null))
+        .catch(() => null)
+        .then((release) => {
+          const version = release?.tag_name ? String(release.tag_name).replace(/^v/, "") : null;
+          writeLatest(version);
+          if (live) setLatest(version);
+        });
+      return () => { live = false; };
+    }, []);
+    return running && latest && versionAbove(latest, running) ? latest : null;
+  }
+
+  function useMarkerTitles(client, text, on) {
+    const [found, setFound] = useState({ text: null, titles: [] });
+    useEffect(() => {
+      const q = text.trim();
+      if (!on || !q) return undefined;
+      let live = true;
+      const timer = setTimeout(() => {
+        client.query({ query: MARKER_TITLES, variables: { q } })
+          .then(({ data }) => {
+            const titles = new Map();
+            for (const marker of data.findSceneMarkers.scene_markers) {
+              const title = marker.title?.trim();
+              if (title && !titles.has(title.toLowerCase())) titles.set(title.toLowerCase(), title);
+            }
+            if (live) setFound({ text: q, titles: [...titles.values()].slice(0, 6) });
+          })
+          .catch(() => {});
+      }, 200);
+      return () => {
+        live = false;
+        clearTimeout(timer);
+      };
+    }, [client, text, on]);
+    return on && found.text === text.trim() ? found.titles : [];
+  }
+
+  function SearchBox({ inputRef, visual, saved, hides, selected, markerTitles, onPick }) {
+    const client = useApolloClient();
+    const [text, setText] = useState("");
+    const [open, setOpen] = useState(false);
+    const [highlight, setHighlight] = useState(0);
+    const found = useSuggestions(client, text);
+    const titles = useMarkerTitles(client, text, markerTitles);
+    const q = text.trim();
+    const needle = q.toLowerCase();
+    const hidden = (kind) => visual && hides[kind] === true;
+    const entities = (kind, list, icon) => list.map((item) => ({
+      kind, item, label: item.name, icon, image: item.image_path, on: selected[kind].has(String(item.id)),
+    }));
+
+    const sections = [];
+    const savedOptions = hidden("saved") ? [] : saved
+      .filter((entry) => !q || entry.name.toLowerCase().includes(needle))
+      .map((entry) => ({ kind: "saved", key: entry.key, label: entry.name, icon: entry.icon }));
+    if (!q) {
+      if (!hidden("saved")) sections.push(["Favorites and saved", [{ kind: "favorites", label: "Favorites", icon: Solid.faHeart, on: selected.favorites }, ...savedOptions]]);
+    } else {
+      if (savedOptions.length > 0) sections.push(["Saved", savedOptions]);
+      if (visual) sections.push(["Visual search", [{ kind: "find", text: q, label: `Find “${q}”`, icon: Solid.faWandMagicSparkles }]]);
+    }
+    if (found.text === q) {
+      const tags = hidden("tags") ? [] : entities("tag", found.tags, Solid.faTag);
+      const performers = hidden("performers") ? [] : entities("performer", found.performers);
+      const studios = hidden("studios") ? [] : entities("studio", found.studios, Solid.faVideo);
+      if (!q && tags.length + performers.length > 0) sections.push(["Suggested", [...tags, ...performers]]);
+      if (q && tags.length > 0) sections.push(["Tags", tags]);
+      if (q && performers.length > 0) sections.push(["Performers", performers]);
+      if (q && studios.length > 0) sections.push(["Studios", studios]);
+    }
+    if (titles.length > 0) {
+      sections.push(["Marker titles", titles.map((title) => ({
+        kind: "marker", key: title, label: title, icon: Solid.faPlay, on: selected.marker === title.toLowerCase(),
+      }))]);
+    }
+    const options = sections.flatMap(([, list]) => list);
+    useEffect(() => setHighlight(0), [q, options.length]);
+
+    const pick = (option) => {
+      if (!option) return;
+      onPick(option);
+      if (["tag", "performer", "studio", "marker", "favorites"].includes(option.kind)) return;
+      setText("");
+      setOpen(false);
+      inputRef.current?.blur();
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "ArrowDown") setHighlight((index) => Math.min(options.length - 1, index + 1));
+      else if (event.key === "ArrowUp") setHighlight((index) => Math.max(0, index - 1));
+      else if (event.key === "Enter") pick(options[highlight]);
+      else if (event.key === "Escape") {
+        setText("");
+        setOpen(false);
+        inputRef.current?.blur();
+      } else return;
+      event.preventDefault();
+    };
+
+    let index = -1;
+    const listId = "sg-search-list";
+    const showMenu = open && options.length > 0;
+    return h("div", { className: `sg-search${text ? " sg-has-text" : ""}` },
+      h(Icon, { icon: Solid.faMagnifyingGlass, className: "sg-search-icon" }),
+      visual && !text && h("span", { className: "sg-search-hint", "aria-hidden": "true" }, "Search ", h("span", { className: "sg-ml-text" }, "anything")),
+      h("input", {
+        ref: inputRef, type: "search", className: "form-control sg-pill sg-search-input", value: text,
+        placeholder: visual ? "" : "Search tags, performers, studios",
+        "aria-label": visual ? "Search anything" : "Search", autoComplete: "off",
+        role: "combobox", "aria-expanded": String(showMenu), "aria-controls": listId, "aria-autocomplete": "list",
+        "aria-activedescendant": showMenu ? `${listId}-${highlight}` : undefined,
+        onChange: (event) => { setText(event.target.value); setOpen(true); },
+        onFocus: () => setOpen(true),
+        onBlur: () => setOpen(false),
+        onKeyDown,
+      }),
+      showMenu && h("div", { id: listId, role: "listbox", "aria-label": "Search results", className: "dropdown-menu show sg-search-menu sg-glass", onMouseDown: (event) => event.preventDefault() },
+        sections.map(([title, list]) => h(React.Fragment, { key: title },
+          h("h6", { className: "dropdown-header", role: "presentation" }, title),
+          list.map((option) => {
+            index += 1;
+            const mine = index;
+            return h("button", {
+              key: `${option.kind}:${option.item?.id ?? option.key ?? option.text}`,
+              type: "button", className: `dropdown-item sg-search-item${mine === highlight ? " active" : ""}${option.on ? " sg-picked" : ""}`,
+              id: `${listId}-${mine}`, role: "option", "aria-selected": String(mine === highlight), tabIndex: -1, title: option.label,
+              "aria-label": option.on ? `${option.label} (on)` : undefined,
+              ref: mine === highlight ? (element) => element?.scrollIntoView({ block: "nearest" }) : undefined,
+              onMouseEnter: () => setHighlight(mine), onClick: () => pick(option),
+            },
+            option.image
+              ? h("img", { className: "sg-search-thumb", src: option.image, alt: "" })
+              : h(Icon, { icon: option.icon, className: "sg-search-item-icon" }),
+            h("span", { className: option.kind === "find" ? "sg-ml-text" : undefined }, option.label),
+            option.on && h(Icon, { icon: Solid.faCheck, className: "sg-search-check" }));
+          })))));
+  }
+
 
   function StashGifsPage() {
     const toast = api.hooks.useToast();
