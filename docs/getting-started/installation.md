@@ -15,7 +15,7 @@ It opens full screen. Press <kbd>,</kbd> to show Stash's menu again. To change h
 
 ## Take the tour
 
-The first time you open the GIFs page, it asks **Take a quick tour?** Click **Yes** to see the feeds, search, ML, the buttons on a post and each part of the settings, or **No** to skip it. It asks only once.
+The first time you open the GIFs page, it asks **Take a quick tour?** Click **Yes** to see the feeds, search, the buttons on a post and each part of the settings, or **No** to skip it. It asks only once.
 
 To take it later, open the settings (gear button) and click **Take the tour** at the bottom.
 

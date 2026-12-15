@@ -148,15 +148,11 @@
     ["Shortcuts", "Every keyboard shortcut. Buttons show theirs when you hover them."],
   ];
 
-  function tourSteps({ stashNet, ml, similar, faces }) {
-    const mlText = !stashNet
-      ? withStashNetLinks("For you, More like this, search by what's in the picture and performer suggestions come with StashNet. Install it whenever you like; there's nothing else to set up.")
-      : "ML is on: For you learns what you like, the wand finds more like the post you're watching, and search understands what's in the picture. Nothing to set up.";
+  function tourSteps({ similar, faces }) {
     return [
-      { icon: Solid.faCompass, title: "Take a quick tour?", text: "See the feeds, search, ML and settings in about a minute.", skip: "No", next: "Yes" },
+      { icon: Solid.faCompass, title: "Take a quick tour?", text: "See the feeds, search, posts and settings in about a minute.", skip: "No", next: "Yes" },
       { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. Everything is always on the right; pick up to two more in Settings. Click the open tab again for a fresh shuffle." },
       { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", text: "Find tags, performers, studios and saved filters. Press / to jump here." },
-      ...(stashNet && !ml ? [] : [{ icon: Solid.faWandMagicSparkles, title: "ML", text: mlText, next: "OK" }]),
       { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", text: "Use these to interact with the post: like it, bookmark it, add an O, rate it, or open it in Stash. Hover a button to see its key." },
       ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", text: "The wand fills the feed with posts that look like this one. S does the same." }] : []),
       { icon: Solid.faTags, target: ".sg-reel-info", placement: "top", title: "Performers and tags", text: faces
@@ -714,7 +710,7 @@
     const mlOn = settings.mlEnabled !== false;
     const caps = useMemo(() => (stashNet && !mlOn ? { ...stashNet, forYou: false, similar: false, search: false, identify: false, text: false, studio: false } : stashNet), [stashNet, mlOn]);
     const faces = useMemo(() => facesOf(settings, caps), [settings, caps]);
-    const tour = useMemo(() => tourSteps({ stashNet: Boolean(stashNet?.forYou), ml: Boolean(caps?.forYou), similar: Boolean(caps?.similar), faces: Boolean(faces) }), [stashNet, caps, faces]);
+    const tour = useMemo(() => tourSteps({ similar: Boolean(caps?.similar), faces: Boolean(faces) }), [caps, faces]);
     const tourSection = tourStep === null ? null : tour[tourStep]?.section ?? null;
     const showSettings = settingsOpen || Boolean(tourSection);
     const moveTour = useCallback((next) => {
