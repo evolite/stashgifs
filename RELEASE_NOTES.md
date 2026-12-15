@@ -11,6 +11,31 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [10.3.2] - 2026-12-15
+
+### Highlights
+
+- Who's this? suggests one performer at a time, with links to the profiles shown on screen
+- Studios show their logo instead of the name
+- Favorites can be a feed tab, and a search stays as a tab you can go back to
+- A shorter header on phones and tablets
+
+### Features
+
+- Who's this? shows one suggestion at a time. A No goes back to the video, and the next sure match comes up a few seconds later; Undo brings back the earlier ones.
+- Who's this? links the performer's profiles written on screen, and a Cam chip marks cam recordings.
+- Studios show their logo, at the same size for wide and square logos; studios without a logo keep their name.
+- Favorites can be one of your two feed tabs.
+- A visual search, More like this or Stash filter from search stays as a tab until the next one replaces it.
+- Shorter header: on tablets the search folds into a magnifier, long tab names are cut short, and the open tab stays in view on phones.
+- An available update shows as a dot on the settings button, with a link in Settings.
+- Settings has a Report an issue link.
+
+### Bug Fixes
+
+- Phone tabs keep their names and scroll instead of shrinking.
+- Undo in Who's this? works after a No.
+
 ## [10.3.1] - 2026-12-15
 
 ### Highlights

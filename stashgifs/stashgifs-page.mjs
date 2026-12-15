@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"10.3.1","items":["Make a scene marker from a random clip with the new pin button","Studio watermarks you don't have yet can be added to Stash with one click","For you is always there while ML is on, even in a small library"]};
+  const WHATS_NEW = {"version":"10.3.2","items":["Who's this? suggests one performer at a time, with links to the profiles shown on screen","Studios show their logo instead of the name","Favorites can be a feed tab, and a search stays as a tab you can go back to","A shorter header on phones and tablets"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
