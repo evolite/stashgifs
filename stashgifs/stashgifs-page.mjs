@@ -141,6 +141,238 @@
     }
   }`);
 
+  const VOLUME_KEY = "stashgifs-page-volume";
+  const storedVolume = () => {
+    const value = Number(localStorage.getItem(VOLUME_KEY));
+    return Number.isFinite(value) && value > 0 && value <= 1 ? value : 1;
+  };
+
+  const readJSON = (key, fallback) => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  const appSettings = () => readJSON(SETTINGS_KEY, {}) || {};
+  const sameJSON = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  function migrated(stored) {
+    const { shortFormTag, randomLongScenesOnly, ...settings } = stored || {};
+    if (settings.shortFormTags === undefined && shortFormTag !== undefined) settings.shortFormTags = shortFormTag ? [shortFormTag] : [];
+    return settings;
+  }
+
+  function useAppSettings(client) {
+    const fromStash = useStashConfiguration().data?.configuration?.plugins?.stashgifs?.settings;
+    const [settings, setSettings] = useState(() => (fromStash && typeof fromStash === "object" ? migrated(fromStash) : appSettings()));
+    const [loaded, setLoaded] = useState(false);
+    const timer = useRef(null);
+    useEffect(() => {
+      let live = true;
+      client.query({ query: PLUGIN_CONFIG, fetchPolicy: "network-only" })
+        .then((result) => {
+          const stored = result.data.configuration.plugins?.stashgifs;
+          if (!live || !stored?.settings || typeof stored.settings !== "object") return;
+          const found = migrated(stored.settings);
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(found));
+          if (typeof stored.hdMode === "boolean") localStorage.setItem(HD_KEY, String(stored.hdMode));
+          setSettings((old) => (sameJSON(old, found) ? old : found));
+        })
+        .catch(() => {})
+        .finally(() => { if (live) setLoaded(true); });
+      return () => { live = false; };
+    }, [client]);
+    const save = useCallback((patch) => setSettings((old) => {
+      const next = { ...old, ...patch };
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        client.query({ query: PLUGIN_CONFIG, fetchPolicy: "network-only" })
+          .then((result) => result.data.configuration.plugins?.stashgifs || {})
+          .then((stored) => {
+            const input = {
+              ...stored,
+              settings: next,
+              hdMode: localStorage.getItem(HD_KEY) !== "false",
+              globalMuteState: localStorage.getItem(MUTE_KEY) !== "false",
+              _version: 1,
+            };
+            return client.mutate({ mutation: CONFIGURE, variables: { input } });
+          })
+          .catch(() => {});
+      }, 600);
+      return next;
+    }), [client]);
+    return [settings, save, loaded];
+  }
+
+  const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
+    "showOCountButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
+    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
+
+  function displayOf(settings) {
+    return {
+      studio: settings.showStudioChips !== false,
+      male: settings.showMalePerformers !== false,
+      female: settings.showFemalePerformers !== false,
+      other: settings.showOtherGenderPerformers !== false,
+      oCount: settings.showOCountButton !== false,
+      rating: settings.showRatingButton !== false,
+      views: settings.showViewCountBadge !== false,
+      age: settings.showProductionAge === true,
+      title: settings.showSceneTitle === true,
+      markerTitles: settings.searchMarkersByName === true,
+      tagSuggest: settings.mlEnabled !== false && settings.aiTagSuggestions === true,
+      studioSuggest: settings.mlEnabled !== false && settings.aiTagSuggestions === true,
+      placeholderText: settings.showPerformerPlaceholderText !== false,
+      hideTagSearch: settings.aiHideTagSearch === true,
+      bookmark: settings.showBookmarkButton === true,
+      tiers: settings.showPerformerEmbellishment === true,
+      sceneTags: settings.showSceneTags === true,
+      performerTags: settings.showPerformerTags === true,
+    };
+  }
+
+  function useFeedSettings(settings) {
+    const rest = Object.fromEntries(Object.entries(settings).filter(([key]) => !DISPLAY_KEYS.includes(key)));
+    const key = JSON.stringify(rest);
+    return useMemo(() => rest, [key]);
+  }
+
+  function shownPerformers(performers, display, keep = null) {
+    return performers.filter((performer) => {
+      if (keep !== null && performer.id === keep) return true;
+      const gender = performer.gender?.toUpperCase();
+      if (!gender) return true;
+      if (gender === "MALE") return display.male;
+      if (gender === "FEMALE") return display.female;
+      return display.other;
+    });
+  }
+
+  function postTags(post, tags, display, favoriteId) {
+    const first = post.kind === "marker" ? [post.shownTags[0]] : [];
+    const extra = [
+      ...(post.kind === "marker" && display.sceneTags ? post.scene?.tags || [] : []),
+      ...(display.performerTags ? post.performers.flatMap((performer) => performer.tags || []) : []),
+    ];
+    const unique = new Map();
+    for (const tag of [...first, ...tags, ...extra]) if (tag && tag.id !== favoriteId && !unique.has(tag.id)) unique.set(tag.id, tag);
+    return [...unique.values()];
+  }
+
+  const seenIds = () => new Set(readJSON(SEEN_KEY, []));
+  function markSeen(key) {
+    const seen = readJSON(SEEN_KEY, []).filter((entry) => entry !== key);
+    seen.push(key);
+    try {
+      localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-SEEN_MAX)));
+    } catch {}
+  }
+
+  function component(name) {
+    return api.components[name];
+  }
+
+  function Icon({ icon, className }) {
+    const Native = component("Icon");
+    return Native ? h(Native, { icon, className }) : h(FontAwesomeIcon, { icon, className });
+  }
+
+  const CAPS_KEY = "stashgifs-page-caps";
+  const PERF_LOG = localStorage.getItem("stashgifs-page-perf") === "1";
+  const perf = (...parts) => { if (PERF_LOG) console.info("[StashGifs]", ...parts); };
+
+  const wrapStep = (length, step) => (index) => (length < 2 ? index : (index + step + length) % length);
+
+  const visible = (colour) => Boolean(colour) && colour !== "transparent" && !/^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(colour);
+  function themeLook() {
+    const probe = (tag, className) => {
+      const element = document.createElement(tag);
+      element.className = className;
+      element.style.cssText = "position:absolute;visibility:hidden;pointer-events:none";
+      document.body.append(element);
+      const style = getComputedStyle(element);
+      const read = { background: style.backgroundColor, color: style.color, radius: style.borderTopLeftRadius };
+      element.remove();
+      return read;
+    };
+    const button = probe("button", "btn btn-primary");
+    const card = probe("div", "card");
+    const muted = probe("span", "text-muted");
+    const danger = probe("button", "btn btn-danger");
+    return Object.fromEntries(Object.entries({
+      "--sg-accent": visible(button.background) && button.background,
+      "--sg-on-accent": visible(button.color) && button.color,
+      "--sg-surface": visible(card.background) && card.background,
+      "--sg-text": visible(card.color) && card.color,
+      "--sg-muted": visible(muted.color) && muted.color,
+      "--sg-danger": visible(danger.background) && danger.background,
+      "--sg-radius": Number.isFinite(parseFloat(card.radius)) && card.radius,
+    }).filter(([, value]) => value));
+  }
+
+  let liteDevice;
+  function isLiteDevice() {
+    if (liteDevice !== undefined) return liteDevice;
+    const cores = navigator.hardwareConcurrency || 8;
+    const memory = navigator.deviceMemory || 8;
+    let software = false;
+    try {
+      const gl = document.createElement("canvas").getContext("webgl");
+      const info = gl?.getExtension("WEBGL_debug_renderer_info");
+      const renderer = gl ? String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : "";
+      software = !gl || /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    } catch {
+      software = true;
+    }
+    const asked = ["(prefers-reduced-motion: reduce)", "(prefers-reduced-data: reduce)", "(prefers-reduced-transparency: reduce)"].some((query) => window.matchMedia?.(query).matches);
+    liteDevice = software || cores <= 2 || memory <= 2 || navigator.connection?.saveData === true || asked;
+    return liteDevice;
+  }
+
+  const stillMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("sg-lite");
+
+  const pickOther = (pool, last) => {
+    const options = pool.length > 1 ? pool.filter((entry) => entry !== last) : pool;
+    return options[Math.floor(Math.random() * options.length)];
+  };
+
+  const typing = (target) => target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+
+  const NOT_TEXT = /^(checkbox|radio|range|button|submit|reset|color|file|image)$/;
+  const editingText = (element) => element instanceof HTMLElement
+    && (element.isContentEditable || element.tagName === "TEXTAREA" || element.tagName === "SELECT" || (element.tagName === "INPUT" && !NOT_TEXT.test(element.type)));
+
+  function useInteracting() {
+    const [on, setOn] = useState(false);
+    useEffect(() => {
+      let frame = 0;
+      const check = () => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          const focused = document.activeElement;
+          setOn((editingText(focused) && !focused.closest(".sg-search")) || document.body.classList.contains("modal-open") || Boolean(document.querySelector("body > .popover:not(.hover-popover-content)")));
+        });
+      };
+      document.addEventListener("focusin", check);
+      document.addEventListener("focusout", check);
+      const observer = new MutationObserver(check);
+      observer.observe(document.body, { childList: true, attributes: true, attributeFilter: ["class"] });
+      check();
+      return () => {
+        cancelAnimationFrame(frame);
+        document.removeEventListener("focusin", check);
+        document.removeEventListener("focusout", check);
+        observer.disconnect();
+      };
+    }, []);
+    return on;
+  }
+
   const STASHNET_PATH = "/plugins/stashnet";
   const FACE_PROBLEMS = {
     plugin_missing: "Performer suggestions need the StashNet plugin.",
@@ -399,126 +631,425 @@
     };
   }
 
-  const VOLUME_KEY = "stashgifs-page-volume";
-  const storedVolume = () => {
-    const value = Number(localStorage.getItem(VOLUME_KEY));
-    return Number.isFinite(value) && value > 0 && value <= 1 ? value : 1;
-  };
-
-  const readJSON = (key, fallback) => {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch {
-      return fallback;
-    }
-  };
-  const appSettings = () => readJSON(SETTINGS_KEY, {}) || {};
-  const sameJSON = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-
-  function migrated(stored) {
-    const { shortFormTag, randomLongScenesOnly, ...settings } = stored || {};
-    if (settings.shortFormTags === undefined && shortFormTag !== undefined) settings.shortFormTags = shortFormTag ? [shortFormTag] : [];
-    return settings;
-  }
-
-  function useAppSettings(client) {
-    const fromStash = useStashConfiguration().data?.configuration?.plugins?.stashgifs?.settings;
-    const [settings, setSettings] = useState(() => (fromStash && typeof fromStash === "object" ? migrated(fromStash) : appSettings()));
-    const [loaded, setLoaded] = useState(false);
-    const timer = useRef(null);
+  function useStashNet(client) {
+    const [caps, setCaps] = useState(() => readJSON(CAPS_KEY, null) ?? undefined);
     useEffect(() => {
       let live = true;
-      client.query({ query: PLUGIN_CONFIG, fetchPolicy: "network-only" })
-        .then((result) => {
-          const stored = result.data.configuration.plugins?.stashgifs;
-          if (!live || !stored?.settings || typeof stored.settings !== "object") return;
-          const found = migrated(stored.settings);
-          localStorage.setItem(SETTINGS_KEY, JSON.stringify(found));
-          if (typeof stored.hdMode === "boolean") localStorage.setItem(HD_KEY, String(stored.hdMode));
-          setSettings((old) => (sameJSON(old, found) ? old : found));
+      askStashNet(client, { mode: "health" })
+        .then((health) => {
+          const list = health && (health.api ?? 0) >= MIN_STASHNET_API ? (health.capabilities || []) : [];
+          return {
+            forYou: list.includes("for_you"), similar: list.includes("similar"), search: list.includes("search"), identify: list.includes("identify"),
+            text: list.includes("text") && health?.search?.ocr?.on === true, studio: list.includes("studio"),
+          };
         })
-        .catch(() => {})
-        .finally(() => { if (live) setLoaded(true); });
+        .catch(() => ({ forYou: false, similar: false, search: false, identify: false, text: false, studio: false }))
+        .then((found) => {
+          localStorage.setItem(CAPS_KEY, JSON.stringify(found));
+          if (live) setCaps((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
+        });
       return () => { live = false; };
     }, [client]);
-    const save = useCallback((patch) => setSettings((old) => {
-      const next = { ...old, ...patch };
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => {
-        client.query({ query: PLUGIN_CONFIG, fetchPolicy: "network-only" })
-          .then((result) => result.data.configuration.plugins?.stashgifs || {})
-          .then((stored) => {
-            const input = {
-              ...stored,
-              settings: next,
-              hdMode: localStorage.getItem(HD_KEY) !== "false",
-              globalMuteState: localStorage.getItem(MUTE_KEY) !== "false",
-              _version: 1,
-            };
-            return client.mutate({ mutation: CONFIGURE, variables: { input } });
-          })
-          .catch(() => {});
-      }, 600);
-      return next;
-    }), [client]);
-    return [settings, save, loaded];
+    return caps;
   }
 
-  const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
-    "showOCountButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
-    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
-
-  function displayOf(settings) {
-    return {
-      studio: settings.showStudioChips !== false,
-      male: settings.showMalePerformers !== false,
-      female: settings.showFemalePerformers !== false,
-      other: settings.showOtherGenderPerformers !== false,
-      oCount: settings.showOCountButton !== false,
-      rating: settings.showRatingButton !== false,
-      views: settings.showViewCountBadge !== false,
-      age: settings.showProductionAge === true,
-      title: settings.showSceneTitle === true,
-      markerTitles: settings.searchMarkersByName === true,
-      tagSuggest: settings.mlEnabled !== false && settings.aiTagSuggestions === true,
-      studioSuggest: settings.mlEnabled !== false && settings.aiTagSuggestions === true,
-      placeholderText: settings.showPerformerPlaceholderText !== false,
-      hideTagSearch: settings.aiHideTagSearch === true,
-      bookmark: settings.showBookmarkButton === true,
-      tiers: settings.showPerformerEmbellishment === true,
-      sceneTags: settings.showSceneTags === true,
-      performerTags: settings.showPerformerTags === true,
+  function Gallery({ pictures, index, onStep, contain, score, sources, name }) {
+    const swipe = useRef(null);
+    const many = pictures.length > 1;
+    const picture = pictures[index];
+    const onWheel = (event) => {
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (Math.abs(delta) >= 4) onStep(delta > 0 ? 1 : -1);
     };
+    const onPointerUp = (event) => {
+      if (swipe.current === null) return;
+      const moved = event.clientX - swipe.current;
+      swipe.current = null;
+      if (Math.abs(moved) > 40) onStep(moved < 0 ? 1 : -1);
+    };
+    return h("div", { className: "sg-gallery", onWheel, onPointerDown: (event) => { swipe.current = event.clientX; }, onPointerUp },
+      h("div", { className: "sg-gallery-frame" },
+        picture
+          ? h("img", { key: picture, src: picture, alt: name || "", className: contain ? "sg-contain" : "", draggable: false })
+          : h("span", { className: "sg-gallery-letter" }, (name || "?").charAt(0).toUpperCase())),
+      (many || sources) && h("div", { className: "sg-gallery-shade" }),
+      many && h("span", { className: "sg-gallery-count" }, `${index + 1} / ${pictures.length}`),
+      sources && h("div", { className: "sg-gallery-sources" }, sources),
+      many && h("button", { type: "button", className: "sg-gallery-step sg-prev", onClick: () => onStep(-1), "aria-label": "Previous picture" }, "‹"),
+      many && h("button", { type: "button", className: "sg-gallery-step sg-next", onClick: () => onStep(1), "aria-label": "Next picture" }, "›"),
+      score != null && h("span", { className: "sg-score", style: { background: scoreColor(score) }, title: "How closely the face matches" }, `${Math.round(score * 100)}%`));
   }
 
-  function useFeedSettings(settings) {
-    const rest = Object.fromEntries(Object.entries(settings).filter(([key]) => !DISPLAY_KEYS.includes(key)));
-    const key = JSON.stringify(rest);
-    return useMemo(() => rest, [key]);
-  }
-
-  function shownPerformers(performers, display, keep = null) {
-    return performers.filter((performer) => {
-      if (keep !== null && performer.id === keep) return true;
-      const gender = performer.gender?.toUpperCase();
-      if (!gender) return true;
-      if (gender === "MALE") return display.male;
-      if (gender === "FEMALE") return display.female;
-      return display.other;
-    });
-  }
-
-  function postTags(post, tags, display, favoriteId) {
-    const first = post.kind === "marker" ? [post.shownTags[0]] : [];
-    const extra = [
-      ...(post.kind === "marker" && display.sceneTags ? post.scene?.tags || [] : []),
-      ...(display.performerTags ? post.performers.flatMap((performer) => performer.tags || []) : []),
+  function MatchSources({ match }) {
+    return [
+      !match.local && h("span", { key: "new", className: "sg-source", title: "Not in your Stash yet" }, "New"),
+      ...matchLinks(match).map((link) => {
+        const title = `${link.label === "Stash" ? "In your Stash" : `From ${link.label}`}: open ${match.name}`;
+        const content = link.icon ? h(SiteIcon, { src: link.icon, label: link.label }) : link.label;
+        return link.to
+          ? h(Link, { key: link.label, to: link.to, className: "sg-source", title }, content)
+          : h("a", { key: link.label, href: link.href, target: "_blank", rel: "noopener noreferrer", className: "sg-source", title }, content);
+      }),
     ];
-    const unique = new Map();
-    for (const tag of [...first, ...tags, ...extra]) if (tag && tag.id !== favoriteId && !unique.has(tag.id)) unique.set(tag.id, tag);
-    return [...unique.values()];
+  }
+
+  function SiteIcon({ src, label }) {
+    const [failed, setFailed] = useState(false);
+    return failed ? label : h("img", { src, alt: label, onError: () => setFailed(true) });
+  }
+
+  function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onUnreject, onClose, tagged = 0, onShown }) {
+    const client = useApolloClient();
+    const [state, setState] = useState({ matches: null, error: null });
+    const [current, setCurrent] = useState(0);
+    const [frameAt, setFrameAt] = useState(0);
+    const [lookAt, setLookAt] = useState(0);
+    const [looks, setLooks] = useState([]);
+    const [details, setDetails] = useState([]);
+    const [info, setInfo] = useState(false);
+    const [declined, setDeclined] = useState([]);
+    const PerformerSelect = component("PerformerSelect");
+
+    useEffect(() => {
+      let live = true;
+      load().then((matches) => live && setState({ matches, error: null }), (error) => live && setState({ matches: null, error: error.message }));
+      return () => { live = false; };
+    }, [load]);
+
+    const matches = state.matches || [];
+    const shown = matches[Math.min(current, matches.length - 1)];
+    useEffect(() => {
+      setLookAt(0);
+      if (!shown) return undefined;
+      setLooks(shown.image_url ? [shown.image_url] : []);
+      setDetails([]);
+      let live = true;
+      matchLooks(client, shown).then((found) => {
+        if (!live) return;
+        if (found.pictures.length > 0) setLooks(found.pictures);
+        setDetails(found.details);
+      }, () => {});
+      return () => { live = false; };
+    }, [client, shown]);
+    useEffect(() => setFrameAt(0), [shown?.frames]);
+    useEffect(() => { onShown?.(shown ?? null); }, [shown]);
+
+    const yes = () => shown && onAdd(shown);
+    const no = () => {
+      if (!shown) return declined.length > 0 && onClose();
+      onReject(shown.id);
+      setDeclined([...declined, { match: shown, at: matches.indexOf(shown) }]);
+      setState({ matches: matches.filter((match) => match !== shown), error: null });
+      setCurrent(0);
+    };
+    const undo = () => {
+      const last = declined.at(-1);
+      if (!last) return;
+      onUnreject(last.match.id);
+      setDeclined(declined.slice(0, -1));
+      const at = Math.min(last.at, matches.length);
+      setState({ matches: [...matches.slice(0, at), last.match, ...matches.slice(at)], error: null });
+      setCurrent(at);
+    };
+    const actions = useRef({});
+    actions.current = { yes, no, undo, maybe: onClose, close: () => (info ? setInfo(false) : onClose()), info: () => details.length > 0 && setInfo((was) => !was), look: (step) => setLookAt(wrapStep(looks.length, step)), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
+
+    useEffect(() => {
+      const onKey = (event) => {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        if (typing(event.target) && (event.target.value || event.key !== "Escape")) return;
+        const run = actions.current;
+        const handlers = { y: run.yes, n: run.no, u: run.undo, m: run.maybe, i: run.info, Escape: run.close, ArrowLeft: () => run.look(-1), ArrowRight: () => run.look(1), ",": () => run.frame(-1), ".": () => run.frame(1) };
+        const handler = handlers[event.key.length === 1 ? event.key.toLowerCase() : event.key];
+        event.stopPropagation();
+        if (!handler) return;
+        event.preventDefault();
+        handler();
+      };
+      window.addEventListener("keydown", onKey, true);
+      return () => window.removeEventListener("keydown", onKey, true);
+    }, []);
+
+    const still = (children, scanning = false) => h("div", { className: "sg-faces-card" },
+      h("div", { className: "sg-faces-still" },
+        preview && h("img", { src: preview, alt: "", draggable: false }),
+        scanning && h("div", { className: "sg-faces-sweep", "aria-hidden": "true" })),
+      children);
+    const loading = !state.error && !state.matches;
+    let body;
+    if (loading) {
+      body = still([
+        h("div", { key: "caption", className: "sg-faces-caption" },
+          h("div", { className: "sg-faces-ring", "aria-hidden": "true" }),
+          h("div", { className: "sg-faces-who", role: "status" },
+            h("span", { className: "sg-faces-lead" }, "Is this"),
+            h("h2", { className: "sg-faces-name" }, "Looking…"))),
+      ], true);
+    } else if (!shown) {
+      body = still(h("div", { className: "sg-faces-caption" },
+        h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?"),
+        h("div", { className: "sg-faces-who", role: "status" },
+          h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : declined.length > 0 ? "That was everyone" : tagged > 0 ? "No one new" : "No one recognised"),
+          h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error)
+            : declined.length > 0 ? "Said No by mistake? Undo brings them back."
+              : tagged > 0 ? `No one in this frame besides the ${tagged === 1 ? "performer" : "performers"} already on this post.` : "Nobody you know is in this frame."))));
+    } else {
+      const frame = shown.frames[frameAt] ?? shown.frames[0];
+      const scored = shown.score != null;
+      const score = scored ? Math.round(shown.score * 100) : 100;
+      const ring = scored ? scoreColor(shown.score) : "var(--sg-accent, var(--primary, #137cbd))";
+      const why = [scored && `${score}% match`, shown.written && "name on screen"].filter(Boolean).join(" · ");
+      body = h("div", { className: "sg-faces-card" },
+        h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, sources: h(MatchSources, { match: shown }) }),
+        matches.length > 1 && h("div", { className: "sg-faces-dots" },
+          matches.map((match, index) => h("button", {
+            key: match.id, type: "button", className: match === shown ? "sg-on" : "", onClick: () => setCurrent(index),
+            "aria-label": `${matchName(match)}, ${match.score != null ? `${Math.round(match.score * 100)}%` : "name on screen"}`, title: matchName(match),
+          }))),
+        details.length > 0 && h("button", {
+          type: "button", className: `sg-faces-info${info ? " sg-on" : ""}`, onClick: () => setInfo((was) => !was),
+          "aria-expanded": String(info), "aria-label": info ? "Hide details (I)" : "Details (I)", title: info ? "Hide details (I)" : "Details (I)",
+        }, "i"),
+        h("div", { className: "sg-faces-caption" },
+          frame && h("div", {
+            className: "sg-faces-face", title: why,
+            style: { background: `conic-gradient(${ring} ${score * 3.6}deg, rgba(255, 255, 255, 0.25) 0)` },
+          },
+            h("button", {
+              type: "button", className: "sg-faces-inset", onClick: () => actions.current.frame(1),
+              title: shown.frames.length > 1 ? "The face in this frame (, and . for more)" : "The face in this frame",
+              "aria-label": "The face in this frame",
+            }, h("img", { src: frame.src, alt: "", className: frame.whole ? "sg-contain" : "", draggable: false }))),
+          h("div", { className: "sg-faces-who" },
+            h("span", { className: "sg-faces-lead" }, "Is this ", h("strong", { style: { color: scored ? scoreText(shown.score) : undefined } }, `· ${why}`)),
+            h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}?`))),
+        info && details.length > 0 && h("div", { className: "sg-faces-details" },
+          h("h3", null, matchName(shown)),
+          h("p", null, matchSource(shown)),
+          h("dl", null, details.map((row) => h(React.Fragment, { key: row.label }, h("dt", null, row.label), h("dd", null, row.value))))));
+    }
+
+    const answering = loading || shown;
+    const undoButton = declined.length > 0 && h(Button, {
+      variant: "link", className: "sg-faces-undo", onClick: undo,
+      title: `Undo No on ${matchName(declined.at(-1).match)} (U)`, "aria-label": `Undo No on ${matchName(declined.at(-1).match)} (U)`,
+    }, h(Icon, { icon: Solid.faRotateLeft }), " Undo");
+    return h(Modal, { show: true, onHide: onClose, centered: true, keyboard: false, restoreFocus: false, className: "sg-faces", "aria-label": "Is this performer" },
+      h(Modal.Body, { "aria-busy": String(loading) },
+        !hideSearch && PerformerSelect && h("div", { className: "sg-faces-search" },
+          h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => items[0] && onAdd({ ...items[0], local: true }), noSelectionString: "Search performers…" })),
+        body),
+      answering
+        ? h("div", { className: `sg-faces-answer${loading ? " sg-faces-waiting" : ""}` },
+          h("div", { className: "sg-faces-later" },
+            undoButton,
+            h(Button, { variant: "link", className: "sg-faces-maybe", onClick: onClose, disabled: loading, title: "Maybe (M)" }, "Not sure, ask me later")),
+          h("div", { className: "sg-faces-split" },
+            h("button", { type: "button", className: "sg-faces-no", onClick: no, disabled: loading, title: "No (N)" }, h(Icon, { icon: Solid.faXmark }), " No"),
+            h("button", { type: "button", className: "sg-faces-yes", onClick: yes, disabled: loading, title: "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }), " Yes")))
+        : h("div", { className: "sg-faces-actions" }, undoButton, h(Button, { variant: "secondary", className: "sg-faces-close", onClick: onClose }, "OK")));
+  }
+
+  const TAG_LOOKALIKES = 25;
+  const TAG_SPREAD = 0.02;
+  const TAG_MIN_SHARE = 0.15;
+  const TAG_SHOWN = 5;
+
+  async function suggestTags(client, item, root) {
+    const frame = captureFrame(root);
+    const answer = await askStashNet(client, {
+      mode: "similar", item, types: ["marker", "image"], limit: TAG_LOOKALIKES, offset: 0, ...(frame ? { image: jpegOf(frame, 0.8) } : {}),
+    });
+    const hits = (answer?.results || []).filter((hit) => hit.type === "marker" || hit.type === "image");
+    if (hits.length === 0) return [];
+    const markers = hits.filter((hit) => hit.type === "marker").map((hit) => hit.id);
+    const images = hits.filter((hit) => hit.type === "image").map((hit) => hit.id);
+    const { data } = await client.query({
+      query: ITEM_TAGS, variables: { markers, images, withMarkers: markers.length > 0, withImages: images.length > 0 },
+    });
+    const tagsOf = new Map([
+      ...(data.findSceneMarkers?.scene_markers || []).map((marker) => [`marker:${marker.id}`, [marker.primary_tag, ...marker.tags].filter(Boolean)]),
+      ...(data.findImages?.images || []).map((image) => [`image:${image.id}`, image.tags]),
+    ]);
+    const best = hits[0].score;
+    const totals = new Map();
+    let weight = 0;
+    for (const hit of hits) {
+      const score = Math.exp((hit.score - best) / TAG_SPREAD);
+      weight += score;
+      for (const tag of new Map((tagsOf.get(`${hit.type}:${hit.id}`) || []).map((tag) => [tag.id, tag])).values()) {
+        const entry = totals.get(tag.id) ?? { id: tag.id, name: tag.name, share: 0 };
+        entry.share += score;
+        totals.set(tag.id, entry);
+      }
+    }
+    return [...totals.values()].map((tag) => ({ ...tag, share: tag.share / weight })).sort((a, b) => b.share - a.share);
+  }
+
+  const GUESS_QUERIES = {
+    tag: gql(`query StashGifsGuessTags { findTags(filter: { per_page: 30, sort: "scenes_count", direction: DESC }) { tags { name } } }`),
+    performer: gql(`query StashGifsGuessPerformers { findPerformers(filter: { per_page: 30, sort: "scenes_count", direction: DESC }) { performers { name } } }`),
+  };
+  const guessWords = {};
+  const loadGuessWords = (client, kind) => (guessWords[kind] ??= client.query({ query: GUESS_QUERIES[kind] })
+    .then(({ data }) => (kind === "tag" ? data.findTags.tags : data.findPerformers.performers).map((entry) => entry.name).filter((name) => name.length <= 18))
+    .catch(() => []));
+
+  function typist(setText, start = "") {
+    let text = start;
+    let timer = null;
+    let live = true;
+    const wait = (ms) => new Promise((resolve) => { timer = setTimeout(resolve, ms); });
+    const show = (next) => {
+      text = next;
+      setText(next);
+    };
+    const type = async (word) => {
+      for (let i = 1; i <= word.length && live; i++) {
+        show(word.slice(0, i));
+        await wait(60 + Math.random() * 60);
+      }
+    };
+    const erase = async () => {
+      for (let i = text.length - 1; i >= 0 && live; i--) {
+        show(text.slice(0, i));
+        await wait(30);
+      }
+    };
+    const guessLoop = async (words, fallback) => {
+      const pool = words.length > 0 ? words : [fallback];
+      for (let last = null; live;) {
+        last = pickOther(pool, last);
+        await type(last);
+        await wait(700);
+        await erase();
+        await wait(250);
+      }
+    };
+    const stop = () => {
+      live = false;
+      clearTimeout(timer);
+    };
+    return { live: () => live, wait, show, type, erase, guessLoop, stop };
+  }
+
+  function GuessText({ kind, active, still: stillText, target }) {
+    const client = useApolloClient();
+    const [typed, setTyped] = useState("");
+    const typedRef = useRef("");
+    const still = stillMotion();
+    useEffect(() => {
+      if (!active || still) return undefined;
+      const writer = typist((text) => {
+        typedRef.current = text;
+        setTyped(text);
+      }, typedRef.current);
+      (async () => {
+        await writer.erase();
+        if (target) {
+          await writer.wait(150);
+          await writer.type(target);
+          return;
+        }
+        const words = await loadGuessWords(client, kind);
+        if (writer.live()) await writer.guessLoop(words, stillText);
+      })();
+      return writer.stop;
+    }, [client, kind, active, still, target]);
+    if (!active || still) return h("span", null, target || stillText);
+    return h("span", { "aria-label": target || stillText },
+      h("span", { "aria-hidden": "true" }, typed),
+      h("span", { className: "sg-tag-caret", "aria-hidden": "true" }),
+      kind === "performer" && typed && !typed.endsWith("?") && h("span", { "aria-hidden": "true" }, "?"));
+  }
+
+
+  function SuggestedTags({ looking, tags, onAdd, renderAdded, divided }) {
+    const client = useApolloClient();
+    const [typed, setTyped] = useState("");
+    const [cursor, setCursor] = useState(looking ? "hash" : null);
+    const [revealed, setRevealed] = useState(() => new Set());
+    const revealedRef = useRef(revealed);
+    const typedRef = useRef("");
+    const tagsRef = useRef(tags);
+    tagsRef.current = tags;
+    const still = stillMotion();
+    const tagsKey = tags.map((tag) => tag.id).join(",");
+    useEffect(() => {
+      if (still) return undefined;
+      const writer = typist((text) => {
+        typedRef.current = text;
+        setTyped(text);
+      }, typedRef.current);
+      const { live, wait, show, type, erase } = writer;
+      (async () => {
+        await erase();
+        if (looking) {
+          setCursor("hash");
+          await writer.guessLoop(await loadGuessWords(client, "tag"), "looking");
+          return;
+        }
+        for (const tag of tagsRef.current) {
+          if (!live()) return;
+          if (revealedRef.current.has(tag.id)) continue;
+          setCursor("hash");
+          await type(tag.name);
+          if (!live()) return;
+          revealedRef.current = new Set([...revealedRef.current, tag.id]);
+          setRevealed(revealedRef.current);
+          show("");
+          await wait(250);
+        }
+        if (!live()) return;
+        await wait(200);
+        if (!live()) return;
+        setCursor((was) => (was ? "caret" : null));
+        await wait(450);
+        if (live()) setCursor(null);
+      })();
+      return writer.stop;
+    }, [client, looking, tagsKey, still]);
+    const wrap = (key, child) => h("span", { key, className: "sg-tag" }, h(Badge, { className: "tag-item", variant: "secondary" }, child));
+    const shown = still && !looking ? tags : tags.filter((tag) => revealed.has(tag.id));
+    const typing = still ? looking : Boolean(cursor);
+    if (shown.length === 0 && !typing) return null;
+    return h(React.Fragment, null,
+      divided && h("span", { className: "sg-tag-divider", "aria-hidden": "true" }, "|"),
+      shown.map((tag) => (tag.added ? renderAdded(tag) : wrap(`suggested:${tag.id}`, h("button", {
+        type: "button", className: "sg-tag-suggested", onClick: () => onAdd(tag),
+        title: `Suggested from similar posts (${Math.round(tag.share * 100)}% of them have it). Click to add.`, "aria-label": `Add suggested tag ${tag.name}`,
+      }, h("span", { className: "sg-ml-text" }, "#"), tag.name)))),
+      typing && wrap("typing", h("span", {
+        className: "sg-tag-suggested sg-tag-guess", title: looking ? "StashNet is looking for tags in what is on screen" : undefined,
+        "aria-label": looking ? "Looking for tags" : undefined,
+      }, cursor !== "caret" && h("span", { className: "sg-ml-text" }, "#"), h("span", { "aria-hidden": "true" }, still ? "…" : typed), h("span", { className: "sg-tag-caret", "aria-hidden": "true" }))));
+  }
+
+  const readItemOf = (post) => (post.kind === "image" ? { type: "image", id: post.image.id } : post.scene ? { type: "scene", id: post.scene.id } : null);
+
+  async function readPost(client, item, studio) {
+    let answer = await askStashNet(client, { mode: "studio", item }).catch(() => null);
+    let read = answer && !answer.problem ? answer.items?.[0] : null;
+    if (!read) {
+      answer = await askStashNet(client, { mode: "text", item }).catch(() => null);
+      read = answer && !answer.problem ? answer.items?.[0] : null;
+    }
+    let guess = read?.guess?.sure && read.guess.id !== studio?.id ? read.guess : null;
+    if (guess && studio && !read.studio?.host) {
+      const family = await client.query({ query: STUDIO_FAMILY, variables: { id: guess.id } }).catch(() => null);
+      const found = family?.data?.findStudio;
+      const related = found && (found.parent_studio?.id === studio.id || found.child_studios.some((child) => child.id === studio.id));
+      if (related || guess.how !== "watermark") guess = null;
+    }
+    return { studio: guess, replaces: guess && read.studio && !read.studio.host ? read.studio : null };
+  }
+
+  function faceItemOf(post, element, playback) {
+    if (post.kind === "image") return { type: "image", id: post.image.id };
+    if (!post.scene) return undefined;
+    const item = { type: "scene", id: post.scene.id, ...(post.start != null && { start: post.start }), ...(post.end != null && { end: post.end }) };
+    if (!element || !playback || post.kind === "preview" || !Number.isFinite(element.currentTime)) return item;
+    return { ...item, at: playback.clip ? post.start + element.currentTime : element.currentTime + playback.offset };
   }
 
   const TASTE_KEY = "stashgifs-foryou-taste";
@@ -564,50 +1095,6 @@
     const size = Math.max(posts.length, 1);
     const ranked = posts.map((post, index) => [tasteOf(taste, post) + 1 - index / size, post]).sort((a, b) => b[0] - a[0]);
     posts.splice(0, posts.length, ...ranked.map(([, post]) => post));
-  }
-
-  const seenIds = () => new Set(readJSON(SEEN_KEY, []));
-  function markSeen(key) {
-    const seen = readJSON(SEEN_KEY, []).filter((entry) => entry !== key);
-    seen.push(key);
-    try {
-      localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-SEEN_MAX)));
-    } catch {}
-  }
-
-  function component(name) {
-    return api.components[name];
-  }
-
-  function Icon({ icon, className }) {
-    const Native = component("Icon");
-    return Native ? h(Native, { icon, className }) : h(FontAwesomeIcon, { icon, className });
-  }
-
-  const CAPS_KEY = "stashgifs-page-caps";
-  const PERF_LOG = localStorage.getItem("stashgifs-page-perf") === "1";
-  const perf = (...parts) => { if (PERF_LOG) console.info("[StashGifs]", ...parts); };
-
-  function useStashNet(client) {
-    const [caps, setCaps] = useState(() => readJSON(CAPS_KEY, null) ?? undefined);
-    useEffect(() => {
-      let live = true;
-      askStashNet(client, { mode: "health" })
-        .then((health) => {
-          const list = health && (health.api ?? 0) >= MIN_STASHNET_API ? (health.capabilities || []) : [];
-          return {
-            forYou: list.includes("for_you"), similar: list.includes("similar"), search: list.includes("search"), identify: list.includes("identify"),
-            text: list.includes("text") && health?.search?.ocr?.on === true, studio: list.includes("studio"),
-          };
-        })
-        .catch(() => ({ forYou: false, similar: false, search: false, identify: false, text: false, studio: false }))
-        .then((found) => {
-          localStorage.setItem(CAPS_KEY, JSON.stringify(found));
-          if (live) setCaps((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
-        });
-      return () => { live = false; };
-    }, [client]);
-    return caps;
   }
 
   const SAVED_RESOLUTIONS = {
@@ -1295,6 +1782,174 @@
     return { favoriteId: known, ensureFavorite: ensure };
   }
 
+  const MemoPost = React.memo(Post);
+  const MemoFeed = React.memo(Feed);
+
+  function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, settings, display, excluded, canSimilar, canRead, onSimilar, onFilter, held, faces }) {
+    const client = useApolloClient();
+    const { items, loading, done, error, loadMore, liked, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
+    const { favoriteId, ensureFavorite } = useFavoriteTag(client);
+    const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
+    const scroller = useRef(null);
+    const { active, register } = useActivePost(scroller);
+    const [muted, setMuted] = useState(true);
+    const [volume, setVolume] = useState(storedVolume);
+    const changeVolume = useCallback((value) => {
+      setMuted(value === 0);
+      if (value === 0) return;
+      setVolume(value);
+      localStorage.setItem(VOLUME_KEY, String(value));
+    }, []);
+    const [pausedId, setPausedId] = useState(null);
+    const sentinel = useRef(null);
+    const actions = useRef(new Map());
+    const LoadingIndicator = component("LoadingIndicator");
+    const tracking = settings.trackWatchHistory !== false;
+
+    useEffect(() => setPausedId(null), [active]);
+    const activePost = items.find((post) => post.key === active);
+    useEffect(() => { if (activePost?.seenKey && tracking) markSeen(activePost.seenKey); }, [activePost, tracking]);
+    const likedRef = useRef(liked);
+    likedRef.current = liked;
+    useEffect(() => {
+      if (!activePost || !tracking) return undefined;
+      const post = activePost;
+      const watch = { seconds: 0, duration: post.end ? post.end - post.start : null };
+      const timer = setInterval(() => {
+        if (document.hidden) return;
+        const video = scroller.current?.querySelector(`[data-post="${CSS.escape(post.key)}"] video`);
+        if (video?.paused) return;
+        if (!post.end && Number.isFinite(video?.duration)) watch.duration = video.duration;
+        watch.seconds += 1;
+      }, 1000);
+      return () => {
+        clearInterval(timer);
+        const score = engagement(watch.seconds, watch.duration);
+        if (!score) return;
+        learnTaste(post, score);
+        if (score > 0) likedRef.current(post);
+      };
+    }, [activePost?.key, tracking]);
+    const restoredScroll = useRef(restored ? kept.feed.scrollTop : 0);
+    useEffect(() => {
+      if (!scroller.current) return;
+      scroller.current.scrollTop = restoredScroll.current;
+      restoredScroll.current = 0;
+    }, [signature]);
+    useEffect(() => {
+      const element = scroller.current;
+      if (!element) return undefined;
+      const onScroll = () => { if (kept.feed?.signature === signature) kept.feed.scrollTop = element.scrollTop; };
+      element.addEventListener("scroll", onScroll, { passive: true });
+      return () => element.removeEventListener("scroll", onScroll);
+    }, [signature]);
+
+    useEffect(() => {
+      const element = sentinel.current;
+      if (!element || done || error) return;
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadMore();
+      }, { root: scroller.current, rootMargin: "600% 0px" });
+      observer.observe(element);
+      return () => observer.disconnect();
+    }, [loadMore, done, error, items.length]);
+
+    const move = useCallback((direction) => {
+      const page = scroller.current?.clientHeight ?? 0;
+      scroller.current?.scrollBy({ top: direction * page, behavior: isLiteDevice() ? "instant" : "smooth" });
+    }, []);
+    const goNext = useCallback(() => move(1), [move]);
+    const toggleMute = useCallback(() => setMuted((value) => !value), []);
+    const activeRef = useRef(active);
+    activeRef.current = active;
+    const togglePause = useCallback(() => setPausedId((id) => (id === activeRef.current ? null : activeRef.current)), []);
+    const setPaused = useCallback((key, on) => setPausedId((id) => (on ? key : (id === key ? null : id))), []);
+
+    const ratingType = useStashConfiguration().data?.configuration?.ui?.ratingSystemOptions?.type ?? "stars";
+    const sequence = useRef({ key: null, digits: "", timer: null });
+    useEffect(() => {
+      const seq = sequence.current;
+      const finish = () => {
+        clearTimeout(seq.timer);
+        seq.key = null;
+        seq.digits = "";
+      };
+      const rateKey = (current, key) => {
+        if (key === "`") return current?.rate(null) ?? true;
+        if (ratingType !== "decimal") {
+          const stars = Number(key);
+          if (stars <= 5) current?.rate(stars === 0 ? null : stars * 20);
+          return true;
+        }
+        seq.digits += key;
+        if (seq.digits.length < 2) return false;
+        const value = seq.digits === "00" ? 100 : Number(seq.digits);
+        current?.rate(value === 0 ? null : value);
+        return true;
+      };
+      const onKey = (event) => {
+        if (held || typing(event.target) || event.metaKey) return;
+        const current = actions.current.get(active);
+        if (seq.key === "r" && /^[0-9`]$/.test(event.key)) {
+          event.preventDefault();
+          if (rateKey(current, event.key)) finish();
+          return;
+        }
+        if (seq.key === "p" && (event.key === "n" || event.key === "p")) {
+          event.preventDefault();
+          finish();
+          move(event.key === "n" ? 1 : -1);
+          return;
+        }
+        finish();
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          const step = event.shiftKey ? 5 : event.ctrlKey || event.altKey ? 60 : 10;
+          current?.seekBy(event.key === "ArrowLeft" ? -step : step);
+          event.preventDefault();
+          return;
+        }
+        if (event.ctrlKey || event.altKey) return;
+        if (event.key === "Enter" && event.target.closest?.("button, a")) return;
+        if (event.key === "r" || event.key === "p") {
+          seq.key = event.key;
+          seq.timer = setTimeout(finish, 1500);
+        } else if (event.key === " " || event.key === "Enter" || event.key === "k") togglePause();
+        else if (event.key === "m") toggleMute();
+        else if (event.key === "ArrowDown" || event.key === "j") move(1);
+        else if (event.key === "ArrowUp") move(-1);
+        else if (event.key === "o" && current) current.addO();
+        else if (event.key === "f" && current) current.toggleFavorite();
+        else if (event.key === "e" && current) current.toggleEdit();
+        else if (event.key === "b" && current?.toggleBookmark) current.toggleBookmark();
+        else if (event.key === "s" && current && canSimilar) current.similar();
+        else if (/^[0-9]$/.test(event.key) && current) current.rate(event.key === "0" ? 100 : Number(event.key) * 10);
+        else return;
+        event.preventDefault();
+      };
+      window.addEventListener("keydown", onKey);
+      return () => {
+        window.removeEventListener("keydown", onKey);
+        finish();
+      };
+    }, [active, togglePause, toggleMute, move, canSimilar, held, ratingType]);
+
+    const activeIndex = items.findIndex((post) => post.key === active);
+    const centre = activeIndex < 0 ? 0 : activeIndex;
+
+    return h("div", { className: "sg-reel-scroller", ref: scroller },
+      items.map((post, index) => h(MemoPost, {
+        key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
+        hd, maxRes: Number(settings.maxResolution) || 0, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
+        favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
+        onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
+      })),
+      (error || done || loading) && h("div", { className: "sg-reel-note" },
+        error ? h("span", { className: "text-danger" }, error)
+          : loading ? (LoadingIndicator ? h(LoadingIndicator, { message: "" }) : null)
+            : items.length === 0 ? "Nothing here yet." : "You've seen everything here."),
+      !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));
+  }
+
   const STAR_COUNT = 10;
   const STAR_FILLED = Solid.faStar.icon[4];
 
@@ -1511,461 +2166,6 @@
     const native = from === 0 && to == null;
     if (source.transcoded) return { src: withStart(source.url, from), from, to, native, offset: from, more: sourceIndex + 1 < sources.length };
     return { src: from > 0 ? `${source.url}#t=${from}` : source.url, from, to, native, offset: 0, more: sourceIndex + 1 < sources.length };
-  }
-
-  function Gallery({ pictures, index, onStep, contain, score, sources, name }) {
-    const swipe = useRef(null);
-    const many = pictures.length > 1;
-    const picture = pictures[index];
-    const onWheel = (event) => {
-      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-      if (Math.abs(delta) >= 4) onStep(delta > 0 ? 1 : -1);
-    };
-    const onPointerUp = (event) => {
-      if (swipe.current === null) return;
-      const moved = event.clientX - swipe.current;
-      swipe.current = null;
-      if (Math.abs(moved) > 40) onStep(moved < 0 ? 1 : -1);
-    };
-    return h("div", { className: "sg-gallery", onWheel, onPointerDown: (event) => { swipe.current = event.clientX; }, onPointerUp },
-      h("div", { className: "sg-gallery-frame" },
-        picture
-          ? h("img", { key: picture, src: picture, alt: name || "", className: contain ? "sg-contain" : "", draggable: false })
-          : h("span", { className: "sg-gallery-letter" }, (name || "?").charAt(0).toUpperCase())),
-      (many || sources) && h("div", { className: "sg-gallery-shade" }),
-      many && h("span", { className: "sg-gallery-count" }, `${index + 1} / ${pictures.length}`),
-      sources && h("div", { className: "sg-gallery-sources" }, sources),
-      many && h("button", { type: "button", className: "sg-gallery-step sg-prev", onClick: () => onStep(-1), "aria-label": "Previous picture" }, "‹"),
-      many && h("button", { type: "button", className: "sg-gallery-step sg-next", onClick: () => onStep(1), "aria-label": "Next picture" }, "›"),
-      score != null && h("span", { className: "sg-score", style: { background: scoreColor(score) }, title: "How closely the face matches" }, `${Math.round(score * 100)}%`));
-  }
-
-  function MatchSources({ match }) {
-    return [
-      !match.local && h("span", { key: "new", className: "sg-source", title: "Not in your Stash yet" }, "New"),
-      ...matchLinks(match).map((link) => {
-        const title = `${link.label === "Stash" ? "In your Stash" : `From ${link.label}`}: open ${match.name}`;
-        const content = link.icon ? h(SiteIcon, { src: link.icon, label: link.label }) : link.label;
-        return link.to
-          ? h(Link, { key: link.label, to: link.to, className: "sg-source", title }, content)
-          : h("a", { key: link.label, href: link.href, target: "_blank", rel: "noopener noreferrer", className: "sg-source", title }, content);
-      }),
-    ];
-  }
-
-  function SiteIcon({ src, label }) {
-    const [failed, setFailed] = useState(false);
-    return failed ? label : h("img", { src, alt: label, onError: () => setFailed(true) });
-  }
-
-  const wrapStep = (length, step) => (index) => (length < 2 ? index : (index + step + length) % length);
-
-  const visible = (colour) => Boolean(colour) && colour !== "transparent" && !/^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(colour);
-  function themeLook() {
-    const probe = (tag, className) => {
-      const element = document.createElement(tag);
-      element.className = className;
-      element.style.cssText = "position:absolute;visibility:hidden;pointer-events:none";
-      document.body.append(element);
-      const style = getComputedStyle(element);
-      const read = { background: style.backgroundColor, color: style.color, radius: style.borderTopLeftRadius };
-      element.remove();
-      return read;
-    };
-    const button = probe("button", "btn btn-primary");
-    const card = probe("div", "card");
-    const muted = probe("span", "text-muted");
-    const danger = probe("button", "btn btn-danger");
-    return Object.fromEntries(Object.entries({
-      "--sg-accent": visible(button.background) && button.background,
-      "--sg-on-accent": visible(button.color) && button.color,
-      "--sg-surface": visible(card.background) && card.background,
-      "--sg-text": visible(card.color) && card.color,
-      "--sg-muted": visible(muted.color) && muted.color,
-      "--sg-danger": visible(danger.background) && danger.background,
-      "--sg-radius": Number.isFinite(parseFloat(card.radius)) && card.radius,
-    }).filter(([, value]) => value));
-  }
-
-  let liteDevice;
-  function isLiteDevice() {
-    if (liteDevice !== undefined) return liteDevice;
-    const cores = navigator.hardwareConcurrency || 8;
-    const memory = navigator.deviceMemory || 8;
-    let software = false;
-    try {
-      const gl = document.createElement("canvas").getContext("webgl");
-      const info = gl?.getExtension("WEBGL_debug_renderer_info");
-      const renderer = gl ? String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : "";
-      software = !gl || /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
-      gl?.getExtension("WEBGL_lose_context")?.loseContext();
-    } catch {
-      software = true;
-    }
-    const asked = ["(prefers-reduced-motion: reduce)", "(prefers-reduced-data: reduce)", "(prefers-reduced-transparency: reduce)"].some((query) => window.matchMedia?.(query).matches);
-    liteDevice = software || cores <= 2 || memory <= 2 || navigator.connection?.saveData === true || asked;
-    return liteDevice;
-  }
-
-  function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onUnreject, onClose, tagged = 0, onShown }) {
-    const client = useApolloClient();
-    const [state, setState] = useState({ matches: null, error: null });
-    const [current, setCurrent] = useState(0);
-    const [frameAt, setFrameAt] = useState(0);
-    const [lookAt, setLookAt] = useState(0);
-    const [looks, setLooks] = useState([]);
-    const [details, setDetails] = useState([]);
-    const [info, setInfo] = useState(false);
-    const [declined, setDeclined] = useState([]);
-    const PerformerSelect = component("PerformerSelect");
-
-    useEffect(() => {
-      let live = true;
-      load().then((matches) => live && setState({ matches, error: null }), (error) => live && setState({ matches: null, error: error.message }));
-      return () => { live = false; };
-    }, [load]);
-
-    const matches = state.matches || [];
-    const shown = matches[Math.min(current, matches.length - 1)];
-    useEffect(() => {
-      setLookAt(0);
-      if (!shown) return undefined;
-      setLooks(shown.image_url ? [shown.image_url] : []);
-      setDetails([]);
-      let live = true;
-      matchLooks(client, shown).then((found) => {
-        if (!live) return;
-        if (found.pictures.length > 0) setLooks(found.pictures);
-        setDetails(found.details);
-      }, () => {});
-      return () => { live = false; };
-    }, [client, shown]);
-    useEffect(() => setFrameAt(0), [shown?.frames]);
-    useEffect(() => { onShown?.(shown ?? null); }, [shown]);
-
-    const yes = () => shown && onAdd(shown);
-    const no = () => {
-      if (!shown) return declined.length > 0 && onClose();
-      onReject(shown.id);
-      setDeclined([...declined, { match: shown, at: matches.indexOf(shown) }]);
-      setState({ matches: matches.filter((match) => match !== shown), error: null });
-      setCurrent(0);
-    };
-    const undo = () => {
-      const last = declined.at(-1);
-      if (!last) return;
-      onUnreject(last.match.id);
-      setDeclined(declined.slice(0, -1));
-      const at = Math.min(last.at, matches.length);
-      setState({ matches: [...matches.slice(0, at), last.match, ...matches.slice(at)], error: null });
-      setCurrent(at);
-    };
-    const actions = useRef({});
-    actions.current = { yes, no, undo, maybe: onClose, close: () => (info ? setInfo(false) : onClose()), info: () => details.length > 0 && setInfo((was) => !was), look: (step) => setLookAt(wrapStep(looks.length, step)), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
-
-    useEffect(() => {
-      const onKey = (event) => {
-        if (event.ctrlKey || event.metaKey || event.altKey) return;
-        if (typing(event.target) && (event.target.value || event.key !== "Escape")) return;
-        const run = actions.current;
-        const handlers = { y: run.yes, n: run.no, u: run.undo, m: run.maybe, i: run.info, Escape: run.close, ArrowLeft: () => run.look(-1), ArrowRight: () => run.look(1), ",": () => run.frame(-1), ".": () => run.frame(1) };
-        const handler = handlers[event.key.length === 1 ? event.key.toLowerCase() : event.key];
-        event.stopPropagation();
-        if (!handler) return;
-        event.preventDefault();
-        handler();
-      };
-      window.addEventListener("keydown", onKey, true);
-      return () => window.removeEventListener("keydown", onKey, true);
-    }, []);
-
-    const still = (children, scanning = false) => h("div", { className: "sg-faces-card" },
-      h("div", { className: "sg-faces-still" },
-        preview && h("img", { src: preview, alt: "", draggable: false }),
-        scanning && h("div", { className: "sg-faces-sweep", "aria-hidden": "true" })),
-      children);
-    const loading = !state.error && !state.matches;
-    let body;
-    if (loading) {
-      body = still([
-        h("div", { key: "caption", className: "sg-faces-caption" },
-          h("div", { className: "sg-faces-ring", "aria-hidden": "true" }),
-          h("div", { className: "sg-faces-who", role: "status" },
-            h("span", { className: "sg-faces-lead" }, "Is this"),
-            h("h2", { className: "sg-faces-name" }, "Looking…"))),
-      ], true);
-    } else if (!shown) {
-      body = still(h("div", { className: "sg-faces-caption" },
-        h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?"),
-        h("div", { className: "sg-faces-who", role: "status" },
-          h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : declined.length > 0 ? "That was everyone" : tagged > 0 ? "No one new" : "No one recognised"),
-          h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error)
-            : declined.length > 0 ? "Said No by mistake? Undo brings them back."
-              : tagged > 0 ? `No one in this frame besides the ${tagged === 1 ? "performer" : "performers"} already on this post.` : "Nobody you know is in this frame."))));
-    } else {
-      const frame = shown.frames[frameAt] ?? shown.frames[0];
-      const scored = shown.score != null;
-      const score = scored ? Math.round(shown.score * 100) : 100;
-      const ring = scored ? scoreColor(shown.score) : "var(--sg-accent, var(--primary, #137cbd))";
-      const why = [scored && `${score}% match`, shown.written && "name on screen"].filter(Boolean).join(" · ");
-      body = h("div", { className: "sg-faces-card" },
-        h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, sources: h(MatchSources, { match: shown }) }),
-        matches.length > 1 && h("div", { className: "sg-faces-dots" },
-          matches.map((match, index) => h("button", {
-            key: match.id, type: "button", className: match === shown ? "sg-on" : "", onClick: () => setCurrent(index),
-            "aria-label": `${matchName(match)}, ${match.score != null ? `${Math.round(match.score * 100)}%` : "name on screen"}`, title: matchName(match),
-          }))),
-        details.length > 0 && h("button", {
-          type: "button", className: `sg-faces-info${info ? " sg-on" : ""}`, onClick: () => setInfo((was) => !was),
-          "aria-expanded": String(info), "aria-label": info ? "Hide details (I)" : "Details (I)", title: info ? "Hide details (I)" : "Details (I)",
-        }, "i"),
-        h("div", { className: "sg-faces-caption" },
-          frame && h("div", {
-            className: "sg-faces-face", title: why,
-            style: { background: `conic-gradient(${ring} ${score * 3.6}deg, rgba(255, 255, 255, 0.25) 0)` },
-          },
-            h("button", {
-              type: "button", className: "sg-faces-inset", onClick: () => actions.current.frame(1),
-              title: shown.frames.length > 1 ? "The face in this frame (, and . for more)" : "The face in this frame",
-              "aria-label": "The face in this frame",
-            }, h("img", { src: frame.src, alt: "", className: frame.whole ? "sg-contain" : "", draggable: false }))),
-          h("div", { className: "sg-faces-who" },
-            h("span", { className: "sg-faces-lead" }, "Is this ", h("strong", { style: { color: scored ? scoreText(shown.score) : undefined } }, `· ${why}`)),
-            h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}?`))),
-        info && details.length > 0 && h("div", { className: "sg-faces-details" },
-          h("h3", null, matchName(shown)),
-          h("p", null, matchSource(shown)),
-          h("dl", null, details.map((row) => h(React.Fragment, { key: row.label }, h("dt", null, row.label), h("dd", null, row.value))))));
-    }
-
-    const answering = loading || shown;
-    const undoButton = declined.length > 0 && h(Button, {
-      variant: "link", className: "sg-faces-undo", onClick: undo,
-      title: `Undo No on ${matchName(declined.at(-1).match)} (U)`, "aria-label": `Undo No on ${matchName(declined.at(-1).match)} (U)`,
-    }, h(Icon, { icon: Solid.faRotateLeft }), " Undo");
-    return h(Modal, { show: true, onHide: onClose, centered: true, keyboard: false, restoreFocus: false, className: "sg-faces", "aria-label": "Is this performer" },
-      h(Modal.Body, { "aria-busy": String(loading) },
-        !hideSearch && PerformerSelect && h("div", { className: "sg-faces-search" },
-          h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => items[0] && onAdd({ ...items[0], local: true }), noSelectionString: "Search performers…" })),
-        body),
-      answering
-        ? h("div", { className: `sg-faces-answer${loading ? " sg-faces-waiting" : ""}` },
-          h("div", { className: "sg-faces-later" },
-            undoButton,
-            h(Button, { variant: "link", className: "sg-faces-maybe", onClick: onClose, disabled: loading, title: "Maybe (M)" }, "Not sure, ask me later")),
-          h("div", { className: "sg-faces-split" },
-            h("button", { type: "button", className: "sg-faces-no", onClick: no, disabled: loading, title: "No (N)" }, h(Icon, { icon: Solid.faXmark }), " No"),
-            h("button", { type: "button", className: "sg-faces-yes", onClick: yes, disabled: loading, title: "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }), " Yes")))
-        : h("div", { className: "sg-faces-actions" }, undoButton, h(Button, { variant: "secondary", className: "sg-faces-close", onClick: onClose }, "OK")));
-  }
-
-  const TAG_LOOKALIKES = 25;
-  const TAG_SPREAD = 0.02;
-  const TAG_MIN_SHARE = 0.15;
-  const TAG_SHOWN = 5;
-
-  async function suggestTags(client, item, root) {
-    const frame = captureFrame(root);
-    const answer = await askStashNet(client, {
-      mode: "similar", item, types: ["marker", "image"], limit: TAG_LOOKALIKES, offset: 0, ...(frame ? { image: jpegOf(frame, 0.8) } : {}),
-    });
-    const hits = (answer?.results || []).filter((hit) => hit.type === "marker" || hit.type === "image");
-    if (hits.length === 0) return [];
-    const markers = hits.filter((hit) => hit.type === "marker").map((hit) => hit.id);
-    const images = hits.filter((hit) => hit.type === "image").map((hit) => hit.id);
-    const { data } = await client.query({
-      query: ITEM_TAGS, variables: { markers, images, withMarkers: markers.length > 0, withImages: images.length > 0 },
-    });
-    const tagsOf = new Map([
-      ...(data.findSceneMarkers?.scene_markers || []).map((marker) => [`marker:${marker.id}`, [marker.primary_tag, ...marker.tags].filter(Boolean)]),
-      ...(data.findImages?.images || []).map((image) => [`image:${image.id}`, image.tags]),
-    ]);
-    const best = hits[0].score;
-    const totals = new Map();
-    let weight = 0;
-    for (const hit of hits) {
-      const score = Math.exp((hit.score - best) / TAG_SPREAD);
-      weight += score;
-      for (const tag of new Map((tagsOf.get(`${hit.type}:${hit.id}`) || []).map((tag) => [tag.id, tag])).values()) {
-        const entry = totals.get(tag.id) ?? { id: tag.id, name: tag.name, share: 0 };
-        entry.share += score;
-        totals.set(tag.id, entry);
-      }
-    }
-    return [...totals.values()].map((tag) => ({ ...tag, share: tag.share / weight })).sort((a, b) => b.share - a.share);
-  }
-
-  const GUESS_QUERIES = {
-    tag: gql(`query StashGifsGuessTags { findTags(filter: { per_page: 30, sort: "scenes_count", direction: DESC }) { tags { name } } }`),
-    performer: gql(`query StashGifsGuessPerformers { findPerformers(filter: { per_page: 30, sort: "scenes_count", direction: DESC }) { performers { name } } }`),
-  };
-  const guessWords = {};
-  const loadGuessWords = (client, kind) => (guessWords[kind] ??= client.query({ query: GUESS_QUERIES[kind] })
-    .then(({ data }) => (kind === "tag" ? data.findTags.tags : data.findPerformers.performers).map((entry) => entry.name).filter((name) => name.length <= 18))
-    .catch(() => []));
-
-  function typist(setText, start = "") {
-    let text = start;
-    let timer = null;
-    let live = true;
-    const wait = (ms) => new Promise((resolve) => { timer = setTimeout(resolve, ms); });
-    const show = (next) => {
-      text = next;
-      setText(next);
-    };
-    const type = async (word) => {
-      for (let i = 1; i <= word.length && live; i++) {
-        show(word.slice(0, i));
-        await wait(60 + Math.random() * 60);
-      }
-    };
-    const erase = async () => {
-      for (let i = text.length - 1; i >= 0 && live; i--) {
-        show(text.slice(0, i));
-        await wait(30);
-      }
-    };
-    const guessLoop = async (words, fallback) => {
-      const pool = words.length > 0 ? words : [fallback];
-      for (let last = null; live;) {
-        last = pickOther(pool, last);
-        await type(last);
-        await wait(700);
-        await erase();
-        await wait(250);
-      }
-    };
-    const stop = () => {
-      live = false;
-      clearTimeout(timer);
-    };
-    return { live: () => live, wait, show, type, erase, guessLoop, stop };
-  }
-
-  function GuessText({ kind, active, still: stillText, target }) {
-    const client = useApolloClient();
-    const [typed, setTyped] = useState("");
-    const typedRef = useRef("");
-    const still = stillMotion();
-    useEffect(() => {
-      if (!active || still) return undefined;
-      const writer = typist((text) => {
-        typedRef.current = text;
-        setTyped(text);
-      }, typedRef.current);
-      (async () => {
-        await writer.erase();
-        if (target) {
-          await writer.wait(150);
-          await writer.type(target);
-          return;
-        }
-        const words = await loadGuessWords(client, kind);
-        if (writer.live()) await writer.guessLoop(words, stillText);
-      })();
-      return writer.stop;
-    }, [client, kind, active, still, target]);
-    if (!active || still) return h("span", null, target || stillText);
-    return h("span", { "aria-label": target || stillText },
-      h("span", { "aria-hidden": "true" }, typed),
-      h("span", { className: "sg-tag-caret", "aria-hidden": "true" }),
-      kind === "performer" && typed && !typed.endsWith("?") && h("span", { "aria-hidden": "true" }, "?"));
-  }
-
-
-  const stillMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("sg-lite");
-
-  const pickOther = (pool, last) => {
-    const options = pool.length > 1 ? pool.filter((entry) => entry !== last) : pool;
-    return options[Math.floor(Math.random() * options.length)];
-  };
-
-  function SuggestedTags({ looking, tags, onAdd, renderAdded, divided }) {
-    const client = useApolloClient();
-    const [typed, setTyped] = useState("");
-    const [cursor, setCursor] = useState(looking ? "hash" : null);
-    const [revealed, setRevealed] = useState(() => new Set());
-    const revealedRef = useRef(revealed);
-    const typedRef = useRef("");
-    const tagsRef = useRef(tags);
-    tagsRef.current = tags;
-    const still = stillMotion();
-    const tagsKey = tags.map((tag) => tag.id).join(",");
-    useEffect(() => {
-      if (still) return undefined;
-      const writer = typist((text) => {
-        typedRef.current = text;
-        setTyped(text);
-      }, typedRef.current);
-      const { live, wait, show, type, erase } = writer;
-      (async () => {
-        await erase();
-        if (looking) {
-          setCursor("hash");
-          await writer.guessLoop(await loadGuessWords(client, "tag"), "looking");
-          return;
-        }
-        for (const tag of tagsRef.current) {
-          if (!live()) return;
-          if (revealedRef.current.has(tag.id)) continue;
-          setCursor("hash");
-          await type(tag.name);
-          if (!live()) return;
-          revealedRef.current = new Set([...revealedRef.current, tag.id]);
-          setRevealed(revealedRef.current);
-          show("");
-          await wait(250);
-        }
-        if (!live()) return;
-        await wait(200);
-        if (!live()) return;
-        setCursor((was) => (was ? "caret" : null));
-        await wait(450);
-        if (live()) setCursor(null);
-      })();
-      return writer.stop;
-    }, [client, looking, tagsKey, still]);
-    const wrap = (key, child) => h("span", { key, className: "sg-tag" }, h(Badge, { className: "tag-item", variant: "secondary" }, child));
-    const shown = still && !looking ? tags : tags.filter((tag) => revealed.has(tag.id));
-    const typing = still ? looking : Boolean(cursor);
-    if (shown.length === 0 && !typing) return null;
-    return h(React.Fragment, null,
-      divided && h("span", { className: "sg-tag-divider", "aria-hidden": "true" }, "|"),
-      shown.map((tag) => (tag.added ? renderAdded(tag) : wrap(`suggested:${tag.id}`, h("button", {
-        type: "button", className: "sg-tag-suggested", onClick: () => onAdd(tag),
-        title: `Suggested from similar posts (${Math.round(tag.share * 100)}% of them have it). Click to add.`, "aria-label": `Add suggested tag ${tag.name}`,
-      }, h("span", { className: "sg-ml-text" }, "#"), tag.name)))),
-      typing && wrap("typing", h("span", {
-        className: "sg-tag-suggested sg-tag-guess", title: looking ? "StashNet is looking for tags in what is on screen" : undefined,
-        "aria-label": looking ? "Looking for tags" : undefined,
-      }, cursor !== "caret" && h("span", { className: "sg-ml-text" }, "#"), h("span", { "aria-hidden": "true" }, still ? "…" : typed), h("span", { className: "sg-tag-caret", "aria-hidden": "true" }))));
-  }
-
-  const readItemOf = (post) => (post.kind === "image" ? { type: "image", id: post.image.id } : post.scene ? { type: "scene", id: post.scene.id } : null);
-
-  async function readPost(client, item, studio) {
-    let answer = await askStashNet(client, { mode: "studio", item }).catch(() => null);
-    let read = answer && !answer.problem ? answer.items?.[0] : null;
-    if (!read) {
-      answer = await askStashNet(client, { mode: "text", item }).catch(() => null);
-      read = answer && !answer.problem ? answer.items?.[0] : null;
-    }
-    let guess = read?.guess?.sure && read.guess.id !== studio?.id ? read.guess : null;
-    if (guess && studio && !read.studio?.host) {
-      const family = await client.query({ query: STUDIO_FAMILY, variables: { id: guess.id } }).catch(() => null);
-      const found = family?.data?.findStudio;
-      const related = found && (found.parent_studio?.id === studio.id || found.child_studios.some((child) => child.id === studio.id));
-      if (related || guess.how !== "watermark") guess = null;
-    }
-    return { studio: guess, replaces: guess && read.studio && !read.studio.host ? read.studio : null };
-  }
-
-  function faceItemOf(post, element, playback) {
-    if (post.kind === "image") return { type: "image", id: post.image.id };
-    if (!post.scene) return undefined;
-    const item = { type: "scene", id: post.scene.id, ...(post.start != null && { start: post.start }), ...(post.end != null && { end: post.end }) };
-    if (!element || !playback || post.kind === "preview" || !Number.isFinite(element.currentTime)) return item;
-    return { ...item, at: playback.clip ? post.start + element.currentTime : element.currentTime + playback.offset };
   }
 
   function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
@@ -2485,206 +2685,6 @@
         onReject: (id) => rejected.current.add(id),
         onUnreject: (id) => rejected.current.delete(id),
       }));
-  }
-
-  const typing = (target) => target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
-
-  const NOT_TEXT = /^(checkbox|radio|range|button|submit|reset|color|file|image)$/;
-  const editingText = (element) => element instanceof HTMLElement
-    && (element.isContentEditable || element.tagName === "TEXTAREA" || element.tagName === "SELECT" || (element.tagName === "INPUT" && !NOT_TEXT.test(element.type)));
-
-  function useInteracting() {
-    const [on, setOn] = useState(false);
-    useEffect(() => {
-      let frame = 0;
-      const check = () => {
-        cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(() => {
-          const focused = document.activeElement;
-          setOn((editingText(focused) && !focused.closest(".sg-search")) || document.body.classList.contains("modal-open") || Boolean(document.querySelector("body > .popover:not(.hover-popover-content)")));
-        });
-      };
-      document.addEventListener("focusin", check);
-      document.addEventListener("focusout", check);
-      const observer = new MutationObserver(check);
-      observer.observe(document.body, { childList: true, attributes: true, attributeFilter: ["class"] });
-      check();
-      return () => {
-        cancelAnimationFrame(frame);
-        document.removeEventListener("focusin", check);
-        document.removeEventListener("focusout", check);
-        observer.disconnect();
-      };
-    }, []);
-    return on;
-  }
-
-  const MemoPost = React.memo(Post);
-  const MemoFeed = React.memo(Feed);
-
-  function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, settings, display, excluded, canSimilar, canRead, onSimilar, onFilter, held, faces }) {
-    const client = useApolloClient();
-    const { items, loading, done, error, loadMore, liked, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
-    const { favoriteId, ensureFavorite } = useFavoriteTag(client);
-    const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
-    const scroller = useRef(null);
-    const { active, register } = useActivePost(scroller);
-    const [muted, setMuted] = useState(true);
-    const [volume, setVolume] = useState(storedVolume);
-    const changeVolume = useCallback((value) => {
-      setMuted(value === 0);
-      if (value === 0) return;
-      setVolume(value);
-      localStorage.setItem(VOLUME_KEY, String(value));
-    }, []);
-    const [pausedId, setPausedId] = useState(null);
-    const sentinel = useRef(null);
-    const actions = useRef(new Map());
-    const LoadingIndicator = component("LoadingIndicator");
-    const tracking = settings.trackWatchHistory !== false;
-
-    useEffect(() => setPausedId(null), [active]);
-    const activePost = items.find((post) => post.key === active);
-    useEffect(() => { if (activePost?.seenKey && tracking) markSeen(activePost.seenKey); }, [activePost, tracking]);
-    const likedRef = useRef(liked);
-    likedRef.current = liked;
-    useEffect(() => {
-      if (!activePost || !tracking) return undefined;
-      const post = activePost;
-      const watch = { seconds: 0, duration: post.end ? post.end - post.start : null };
-      const timer = setInterval(() => {
-        if (document.hidden) return;
-        const video = scroller.current?.querySelector(`[data-post="${CSS.escape(post.key)}"] video`);
-        if (video?.paused) return;
-        if (!post.end && Number.isFinite(video?.duration)) watch.duration = video.duration;
-        watch.seconds += 1;
-      }, 1000);
-      return () => {
-        clearInterval(timer);
-        const score = engagement(watch.seconds, watch.duration);
-        if (!score) return;
-        learnTaste(post, score);
-        if (score > 0) likedRef.current(post);
-      };
-    }, [activePost?.key, tracking]);
-    const restoredScroll = useRef(restored ? kept.feed.scrollTop : 0);
-    useEffect(() => {
-      if (!scroller.current) return;
-      scroller.current.scrollTop = restoredScroll.current;
-      restoredScroll.current = 0;
-    }, [signature]);
-    useEffect(() => {
-      const element = scroller.current;
-      if (!element) return undefined;
-      const onScroll = () => { if (kept.feed?.signature === signature) kept.feed.scrollTop = element.scrollTop; };
-      element.addEventListener("scroll", onScroll, { passive: true });
-      return () => element.removeEventListener("scroll", onScroll);
-    }, [signature]);
-
-    useEffect(() => {
-      const element = sentinel.current;
-      if (!element || done || error) return;
-      const observer = new IntersectionObserver((entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) loadMore();
-      }, { root: scroller.current, rootMargin: "600% 0px" });
-      observer.observe(element);
-      return () => observer.disconnect();
-    }, [loadMore, done, error, items.length]);
-
-    const move = useCallback((direction) => {
-      const page = scroller.current?.clientHeight ?? 0;
-      scroller.current?.scrollBy({ top: direction * page, behavior: isLiteDevice() ? "instant" : "smooth" });
-    }, []);
-    const goNext = useCallback(() => move(1), [move]);
-    const toggleMute = useCallback(() => setMuted((value) => !value), []);
-    const activeRef = useRef(active);
-    activeRef.current = active;
-    const togglePause = useCallback(() => setPausedId((id) => (id === activeRef.current ? null : activeRef.current)), []);
-    const setPaused = useCallback((key, on) => setPausedId((id) => (on ? key : (id === key ? null : id))), []);
-
-    const ratingType = useStashConfiguration().data?.configuration?.ui?.ratingSystemOptions?.type ?? "stars";
-    const sequence = useRef({ key: null, digits: "", timer: null });
-    useEffect(() => {
-      const seq = sequence.current;
-      const finish = () => {
-        clearTimeout(seq.timer);
-        seq.key = null;
-        seq.digits = "";
-      };
-      const rateKey = (current, key) => {
-        if (key === "`") return current?.rate(null) ?? true;
-        if (ratingType !== "decimal") {
-          const stars = Number(key);
-          if (stars <= 5) current?.rate(stars === 0 ? null : stars * 20);
-          return true;
-        }
-        seq.digits += key;
-        if (seq.digits.length < 2) return false;
-        const value = seq.digits === "00" ? 100 : Number(seq.digits);
-        current?.rate(value === 0 ? null : value);
-        return true;
-      };
-      const onKey = (event) => {
-        if (held || typing(event.target) || event.metaKey) return;
-        const current = actions.current.get(active);
-        if (seq.key === "r" && /^[0-9`]$/.test(event.key)) {
-          event.preventDefault();
-          if (rateKey(current, event.key)) finish();
-          return;
-        }
-        if (seq.key === "p" && (event.key === "n" || event.key === "p")) {
-          event.preventDefault();
-          finish();
-          move(event.key === "n" ? 1 : -1);
-          return;
-        }
-        finish();
-        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-          const step = event.shiftKey ? 5 : event.ctrlKey || event.altKey ? 60 : 10;
-          current?.seekBy(event.key === "ArrowLeft" ? -step : step);
-          event.preventDefault();
-          return;
-        }
-        if (event.ctrlKey || event.altKey) return;
-        if (event.key === "Enter" && event.target.closest?.("button, a")) return;
-        if (event.key === "r" || event.key === "p") {
-          seq.key = event.key;
-          seq.timer = setTimeout(finish, 1500);
-        } else if (event.key === " " || event.key === "Enter" || event.key === "k") togglePause();
-        else if (event.key === "m") toggleMute();
-        else if (event.key === "ArrowDown" || event.key === "j") move(1);
-        else if (event.key === "ArrowUp") move(-1);
-        else if (event.key === "o" && current) current.addO();
-        else if (event.key === "f" && current) current.toggleFavorite();
-        else if (event.key === "e" && current) current.toggleEdit();
-        else if (event.key === "b" && current?.toggleBookmark) current.toggleBookmark();
-        else if (event.key === "s" && current && canSimilar) current.similar();
-        else if (/^[0-9]$/.test(event.key) && current) current.rate(event.key === "0" ? 100 : Number(event.key) * 10);
-        else return;
-        event.preventDefault();
-      };
-      window.addEventListener("keydown", onKey);
-      return () => {
-        window.removeEventListener("keydown", onKey);
-        finish();
-      };
-    }, [active, togglePause, toggleMute, move, canSimilar, held, ratingType]);
-
-    const activeIndex = items.findIndex((post) => post.key === active);
-    const centre = activeIndex < 0 ? 0 : activeIndex;
-
-    return h("div", { className: "sg-reel-scroller", ref: scroller },
-      items.map((post, index) => h(MemoPost, {
-        key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
-        hd, maxRes: Number(settings.maxResolution) || 0, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
-        favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
-        onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
-      })),
-      (error || done || loading) && h("div", { className: "sg-reel-note" },
-        error ? h("span", { className: "text-danger" }, error)
-          : loading ? (LoadingIndicator ? h(LoadingIndicator, { message: "" }) : null)
-            : items.length === 0 ? "Nothing here yet." : "You've seen everything here."),
-      !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));
   }
 
   const NEEDED = ["Scenes", "SceneMarkerList", "Tags", "Performers", "Studios", "TagLink", "PerformerSelect", "StudioSelect"];

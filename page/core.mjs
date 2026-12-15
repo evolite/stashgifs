@@ -1,0 +1,373 @@
+  const api = window.PluginApi;
+  if (!api) return;
+  const React = api.React;
+  const h = React.createElement;
+  const { useState, useEffect, useRef, useCallback, useMemo } = React;
+  const { Link, useLocation } = api.libraries.ReactRouterDOM;
+  const { Button, Nav, Badge, Overlay, Popover, Modal, Form, Card } = api.libraries.Bootstrap;
+  const { gql, useApolloClient } = api.libraries.Apollo;
+  const Solid = api.libraries.FontAwesomeSolid;
+  const useIntl = api.libraries.Intl?.useIntl ?? (() => null);
+  const FontAwesomeIcon = api.libraries.ReactFontAwesome.FontAwesomeIcon;
+
+  const PATH = "/plugins/stashgifs";
+  const PAGE = 12;
+  const ML_PAGE = 100;
+  const MIN_STASHNET_API = 2;
+  const MAX_FEEDS = 3;
+  const PERFORMER_GAP = 5;
+  const MAX_HELD = 16;
+  const HISTORY_KEEP = 30;
+  const NEAR = 2;
+  const FAR = 6;
+  const SNIPPET = 20;
+  const SETTINGS_KEY = "stashgifs-settings";
+  const HD_KEY = "stashgifs-useHDMode";
+  const LAST_FEED_KEY = "stashgifs-page-last-feed";
+  const MUTE_KEY = "stashgifs-globalMuteState";
+  const SEEN_KEY = "stashgifs-seen-ids";
+  const SEEN_MAX = 500;
+  const FULL_KEY = "stashgifs-page-full";
+  const FAVORITE_TAG = "StashGifs Favorite";
+  const BOOKMARK_TAG = "Stashgifs bookmark";
+  const PERFORMER_LIMIT = 3;
+  const newSeed = () => Math.floor(Math.random() * 2 ** 31);
+  const appUrl = () => new URL("plugin/stashgifs/assets/app/", document.baseURI).href;
+
+  const PERFORMER_PARTS = "id name gender image_path birthdate rating100 stash_ids { stash_id } tags { id name }";
+  const SCENE_FIELDS = `id title date rating100 o_counter play_count paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name } performers { ${PERFORMER_PARTS} } tags { id name }`;
+  const MARKERS = gql(`query StashGifsMarkers($filter: FindFilterType, $markerFilter: SceneMarkerFilterType, $ids: [ID!]) {
+    findSceneMarkers(filter: $filter, scene_marker_filter: $markerFilter, ids: $ids) {
+      count
+      scene_markers {
+        id title seconds end_seconds stream screenshot
+        primary_tag { id name }
+        tags { id name }
+        scene { ${SCENE_FIELDS} }
+      }
+    }
+  }`);
+  const SCENES = gql(`query StashGifsScenes($filter: FindFilterType, $sceneFilter: SceneFilterType, $ids: [ID!]) {
+    findScenes(filter: $filter, scene_filter: $sceneFilter, ids: $ids) { count scenes { ${SCENE_FIELDS} } }
+  }`);
+  const IMAGES = gql(`query StashGifsImages($filter: FindFilterType, $imageFilter: ImageFilterType, $ids: [ID!]) {
+    findImages(filter: $filter, image_filter: $imageFilter, ids: $ids) {
+      count
+      images {
+        id title date rating100 o_counter
+        paths { image thumbnail preview }
+        studio { id name }
+        performers { ${PERFORMER_PARTS} }
+        tags { id name }
+        visual_files { ... on VideoFile { path video_codec duration } ... on ImageFile { path } }
+      }
+    }
+  }`);
+  const RATE = gql(`mutation StashGifsRate($id: ID!, $rating: Int) {
+    sceneUpdate(input: { id: $id, rating100: $rating }) { id rating100 }
+  }`);
+  const IMAGE_RATE = gql(`mutation StashGifsImageRate($id: ID!, $rating: Int) {
+    imageUpdate(input: { id: $id, rating100: $rating }) { id rating100 }
+  }`);
+  const ADD_O = gql(`mutation StashGifsAddO($id: ID!) { sceneAddO(id: $id) { count } }`);
+  const IMAGE_O = gql(`mutation StashGifsImageO($id: ID!) { imageIncrementO(id: $id) }`);
+  const SCENE_TAGS = gql(`mutation StashGifsSceneTags($id: ID!, $tags: [ID!]) {
+    sceneUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
+  }`);
+  const SCENE_STUDIO = gql(`mutation StashGifsSceneStudio($id: ID!, $studio: ID) {
+    sceneUpdate(input: { id: $id, studio_id: $studio }) { id studio { id name } }
+  }`);
+  const IMAGE_STUDIO = gql(`mutation StashGifsImageStudio($id: ID!, $studio: ID) {
+    imageUpdate(input: { id: $id, studio_id: $studio }) { id studio { id name } }
+  }`);
+  const STUDIO_FAMILY = gql(`query StashGifsStudioFamily($id: ID!) { findStudio(id: $id) { id parent_studio { id } child_studios { id } } }`);
+  const IMAGE_TAGS = gql(`mutation StashGifsImageTags($id: ID!, $tags: [ID!]) {
+    imageUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
+  }`);
+  const PERFORMER_FIELDS = `performers { ${PERFORMER_PARTS} }`;
+  const SCENE_PERFORMERS = gql(`mutation StashGifsScenePerformers($id: ID!, $performers: [ID!]) {
+    sceneUpdate(input: { id: $id, performer_ids: $performers }) { id ${PERFORMER_FIELDS} }
+  }`);
+  const IMAGE_PERFORMERS = gql(`mutation StashGifsImagePerformers($id: ID!, $performers: [ID!]) {
+    imageUpdate(input: { id: $id, performer_ids: $performers }) { id ${PERFORMER_FIELDS} }
+  }`);
+  const SAVED_FILTER = gql(`query StashGifsSavedFilter($id: ID!) {
+    findSavedFilter(id: $id) { id name mode object_filter find_filter { q sort direction } }
+  }`);
+  const PLUGIN_CONFIG = gql(`query StashGifsConfig { configuration { plugins } }`);
+  const CONFIGURE = gql(`mutation StashGifsConfigure($input: Map!) { configurePlugin(plugin_id: "stashgifs", input: $input) }`);
+  const ASK_STASHNET = gql(`mutation StashGifsAsk($args: Map) { runPluginOperation(plugin_id: "stashnet", args: $args) }`);
+  const FIND_TAG = gql(`query StashGifsFindTag($name: String!) {
+    findTags(tag_filter: { name: { value: $name, modifier: EQUALS } }, filter: { per_page: 1 }) { tags { id name } }
+  }`);
+  const CREATE_TAG = gql(`mutation StashGifsCreateTag($name: String!) { tagCreate(input: { name: $name }) { id name } }`);
+  const MARKER_TAGS = gql(`mutation StashGifsMarkerTags($id: ID!, $tags: [ID!]) {
+    sceneMarkerUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
+  }`);
+
+  const ITEM_TAGS = gql(`query StashGifsItemTags($markers: [ID!], $images: [ID!], $withMarkers: Boolean!, $withImages: Boolean!) {
+    findSceneMarkers(ids: $markers, filter: { per_page: -1 }) @include(if: $withMarkers) { scene_markers { id primary_tag { id name } tags { id name } } }
+    findImages(ids: $images, filter: { per_page: -1 }) @include(if: $withImages) { images { id tags { id name } } }
+  }`);
+  const MARKER_TITLES = gql(`query StashGifsMarkerTitles($q: String!) {
+    findSceneMarkers(filter: { q: $q, per_page: 20 }) { scene_markers { id title } }
+  }`);
+  const SUGGEST = gql(`query StashGifsSuggest($q: String, $sort: String, $direction: SortDirectionEnum) {
+    findTags(filter: { q: $q, per_page: 25, sort: $sort, direction: $direction }) { tags { id name } }
+    findPerformers(filter: { q: $q, per_page: 25, sort: $sort, direction: $direction }) { performers { id name image_path } }
+    findStudios(filter: { q: $q, per_page: 25, sort: $sort, direction: $direction }) { studios { id name } }
+  }`);
+
+  const askStashNet = (client, args) => client.mutate({ mutation: ASK_STASHNET, variables: { args } })
+    .then((result) => result.data.runPluginOperation);
+
+  const PERSON_FIELDS = PERFORMER_PARTS;
+  const FIND_PERFORMER = gql(`query StashGifsFindPerformer($filter: PerformerFilterType) {
+    findPerformers(performer_filter: $filter, filter: { per_page: 1 }) { performers { ${PERSON_FIELDS} } }
+  }`);
+  const PERFORMER_BY_ID = gql(`query StashGifsPerformerById($id: ID!) { findPerformer(id: $id) { ${PERFORMER_PARTS} } }`);
+  const CREATE_PERFORMER = gql(`mutation StashGifsCreatePerformer($input: PerformerCreateInput!) {
+    performerCreate(input: $input) { ${PERSON_FIELDS} }
+  }`);
+  const PERFORMER_LOOKS = gql(`query StashGifsPerformerLooks($id: ID!, $performer: [ID!]) {
+    findPerformer(id: $id) { id image_path tattoos piercings hair_color eye_color ethnicity fake_tits birthdate country career_start career_end alias_list height_cm measurements }
+    findImages(image_filter: { performers: { value: $performer, modifier: INCLUDES } }, filter: { per_page: 6, sort: "random" }) { images { id paths { thumbnail } } }
+    findScenes(scene_filter: { performers: { value: $performer, modifier: INCLUDES } }, filter: { per_page: 2, sort: "random" }) { scenes { id paths { screenshot } } }
+  }`);
+  const SCRAPE_PERFORMER = gql(`query StashGifsScrapePerformer($endpoint: String!, $id: String!) {
+    scrapeSinglePerformer(source: { stash_box_endpoint: $endpoint }, input: { query: $id }) {
+      remote_site_id images tattoos piercings hair_color eye_color ethnicity fake_tits birthdate country career_start career_end aliases height measurements
+    }
+  }`);
+
+  const VOLUME_KEY = "stashgifs-page-volume";
+  const storedVolume = () => {
+    const value = Number(localStorage.getItem(VOLUME_KEY));
+    return Number.isFinite(value) && value > 0 && value <= 1 ? value : 1;
+  };
+
+  const readJSON = (key, fallback) => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  const appSettings = () => readJSON(SETTINGS_KEY, {}) || {};
+  const sameJSON = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  function migrated(stored) {
+    const { shortFormTag, randomLongScenesOnly, ...settings } = stored || {};
+    if (settings.shortFormTags === undefined && shortFormTag !== undefined) settings.shortFormTags = shortFormTag ? [shortFormTag] : [];
+    return settings;
+  }
+
+  function useAppSettings(client) {
+    const fromStash = useStashConfiguration().data?.configuration?.plugins?.stashgifs?.settings;
+    const [settings, setSettings] = useState(() => (fromStash && typeof fromStash === "object" ? migrated(fromStash) : appSettings()));
+    const [loaded, setLoaded] = useState(false);
+    const timer = useRef(null);
+    useEffect(() => {
+      let live = true;
+      client.query({ query: PLUGIN_CONFIG, fetchPolicy: "network-only" })
+        .then((result) => {
+          const stored = result.data.configuration.plugins?.stashgifs;
+          if (!live || !stored?.settings || typeof stored.settings !== "object") return;
+          const found = migrated(stored.settings);
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(found));
+          if (typeof stored.hdMode === "boolean") localStorage.setItem(HD_KEY, String(stored.hdMode));
+          setSettings((old) => (sameJSON(old, found) ? old : found));
+        })
+        .catch(() => {})
+        .finally(() => { if (live) setLoaded(true); });
+      return () => { live = false; };
+    }, [client]);
+    const save = useCallback((patch) => setSettings((old) => {
+      const next = { ...old, ...patch };
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        client.query({ query: PLUGIN_CONFIG, fetchPolicy: "network-only" })
+          .then((result) => result.data.configuration.plugins?.stashgifs || {})
+          .then((stored) => {
+            const input = {
+              ...stored,
+              settings: next,
+              hdMode: localStorage.getItem(HD_KEY) !== "false",
+              globalMuteState: localStorage.getItem(MUTE_KEY) !== "false",
+              _version: 1,
+            };
+            return client.mutate({ mutation: CONFIGURE, variables: { input } });
+          })
+          .catch(() => {});
+      }, 600);
+      return next;
+    }), [client]);
+    return [settings, save, loaded];
+  }
+
+  const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
+    "showOCountButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
+    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
+
+  function displayOf(settings) {
+    return {
+      studio: settings.showStudioChips !== false,
+      male: settings.showMalePerformers !== false,
+      female: settings.showFemalePerformers !== false,
+      other: settings.showOtherGenderPerformers !== false,
+      oCount: settings.showOCountButton !== false,
+      rating: settings.showRatingButton !== false,
+      views: settings.showViewCountBadge !== false,
+      age: settings.showProductionAge === true,
+      title: settings.showSceneTitle === true,
+      markerTitles: settings.searchMarkersByName === true,
+      tagSuggest: settings.mlEnabled !== false && settings.aiTagSuggestions === true,
+      studioSuggest: settings.mlEnabled !== false && settings.aiTagSuggestions === true,
+      placeholderText: settings.showPerformerPlaceholderText !== false,
+      hideTagSearch: settings.aiHideTagSearch === true,
+      bookmark: settings.showBookmarkButton === true,
+      tiers: settings.showPerformerEmbellishment === true,
+      sceneTags: settings.showSceneTags === true,
+      performerTags: settings.showPerformerTags === true,
+    };
+  }
+
+  function useFeedSettings(settings) {
+    const rest = Object.fromEntries(Object.entries(settings).filter(([key]) => !DISPLAY_KEYS.includes(key)));
+    const key = JSON.stringify(rest);
+    return useMemo(() => rest, [key]);
+  }
+
+  function shownPerformers(performers, display, keep = null) {
+    return performers.filter((performer) => {
+      if (keep !== null && performer.id === keep) return true;
+      const gender = performer.gender?.toUpperCase();
+      if (!gender) return true;
+      if (gender === "MALE") return display.male;
+      if (gender === "FEMALE") return display.female;
+      return display.other;
+    });
+  }
+
+  function postTags(post, tags, display, favoriteId) {
+    const first = post.kind === "marker" ? [post.shownTags[0]] : [];
+    const extra = [
+      ...(post.kind === "marker" && display.sceneTags ? post.scene?.tags || [] : []),
+      ...(display.performerTags ? post.performers.flatMap((performer) => performer.tags || []) : []),
+    ];
+    const unique = new Map();
+    for (const tag of [...first, ...tags, ...extra]) if (tag && tag.id !== favoriteId && !unique.has(tag.id)) unique.set(tag.id, tag);
+    return [...unique.values()];
+  }
+
+  const seenIds = () => new Set(readJSON(SEEN_KEY, []));
+  function markSeen(key) {
+    const seen = readJSON(SEEN_KEY, []).filter((entry) => entry !== key);
+    seen.push(key);
+    try {
+      localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-SEEN_MAX)));
+    } catch {}
+  }
+
+  function component(name) {
+    return api.components[name];
+  }
+
+  function Icon({ icon, className }) {
+    const Native = component("Icon");
+    return Native ? h(Native, { icon, className }) : h(FontAwesomeIcon, { icon, className });
+  }
+
+  const CAPS_KEY = "stashgifs-page-caps";
+  const PERF_LOG = localStorage.getItem("stashgifs-page-perf") === "1";
+  const perf = (...parts) => { if (PERF_LOG) console.info("[StashGifs]", ...parts); };
+
+  const wrapStep = (length, step) => (index) => (length < 2 ? index : (index + step + length) % length);
+
+  const visible = (colour) => Boolean(colour) && colour !== "transparent" && !/^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(colour);
+  function themeLook() {
+    const probe = (tag, className) => {
+      const element = document.createElement(tag);
+      element.className = className;
+      element.style.cssText = "position:absolute;visibility:hidden;pointer-events:none";
+      document.body.append(element);
+      const style = getComputedStyle(element);
+      const read = { background: style.backgroundColor, color: style.color, radius: style.borderTopLeftRadius };
+      element.remove();
+      return read;
+    };
+    const button = probe("button", "btn btn-primary");
+    const card = probe("div", "card");
+    const muted = probe("span", "text-muted");
+    const danger = probe("button", "btn btn-danger");
+    return Object.fromEntries(Object.entries({
+      "--sg-accent": visible(button.background) && button.background,
+      "--sg-on-accent": visible(button.color) && button.color,
+      "--sg-surface": visible(card.background) && card.background,
+      "--sg-text": visible(card.color) && card.color,
+      "--sg-muted": visible(muted.color) && muted.color,
+      "--sg-danger": visible(danger.background) && danger.background,
+      "--sg-radius": Number.isFinite(parseFloat(card.radius)) && card.radius,
+    }).filter(([, value]) => value));
+  }
+
+  let liteDevice;
+  function isLiteDevice() {
+    if (liteDevice !== undefined) return liteDevice;
+    const cores = navigator.hardwareConcurrency || 8;
+    const memory = navigator.deviceMemory || 8;
+    let software = false;
+    try {
+      const gl = document.createElement("canvas").getContext("webgl");
+      const info = gl?.getExtension("WEBGL_debug_renderer_info");
+      const renderer = gl ? String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : "";
+      software = !gl || /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    } catch {
+      software = true;
+    }
+    const asked = ["(prefers-reduced-motion: reduce)", "(prefers-reduced-data: reduce)", "(prefers-reduced-transparency: reduce)"].some((query) => window.matchMedia?.(query).matches);
+    liteDevice = software || cores <= 2 || memory <= 2 || navigator.connection?.saveData === true || asked;
+    return liteDevice;
+  }
+
+  const stillMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("sg-lite");
+
+  const pickOther = (pool, last) => {
+    const options = pool.length > 1 ? pool.filter((entry) => entry !== last) : pool;
+    return options[Math.floor(Math.random() * options.length)];
+  };
+
+  const typing = (target) => target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+
+  const NOT_TEXT = /^(checkbox|radio|range|button|submit|reset|color|file|image)$/;
+  const editingText = (element) => element instanceof HTMLElement
+    && (element.isContentEditable || element.tagName === "TEXTAREA" || element.tagName === "SELECT" || (element.tagName === "INPUT" && !NOT_TEXT.test(element.type)));
+
+  function useInteracting() {
+    const [on, setOn] = useState(false);
+    useEffect(() => {
+      let frame = 0;
+      const check = () => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          const focused = document.activeElement;
+          setOn((editingText(focused) && !focused.closest(".sg-search")) || document.body.classList.contains("modal-open") || Boolean(document.querySelector("body > .popover:not(.hover-popover-content)")));
+        });
+      };
+      document.addEventListener("focusin", check);
+      document.addEventListener("focusout", check);
+      const observer = new MutationObserver(check);
+      observer.observe(document.body, { childList: true, attributes: true, attributeFilter: ["class"] });
+      check();
+      return () => {
+        cancelAnimationFrame(frame);
+        document.removeEventListener("focusin", check);
+        document.removeEventListener("focusout", check);
+        observer.disconnect();
+      };
+    }, []);
+    return on;
+  }

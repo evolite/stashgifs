@@ -1,0 +1,736 @@
+  const STAR_COUNT = 10;
+  const STAR_FILLED = Solid.faStar.icon[4];
+
+  const starsOf = (value100) => (value100 == null ? 0 : Math.ceil(value100 * STAR_COUNT / 50) / 2);
+
+  function StarRating({ value100, onChange }) {
+    const committed = starsOf(value100);
+    const [hover, setHover] = useState(null);
+    const shown = hover ?? committed;
+    const pick = (event, index) => {
+      const rect = event.currentTarget.getBoundingClientRect();
+      return rect.width > 0 && event.clientX - rect.left < rect.width / 2 ? index + 0.5 : index + 1;
+    };
+    const rate = (stars) => {
+      const next = Math.round(stars / STAR_COUNT * 100);
+      onChange(value100 != null && next === Math.round(value100) ? null : next);
+    };
+    return h("div", { className: "sg-stars", onMouseLeave: () => setHover(null), role: "group", "aria-label": "Rating" },
+      Array.from({ length: STAR_COUNT }, (_, index) => {
+        const fill = shown >= index + 1 ? "full" : shown >= index + 0.5 ? "half" : "empty";
+        return h("button", {
+          key: index, type: "button", className: `sg-star sg-star-${fill}`,
+          "aria-label": `Rate ${index + 1} star${index ? "s" : ""}`,
+          onMouseMove: (event) => setHover(pick(event, index)),
+          onClick: (event) => rate(pick(event, index)),
+        }, h("svg", { viewBox: "0 -40 576 540", "aria-hidden": "true" },
+          h("path", { d: STAR_FILLED, className: "sg-star-back" }),
+          h("path", { d: STAR_FILLED, className: "sg-star-front" })));
+      }),
+      h("span", { className: "sg-stars-number" }, shown > 0 ? String(shown) : ""));
+  }
+
+  const Regular = api.libraries.FontAwesomeRegular;
+  const SWEAT_DROPS = "M22.855.758L7.875 7.024l12.537 9.733c2.633 2.224 6.377 2.937 9.77 1.518c4.826-2.018 7.096-7.576 5.072-12.413C33.232 1.024 27.68-1.261 22.855.758zm-9.962 17.924L2.05 10.284L.137 23.529a7.993 7.993 0 0 0 2.958 7.803a8.001 8.001 0 0 0 9.798-12.65zm15.339 7.015l-8.156-4.69l-.033 9.223c-.088 2 .904 3.98 2.75 5.041a5.462 5.462 0 0 0 7.479-2.051c1.499-2.644.589-6.013-2.04-7.523z";
+
+  const AppIcon = ({ icon }) => h("span", { className: "sg-app-icon", "aria-hidden": "true" }, h(Icon, { icon }));
+
+  function OCountIcon() {
+    const SweatDrops = component("SweatDrops");
+    return h("span", { className: "sg-app-icon", "aria-hidden": "true" }, SweatDrops ? h(SweatDrops)
+      : h("svg", { viewBox: "0 0 36 36", focusable: "false" }, h("path", { fill: "currentColor", d: SWEAT_DROPS })));
+  }
+
+  function RatingButton({ value100, onChange }) {
+    const [open, setOpen] = useState(false);
+    const target = useRef(null);
+    const stars = starsOf(value100);
+    const choose = (next) => {
+      onChange(next);
+      setOpen(false);
+    };
+    return h(React.Fragment, null,
+      h(Button, {
+        ref: target, variant: "secondary", className: `sg-round sg-rate${stars > 0 ? " sg-on" : ""}`,
+        onClick: () => setOpen((was) => !was), title: "Rate (1–9, 0)", "aria-expanded": String(open),
+      }, h(AppIcon, { icon: stars > 0 ? Solid.faStar : Regular.faStar }), h("span", { className: "sg-count" }, stars > 0 ? String(stars) : "")),
+      h(Overlay, { target: target.current, show: open, placement: "left", rootClose: true, onHide: () => setOpen(false) },
+        (props) => h(Popover, { ...props, id: "sg-rating-popover", className: "sg-rating-popover" },
+          h(Popover.Content, null, h(StarRating, { value100, onChange: choose })))));
+  }
+
+  function ageOf(birthdate, date) {
+    const born = birthdate ? new Date(birthdate) : null;
+    if (!born || Number.isNaN(born.getTime())) return null;
+    const at = date ? new Date(date) : new Date();
+    if (Number.isNaN(at.getTime())) return null;
+    const age = at.getFullYear() - born.getFullYear() - (at < new Date(at.getFullYear(), born.getMonth(), born.getDate()) ? 1 : 0);
+    return age >= 0 ? `${age}${date ? "*" : ""}` : null;
+  }
+
+  const RING_RADIUS = 22.5;
+  const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+  const RING_CURVE = 3;
+
+  function RatingRing({ rating100 }) {
+    const label = `Rated ${rating100}`;
+    if (rating100 >= 100) return h("span", { className: "sg-rating-ring sg-rating-full", role: "img", "aria-label": label });
+    const step = Math.max(1, Math.round(rating100 / 5)) / 20;
+    const filled = RING_LENGTH * Math.max(0.03, Math.expm1(RING_CURVE * step) / Math.expm1(RING_CURVE));
+    return h("svg", { className: "sg-rating-ring", width: 52, height: 52, viewBox: "0 0 52 52", role: "img", "aria-label": label },
+      h("g", { transform: "translate(26 26) rotate(90)" },
+        h("circle", { r: RING_RADIUS, className: "sg-rating-track" }),
+        h("circle", { r: RING_RADIUS, className: "sg-rating-fill", strokeDasharray: `${filled.toFixed(2)} ${RING_LENGTH.toFixed(2)}` })));
+  }
+
+  function MoreToggle({ count, noun, onClick }) {
+    const label = `Show ${count} more ${noun}`;
+    return h(Button, { variant: "link", className: "sg-more", onClick, title: label, "aria-label": label }, "• • •");
+  }
+
+  const plainClick = (event) => event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+  const filterOnClick = (onFilter, kind, item) => onFilter && ((event) => {
+    if (!plainClick(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onFilter(kind, item);
+  });
+
+  const HOVER_CARDS = {
+    performer: { query: "useFindPerformerQuery", field: "findPerformer", card: "PerformerCard", prop: "performer" },
+    studio: { query: "useFindStudioQuery", field: "findStudio", card: "StudioCard", prop: "studio" },
+  };
+
+  function HoverCardContent({ kind, id }) {
+    const spec = HOVER_CARDS[kind];
+    const { data } = api.GQL[spec.query]({ variables: { id } });
+    const Card = component(spec.card);
+    const item = data?.[spec.field];
+    if (!item || !Card) return h("div", { className: "sg-hover-card sg-hover-card-loading" });
+    return h("div", { className: `sg-hover-card ${kind}-popover-card` }, h(Card, { [spec.prop]: item, zoomIndex: 0 }));
+  }
+
+  function HoverCard({ kind, id, children }) {
+    const HoverPopover = component("HoverPopover");
+    const spec = HOVER_CARDS[kind];
+    if (!HoverPopover || !id || typeof api.GQL?.[spec.query] !== "function") return children;
+    return h(HoverPopover, {
+      className: "sg-hover", placement: "top", enterDelay: 500, leaveDelay: 100,
+      content: h(HoverCardContent, { kind, id }),
+    }, children);
+  }
+
+  function PerformerBadge({ performer, date, showAge, tiers, onFilter, dropped = false }) {
+    const age = showAge ? ageOf(performer.birthdate, date) : null;
+    const rated = tiers && performer.rating100 > 0;
+    return h(Badge, { className: `tag-item tag-link sg-performer${dropped ? " sg-dropped" : ""}`, variant: "secondary", "data-sort-name": performer.name },
+      h(Link, { to: `/performers/${performer.id}`, onClickCapture: filterOnClick(onFilter, "performers", performer) },
+        h("div", null,
+          (rated || performer.image_path || dropped) && h("span", { className: "sg-face" },
+            performer.image_path
+              ? h("img", { className: "sg-performer-image", src: performer.image_path, alt: "", loading: "lazy" })
+              : h("span", { className: "sg-face-initial", "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
+            rated && h(RatingRing, { rating100: performer.rating100 })),
+          performer.name,
+          age && h("span", { className: "sg-performer-age" }, `(${age})`))));
+  }
+
+  const canPlay = (mime) => {
+    try {
+      return Boolean(document.createElement("video").canPlayType(mime));
+    } catch {
+      return false;
+    }
+  };
+
+  function directPlayable(scene) {
+    const codec = (scene.files || []).find((file) => file.video_codec)?.video_codec?.toLowerCase();
+    if (!codec || codec.includes("264") || codec.includes("avc")) return true;
+    if (codec.includes("hevc") || codec.includes("265")) return canPlay('video/mp4; codecs="hvc1"') || canPlay('video/mp4; codecs="hev1"');
+    if (codec.includes("av1") || codec.includes("av01")) return canPlay('video/mp4; codecs="av01.0.05M.08"');
+    if (codec.includes("vp9")) return canPlay('video/webm; codecs="vp9"');
+    if (codec.includes("vp8")) return canPlay('video/webm; codecs="vp8"');
+    return true;
+  }
+
+  const RESOLUTIONS = [[240, "LOW"], [480, "STANDARD"], [720, "STANDARD_HD"], [1080, "FULL_HD"], [Infinity, "FOUR_K"]];
+  const withResolution = (url, cap) => {
+    const [base, hash] = url.split("#");
+    const [path, query = ""] = base.split("?");
+    const params = [...query.split("&").filter((param) => param && !param.startsWith("resolution=")), `resolution=${cap}`];
+    return `${path}?${params.join("&")}${hash ? `#${hash}` : ""}`;
+  };
+  const sourceCache = new WeakMap();
+  function sceneSources(scene, maxRes) {
+    const cached = sourceCache.get(scene) ?? new Map();
+    sourceCache.set(scene, cached);
+    if (!cached.has(maxRes)) cached.set(maxRes, buildSources(scene, maxRes));
+    return cached.get(maxRes);
+  }
+  function buildSources(scene, maxRes) {
+    const streams = scene.sceneStreams || [];
+    const label = (stream) => (stream.label || "").toLowerCase();
+    const mime = (stream) => (stream.mime_type || "").toLowerCase();
+    const isDirect = (stream) => label(stream).includes("direct");
+    const isHls = (stream) => mime(stream).includes("mpegurl") || label(stream).includes("hls");
+    const isDash = (stream) => mime(stream).includes("dash") || label(stream).includes("dash");
+    const nativeHls = canPlay("application/vnd.apple.mpegurl");
+    const direct = streams.filter(isDirect).map((stream) => ({ url: stream.url, transcoded: false }));
+    const files = streams.filter((stream) => !isDirect(stream) && !isHls(stream) && !isDash(stream))
+      .filter((stream) => canPlay(stream.mime_type || "video/mp4"))
+      .map((stream) => ({ url: stream.url, transcoded: true }));
+    const hls = nativeHls ? streams.filter(isHls).map((stream) => ({ url: stream.url, transcoded: false })) : [];
+    const height = scene.files?.[0]?.height ?? 0;
+    if (maxRes > 0 && height > maxRes && files.length > 0) {
+      const cap = RESOLUTIONS.find(([px]) => maxRes <= px)[1];
+      return [...files.map((source) => ({ ...source, url: withResolution(source.url, cap) })), ...hls, ...direct];
+    }
+    const ordered = directPlayable(scene) ? [...direct, ...files, ...hls] : [...files, ...hls, ...direct];
+    if (ordered.length === 0 && scene.paths.stream) ordered.push({ url: scene.paths.stream, transcoded: false });
+    return ordered;
+  }
+
+  const withStart = (url, seconds) => {
+    if (!seconds) return url;
+    const [base, hash] = url.split("#");
+    return `${base}${base.includes("?") ? "&" : "?"}start=${Math.floor(seconds)}${hash ? `#${hash}` : ""}`;
+  };
+
+  function playbackOf(post, useScene, toEnd, sourceIndex, maxRes) {
+    if (post.kind === "image") return post.isVideo ? { src: post.media, from: 0, to: null, native: true, offset: 0 } : null;
+    if (post.kind === "preview") return { src: post.clip, from: 0, to: null, native: true, offset: 0 };
+    if (post.kind === "marker" && !useScene) return { src: post.clip, from: 0, to: null, native: true, offset: 0, clip: true };
+    let from = post.start;
+    let to = post.end;
+    if (post.kind === "shortform") {
+      from = 0;
+      to = null;
+    } else if (post.kind === "marker" && to == null && !toEnd) {
+      to = post.start + SNIPPET;
+    }
+    const sources = sceneSources(post.scene, maxRes);
+    const source = sources[sourceIndex];
+    if (!source) return { failed: true };
+    const native = from === 0 && to == null;
+    if (source.transcoded) return { src: withStart(source.url, from), from, to, native, offset: from, more: sourceIndex + 1 < sources.length };
+    return { src: from > 0 ? `${source.url}#t=${from}` : source.url, from, to, native, offset: 0, more: sourceIndex + 1 < sources.length };
+  }
+
+  function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
+    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onToggleMute, onVolume, onSimilar, onDone, register, actions }) {
+    const client = useApolloClient();
+    const toast = api.hooks.useToast();
+    const intl = useIntl();
+    const number = (value) => (intl ? intl.formatNumber(value ?? 0) : Number(value ?? 0).toLocaleString());
+    const [rating, setRating] = useState(post.rating100);
+    const [oCount, setOCount] = useState(post.oCount);
+    const [tags, setTags] = useState(post.ownTags);
+    const [sceneTags, setSceneTags] = useState(post.scene?.tags || []);
+    const [allTags, setAllTags] = useState(false);
+    const [adopted, setAdopted] = useState(() => new Set());
+    const [allPeople, setAllPeople] = useState(false);
+    const [people, setPeople] = useState(post.performers);
+    useEffect(() => {
+      Object.assign(post, { rating100: rating, oCount, ownTags: tags, performers: people });
+      if (post.scene) post.scene.tags = post.target.type === "scene" ? tags : sceneTags;
+    }, [post, rating, oCount, tags, sceneTags, people]);
+    const [editing, setEditing] = useState(false);
+    useEffect(() => { if (!active) setEditing(false); }, [active]);
+    const [asking, setAsking] = useState(null);
+    const rejected = useRef(new Set());
+    useEffect(() => { if (!active) rejected.current.clear(); }, [active]);
+    const quietUntil = useRef(0);
+    const autoPaused = useRef(false);
+    const [broken, setBroken] = useState(false);
+    const [sourceIndex, setSourceIndex] = useState(0);
+    const video = useRef(null);
+    const shownAt = useRef(0);
+    useEffect(() => { if (active) shownAt.current = performance.now(); }, [active]);
+    const onPlaying = useCallback(() => {
+      if (!shownAt.current) return;
+      perf(`${post.key} first frame after ${Math.round(performance.now() - shownAt.current)} ms`);
+      shownAt.current = 0;
+    }, [post.key]);
+    const videoRef = useCallback((element) => {
+      const old = video.current;
+      video.current = element;
+      if (!element && old) {
+        old.removeAttribute("src");
+        old.load();
+      }
+    }, []);
+    const box = useRef(null);
+    const [suggestedTags, setSuggestedTags] = useState(null);
+    const tagSuggest = display.tagSuggest && canSimilar && Boolean(post.similar);
+    const mounted = useRef(true);
+    useEffect(() => {
+      mounted.current = true;
+      return () => { mounted.current = false; };
+    }, []);
+    useEffect(() => {
+      if (!tagSuggest || !active || paused || suggestedTags !== null) return undefined;
+      const timer = setTimeout(() => {
+        setSuggestedTags("busy");
+        suggestTags(client, post.similar, box.current)
+          .then((found) => mounted.current && setSuggestedTags(found))
+          .catch((error) => {
+            console.debug("Tag suggestions failed", error);
+            if (mounted.current) setSuggestedTags([]);
+          });
+      }, 2000);
+      return () => clearTimeout(timer);
+    }, [tagSuggest, active, paused, suggestedTags]);
+    const [studio, setStudio] = useState(post.studio);
+    const [readOut, setReadOut] = useState(null);
+    const readItem = readItemOf(post);
+    const reading = canRead && readItem && display.studioSuggest;
+    useEffect(() => {
+      if (!reading || !active || paused || readOut !== null) return undefined;
+      const timer = setTimeout(() => {
+        setReadOut("busy");
+        readPost(client, readItem, studio)
+          .then((found) => mounted.current && setReadOut(found))
+          .catch(() => mounted.current && setReadOut({ studio: null }));
+      }, 2000);
+      return () => clearTimeout(timer);
+    }, [reading, active, paused, readOut]);
+    const studioGuess = display.studioSuggest && readOut?.studio && readOut.studio.id !== studio?.id ? readOut.studio : null;
+    const takeStudio = async () => {
+      const before = studio;
+      const next = { id: studioGuess.id, name: studioGuess.name };
+      setStudio(next);
+      try {
+        const isImage = readItem.type === "image";
+        const result = await client.mutate({ mutation: isImage ? IMAGE_STUDIO : SCENE_STUDIO, variables: { id: readItem.id, studio: next.id } });
+        setStudio((isImage ? result.data.imageUpdate : result.data.sceneUpdate).studio);
+      } catch (e) {
+        setStudio(before);
+        toast.error(e);
+      }
+    };
+    const fill = useRef(null);
+    const lastTime = useRef(0);
+    const resolved = playbackOf(post, hd || broken, toEnd, sourceIndex, maxRes);
+    const failed = Boolean(resolved?.failed);
+    const playback = failed ? null : resolved;
+    const playbackRef = useRef(playback);
+    playbackRef.current = playback;
+    const isImage = post.kind === "image";
+    const favorite = Boolean(favoriteId) && tags.some((tag) => tag.id === favoriteId);
+
+    useEffect(() => register(box.current), [register]);
+    useEffect(() => setSourceIndex(0), [hd]);
+
+    useEffect(() => {
+      const element = video.current;
+      if (!element) return;
+      element.muted = muted;
+      element.volume = volume;
+      if (active && !paused) element.play().catch(() => {});
+      else element.pause();
+    }, [active, paused, muted, volume, playback?.src, near]);
+
+    const still = !playback && !failed;
+    const askingRef = useRef(asking);
+    askingRef.current = asking;
+    const editingRef = useRef(editing);
+    editingRef.current = editing;
+    const hasPlayback = Boolean(playback);
+    useEffect(() => {
+      if (!faces?.auto || !active || held) return undefined;
+      let live = true;
+      let busy = false;
+      let played = 0;
+      let next = AUTO_FIRST;
+      let checkedStill = false;
+      const step = 250;
+      const timer = setInterval(async () => {
+        const element = video.current;
+        const playing = Boolean(element && !element.paused && element.readyState >= 2);
+        if (hasPlayback ? !playing : checkedStill) return;
+        played += step;
+        if (played < next || busy) return;
+        next = played + AUTO_EVERY;
+        if (askingRef.current || editingRef.current || Date.now() < quietUntil.current) return;
+        if (!hasPlayback) checkedStill = true;
+        busy = true;
+        try {
+          const found = await autoFaces(client, box.current, excludedFaces(), faceItemOf(post, element, playbackRef.current), peopleRef.current, faces);
+          if (!live || !found || askingRef.current) return;
+          if (found.length === 0) {
+            quietUntil.current = Date.now() + QUIET_AFTER_NONE;
+            return;
+          }
+          if (element && !element.paused) {
+            autoPaused.current = true;
+            onSetPaused(post.key, true);
+          }
+          setAsking({ load: () => Promise.resolve(found), auto: true });
+        } catch (error) {
+          console.debug("ML auto check failed", error);
+        } finally {
+          busy = false;
+        }
+      }, step);
+      return () => {
+        live = false;
+        clearInterval(timer);
+      };
+    }, [faces, active, held, hasPlayback, client, post, onSetPaused]);
+    useEffect(() => { if (!active) setAsking(null); }, [active]);
+    useEffect(() => {
+      if (!active || paused || !autoScroll || !still || editing || asking) return undefined;
+      const timer = setTimeout(onDone, autoScroll.seconds * 1000);
+      return () => clearTimeout(timer);
+    }, [active, paused, autoScroll, onDone, still, editing, asking]);
+
+    const span = () => {
+      const element = video.current;
+      const duration = element && Number.isFinite(element.duration) ? element.duration : 0;
+      if (!playback || playback.native) return { from: 0, length: duration };
+      const start = playback.from - playback.offset;
+      return { from: start, length: (playback.to != null ? playback.to - playback.offset : duration) - start };
+    };
+    const played = useRef(0);
+    useEffect(() => { played.current = 0; }, [active]);
+    const finishedOnce = () => {
+      if (!autoScroll || !active || editing || asking) return;
+      if (autoScroll.mode === "loop" || played.current >= autoScroll.seconds) onDone();
+    };
+    const onTimeUpdate = (event) => {
+      const element = event.currentTarget;
+      const delta = element.currentTime - lastTime.current;
+      if (active && delta > 0 && delta < 1) played.current += delta;
+      if (!playback.native && playback.to != null && element.currentTime + playback.offset >= playback.to) {
+        element.currentTime = playback.from - playback.offset;
+        finishedOnce();
+      } else if (playback.native && element.currentTime + 0.5 < lastTime.current) {
+        finishedOnce();
+      }
+      lastTime.current = element.currentTime;
+      const { from, length } = span();
+      if (fill.current && length > 0) fill.current.style.transform = `scaleX(${Math.min(1, Math.max(0, (element.currentTime - from) / length))})`;
+    };
+    const onEnded = (event) => {
+      if (!playback.native) {
+        event.currentTarget.currentTime = playback.from - playback.offset;
+        if (active && !paused) event.currentTarget.play().catch(() => {});
+      }
+      finishedOnce();
+    };
+    const seek = (event) => {
+      const element = video.current;
+      const { from, length } = span();
+      if (!element || length <= 0) return;
+      const rect = event.currentTarget.getBoundingClientRect();
+      const share = rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0;
+      element.currentTime = from + Math.min(1, Math.max(0, share)) * length;
+    };
+
+    const rate = (value) => {
+      setRating(value);
+      const mutation = isImage ? IMAGE_RATE : RATE;
+      client.mutate({ mutation, variables: { id: isImage ? post.image.id : post.scene.id, rating: value } })
+        .catch((e) => toast.error(e));
+    };
+    const addO = () => {
+      const request = isImage
+        ? client.mutate({ mutation: IMAGE_O, variables: { id: post.image.id } }).then((result) => result.data.imageIncrementO)
+        : client.mutate({ mutation: ADD_O, variables: { id: post.scene.id } }).then((result) => result.data.sceneAddO.count);
+      request
+        .then((count) => {
+          setOCount(count);
+          client.cache.modify({
+            id: client.cache.identify(isImage ? { __typename: "Image", id: post.image.id } : { __typename: "Scene", id: post.scene.id }),
+            fields: { o_counter: () => count },
+          });
+        })
+        .catch((e) => toast.error(e));
+    };
+    const saveTags = async (next) => {
+      const before = tags;
+      setTags(next);
+      try {
+        const variables = { id: post.target.id, tags: next.map((tag) => tag.id) };
+        if (post.target.type === "marker") {
+          setTags((await client.mutate({ mutation: MARKER_TAGS, variables })).data.sceneMarkerUpdate.tags);
+        } else if (post.target.type === "image") {
+          setTags((await client.mutate({ mutation: IMAGE_TAGS, variables })).data.imageUpdate.tags);
+        } else {
+          setTags((await client.mutate({ mutation: SCENE_TAGS, variables })).data.sceneUpdate.tags);
+        }
+      } catch (e) {
+        setTags(before);
+        toast.error(e);
+      }
+    };
+    const savePerformers = async (next) => {
+      const before = people;
+      setPeople(next);
+      try {
+        const variables = { id: isImage ? post.target.id : post.scene.id, performers: next.map((performer) => performer.id) };
+        const saved = isImage
+          ? (await client.mutate({ mutation: IMAGE_PERFORMERS, variables })).data.imageUpdate.performers
+          : (await client.mutate({ mutation: SCENE_PERFORMERS, variables })).data.sceneUpdate.performers;
+        const order = next.map((performer) => String(performer.id));
+        const place = (performer) => {
+          const at = order.indexOf(String(performer.id));
+          return at < 0 ? order.length : at;
+        };
+        setPeople([...saved].sort((a, b) => place(a) - place(b)));
+        return true;
+      } catch (e) {
+        setPeople(before);
+        toast.error(e);
+        return false;
+      }
+    };
+    const peopleRef = useRef(people);
+    peopleRef.current = people;
+    const excludedFaces = () => [...peopleRef.current.map((performer) => performer.id), ...rejected.current];
+    const askFaces = () => {
+      const frame = captureFrame(box.current);
+      const exclude = excludedFaces();
+      const item = faceItemOf(post, video.current, playback);
+      setAsking({
+        preview: frame ? frame.toDataURL("image/jpeg", 0.8) : null,
+        load: () => (frame ? identifyFrame(client, frame, exclude, item, peopleRef.current, faces) : Promise.reject(new Error(NO_FRAME))),
+      });
+    };
+    const [suggested, setSuggested] = useState(null);
+    const suggestedName = suggested?.name ?? null;
+    const addingFrom = useRef(null);
+    const [placeholderKey, setPlaceholderKey] = useState(0);
+    const [droppedId, setDroppedId] = useState(null);
+    useEffect(() => {
+      if (addingFrom.current === null || people.length <= addingFrom.current) return;
+      addingFrom.current = null;
+      setDroppedId(people.at(-1)?.id ?? null);
+      setSuggested(null);
+      setPlaceholderKey((was) => was + 1);
+    }, [people.length]);
+    const closedAt = useRef(0);
+    const tapPause = () => {
+      if (Date.now() - closedAt.current > 500) onTogglePause();
+    };
+    const closeFaces = (keepName = false) => {
+      closedAt.current = Date.now();
+      if (!keepName) setSuggested(null);
+      setAsking((was) => {
+        if (was?.auto) quietUntil.current = Date.now() + QUIET_AFTER_CLOSE;
+        return null;
+      });
+      if (autoPaused.current) {
+        autoPaused.current = false;
+        onSetPaused(post.key, false);
+      }
+    };
+    const addMatch = async (match) => {
+      setSuggested(match);
+      addingFrom.current = peopleRef.current.length;
+      closeFaces(true);
+      try {
+        const { performer, created } = await resolveMatch(client, match);
+        const current = peopleRef.current;
+        if (current.some((person) => person.id === performer.id)) {
+          toast.success(`"${performer.name}" is already on this post`);
+          return;
+        }
+        if (await savePerformers([...current, performer]) && created) toast.success(`Created "${performer.name}" in Stash`);
+      } catch (e) {
+        toast.error(`Couldn't add ${match.name}: ${e.message}`);
+      } finally {
+        addingFrom.current = null;
+        setSuggested(null);
+      }
+    };
+    const toggleFavorite = async () => {
+      try {
+        const tagId = await ensureFavorite();
+        await saveTags(tags.some((tag) => tag.id === tagId)
+          ? tags.filter((tag) => tag.id !== tagId)
+          : [...tags, { id: tagId, name: FAVORITE_TAG }]);
+      } catch (e) {
+        toast.error(e);
+      }
+    };
+    const bookmarkable = display.bookmark && Boolean(post.scene);
+    const bookmarkTags = post.target.type === "scene" ? tags : sceneTags;
+    const bookmarked = Boolean(bookmarkId) && bookmarkTags.some((tag) => tag.id === bookmarkId);
+    const toggleBookmark = async () => {
+      if (!post.scene) return;
+      try {
+        const tagId = await ensureBookmark();
+        const next = bookmarkTags.some((tag) => tag.id === tagId)
+          ? bookmarkTags.filter((tag) => tag.id !== tagId)
+          : [...bookmarkTags, { id: tagId, name: BOOKMARK_TAG }];
+        if (post.target.type === "scene") {
+          await saveTags(next);
+          return;
+        }
+        const before = sceneTags;
+        setSceneTags(next);
+        try {
+          const variables = { id: post.scene.id, tags: next.map((tag) => tag.id) };
+          setSceneTags((await client.mutate({ mutation: SCENE_TAGS, variables })).data.sceneUpdate.tags);
+        } catch (e) {
+          setSceneTags(before);
+          throw e;
+        }
+      } catch (e) {
+        toast.error(e);
+      }
+    };
+    const toggleEdit = () => setEditing((was) => !was);
+    const similar = () => canSimilar && onSimilar(post);
+
+    const seekBy = (seconds) => {
+      const element = video.current;
+      if (!element || !Number.isFinite(element.duration)) return;
+      element.currentTime = Math.min(element.duration, Math.max(0, element.currentTime + seconds));
+    };
+    actions.current.set(post.key, { addO, toggleFavorite, similar, rate, toggleEdit, seekBy, toggleBookmark: bookmarkable ? toggleBookmark : null });
+    useEffect(() => () => actions.current.delete(post.key), [actions, post.key]);
+
+    const TagLink = component("TagLink");
+    const ownTagIds = new Set(tags.map((tag) => String(tag.id)));
+    const kept = (tag) => adopted.has(String(tag.id)) && ownTagIds.has(String(tag.id));
+    const shownTags = postTags(post, tags, display, favoriteId).filter((tag) => !kept(tag));
+    const haveTags = new Set([...tags, ...shownTags].map((tag) => String(tag.id)));
+    const tagsLooking = tagSuggest && (suggestedTags === "busy" || (suggestedTags === null && active));
+    const newTags = Array.isArray(suggestedTags)
+      ? suggestedTags.filter((tag) => kept(tag) || (!haveTags.has(String(tag.id)) && tag.share >= TAG_MIN_SHARE)).slice(0, TAG_SHOWN)
+        .map((tag) => (kept(tag) ? { ...tag, added: true } : tag)) : [];
+    const suggesting = tagsLooking || Array.isArray(suggestedTags);
+    const tagSearchHidden = display.tagSuggest && display.hideTagSearch && canSimilar;
+    const tagChip = (tag) => h("span", { key: tag.id, className: "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag) },
+      TagLink ? h(TagLink, { tag, linkType: post.tagLinkType })
+        : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name));
+    const suggestions = h(SuggestedTags, {
+      looking: tagsLooking, tags: newTags, renderAdded: tagChip, divided: shownTags.length > 0,
+      onAdd: (tag) => {
+        setAdopted((was) => new Set([...was, String(tag.id)]));
+        saveTags([...tags, { id: tag.id, name: tag.name }]);
+      },
+    });
+    const performers = shownPerformers(people, display, droppedId);
+    const TagSelect = component("TagSelect");
+    const PerformerSelect = component("PerformerSelect");
+    const pick = (items) => items.map(({ id, name, gender, image_path: imagePath, birthdate, tags: performerTags }) => ({ id, name, gender, image_path: imagePath, birthdate, tags: performerTags }));
+    const views = post.playCount;
+
+    let media;
+    if (playback && near) {
+      media = h(React.Fragment, null, h("img", { className: "sg-poster sg-under", src: post.poster, alt: "" }), h("video", {
+        ref: videoRef,
+        key: playback.src,
+        src: playback.src,
+        poster: post.poster,
+        loop: playback.native,
+        playsInline: true,
+        muted: true,
+        preload: active || upNext ? "auto" : "metadata",
+        onClick: tapPause,
+        onTimeUpdate,
+        onEnded,
+        onPlaying,
+        onError: () => {
+          if (playback.clip) setBroken(true);
+          else if (post.kind !== "image" && post.kind !== "preview") setSourceIndex((index) => index + 1);
+        },
+      }));
+    } else if (failed) {
+      media = h(React.Fragment, null,
+        h("img", { className: "sg-poster", src: post.poster, alt: "" }),
+        h("div", { className: "sg-failed" }, "This video can't be played here."));
+    } else if (still && near) {
+      media = h("img", { className: "sg-poster sg-image", src: post.media, alt: post.title });
+    } else {
+      media = h("img", { className: "sg-poster", src: post.poster, alt: "", loading: "lazy" });
+    }
+
+    if (far) return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key });
+
+    return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key },
+      media,
+      paused && playback && !held && h("button", { type: "button", className: "sg-paused", onClick: tapPause, "aria-label": "Play" },
+        h(Icon, { icon: Solid.faPlay })),
+      h("div", { className: "sg-reel-info" },
+        h("div", { className: "sg-post-title" },
+          display.title && post.title && h(Link, { to: post.link }, post.title),
+          display.markerTitles && post.markerTitle && h("button", {
+            type: "button", className: "sg-marker-title", onClick: () => onFilter?.("marker", { name: post.markerTitle }),
+            title: `Show markers named ${post.markerTitle}`,
+          }, h(Icon, { icon: Solid.faPlay }), post.markerTitle),
+          display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
+            className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
+          }, studio.name)),
+          studioGuess && h("button", {
+            type: "button", className: "sg-studio-suggested", onClick: takeStudio,
+            title: studio ? `The watermark says ${studioGuess.name}. Click to make it the studio instead of ${studio.name}.` : `The watermark says ${studioGuess.name}. Click to set it as the studio.`,
+            "aria-label": `Set studio to ${studioGuess.name}`,
+          }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"), " ", studioGuess.name)),
+        h("div", { className: "sg-post-row" },
+          (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
+            h(PerformerBadge, { performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, dropped: performer.id === droppedId }))),
+          !allPeople && performers.length > PERFORMER_LIMIT && h(MoreToggle, { count: performers.length - PERFORMER_LIMIT, noun: "performers", onClick: () => setAllPeople(true) }),
+          h(Badge, { key: `placeholder:${placeholderKey}`, className: `tag-item tag-link sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}${faces ? " sg-placeholder-ml" : ""}${people.length > 0 && !suggestedName ? " sg-subtle" : ""}`, variant: "secondary" },
+            h("button", {
+              type: "button", onClick: faces ? askFaces : toggleEdit,
+              title: faces ? "Who's this?" : "Add performer", "aria-label": faces ? "Suggest performers" : "Add performer",
+            },
+              h("div", null,
+                h("span", { className: "sg-face", "aria-hidden": "true" },
+                  h("span", { className: "sg-placeholder-circle" }, h("span", { className: faces ? "sg-ml-text" : "" }, faces ? "?" : "+"))),
+                display.placeholderText && (people.length === 0 || suggestedName) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active, still: "Who's this?", target: suggestedName }) : "Add performer"))))),
+        h("div", { className: "sg-post-row" },
+          (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map(tagChip),
+          !allTags && shownTags.length > TAG_LIMIT && h("button", {
+            type: "button", className: "sg-show-all", onClick: () => setAllTags(true), title: `Show all ${shownTags.length} tags`,
+          }, `${shownTags.length - TAG_LIMIT} more`),
+          !tagSearchHidden && h("button", {
+            type: "button", className: `sg-add-tag${editing ? " sg-on" : ""}`, onClick: toggleEdit,
+            title: editing ? "Done editing (E)" : "Add tags (E)", "aria-label": editing ? "Done editing" : "Add tags", "aria-pressed": String(editing),
+          }, "+"),
+          suggesting && suggestions),
+        editing && h("div", { className: "sg-edit" },
+          TagSelect && !tagSearchHidden && h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" }),
+          PerformerSelect && h("div", { className: "sg-edit-people" }, h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" })))),
+      h("div", { className: "sg-reel-actions" },
+        h(Button, {
+          variant: "secondary", className: `sg-round sg-favorite${favorite ? " sg-on" : ""}`, onClick: toggleFavorite,
+          title: favorite ? "Remove from favorites (F)" : "Favorite (F)", "aria-pressed": String(favorite),
+        }, h(AppIcon, { icon: favorite ? Solid.faHeart : Regular.faHeart })),
+        bookmarkable && h(Button, {
+          variant: "secondary", className: `sg-round sg-bookmark${bookmarked ? " sg-on" : ""}`, onClick: toggleBookmark,
+          title: bookmarked ? "Remove from bookmarks (B)" : "Add to bookmarks (B)", "aria-pressed": String(bookmarked),
+        }, h(AppIcon, { icon: bookmarked ? Solid.faBookmark : Regular.faBookmark })),
+        h(Button, {
+          variant: "secondary", className: `sg-round sg-edit-button${editing ? " sg-on" : ""}`, onClick: toggleEdit,
+          title: editing ? "Done editing (E)" : "Edit tags and performers (E)", "aria-pressed": String(editing),
+        }, h(Icon, { icon: Solid.faPen })),
+        canSimilar && h(Button, { variant: "secondary", className: "sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)" },
+          h(AppIcon, { icon: Solid.faWandMagicSparkles })),
+        display.views && views != null && h(Button, { variant: "secondary", className: "sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} times` },
+          h(AppIcon, { icon: Regular.faEye }), h("span", { className: "sg-count" }, number(views))),
+        display.oCount && h(Button, { variant: "secondary", className: "sg-round sg-o", onClick: addO, title: "Add O (O)" },
+          h(OCountIcon), h("span", { className: "sg-count" }, number(oCount))),
+        display.rating && h(RatingButton, { value100: rating, onChange: rate }),
+        playback && h("div", { className: "sg-volume" },
+          h("div", { className: "sg-volume-pop" },
+            h("input", {
+              type: "range", min: 0, max: 1, step: 0.05, value: muted ? 0 : volume, "aria-label": "Volume",
+              onChange: (event) => onVolume(Number(event.target.value)),
+            })),
+          h(Button, { variant: "secondary", className: "sg-round sg-mute", onClick: onToggleMute, title: muted ? "Sound on (M)" : "Sound off (M)" },
+            h(AppIcon, { icon: muted ? Solid.faVolumeXmark : Solid.faVolumeHigh }))),
+        h(Link, { className: "btn btn-secondary sg-round sg-open", to: post.link, title: isImage ? "Open the image" : "Open the scene" },
+          h(AppIcon, { icon: Solid.faUpRightFromSquare }))),
+      playback && h("div", { className: "sg-progress", onClick: seek, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
+        h("div", { className: "sg-progress-fill", ref: fill })),
+      asking && h(FaceDialog, {
+        load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: () => closeFaces(), tagged: people.length, onShown: setSuggested,
+        onReject: (id) => rejected.current.add(id),
+        onUnreject: (id) => rejected.current.delete(id),
+      }));
+  }
