@@ -155,8 +155,8 @@
       { target: ".sg-reel-actions", placement: "left", title: "Your buttons", text: "Use these to interact with the post: like it, bookmark it, edit its tags and performers, add an O, rate it, or open it in Stash. Hover a button to see its key." },
       ...(similar ? [{ target: ".sg-similar", placement: "left", title: "More like this", text: "The wand fills the feed with posts that look like this one. S does the same." }] : []),
       faces
-        ? { target: ".sg-placeholder button", placement: "top", title: "Who's this?", text: "Click the circle and ML suggests who's in this post. Pick one to add them.", click: true }
-        : { target: ".sg-placeholder button", placement: "top", title: "Add a performer", text: "Click the circle to add who's in this post.", click: true },
+        ? { target: ".sg-placeholder button", anchor: ".sg-reel-info", placement: "top", title: "Who's this?", text: "Click the circle and ML suggests who's in this post. Pick one to add them.", click: true }
+        : { target: ".sg-placeholder button", anchor: ".sg-reel-info", placement: "top", title: "Add a performer", text: "Click the circle to add who's in this post.", click: true },
       { target: ".sg-settings-button", placement: "bottom", title: "Settings", text: "Everything else lives in Settings. Click the gear.", click: true },
       ...SETTINGS_TOUR.map(([section, text]) => ({ section, title: section, text })),
     ];
@@ -209,7 +209,7 @@
       return h(Modal, { show: true, centered: true, size: "sm", onHide: () => onIndex(null), className: "sg-tour-modal", contentClassName: "sg-glass" },
         h(Modal.Body, null, body));
     }
-    return h(Overlay, { target, show: true, placement: step.placement, popperConfig: { modifiers: [{ name: "offset", options: { offset: [0, 14] } }, { name: "preventOverflow", options: { padding: 12 } }, { name: "flip", options: { padding: 12 } }] } },
+    return h(Overlay, { target: (step.anchor && target.closest(step.anchor)) || target, show: true, placement: step.placement, popperConfig: { modifiers: [{ name: "offset", options: { offset: [0, 14] } }, { name: "preventOverflow", options: { padding: 12 } }, { name: "flip", options: { padding: 12 } }] } },
       (props) => h(Popover, { ...props, id: "sg-tour", className: "sg-tour sg-glass" }, h(Popover.Content, null, body)));
   }
 
