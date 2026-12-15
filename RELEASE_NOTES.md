@@ -11,6 +11,21 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [10.3.1] - 2026-12-15
+
+### Highlights
+
+- Make a scene marker from a random clip with the new pin button
+- Studio watermarks you don't have yet can be added to Stash with one click
+- For you is always there while ML is on, even in a small library
+
+### Features
+
+- Pin button on random clips: pick a tag (your recent ones first) and the clip becomes a scene marker in Stash
+- A watermark of a studio that isn't in your Stash yet is suggested too: clicking adds it from StashDB, with its links, and sets it
+- Who's this?: a face whose account handle is written on screen counts as at least 90% sure, comes first and says @handle on screen
+- For you is always a tab while ML is on; while StashNet is still indexing, and once its picks run out, it carries on with the Everything mix
+
 ## [10.3.0] - 2026-12-15
 
 ### Highlights
