@@ -84,6 +84,10 @@
   const IMAGE_STUDIO = gql(`mutation StashGifsImageStudio($id: ID!, $studio: ID) {
     imageUpdate(input: { id: $id, studio_id: $studio }) { id studio { id name } }
   }`);
+  const FIND_STUDIO = gql(`query StashGifsFindStudio($filter: StudioFilterType) {
+    findStudios(studio_filter: $filter, filter: { per_page: 1 }) { studios { id name } }
+  }`);
+  const CREATE_STUDIO = gql(`mutation StashGifsCreateStudio($input: StudioCreateInput!) { studioCreate(input: $input) { id name } }`);
   const STUDIO_FAMILY = gql(`query StashGifsStudioFamily($id: ID!) { findStudio(id: $id) { id parent_studio { id } child_studios { id } } }`);
   const IMAGE_TAGS = gql(`mutation StashGifsImageTags($id: ID!, $tags: [ID!]) {
     imageUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }

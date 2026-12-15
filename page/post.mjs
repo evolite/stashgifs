@@ -364,9 +364,10 @@
     const [studioAdded, setStudioAdded] = useState(false);
     const takeStudio = async () => {
       const before = studio;
-      const next = { id: studioGuess.id, name: studioGuess.name };
-      setStudio(next);
       try {
+        const { studio: next, created } = await resolveStudio(client, studioGuess);
+        if (created) toast.success(`Added ${next.name} to Stash`);
+        setStudio(next);
         const isImage = readItem.type === "image";
         const result = await client.mutate({ mutation: isImage ? IMAGE_STUDIO : SCENE_STUDIO, variables: { id: readItem.id, studio: next.id } });
         setStudio((isImage ? result.data.imageUpdate : result.data.sceneUpdate).studio);
@@ -378,7 +379,7 @@
     };
     const autoStudioTried = useRef(false);
     useEffect(() => {
-      if (!display.studioAuto || !studioGuess || studio || autoStudioTried.current) return;
+      if (!display.studioAuto || !studioGuess?.id || studio || autoStudioTried.current) return;
       autoStudioTried.current = true;
       void takeStudio();
     }, [display.studioAuto, studioGuess?.id, studio]);
@@ -778,7 +779,7 @@
           }, studio.name)),
           studioGuess && h("button", {
             type: "button", className: "sg-studio-suggested", onClick: takeStudio,
-            title: studio ? `The watermark says ${studioGuess.name}. Click to make it the studio instead of ${studio.name}.` : `The watermark says ${studioGuess.name}. Click to set it as the studio.`,
+            title: `The watermark says ${studioGuess.name}${studioGuess.id ? "" : ", not in your Stash yet"}. Click to ${studioGuess.id ? "" : "add it and "}${studio ? `make it the studio instead of ${studio.name}` : "set it as the studio"}.`,
             "aria-label": `Set studio to ${studioGuess.name}`,
           }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"), " ", studioGuess.name)),
         h("div", { className: "sg-post-row" },

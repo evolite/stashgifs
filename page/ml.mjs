@@ -721,7 +721,25 @@
       const related = found && (found.parent_studio?.id === studio.id || found.child_studios.some((child) => child.id === studio.id));
       if (related || guess.how !== "watermark") guess = null;
     }
-    return { studio: guess, replaces: guess && read.studio && !read.studio.host ? read.studio : null };
+    const known = read?.new_studio;
+    const newStudio = !guess && known && !sameName(known.name, studio?.name) ? { ...known, id: null } : null;
+    return { studio: guess ?? newStudio, replaces: guess && read.studio && !read.studio.host ? read.studio : null };
+  }
+
+  async function resolveStudio(client, wanted) {
+    if (wanted.id) return { studio: { id: wanted.id, name: wanted.name }, created: false };
+    const find = async (filter) => (await client.query({ query: FIND_STUDIO, variables: { filter }, fetchPolicy: "network-only" }))
+      .data.findStudios.studios[0];
+    const byName = (name) => find({ name: { value: name, modifier: "EQUALS" } });
+    const existing = (wanted.stash_id && await find({ stash_id_endpoint: { endpoint: wanted.endpoint, stash_id: wanted.stash_id, modifier: "EQUALS" } }))
+      || await byName(wanted.name);
+    if (existing) return { studio: existing, created: false };
+    const parent = wanted.parent ? await byName(wanted.parent) : null;
+    const input = {
+      name: wanted.name, urls: (wanted.sites || []).map((site) => `https://${site}`),
+      stash_ids: wanted.stash_id ? [{ endpoint: wanted.endpoint, stash_id: wanted.stash_id }] : [], ...(parent && { parent_id: parent.id }),
+    };
+    return { studio: (await client.mutate({ mutation: CREATE_STUDIO, variables: { input } })).data.studioCreate, created: true };
   }
 
   function faceItemOf(post, element, playback) {

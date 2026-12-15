@@ -86,6 +86,10 @@
   const IMAGE_STUDIO = gql(`mutation StashGifsImageStudio($id: ID!, $studio: ID) {
     imageUpdate(input: { id: $id, studio_id: $studio }) { id studio { id name } }
   }`);
+  const FIND_STUDIO = gql(`query StashGifsFindStudio($filter: StudioFilterType) {
+    findStudios(studio_filter: $filter, filter: { per_page: 1 }) { studios { id name } }
+  }`);
+  const CREATE_STUDIO = gql(`mutation StashGifsCreateStudio($input: StudioCreateInput!) { studioCreate(input: $input) { id name } }`);
   const STUDIO_FAMILY = gql(`query StashGifsStudioFamily($id: ID!) { findStudio(id: $id) { id parent_studio { id } child_studios { id } } }`);
   const IMAGE_TAGS = gql(`mutation StashGifsImageTags($id: ID!, $tags: [ID!]) {
     imageUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
@@ -1213,7 +1217,25 @@
       const related = found && (found.parent_studio?.id === studio.id || found.child_studios.some((child) => child.id === studio.id));
       if (related || guess.how !== "watermark") guess = null;
     }
-    return { studio: guess, replaces: guess && read.studio && !read.studio.host ? read.studio : null };
+    const known = read?.new_studio;
+    const newStudio = !guess && known && !sameName(known.name, studio?.name) ? { ...known, id: null } : null;
+    return { studio: guess ?? newStudio, replaces: guess && read.studio && !read.studio.host ? read.studio : null };
+  }
+
+  async function resolveStudio(client, wanted) {
+    if (wanted.id) return { studio: { id: wanted.id, name: wanted.name }, created: false };
+    const find = async (filter) => (await client.query({ query: FIND_STUDIO, variables: { filter }, fetchPolicy: "network-only" }))
+      .data.findStudios.studios[0];
+    const byName = (name) => find({ name: { value: name, modifier: "EQUALS" } });
+    const existing = (wanted.stash_id && await find({ stash_id_endpoint: { endpoint: wanted.endpoint, stash_id: wanted.stash_id, modifier: "EQUALS" } }))
+      || await byName(wanted.name);
+    if (existing) return { studio: existing, created: false };
+    const parent = wanted.parent ? await byName(wanted.parent) : null;
+    const input = {
+      name: wanted.name, urls: (wanted.sites || []).map((site) => `https://${site}`),
+      stash_ids: wanted.stash_id ? [{ endpoint: wanted.endpoint, stash_id: wanted.stash_id }] : [], ...(parent && { parent_id: parent.id }),
+    };
+    return { studio: (await client.mutate({ mutation: CREATE_STUDIO, variables: { input } })).data.studioCreate, created: true };
   }
 
   function faceItemOf(post, element, playback) {
@@ -2500,9 +2522,10 @@
     const [studioAdded, setStudioAdded] = useState(false);
     const takeStudio = async () => {
       const before = studio;
-      const next = { id: studioGuess.id, name: studioGuess.name };
-      setStudio(next);
       try {
+        const { studio: next, created } = await resolveStudio(client, studioGuess);
+        if (created) toast.success(`Added ${next.name} to Stash`);
+        setStudio(next);
         const isImage = readItem.type === "image";
         const result = await client.mutate({ mutation: isImage ? IMAGE_STUDIO : SCENE_STUDIO, variables: { id: readItem.id, studio: next.id } });
         setStudio((isImage ? result.data.imageUpdate : result.data.sceneUpdate).studio);
@@ -2514,7 +2537,7 @@
     };
     const autoStudioTried = useRef(false);
     useEffect(() => {
-      if (!display.studioAuto || !studioGuess || studio || autoStudioTried.current) return;
+      if (!display.studioAuto || !studioGuess?.id || studio || autoStudioTried.current) return;
       autoStudioTried.current = true;
       void takeStudio();
     }, [display.studioAuto, studioGuess?.id, studio]);
@@ -2914,7 +2937,7 @@
           }, studio.name)),
           studioGuess && h("button", {
             type: "button", className: "sg-studio-suggested", onClick: takeStudio,
-            title: studio ? `The watermark says ${studioGuess.name}. Click to make it the studio instead of ${studio.name}.` : `The watermark says ${studioGuess.name}. Click to set it as the studio.`,
+            title: `The watermark says ${studioGuess.name}${studioGuess.id ? "" : ", not in your Stash yet"}. Click to ${studioGuess.id ? "" : "add it and "}${studio ? `make it the studio instead of ${studio.name}` : "set it as the studio"}.`,
             "aria-label": `Set studio to ${studioGuess.name}`,
           }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"), " ", studioGuess.name)),
         h("div", { className: "sg-post-row" },
