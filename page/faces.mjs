@@ -303,7 +303,7 @@
     if (!lookCache.has(key)) lookCache.set(key, loadMatchLooks(client, match));
     return lookCache.get(key);
   }
-  async function loadMatchLooks(client, match) {
+  function loadMatchLooks(client, match) {
     const own = match.local
       ? client.query({ query: PERFORMER_LOOKS, variables: { id: match.id, performer: [match.id] } }).then(({ data }) => ({
         person: data.findPerformer,
