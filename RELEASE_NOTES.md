@@ -11,6 +11,28 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [10.2.1] - 2026-12-15
+
+### Highlights
+
+- "Is this?" has Let me check: the guess waits in a small photo card while the post plays on
+- No one recognised? Click the ? to search for them, or add someone new
+- Setting both feeds to None keeps just Everything again
+
+### Features
+
+- Let me check (M, or click outside the dialog) keeps the suggestion as a photo at the bottom left; click it or the circle to answer
+- Yes and No in "Is this?" are your theme's buttons
+- When no one is recognised, click the ? to pick a performer or type a new name; when everyone's already on the post it says so
+- Typed guesses and tag suggestions stop mid-word while the post is paused
+- The edit button is back in the post's buttons, and can be hidden in Settings → Display
+- Take the tour from the What's new card
+
+### Bug Fixes
+
+- Choosing None for both feeds no longer fills them back in with For you and random filters
+- No pointer cursor over the video, like Stash's own player
+
 ## [10.2.0] - 2026-12-15
 
 ### Highlights
