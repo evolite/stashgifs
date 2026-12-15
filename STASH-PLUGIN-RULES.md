@@ -69,16 +69,14 @@ How the GIFs page is built. It's a viewer: media first, controls floating over i
 
 ## Settings
 
-- Settings live in Stash's plugin config and are shared with the standalone app. `configurePlugin` replaces the whole
-  map, so anything that saves must keep keys it doesn't own.
-- localStorage keys the app also uses stay the same (seen history, HD, mute, last-seen version).
+- Settings live in Stash's plugin config. `configurePlugin` replaces the whole map, so anything that saves must keep
+  keys it doesn't own.
+- Keep existing localStorage keys (seen history, HD, mute, last-seen version) so people keep their state.
 - One switch per row. A group of on/off choices (Search shows, Show on posts, …) is a heading row followed by one
   indented switch row each, never switches side by side.
 
 ## Code and shipping
 
-- **The page and the old app are separate.** Never import, bundle or build app code (`src/`) into the page; write
-  features fresh. They share only settings. The app will be deleted.
 - **The page source is `page/`**, in parts by area. `pnpm run build:page` joins them into the single
   `stashgifs/stashgifs-page.mjs` and `.css` that Stash loads. Never edit the built files.
 - **Tests guard the build**: stale built files, parts that use something before it is declared, hand-drawn icons, and

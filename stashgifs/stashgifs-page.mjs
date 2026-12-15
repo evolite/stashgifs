@@ -38,7 +38,6 @@
   const RECENT_MARKER_TAGS = 6;
   const PERFORMER_LIMIT = 3;
   const newSeed = () => Math.floor(Math.random() * 2 ** 31);
-  const appUrl = () => new URL("plugin/stashgifs/assets/app/", document.baseURI).href;
 
   const PERFORMER_PARTS = "id name gender image_path birthdate rating100 stash_ids { stash_id } tags { id name }";
   const SCENE_FIELDS = `id title date rating100 o_counter play_count last_played_at paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name image_path } performers { ${PERFORMER_PARTS} } tags { id name }`;
@@ -362,8 +361,15 @@
     }).filter(([, value]) => value));
   }
 
-  let liteDevice;
+  const LITE_KEY = "stashgifs-page-lite";
+  const liteChoice = () => ["on", "off"].find((choice) => choice === localStorage.getItem(LITE_KEY)) ?? "auto";
   function isLiteDevice() {
+    const choice = liteChoice();
+    return choice === "on" || (choice === "auto" && slowDevice());
+  }
+
+  let liteDevice;
+  function slowDevice() {
     if (liteDevice !== undefined) return liteDevice;
     const cores = navigator.hardwareConcurrency || 8;
     const memory = navigator.deviceMemory || 8;
@@ -3315,7 +3321,7 @@
           h("span", null, label), h(NumberInput, { value, min: 0, max: 50, label, onCommit: (next) => onSave({ [key]: next }) })))));
   }
 
-  function settingsSections({ settings, onSave, hd, onHd, forYou, savedFilters }) {
+  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, forYou, savedFilters }) {
     const on = (key, fallback) => (settings[key] ?? fallback) === true;
     const save = (key) => (value) => onSave({ [key]: value });
     const sw = (key, label, hint, fallback = false, extra = {}) => ({ key, label, hint, kind: "switch", fallback, ...extra });
@@ -3441,6 +3447,8 @@
         ["Page", [
           row("fullScreenStart", "Open", "Full screen hides Stash's menu around the feed. Switch any time with the button or the , key.",
             () => select(fullScreenMode(settings), [["full", "Full screen"], ["normal", "With Stash's menu"], ["remember", "As I left it"]], save("fullScreenStart"), "Open")),
+          row("liteMode", "Lite mode", "Turns off blur and animations so the page runs smoothly on slow devices. Automatic turns it on for slow devices and when your system asks for less motion. Saved in this browser.",
+            () => select(lite, [["auto", "Automatic"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
         ["Posts", [
           sw("showEditButton", "Edit button", "A pen in the post's buttons that opens the editor for tags and performers, like the + after the tags or E.", true),
@@ -3872,6 +3880,12 @@
     const [naming, setNaming] = useState(false);
     const [seed, setSeed] = useState(() => back?.seed ?? newSeed());
     const [hd, setHd] = useState(() => localStorage.getItem(HD_KEY) !== "false");
+    const [lite, setLite] = useState(liteChoice);
+    const changeLite = useCallback((next) => {
+      if (next === "auto") localStorage.removeItem(LITE_KEY);
+      else localStorage.setItem(LITE_KEY, next);
+      setLite(next);
+    }, []);
     const [autoScroll, setAutoScroll] = useState(() => back?.autoScroll ?? settings.reelAutoScroll === true);
     useEffect(() => { if (settingsLoaded && !back) setAutoScroll(settings.reelAutoScroll === true); }, [settingsLoaded]);
     useEffect(() => {
@@ -4168,7 +4182,7 @@
       if (!isLiteDevice()) return undefined;
       document.documentElement.classList.add("sg-lite");
       return () => document.documentElement.classList.remove("sg-lite");
-    }, []);
+    }, [lite]);
     return h("div", { className: `sg-reel${full ? " sg-reel--full" : ""}`, ref: root },
       h("div", { className: `sg-reel-bar${barHidden && !showSettings && tourStep === null ? " sg-bar-hidden" : ""}` },
         barReady && h("div", { className: "sg-panel sg-panel-in" },
@@ -4223,7 +4237,7 @@
         : h("div", { className: "sg-reel-note" }, LoadingIndicator ? h(LoadingIndicator) : null),
       barReady && tourStep !== null && h(Tour, { steps: tour, index: tourStep, onIndex: moveTour }),
       showSettings && h(SettingsDialog, {
-        settings, onSave: saveSettings, hd, section: tourSection,
+        settings, onSave: saveSettings, hd, lite, onLite: changeLite, section: tourSection,
         onSection: (name) => setTourStep(tour.findIndex((step) => step.section === name)),
         onClose: () => (tourSection ? moveTour(null) : setSettingsOpen(false)),
         onTour: () => { setSettingsOpen(false); setTourStep(1); }, onHd: changeHd, forYou: Boolean(stashNet?.forYou), savedFilters: savedFilters || [], update,
@@ -4237,22 +4251,18 @@
       : (data?.findSavedFilters || []).filter((filter) => ["SCENE_MARKERS", "SCENES", "IMAGES"].includes(filter.mode))), [data, loading]);
   }
 
-  const useStashConfiguration = api.utils?.StashService?.useConfiguration ?? (() => ({}));
-  const useStandaloneApp = () => useStashConfiguration().data?.configuration?.plugins?.stashgifs?.standaloneApp === true;
-
   function StashGifsRoute() {
     return h(StashGifsPage);
   }
 
+  const useStashConfiguration = api.utils?.StashService?.useConfiguration ?? (() => ({}));
+
   const NAV_BUTTON = "minimal p-4 p-xl-2 d-flex d-xl-inline-block flex-column justify-content-between align-items-center btn btn-primary";
 
   function GifsNavItem() {
-    const standalone = useStandaloneApp();
     const label = [h(Icon, { key: "icon", icon: Solid.faHeart, className: "nav-menu-icon d-block d-xl-inline mb-2 mb-xl-0" }), h("span", { key: "label" }, "GIFs")];
     return h(Nav.Link, { as: "div", eventKey: PATH, className: "col-4 col-sm-3 col-md-2 col-lg-auto" },
-      standalone
-        ? h("a", { href: appUrl(), target: "_blank", rel: "noopener", className: NAV_BUTTON }, label)
-        : h(Link, { to: PATH, className: NAV_BUTTON }, label));
+      h(Link, { to: PATH, className: NAV_BUTTON }, label));
   }
 
   api.register.route(PATH, StashGifsRoute);

@@ -3,10 +3,6 @@
 # Dependencies
 node_modules/
 
-# Compiled TypeScript output - ignore all JavaScript files
-**/*.js
-**/*.js.map
-
 # IDE/Editor files
 .cursor/
 .vscode/
@@ -23,7 +19,6 @@ Thumbs.db
 stashgifs.zip
 stashgifs.zip.sha256
 .debug/
-src/version.ts
 
 # SonarQube scanner output
 .scannerwork/
@@ -39,13 +34,6 @@ stashapp_arch.md
 .claude/
 .opencode/
 .fallow/
-src/changelog.ts
-
-# Generated from scripts/index.template.html by scripts/cache-bust.js (carries the per-build cache-bust token)
-stashgifs/app/index.html
-
-# Copied from @fontsource-variable packages by scripts/copy-fonts.js
-stashgifs/app/assets/fonts/
 
 # AI agent instructions (local only)
 CLAUDE.local.md

@@ -19,15 +19,6 @@ The first time you open the GIFs page, it asks **Take a quick tour?** Click **Ye
 
 To take it later, open the settings (gear button) and click **Take the tour** at the bottom.
 
-## Use the standalone app
-
-To open the original standalone app in its own tab instead:
-
-1. Open **Settings → Plugins → StashGifs**.
-2. Turn on **Use the standalone StashGifs app**.
-
-The app and the GIFs page share the same settings.
-
 ## Turn on ML
 
 ML features need [StashNet](https://github.com/evolite/stashnet) installed in Stash. Once it is, they're on: there's nothing else to set up. To turn them off, open the gear button → **ML** and turn off **ML features**.

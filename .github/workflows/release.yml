@@ -93,7 +93,7 @@ jobs:
       - name: Test
         run: pnpm test
 
-      # StashNet's client (page/stashnet.mjs, src/vendor/stashnet-client.ts) must be what StashNet's kit makes now
+      # StashNet's client (page/stashnet.mjs) must be what StashNet's kit makes now
       - uses: actions/checkout@v6
         with:
           repository: evolite/stashnet
@@ -102,7 +102,6 @@ jobs:
       - name: StashNet client is current
         run: |
           python3 .stashnet/kit/sync.py --client page/stashnet.mjs --check
-          python3 .stashnet/kit/sync.py --client src/vendor/stashnet-client.ts --check
           python3 .stashnet/kit/file_limits.py
           rm -rf .stashnet
 
@@ -113,7 +112,7 @@ jobs:
         run: |
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
-          git add -f stashgifs/manifest stashgifs/stashgifs.yml package.json src/version.ts CHANGELOG.md
+          git add -f stashgifs/manifest stashgifs/stashgifs.yml package.json CHANGELOG.md
           git diff --staged --quiet || git commit -m "chore(release): bump version to ${{ steps.ver.outputs.version }}"
           git push origin HEAD:master
 

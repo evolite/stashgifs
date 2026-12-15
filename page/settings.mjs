@@ -76,7 +76,7 @@
           h("span", null, label), h(NumberInput, { value, min: 0, max: 50, label, onCommit: (next) => onSave({ [key]: next }) })))));
   }
 
-  function settingsSections({ settings, onSave, hd, onHd, forYou, savedFilters }) {
+  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, forYou, savedFilters }) {
     const on = (key, fallback) => (settings[key] ?? fallback) === true;
     const save = (key) => (value) => onSave({ [key]: value });
     const sw = (key, label, hint, fallback = false, extra = {}) => ({ key, label, hint, kind: "switch", fallback, ...extra });
@@ -202,6 +202,8 @@
         ["Page", [
           row("fullScreenStart", "Open", "Full screen hides Stash's menu around the feed. Switch any time with the button or the , key.",
             () => select(fullScreenMode(settings), [["full", "Full screen"], ["normal", "With Stash's menu"], ["remember", "As I left it"]], save("fullScreenStart"), "Open")),
+          row("liteMode", "Lite mode", "Turns off blur and animations so the page runs smoothly on slow devices. Automatic turns it on for slow devices and when your system asks for less motion. Saved in this browser.",
+            () => select(lite, [["auto", "Automatic"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
         ["Posts", [
           sw("showEditButton", "Edit button", "A pen in the post's buttons that opens the editor for tags and performers, like the + after the tags or E.", true),

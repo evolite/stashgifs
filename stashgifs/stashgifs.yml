@@ -9,8 +9,3 @@ ui:
     - stashgifs-page.mjs
   css:
     - stashgifs-page.css
-settings:
-  standaloneApp:
-    displayName: Use the standalone StashGifs app
-    description: The GIFs item in Stash's menu opens the original standalone StashGifs app in its own tab, instead of the GIFs page inside Stash. Both share their settings.
-    type: BOOLEAN

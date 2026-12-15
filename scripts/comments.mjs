@@ -7,13 +7,12 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 export const ALLOWED = /^\s*(NOSONAR\b|fallow-ignore-)/;
 
-const GENERATED = /^src\/((graphql|vendor)\/|version\.ts$|changelog\.ts$)/;
-const CHECKED = /^(src\/.+\.ts|scripts\/.+\.(js|mjs)|tests\/.+\.mjs|scripts\/.+\.html|stashgifs\/app\/assets\/feed\.css)$/;
+const CHECKED = /^(scripts\/.+\.(js|mjs)|tests\/.+\.mjs)$/;
 
 export function listFiles() {
   return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' })
     .split('\n')
-    .filter((f) => CHECKED.test(f) && !GENERATED.test(f));
+    .filter((f) => CHECKED.test(f));
 }
 
 function scriptComments(text, offset, typescript) {

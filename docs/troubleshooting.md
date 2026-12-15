@@ -36,4 +36,4 @@ StashGifs takes its colours, panels and corners from your Stash theme. If someth
 
 ## Where are my settings saved?
 
-In Stash. The settings are shared with the standalone app.
+In Stash's plugin settings.

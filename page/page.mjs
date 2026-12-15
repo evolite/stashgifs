@@ -312,6 +312,12 @@
     const [naming, setNaming] = useState(false);
     const [seed, setSeed] = useState(() => back?.seed ?? newSeed());
     const [hd, setHd] = useState(() => localStorage.getItem(HD_KEY) !== "false");
+    const [lite, setLite] = useState(liteChoice);
+    const changeLite = useCallback((next) => {
+      if (next === "auto") localStorage.removeItem(LITE_KEY);
+      else localStorage.setItem(LITE_KEY, next);
+      setLite(next);
+    }, []);
     const [autoScroll, setAutoScroll] = useState(() => back?.autoScroll ?? settings.reelAutoScroll === true);
     useEffect(() => { if (settingsLoaded && !back) setAutoScroll(settings.reelAutoScroll === true); }, [settingsLoaded]);
     useEffect(() => {
@@ -608,7 +614,7 @@
       if (!isLiteDevice()) return undefined;
       document.documentElement.classList.add("sg-lite");
       return () => document.documentElement.classList.remove("sg-lite");
-    }, []);
+    }, [lite]);
     return h("div", { className: `sg-reel${full ? " sg-reel--full" : ""}`, ref: root },
       h("div", { className: `sg-reel-bar${barHidden && !showSettings && tourStep === null ? " sg-bar-hidden" : ""}` },
         barReady && h("div", { className: "sg-panel sg-panel-in" },
@@ -663,7 +669,7 @@
         : h("div", { className: "sg-reel-note" }, LoadingIndicator ? h(LoadingIndicator) : null),
       barReady && tourStep !== null && h(Tour, { steps: tour, index: tourStep, onIndex: moveTour }),
       showSettings && h(SettingsDialog, {
-        settings, onSave: saveSettings, hd, section: tourSection,
+        settings, onSave: saveSettings, hd, lite, onLite: changeLite, section: tourSection,
         onSection: (name) => setTourStep(tour.findIndex((step) => step.section === name)),
         onClose: () => (tourSection ? moveTour(null) : setSettingsOpen(false)),
         onTour: () => { setSettingsOpen(false); setTourStep(1); }, onHd: changeHd, forYou: Boolean(stashNet?.forYou), savedFilters: savedFilters || [], update,
@@ -677,22 +683,18 @@
       : (data?.findSavedFilters || []).filter((filter) => ["SCENE_MARKERS", "SCENES", "IMAGES"].includes(filter.mode))), [data, loading]);
   }
 
-  const useStashConfiguration = api.utils?.StashService?.useConfiguration ?? (() => ({}));
-  const useStandaloneApp = () => useStashConfiguration().data?.configuration?.plugins?.stashgifs?.standaloneApp === true;
-
   function StashGifsRoute() {
     return h(StashGifsPage);
   }
 
+  const useStashConfiguration = api.utils?.StashService?.useConfiguration ?? (() => ({}));
+
   const NAV_BUTTON = "minimal p-4 p-xl-2 d-flex d-xl-inline-block flex-column justify-content-between align-items-center btn btn-primary";
 
   function GifsNavItem() {
-    const standalone = useStandaloneApp();
     const label = [h(Icon, { key: "icon", icon: Solid.faHeart, className: "nav-menu-icon d-block d-xl-inline mb-2 mb-xl-0" }), h("span", { key: "label" }, "GIFs")];
     return h(Nav.Link, { as: "div", eventKey: PATH, className: "col-4 col-sm-3 col-md-2 col-lg-auto" },
-      standalone
-        ? h("a", { href: appUrl(), target: "_blank", rel: "noopener", className: NAV_BUTTON }, label)
-        : h(Link, { to: PATH, className: NAV_BUTTON }, label));
+      h(Link, { to: PATH, className: NAV_BUTTON }, label));
   }
 
   api.register.route(PATH, StashGifsRoute);

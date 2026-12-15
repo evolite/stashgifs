@@ -36,7 +36,6 @@
   const RECENT_MARKER_TAGS = 6;
   const PERFORMER_LIMIT = 3;
   const newSeed = () => Math.floor(Math.random() * 2 ** 31);
-  const appUrl = () => new URL("plugin/stashgifs/assets/app/", document.baseURI).href;
 
   const PERFORMER_PARTS = "id name gender image_path birthdate rating100 stash_ids { stash_id } tags { id name }";
   const SCENE_FIELDS = `id title date rating100 o_counter play_count last_played_at paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name image_path } performers { ${PERFORMER_PARTS} } tags { id name }`;
@@ -360,8 +359,15 @@
     }).filter(([, value]) => value));
   }
 
-  let liteDevice;
+  const LITE_KEY = "stashgifs-page-lite";
+  const liteChoice = () => ["on", "off"].find((choice) => choice === localStorage.getItem(LITE_KEY)) ?? "auto";
   function isLiteDevice() {
+    const choice = liteChoice();
+    return choice === "on" || (choice === "auto" && slowDevice());
+  }
+
+  let liteDevice;
+  function slowDevice() {
     if (liteDevice !== undefined) return liteDevice;
     const cores = navigator.hardwareConcurrency || 8;
     const memory = navigator.deviceMemory || 8;
