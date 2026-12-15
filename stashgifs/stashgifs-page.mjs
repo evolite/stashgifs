@@ -646,6 +646,27 @@
     const held = useRef(paused);
     held.current = paused;
     const still = stillMotion();
+    const [settling, setSettling] = useState(false);
+    useEffect(() => {
+      if (active || still || target || !typedRef.current) return undefined;
+      const rest = stillText.replace(/\?$/, "");
+      if (typedRef.current === rest) return undefined;
+      setSettling(true);
+      const writer = typist((text) => {
+        typedRef.current = text;
+        setTyped(text);
+      }, typedRef.current);
+      (async () => {
+        await writer.erase();
+        await writer.wait(120);
+        await writer.type(rest, 45);
+        if (writer.live()) setSettling(false);
+      })();
+      return () => {
+        writer.stop();
+        setSettling(false);
+      };
+    }, [active, still, target]);
     useEffect(() => {
       if (!active || still) return undefined;
       const writer = typist((text) => {
@@ -664,10 +685,10 @@
       })();
       return writer.stop;
     }, [client, kind, active, still, target]);
-    if (!active || still) return h("span", null, kind === "performer" && target && !target.endsWith("?") ? `${target}?` : target || stillText);
+    if ((!active && !settling) || still) return h("span", null, kind === "performer" && target && !target.endsWith("?") ? `${target}?` : target || stillText);
     return h("span", { "aria-label": target || stillText },
       h("span", { "aria-hidden": "true" }, typed),
-      h("span", { className: `sg-tag-caret${paused && !target ? " sg-held" : ""}`, "aria-hidden": "true" }),
+      !settling && h("span", { className: `sg-tag-caret${paused && !target ? " sg-held" : ""}`, "aria-hidden": "true" }),
       kind === "performer" && typed && !typed.endsWith("?") && h("span", { "aria-hidden": "true" }, "?"));
   }
 
