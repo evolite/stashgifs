@@ -544,8 +544,8 @@
               h("span", {
                 className: "sg-faces-chip", style: { color: scoreText(shown.score) }, tabIndex: 0,
                 title: shown.face != null && shown.face !== shown.score
-                  ? `Face ${Math.round(shown.face * 100)}% + ${shown.handle ? `@${shown.handle}` : "name"} on screen = ${score}%`
-                  : `Face ${score}%`,
+                  ? `Face match ${Math.round(shown.face * 100)}% + ${shown.handle ? `@${shown.handle}` : "name"} on screen = ${score}%`
+                  : `Face match ${score}%${shown.written ? "" : ", name not read on screen"}`,
               }, `${score}% confidence`)))),
       ], tools(details.length > 0), readPanel,
         info === "info" && details.length > 0 && h("div", { key: "details", className: "sg-faces-details" },

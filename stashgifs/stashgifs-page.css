@@ -1526,7 +1526,7 @@ body.sg-reel-full {
 .sg-faces-source { font-size: 0.8rem; color: var(--sg-on-video-soft); }
 .sg-faces-disambiguation { display: block; font-size: 0.8em; font-weight: 400; color: var(--sg-on-video-soft); }
 .sg-faces-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.3rem; }
-.sg-faces-chip { padding: 0.15em 0.6em; border-radius: var(--sg-pill-radius); background: var(--sg-pill-bg); color: var(--sg-on-video); font-size: 0.75rem; font-weight: 600; line-height: 1.3; }
+.sg-faces-chip { pointer-events: auto; cursor: help; padding: 0.15em 0.6em; border-radius: var(--sg-pill-radius); background: var(--sg-pill-bg); color: var(--sg-on-video); font-size: 0.75rem; font-weight: 600; line-height: 1.3; }
 .sg-faces-name {
   margin: 0;
   font-size: 1.35rem;
