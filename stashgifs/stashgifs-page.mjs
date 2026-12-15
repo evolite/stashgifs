@@ -769,7 +769,7 @@
 
   const MAX_EDGE = 1280;
   const FACE_LIMIT = 3;
-  const HANDLE_SURE = 0.9;
+  const ON_SCREEN_SURE = 0.9;
   const LOOK_AGAIN_MS = 3000;
   const AUTO_EVERY = 2500;
   const AUTO_FIRST = 500;
@@ -836,7 +836,7 @@
       const own = crops[index];
       const frames = own ? [own, ...others.filter((crop) => crop !== own), whole] : [whole, ...others];
       for (const found of face.matches || []) {
-        const match = found.handle ? { ...found, score: Math.max(found.score, HANDLE_SURE) } : found;
+        const match = found.handle ? { ...found, score: Math.max(found.score, ON_SCREEN_SURE) } : found;
         if (skip.has(match.id) || onPost(match, people) || (best.get(match.id)?.score ?? -1) >= match.score) continue;
         best.set(match.id, { ...match, frames });
       }
@@ -913,7 +913,8 @@
     const skip = new Set([...exclude.map(String), ...flagged.filter((match) => match.local).map((match) => String(match.id))]);
     const extra = sure ? [] : written.people.filter((person) => !skip.has(person.id) && !onPost({ ...person, stash_ids: [] }, people))
       .map((person) => ({ ...person, local: true, score: null, written: true, frames: [smallFrame(frame)] }));
-    const ordered = [...flagged.filter((match) => match.written), ...extra, ...flagged.filter((match) => !match.written)].slice(0, FACE_LIMIT);
+    const lifted = flagged.map((match) => (match.written && match.score != null ? { ...match, score: Math.max(match.score, ON_SCREEN_SURE) } : match));
+    const ordered = [...lifted.filter((match) => match.written), ...extra, ...lifted.filter((match) => !match.written)].slice(0, FACE_LIMIT);
     return withSeen(ordered.map((match) => profilesOf(match, written.profiles)), written.seen, written.cam);
   }
 
