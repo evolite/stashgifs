@@ -265,7 +265,6 @@
     return {
       auto: settings.aiAutoSuggestions === true,
       threshold: Math.min(95, Math.max(25, Number.isFinite(threshold) && threshold > 0 ? threshold : 40)) / 100,
-      hideSearch: settings.aiHidePerformerSearch === true,
       text: Boolean(caps.text),
       genders: shownGenders(settings),
     };

@@ -41,7 +41,8 @@ Turn it on with **Settings → ML → Suggest performers**.
 - **No one recognised?** Click the **?** to search for them, or type a new name to add them to Stash.
 - **Match confidence** sets how sure a match must be before it's suggested.
 - When the suggested performer's handle is written on screen, a chip under the name links to that profile (for example **@ann_rose onlyfans**). A **Cam** chip there marks a cam recording: a cam site's overlay (such as Lovense) is on screen.
-- A face whose account handle is written on screen (with StashNet's text reading on) counts as at least 90% sure, comes first and reads **@handle on screen**.
+- A face whose name or account handle is written on screen (with StashNet's text reading on) comes first: it counts as 99% sure when the face itself matches at least 60%, and at least 90% otherwise.
+- The suggestion shows the performer's photo across the whole card, with the confidence as a chip under the name. **Read on screen** under it lists what StashNet read in the frame, line by line, with any handles as links; click it to fold it away.
 
 ## Suggested tags and studio
 

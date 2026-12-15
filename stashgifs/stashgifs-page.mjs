@@ -775,6 +775,7 @@
   const MAX_EDGE = 1280;
   const FACE_LIMIT = 3;
   const ON_SCREEN_SURE = 0.9;
+  const onScreenScore = (score) => (score >= 0.6 ? 0.99 : Math.max(score, ON_SCREEN_SURE));
   const LOOK_AGAIN_MS = 3000;
   const AUTO_FIRST = 500;
   const AUTO_GAP = 2000;
@@ -841,7 +842,7 @@
       const own = crops[index];
       const frames = own ? [own, ...others.filter((crop) => crop !== own), whole] : [whole, ...others];
       for (const found of face.matches || []) {
-        const match = found.handle ? { ...found, score: Math.max(found.score, ON_SCREEN_SURE) } : found;
+        const match = found.handle ? { ...found, score: onScreenScore(found.score) } : found;
         if (skip.has(match.id) || onPost(match, people) || (best.get(match.id)?.score ?? -1) >= match.score) continue;
         best.set(match.id, { ...match, frames });
       }
@@ -859,20 +860,27 @@
 
   const textKey = (text) => String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
   const NOTHING_WRITTEN = { people: [], text: "", seen: [], profiles: [], cam: false };
-  const READ_MAX = 60;
+  const READ_MAX = 120;
+  const READ_LINES = 6;
   const seenOn = (read) => {
-    const handles = [...new Map((read.handles || []).map((handle) => [handle.handle, handle])).values()];
-    if (handles.length > 0) return [{ handles: handles.map(({ handle, host, url }) => ({ handle, host, url })) }];
-    const words = distinctLines(read.text || []).join(" · ");
-    return words ? [{ text: words.length > READ_MAX ? `${words.slice(0, READ_MAX - 1)}…` : words }] : [];
+    const handles = [...new Map((read.handles || []).map((handle) => [handle.handle, handle])).values()].map(({ handle, host, url }) => ({ handle, host, url }));
+    const handleKeys = new Set(handles.map((handle) => textKey(handle.handle)));
+    const lines = distinctLines(read.text || []).filter((line) => !handleKeys.has(textKey(line))).slice(0, READ_LINES)
+      .map((line) => (line.length > READ_MAX ? `${line.slice(0, READ_MAX - 1)}…` : line));
+    return handles.length > 0 || lines.length > 0 ? [{ handles, lines }] : [];
   };
   const profileLink = (profile) => h("a", {
     key: profile.url, className: "sg-faces-profile", href: profile.url, target: "_blank", rel: "noopener noreferrer", title: `Open @${profile.handle} on ${profile.host}`,
   }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }), ` @${profile.handle}`, h("span", { className: "sg-faces-profile-host" }, profile.host));
-  const readOnScreen = (seen) => seen.length > 0 && h("span", { className: "sg-faces-source sg-faces-read" }, "Read on screen: ",
-    seen[0].handles
-      ? h("span", { className: "sg-faces-read-handles" }, seen[0].handles.map((handle) => (handle.url ? profileLink(handle) : h("q", { key: handle.handle }, `@${handle.handle}`))))
-      : h("q", null, seen[0].text));
+  const marked = (line, name) => {
+    const at = name ? line.toLowerCase().indexOf(name.toLowerCase()) : -1;
+    return at < 0 ? line : [line.slice(0, at), h("mark", { key: "name" }, line.slice(at, at + name.length)), line.slice(at + name.length)];
+  };
+  const readOnScreen = (seen, name) => seen.length > 0 && h("details", { key: "read", className: "sg-faces-read", open: true },
+    h("summary", null, "Read on screen"),
+    seen[0].lines.map((line, index) => h("p", { key: index }, marked(line, name))),
+    seen[0].handles.length > 0 && h("div", { className: "sg-faces-read-handles" },
+      seen[0].handles.map((handle) => (handle.url ? profileLink(handle) : h("span", { key: handle.handle, className: "sg-faces-profile" }, `@${handle.handle}`)))));
   const editDistance = (a, b) => {
     let row = Array.from({ length: b.length + 1 }, (_, i) => i);
     for (let i = 1; i <= a.length; i++) {
@@ -926,7 +934,7 @@
     const skip = new Set([...exclude.map(String), ...flagged.filter((match) => match.local).map((match) => String(match.id))]);
     const extra = sure ? [] : written.people.filter((person) => !skip.has(person.id) && !onPost({ ...person, stash_ids: [] }, people))
       .map((person) => ({ ...person, local: true, score: null, written: true, frames: [smallFrame(frame)] }));
-    const lifted = flagged.map((match) => (match.written && match.score != null ? { ...match, score: Math.max(match.score, ON_SCREEN_SURE) } : match));
+    const lifted = flagged.map((match) => (match.written && match.score != null ? { ...match, score: onScreenScore(match.score) } : match));
     const ordered = [...lifted.filter((match) => match.written), ...extra, ...lifted.filter((match) => !match.written)].slice(0, FACE_LIMIT);
     return withSeen(ordered.map((match) => profilesOf(match, written.profiles)), written.seen, written.cam);
   }
@@ -1099,7 +1107,7 @@
     return failed ? label : h("img", { src, alt: label, onError: () => setFailed(true) });
   }
 
-  function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onUnreject, onNo, onClose, onLater, tagged = 0, onShown, declinedBefore = [] }) {
+  function FaceDialog({ load, preview, onAdd, onReject, onUnreject, onNo, onClose, onLater, tagged = 0, onShown, declinedBefore = [] }) {
     const client = useApolloClient();
     const [state, setState] = useState({ matches: null, error: null });
     const [frameAt, setFrameAt] = useState(0);
@@ -1111,7 +1119,6 @@
     const [searching, setSearching] = useState(false);
     const [seen, setSeen] = useState([]);
     const [camRead, setCamRead] = useState(false);
-    const readLine = readOnScreen(seen);
     const PerformerSelect = component("PerformerSelect");
 
     useEffect(() => {
@@ -1127,6 +1134,7 @@
 
     const matches = state.matches || [];
     const shown = matches[0];
+    const readLine = readOnScreen(seen, shown?.name);
     useEffect(() => {
       for (const match of matches.slice(1)) {
         matchLooks(client, match).then((found) => {
@@ -1193,24 +1201,37 @@
       return () => window.removeEventListener("keydown", onKey, true);
     }, []);
 
-    const still = (children, scanning = false) => h("div", { className: "sg-faces-card" },
-      h("div", { className: "sg-faces-still" },
-        preview && h("img", { src: preview, alt: "", draggable: false }),
-        scanning && h("div", { className: "sg-faces-sweep", "aria-hidden": "true" })),
-      children);
     const loading = !state.error && !state.matches;
+    const answering = loading || shown;
+    const undoButton = declined.length > 0 && h(Button, {
+      variant: "link", className: "sg-faces-undo", onClick: undo,
+      title: `Undo No on ${matchName(declined.at(-1))} (U)`, "aria-label": `Undo No on ${matchName(declined.at(-1))} (U)`,
+    }, h(Icon, { icon: Solid.faRotateLeft }), " Undo");
+    const footer = answering
+        ? h("div", { className: `sg-faces-answer${loading ? " sg-faces-waiting" : ""}` },
+          h("div", { className: "sg-faces-later" },
+            undoButton,
+            h(Button, { variant: "link", className: "sg-faces-maybe", onClick: onLater || onClose, disabled: loading, title: "Let me check (M)" }, "Let me check")),
+          h("div", { className: "sg-faces-split" },
+            h(Button, { variant: "secondary", className: "sg-faces-no", onClick: no, disabled: loading, title: "No (N)" }, h(Icon, { icon: Solid.faXmark }), " No"),
+            h(Button, { variant: "primary", className: "sg-faces-yes", onClick: yes, disabled: loading, title: "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }), " Yes")))
+        : h("div", { className: "sg-faces-actions" }, undoButton, h(Button, { variant: "secondary", className: "sg-faces-close", onClick: onClose }, "OK"));
+    const card = (photo, bottom, ...overlays) => h("div", { className: "sg-faces-card" },
+      photo, ...overlays, h("div", { className: "sg-faces-bottom" }, ...bottom, footer));
+    const still = (bottom, scanning = false) => card(h("div", { className: "sg-faces-still" },
+      preview && h("img", { src: preview, alt: "", draggable: false }),
+      scanning && h("div", { className: "sg-faces-sweep", "aria-hidden": "true" })), bottom);
     let body;
     if (loading) {
       body = still([
         h("div", { key: "caption", className: "sg-faces-caption" },
           h("div", { className: "sg-faces-ring", "aria-hidden": "true" }),
           h("div", { className: "sg-faces-who", role: "status" },
-            h("span", { className: "sg-faces-lead" }, "Is this"),
             h("h2", { className: "sg-faces-name" }, "Looking…"))),
       ], true);
     } else if (!shown) {
       const canSearch = !state.error && PerformerSelect;
-      body = still(h("div", { className: "sg-faces-caption" },
+      body = still([h("div", { key: "caption", className: "sg-faces-caption" },
         canSearch
           ? h("button", { type: "button", className: `sg-faces-ring sg-faces-unknown sg-faces-ask${searching ? " sg-on" : ""}`, onClick: () => setSearching((was) => !was), title: "Search for them", "aria-label": "Search for them" }, "?")
           : h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?"),
@@ -1220,21 +1241,21 @@
           h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : declined.length > 0 ? "That was everyone" : tagged > 0 ? (tagged === 1 ? "The performer is already added" : "All performers are already added") : "No one recognised"),
           h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error)
             : declined.length > 0 ? "Said No by mistake? Undo brings them back."
-              : tagged > 0 ? "Do you disagree?" : "Think you can do better?",
-          !state.error && readLine))));
+              : tagged > 0 ? "Do you disagree?" : "Think you can do better?"))),
+      !state.error && readLine]);
     } else {
       const frame = shown.frames[frameAt] ?? shown.frames[0];
       const scored = shown.score != null;
       const score = scored ? Math.round(shown.score * 100) : 100;
       const ring = scored ? scoreColor(shown.score) : "var(--sg-accent, var(--primary, #137cbd))";
-      const why = [scored && `${score}% match`, shown.written && (shown.handle ? `@${shown.handle} on screen` : "name on screen")].filter(Boolean).join(" · ");
-      body = h("div", { className: "sg-faces-card" },
-        h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, sources: h(MatchSources, { match: shown }) }),
-        details.length > 0 && h("button", {
+      const onScreen = shown.written && (shown.handle ? `@${shown.handle} on screen` : "Name on screen");
+      const why = [scored && `${score}% confidence`, onScreen].filter(Boolean).join(" · ");
+      const infoButton = details.length > 0 && h("button", {
           type: "button", className: `sg-faces-info${info ? " sg-on" : ""}`, onClick: () => setInfo((was) => !was),
           "aria-expanded": String(info), "aria-label": info ? "Hide details (I)" : "Details (I)", title: info ? "Hide details (I)" : "Details (I)",
-        }, "i"),
-        h("div", { className: "sg-faces-caption" },
+        }, "i");
+      body = card(h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, sources: h(MatchSources, { match: shown }) }), [
+        h("div", { key: "caption", className: "sg-faces-caption" },
           frame && h("div", {
             className: "sg-faces-face", title: why,
             style: { background: `conic-gradient(${ring} ${score * 3.6}deg, rgba(255, 255, 255, 0.25) 0)` },
@@ -1245,38 +1266,25 @@
               "aria-label": "The face in this frame",
             }, h("img", { src: frame.src, alt: "", className: frame.whole ? "sg-contain" : "", draggable: false }))),
           h("div", { className: "sg-faces-who" },
-            !shown.picked && h("span", { className: "sg-faces-lead" }, ["Is this", h("strong", { key: "why", style: { color: scored ? scoreText(shown.score) : undefined } }, why)]),
-            h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}${shown.picked ? "" : "?"}`),
+            h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, shown.name,
+              shown.disambiguation && h("span", { className: "sg-faces-disambiguation" }, `(${shown.disambiguation})`)),
+            !shown.picked && scored && h("div", { className: "sg-faces-chips" },
+              h("span", { className: "sg-faces-chip", style: { color: scoreText(shown.score) } }, `${score}% confidence`)),
             (camRead || shown.profiles) && h("div", { className: "sg-faces-profiles" },
               camRead && h("span", { className: "sg-faces-profile sg-faces-cam", title: "A cam recording: a cam site's overlay is on screen" }, h(Icon, { icon: Solid.faVideo }), " Cam"),
-              (shown.profiles || []).map(profileLink)),
-            !shown.picked && readLine)),
-        info && details.length > 0 && h("div", { className: "sg-faces-details" },
+              (shown.profiles || []).map(profileLink)))),
+        !shown.picked && readLine,
+      ], infoButton,
+        info && details.length > 0 && h("div", { key: "details", className: "sg-faces-details" },
           h("h3", null, matchName(shown)),
           h("p", null, matchSource(shown)),
           h("dl", null, details.map((row) => h(React.Fragment, { key: row.label }, h("dt", null, row.label), h("dd", null, row.value))))));
     }
 
-    const answering = loading || shown;
-    const undoButton = declined.length > 0 && h(Button, {
-      variant: "link", className: "sg-faces-undo", onClick: undo,
-      title: `Undo No on ${matchName(declined.at(-1))} (U)`, "aria-label": `Undo No on ${matchName(declined.at(-1))} (U)`,
-    }, h(Icon, { icon: Solid.faRotateLeft }), " Undo");
     return h(Modal, { show: true, onHide: away, centered: true, keyboard: false, restoreFocus: false, className: "sg-faces", "aria-label": "Who's this?" },
-      h(Modal.Body, { "aria-busy": String(loading) },
-        !hideSearch && PerformerSelect && h("div", { className: "sg-faces-search" },
-          h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => pick(items[0]), noSelectionString: "Search performers…" })),
-        body),
-      answering
-        ? h("div", { className: `sg-faces-answer${loading ? " sg-faces-waiting" : ""}` },
-          h("div", { className: "sg-faces-later" },
-            undoButton,
-            h(Button, { variant: "link", className: "sg-faces-maybe", onClick: onLater || onClose, disabled: loading, title: "Let me check (M)" }, "Let me check")),
-          h("div", { className: "sg-faces-split" },
-            h(Button, { variant: "secondary", className: "sg-faces-no", onClick: no, disabled: loading, title: "No (N)" }, h(Icon, { icon: Solid.faXmark }), " No"),
-            h(Button, { variant: "primary", className: "sg-faces-yes", onClick: yes, disabled: loading, title: "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }), " Yes")))
-        : h("div", { className: "sg-faces-actions" }, undoButton, h(Button, { variant: "secondary", className: "sg-faces-close", onClick: onClose }, "OK")));
+      h("div", { className: "sg-faces-body", "aria-busy": String(loading) }, body));
   }
+
 
   function useWhosThis({ client, post, faces, active, held, box, video, playback, playbackRef, hasPlayback, people, editingRef, closedAt, onSetPaused }) {
     const [asking, setAsking] = useState(null);
@@ -3137,7 +3145,7 @@
       playback && h("div", { className: "sg-progress", onClick: seek, onPointerDown: grab, onPointerMove: drag, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
         h("div", { className: "sg-progress-fill", ref: fill })),
       asking && !asking.later && h(FaceDialog, {
-        load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: () => closeFaces(), onLater: checkLater, onNo: noFace, declinedBefore: asking.declined, tagged: people.length, onShown: setSuggested,
+        load: asking.load, preview: asking.preview, onAdd: addMatch, onClose: () => closeFaces(), onLater: checkLater, onNo: noFace, declinedBefore: asking.declined, tagged: people.length, onShown: setSuggested,
         onReject: (id) => rejected.current.add(id),
         onUnreject: (id) => rejected.current.delete(id),
       }));
@@ -3520,7 +3528,6 @@
     return {
       auto: settings.aiAutoSuggestions === true,
       threshold: Math.min(95, Math.max(25, Number.isFinite(threshold) && threshold > 0 ? threshold : 40)) / 100,
-      hideSearch: settings.aiHidePerformerSearch === true,
       text: Boolean(caps.text),
       genders: shownGenders(settings),
     };
