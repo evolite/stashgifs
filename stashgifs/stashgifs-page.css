@@ -1465,7 +1465,7 @@ body.sg-reel-full {
 @keyframes sg-added {
   from { color: var(--sg-accent); text-shadow: var(--sg-added-glow); }
 }
-.sg-reel-info .sg-studio.sg-added .sg-studio-logo.sg-ready { animation: sg-drop-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both, sg-studio-glow 0.9s ease-out 0.4s 2 both; }
+.sg-reel-info .sg-studio.sg-added .sg-studio-logo.sg-ready { animation: sg-drop-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both, sg-studio-glow 0.9s ease-out 0.15s 2 both; }
 @keyframes sg-studio-glow {
   from { filter: var(--sg-logo-shadow) var(--sg-added-drop); }
   to { filter: var(--sg-logo-shadow); }

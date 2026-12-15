@@ -2738,9 +2738,10 @@
         const { studio: next, created } = await resolveStudio(client, studioGuess);
         if (created) toast.success(`Added ${next.name} to Stash`);
         setStudio(next);
-        await saveStudio(next);
         setStudioAdded(true);
+        await saveStudio(next);
       } catch (e) {
+        setStudioAdded(false);
         setStudio(before);
         toast.error(e);
       }
