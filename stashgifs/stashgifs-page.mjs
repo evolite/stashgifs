@@ -2687,7 +2687,7 @@
               h("div", null,
                 h("span", { className: "sg-face", "aria-hidden": "true" },
                   h("span", { className: "sg-placeholder-circle" }, h("span", { className: faces && !editing ? "sg-ml-text" : "sg-placeholder-mark" }, faces && !editing ? "?" : "+"))),
-                display.placeholderText && !editing && (people.length === 0 || suggestedName) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active, still: "Who's this?", target: suggestedName }) : "Add performer")))),
+                display.placeholderText && !editing && (people.length === 0 || suggestedName) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active: active && faces.auto, still: "Who's this?", target: suggestedName }) : "Add performer")))),
           editing && PerformerSelect && h("div", { className: "sg-edit sg-edit-inline sg-edit-people" },
             h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),
         h("div", { className: "sg-post-row" },
@@ -3202,8 +3202,7 @@
             () => h(ForYouMix, { settings, onSave }), { sub: true, off: mlOff }),
         ]],
         ["Performers", [
-          sw("showPerformerPlaceholderText", "Placeholder text", "Shows \"Who's this?\" or \"Add performer\" next to the empty circle after the performers.", true),
-          row("performerSuggestions", "Suggest performers", "When I ask: when you add a performer. Automatically: also pauses and asks when someone new is recognised.",
+          row("performerSuggestions", "Suggest performers", "When I ask: when you click the circle after the performers. Automatically: also types out guesses next to the circle, and pauses and asks when someone new is recognised.",
             () => select(!on("aiPerformerSuggestions") ? "off" : on("aiAutoSuggestions") ? "auto" : "ask", [["off", "Off"], ["ask", "When I ask"], ["auto", "Automatically"]],
               (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), { off: mlOff }),
           number("aiAutoThreshold", "Match confidence (%)", "How sure a face match must be to be suggested, in the pop-up and when you ask: 25–95, default 40. Try 40–60; lower finds more but is wrong more often.", 40, 25, 95,
@@ -3288,6 +3287,7 @@
             () => select(fullScreenMode(settings), [["full", "Full screen"], ["normal", "With Stash's menu"], ["remember", "As I left it"]], save("fullScreenStart"), "Open")),
         ]],
         ["Posts", [
+          sw("showPerformerPlaceholderText", "Performer circle text", "Shows \"Add performer\", or \"Who's this?\" with ML, next to the empty circle after the performers.", true),
           chips("showOnPosts", "Show on posts", "Title is the scene or image title above the performers. Bookmark adds the scene to your “Stashgifs bookmark” tag in Stash.",
             [["showSceneTitle", "Title", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
           chips("performerExtras", "Performer extras", "Age is the age at production (marked *) when the date is known. Rating rings fill around the photo by the performer's rating.",

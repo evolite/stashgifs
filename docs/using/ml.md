@@ -25,7 +25,7 @@ Click the wand on a post, or press <kbd>S</kbd>, for posts that look like it.
 Turn it on with **Settings → ML → Suggest performers**.
 
 - Click the empty circle after the performers to ask who is in the frame.
-- With **Suggest performers** set to **Automatically**, it asks by itself when it recognizes someone new.
+- With **Suggest performers** set to **Automatically**, it types out guesses next to the circle and asks by itself when it recognizes someone new.
 - **Yes** adds the performer, creating them from StashDB if they're new. **No** dismisses the suggestion.
 - **Match confidence** sets how sure a match must be before it's suggested.
 

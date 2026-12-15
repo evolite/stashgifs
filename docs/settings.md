@@ -15,8 +15,7 @@ Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/m
 
 | Setting | What it does | Default |
 |---|---|---|
-| Placeholder text | Shows "Who's this?" or "Add performer" next to the empty circle after the performers. | On |
-| Suggest performers | Off, When I ask, or Automatically (also asks by itself when it recognizes someone new). | Off |
+| Suggest performers | Off, When I ask (click the circle), or Automatically (also types out guesses next to the circle and asks by itself when it recognizes someone new). | Off |
 | — Match confidence (%) | How sure a face match must be to be suggested (25–95). Try 40–60. | 40 |
 
 ### Tags and studios
@@ -79,6 +78,7 @@ Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/m
 | Setting | What it does | Default |
 |---|---|---|
 | Open | Full screen, With Stash's menu, or As I left it. | Full screen |
+| Performer circle text | Shows "Add performer", or "Who's this?" with ML, next to the empty circle after the performers. | On |
 | Title | Shows the scene or image title above the performers. | Off |
 | Bookmark | Shows the bookmark button (your "Stashgifs bookmark" tag). | Off |
 | O-count | Shows the O-count button on posts. | On |
