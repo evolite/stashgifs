@@ -506,6 +506,7 @@
   const MAX_EDGE = 1280;
   const FACE_LIMIT = 3;
   const HANDLE_SURE = 0.9;
+  const LOOK_AGAIN_MS = 700;
   const TAG_LIMIT = 8;
   const AUTO_EVERY = 2500;
   const AUTO_FIRST = 500;
@@ -841,7 +842,7 @@
   function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onUnreject, onClose, onLater, tagged = 0, onShown }) {
     const client = useApolloClient();
     const [state, setState] = useState({ matches: null, error: null });
-    const [current, setCurrent] = useState(0);
+    const [looking, setLooking] = useState(false);
     const [frameAt, setFrameAt] = useState(0);
     const [lookAt, setLookAt] = useState(0);
     const [looks, setLooks] = useState([]);
@@ -864,7 +865,19 @@
     }, [load]);
 
     const matches = state.matches || [];
-    const shown = matches[Math.min(current, matches.length - 1)];
+    const shown = looking ? undefined : matches[0];
+    useEffect(() => {
+      for (const match of matches.slice(1)) {
+        matchLooks(client, match).then((found) => {
+          if (found.pictures[0]) new Image().src = found.pictures[0];
+        }, () => {});
+      }
+    }, [client, state.matches]);
+    useEffect(() => {
+      if (!looking) return undefined;
+      const timer = setTimeout(() => setLooking(false), LOOK_AGAIN_MS + Math.random() * LOOK_AGAIN_MS);
+      return () => clearTimeout(timer);
+    }, [looking]);
     useEffect(() => {
       setLookAt(0);
       if (!shown) return undefined;
@@ -885,28 +898,27 @@
     const pick = (performer) => {
       if (!performer) return;
       setSearching(false);
-      setCurrent(0);
       setState({ error: null, matches: [{
         id: performer.id, name: performer.name, image_url: performer.image_path, local: true, picked: true, score: null,
         frames: preview ? [{ src: preview, whole: true }] : [],
       }] });
     };
     const no = () => {
+      if (looking) return undefined;
       if (!shown) return declined.length > 0 && onClose();
       if (shown.picked) return onClose();
       onReject(shown.id);
-      setDeclined([...declined, { match: shown, at: matches.indexOf(shown) }]);
-      setState({ matches: matches.filter((match) => match !== shown), error: null });
-      setCurrent(0);
+      setDeclined([...declined, shown]);
+      setState({ matches: matches.slice(1), error: null });
+      setLooking(true);
     };
     const undo = () => {
       const last = declined.at(-1);
       if (!last) return;
-      onUnreject(last.match.id);
+      onUnreject(last.id);
       setDeclined(declined.slice(0, -1));
-      const at = Math.min(last.at, matches.length);
-      setState({ matches: [...matches.slice(0, at), last.match, ...matches.slice(at)], error: null });
-      setCurrent(at);
+      setLooking(false);
+      setState({ matches: [last, ...matches], error: null });
     };
     const away = () => (shown && onLater ? onLater() : onClose());
     const actions = useRef({});
@@ -933,7 +945,7 @@
         preview && h("img", { src: preview, alt: "", draggable: false }),
         scanning && h("div", { className: "sg-faces-sweep", "aria-hidden": "true" })),
       children);
-    const loading = !state.error && !state.matches;
+    const loading = (!state.error && !state.matches) || looking;
     let body;
     if (loading) {
       body = still([
@@ -965,11 +977,6 @@
       const why = [scored && `${score}% match`, shown.written && (shown.handle ? `@${shown.handle} on screen` : "name on screen")].filter(Boolean).join(" · ");
       body = h("div", { className: "sg-faces-card" },
         h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, sources: h(MatchSources, { match: shown }) }),
-        matches.length > 1 && h("div", { className: "sg-faces-dots" },
-          matches.map((match, index) => h("button", {
-            key: match.id, type: "button", className: match === shown ? "sg-on" : "", onClick: () => setCurrent(index),
-            "aria-label": `${matchName(match)}, ${match.score != null ? `${Math.round(match.score * 100)}%` : "name on screen"}`, title: matchName(match),
-          }))),
         details.length > 0 && h("button", {
           type: "button", className: `sg-faces-info${info ? " sg-on" : ""}`, onClick: () => setInfo((was) => !was),
           "aria-expanded": String(info), "aria-label": info ? "Hide details (I)" : "Details (I)", title: info ? "Hide details (I)" : "Details (I)",

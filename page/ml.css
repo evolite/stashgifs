@@ -7,29 +7,6 @@
 .sg-faces-card .sg-gallery { padding-bottom: 0; }
 .sg-faces-card .sg-gallery-frame { border-radius: 0; }
 .sg-faces-card .sg-gallery-shade { border-radius: 0; }
-.sg-faces-card .sg-gallery-count,
-.sg-faces-card .sg-gallery-sources { top: 1.4rem; }
-.sg-faces-dots {
-  position: absolute;
-  top: 0.6rem;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  pointer-events: none;
-}
-.sg-faces-dots button {
-  width: 28px;
-  height: 4px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--sg-radius-tiny);
-  background: var(--sg-on-video-faint);
-  pointer-events: auto;
-  cursor: pointer;
-}
-.sg-faces-dots button.sg-on { background: var(--sg-on-video); }
 .sg-faces-caption {
   position: absolute;
   left: 0;
@@ -162,8 +139,7 @@
 .sg-faces-maybe { min-height: 36px; padding: 0 0.75rem; color: var(--sg-muted); font-size: 0.85rem; }
 .sg-faces-maybe:hover, .sg-faces-maybe:focus-visible { color: inherit; }
 .sg-faces-maybe:focus-visible,
-.sg-faces-info:focus-visible,
-.sg-faces-dots button:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: -2px; box-shadow: none; }
+.sg-faces-info:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: -2px; box-shadow: none; }
 .sg-faces-split { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; padding: 0.5rem 0.75rem 0.75rem; }
 .sg-faces-split .btn { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; font-weight: 600; }
 
