@@ -2958,7 +2958,7 @@
       return h(Modal, { show: true, centered: true, size: "sm", onHide: () => onIndex(null), className: "sg-tour-modal", contentClassName: "sg-glass sg-tour-card" },
         h(Modal.Body, null, body));
     }
-    return h(Overlay, { target: (step.anchor && document.querySelector(step.anchor)) || target, show: true, placement: step.placement, popperConfig: { modifiers: [{ name: "offset", options: { offset: [0, 14] } }, { name: "preventOverflow", options: { padding: 12 } }, { name: "flip", options: { padding: 12 } }] } },
+    return h(Overlay, { target: (step.anchor && document.querySelector(step.anchor)) || target, show: true, placement: step.placement, popperConfig: { modifiers: [{ name: "offset", options: { offset: [0, 14] } }, { name: "preventOverflow", options: { padding: 12, altAxis: true } }, { name: "flip", options: { padding: 12 } }] } },
       (props) => h(Popover, { ...props, id: "sg-tour", className: "sg-tour sg-tour-card sg-glass" }, h(Popover.Content, null, body)));
   }
 
@@ -3354,7 +3354,7 @@
     const shown = (query ? sections : sections.filter(([name]) => name === current))
       .map(([name, groups, note]) => [name, groups.map(([title, items]) => [title, items.filter(visible)]).filter(([, items]) => items.length > 0), note])
       .filter(([, groups]) => groups.length > 0);
-    return h(Modal, { show: true, onHide: onClose, size: "xl", scrollable: true, enforceFocus: !section, restoreFocusOptions: { preventScroll: true }, className: "sg-settings" },
+    return h(Modal, { show: true, onHide: onClose, size: "xl", scrollable: true, enforceFocus: !section, restoreFocusOptions: { preventScroll: true }, className: section ? "sg-settings sg-settings-touring" : "sg-settings" },
       h(Modal.Header, { closeButton: true },
         h(Modal.Title, null, "StashGifs settings"),
         h(Form.Control, {
