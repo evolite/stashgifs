@@ -739,7 +739,7 @@
   }
 
   async function resolveStudio(client, wanted) {
-    if (wanted.id) return { studio: { id: wanted.id, name: wanted.name }, created: false };
+    if (wanted.id) return { studio: { id: wanted.id, name: wanted.name, image_path: wanted.image_path }, created: false };
     const find = async (filter) => (await client.query({ query: FIND_STUDIO, variables: { filter }, fetchPolicy: "network-only" }))
       .data.findStudios.studios[0];
     const byName = (name) => find({ name: { value: name, modifier: "EQUALS" } });

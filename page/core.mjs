@@ -39,7 +39,7 @@
   const appUrl = () => new URL("plugin/stashgifs/assets/app/", document.baseURI).href;
 
   const PERFORMER_PARTS = "id name gender image_path birthdate rating100 stash_ids { stash_id } tags { id name }";
-  const SCENE_FIELDS = `id title date rating100 o_counter play_count last_played_at paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name } performers { ${PERFORMER_PARTS} } tags { id name }`;
+  const SCENE_FIELDS = `id title date rating100 o_counter play_count last_played_at paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name image_path } performers { ${PERFORMER_PARTS} } tags { id name }`;
   const MARKERS = gql(`query StashGifsMarkers($filter: FindFilterType, $markerFilter: SceneMarkerFilterType, $ids: [ID!]) {
     findSceneMarkers(filter: $filter, scene_marker_filter: $markerFilter, ids: $ids) {
       count
@@ -60,7 +60,7 @@
       images {
         id title date rating100 o_counter
         paths { image thumbnail preview }
-        studio { id name }
+        studio { id name image_path }
         performers { ${PERFORMER_PARTS} }
         tags { id name }
         visual_files { ... on VideoFile { path video_codec duration } ... on ImageFile { path } }
@@ -79,15 +79,15 @@
     sceneUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
   }`);
   const SCENE_STUDIO = gql(`mutation StashGifsSceneStudio($id: ID!, $studio: ID) {
-    sceneUpdate(input: { id: $id, studio_id: $studio }) { id studio { id name } }
+    sceneUpdate(input: { id: $id, studio_id: $studio }) { id studio { id name image_path } }
   }`);
   const IMAGE_STUDIO = gql(`mutation StashGifsImageStudio($id: ID!, $studio: ID) {
-    imageUpdate(input: { id: $id, studio_id: $studio }) { id studio { id name } }
+    imageUpdate(input: { id: $id, studio_id: $studio }) { id studio { id name image_path } }
   }`);
   const FIND_STUDIO = gql(`query StashGifsFindStudio($filter: StudioFilterType) {
-    findStudios(studio_filter: $filter, filter: { per_page: 1 }) { studios { id name } }
+    findStudios(studio_filter: $filter, filter: { per_page: 1 }) { studios { id name image_path } }
   }`);
-  const CREATE_STUDIO = gql(`mutation StashGifsCreateStudio($input: StudioCreateInput!) { studioCreate(input: $input) { id name } }`);
+  const CREATE_STUDIO = gql(`mutation StashGifsCreateStudio($input: StudioCreateInput!) { studioCreate(input: $input) { id name image_path } }`);
   const STUDIO_FAMILY = gql(`query StashGifsStudioFamily($id: ID!) { findStudio(id: $id) { id parent_studio { id } child_studios { id } } }`);
   const IMAGE_TAGS = gql(`mutation StashGifsImageTags($id: ID!, $tags: [ID!]) {
     imageUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }

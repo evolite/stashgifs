@@ -41,7 +41,7 @@
   const appUrl = () => new URL("plugin/stashgifs/assets/app/", document.baseURI).href;
 
   const PERFORMER_PARTS = "id name gender image_path birthdate rating100 stash_ids { stash_id } tags { id name }";
-  const SCENE_FIELDS = `id title date rating100 o_counter play_count last_played_at paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name } performers { ${PERFORMER_PARTS} } tags { id name }`;
+  const SCENE_FIELDS = `id title date rating100 o_counter play_count last_played_at paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name image_path } performers { ${PERFORMER_PARTS} } tags { id name }`;
   const MARKERS = gql(`query StashGifsMarkers($filter: FindFilterType, $markerFilter: SceneMarkerFilterType, $ids: [ID!]) {
     findSceneMarkers(filter: $filter, scene_marker_filter: $markerFilter, ids: $ids) {
       count
@@ -62,7 +62,7 @@
       images {
         id title date rating100 o_counter
         paths { image thumbnail preview }
-        studio { id name }
+        studio { id name image_path }
         performers { ${PERFORMER_PARTS} }
         tags { id name }
         visual_files { ... on VideoFile { path video_codec duration } ... on ImageFile { path } }
@@ -81,15 +81,15 @@
     sceneUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
   }`);
   const SCENE_STUDIO = gql(`mutation StashGifsSceneStudio($id: ID!, $studio: ID) {
-    sceneUpdate(input: { id: $id, studio_id: $studio }) { id studio { id name } }
+    sceneUpdate(input: { id: $id, studio_id: $studio }) { id studio { id name image_path } }
   }`);
   const IMAGE_STUDIO = gql(`mutation StashGifsImageStudio($id: ID!, $studio: ID) {
-    imageUpdate(input: { id: $id, studio_id: $studio }) { id studio { id name } }
+    imageUpdate(input: { id: $id, studio_id: $studio }) { id studio { id name image_path } }
   }`);
   const FIND_STUDIO = gql(`query StashGifsFindStudio($filter: StudioFilterType) {
-    findStudios(studio_filter: $filter, filter: { per_page: 1 }) { studios { id name } }
+    findStudios(studio_filter: $filter, filter: { per_page: 1 }) { studios { id name image_path } }
   }`);
-  const CREATE_STUDIO = gql(`mutation StashGifsCreateStudio($input: StudioCreateInput!) { studioCreate(input: $input) { id name } }`);
+  const CREATE_STUDIO = gql(`mutation StashGifsCreateStudio($input: StudioCreateInput!) { studioCreate(input: $input) { id name image_path } }`);
   const STUDIO_FAMILY = gql(`query StashGifsStudioFamily($id: ID!) { findStudio(id: $id) { id parent_studio { id } child_studios { id } } }`);
   const IMAGE_TAGS = gql(`mutation StashGifsImageTags($id: ID!, $tags: [ID!]) {
     imageUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
@@ -1235,7 +1235,7 @@
   }
 
   async function resolveStudio(client, wanted) {
-    if (wanted.id) return { studio: { id: wanted.id, name: wanted.name }, created: false };
+    if (wanted.id) return { studio: { id: wanted.id, name: wanted.name, image_path: wanted.image_path }, created: false };
     const find = async (filter) => (await client.query({ query: FIND_STUDIO, variables: { filter }, fetchPolicy: "network-only" }))
       .data.findStudios.studios[0];
     const byName = (name) => find({ name: { value: name, modifier: "EQUALS" } });
@@ -2203,6 +2203,7 @@
   const Regular = api.libraries.FontAwesomeRegular;
   const SWEAT_DROPS = "M22.855.758L7.875 7.024l12.537 9.733c2.633 2.224 6.377 2.937 9.77 1.518c4.826-2.018 7.096-7.576 5.072-12.413C33.232 1.024 27.68-1.261 22.855.758zm-9.962 17.924L2.05 10.284L.137 23.529a7.993 7.993 0 0 0 2.958 7.803a8.001 8.001 0 0 0 9.798-12.65zm15.339 7.015l-8.156-4.69l-.033 9.223c-.088 2 .904 3.98 2.75 5.041a5.462 5.462 0 0 0 7.479-2.051c1.499-2.644.589-6.013-2.04-7.523z";
 
+  const studioLogo = (studio) => (studio.image_path && !studio.image_path.includes("default=true") ? studio.image_path : null);
   const AppIcon = ({ icon }) => h("span", { className: "sg-app-icon", "aria-hidden": "true" }, h(Icon, { icon }));
 
   function OCountIcon() {
@@ -2973,7 +2974,7 @@
           }, h(Icon, { icon: Solid.faPlay }), post.markerTitle),
           display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
             className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
-          }, studio.name)),
+          }, studioLogo(studio) ? h("img", { className: "sg-studio-logo", src: studioLogo(studio), alt: studio.name, title: studio.name }) : studio.name)),
           readOut?.cam && h("span", { className: "sg-cam", title: "A cam recording: a cam site's overlay is on screen" },
             h(Icon, { icon: Solid.faVideo }), "Cam"),
           studioGuess && h("button", {

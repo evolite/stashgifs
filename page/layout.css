@@ -284,6 +284,17 @@ body.sg-reel-full {
 
 .sg-reel-info .sg-studio a { color: inherit; }
 
+.sg-studio-logo {
+  display: block;
+  height: 18px;
+  max-width: 96px;
+  object-fit: contain;
+  object-position: left center;
+  filter: var(--sg-logo-shadow);
+}
+
+.sg-studio-doubted .sg-studio-logo { opacity: 0.45; }
+
 .sg-post-row {
   display: flex;
   flex-wrap: wrap;
