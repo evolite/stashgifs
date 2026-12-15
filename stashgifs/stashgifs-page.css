@@ -1618,6 +1618,13 @@ body.sg-reel-full {
 .sg-faces-mini:hover, .sg-faces-mini:focus-visible { border-color: var(--sg-accent); }
 .sg-faces-mini img { display: block; width: 120px; height: 150px; border-radius: var(--sg-radius-small); object-fit: cover; object-position: top center; }
 @media (prefers-reduced-motion: reduce) { .sg-faces-mini { animation: none; } }
+.sg-faces-ask { cursor: pointer; font: inherit; color: inherit; transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease; }
+.sg-faces-ask.sg-faces-ask { background-color: transparent; }
+.sg-faces-ask:hover, .sg-faces-ask:focus-visible, .sg-faces-ask.sg-on { border-color: var(--sg-accent); color: var(--sg-accent); transform: scale(1.06); }
+.sg-faces-ask:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 2px; }
+.sg-faces-find { gap: 0.35rem; text-shadow: none; }
+.sg-faces-find .react-select__control { min-height: 36px; }
+@media (prefers-reduced-motion: reduce) { .sg-faces-ask { transition: none; } }
 
 .sg-edit .react-select__control {
   min-height: 40px;
