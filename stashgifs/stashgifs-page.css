@@ -956,7 +956,9 @@ body.sg-reel-full {
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.5);
   color: #fff;
-  font: italic 700 1.05rem Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 1.05rem;
   cursor: pointer;
 }
 .sg-faces-info.sg-on { background: var(--sg-accent, var(--primary, #137cbd)); color: var(--sg-on-accent, #fff); }
@@ -977,7 +979,7 @@ body.sg-reel-full {
   background: rgba(16, 22, 26, 0.92);
   background: color-mix(in srgb, var(--sg-surface, #10161a) 92%, transparent);
   backdrop-filter: blur(6px);
-  color: #f5f8fa;
+  color: var(--sg-text, #f5f8fa);
 }
 @keyframes sg-drop { from { opacity: 0; transform: translateY(-8px) scale(0.97); } }
 @media (prefers-reduced-motion: reduce) { .sg-faces-details { animation: none; } }
@@ -1451,7 +1453,7 @@ body.sg-reel-open .hover-popover-content {
   background: color-mix(in srgb, var(--sg-surface, #141418) 88%, transparent);
   backdrop-filter: blur(12px);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-  color: #fff;
+  color: var(--sg-text, #fff);
 }
 
 body.sg-reel-open .hover-popover-content > .arrow { display: none; }

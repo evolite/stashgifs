@@ -1367,7 +1367,7 @@
     if (!born || Number.isNaN(born.getTime())) return null;
     const at = date ? new Date(date) : new Date();
     if (Number.isNaN(at.getTime())) return null;
-    const age = Math.floor((at.getTime() - born.getTime()) / (365.25 * 24 * 60 * 60 * 1000));
+    const age = at.getFullYear() - born.getFullYear() - (at < new Date(at.getFullYear(), born.getMonth(), born.getDate()) ? 1 : 0);
     return age >= 0 ? `${age}${date ? "*" : ""}` : null;
   }
 
@@ -1566,7 +1566,7 @@
 
   const wrapStep = (length, step) => (index) => (length < 2 ? index : (index + step + length) % length);
 
-  const visible = (colour) => /^rgba?\(/.test(colour) && !/,\s*0\)$/.test(colour);
+  const visible = (colour) => Boolean(colour) && colour !== "transparent" && !/^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(colour);
   function themeLook() {
     const probe = (tag, className) => {
       const element = document.createElement(tag);
@@ -1586,9 +1586,10 @@
       "--sg-accent": visible(button.background) && button.background,
       "--sg-on-accent": visible(button.color) && button.color,
       "--sg-surface": visible(card.background) && card.background,
+      "--sg-text": visible(card.color) && card.color,
       "--sg-muted": visible(muted.color) && muted.color,
       "--sg-danger": visible(danger.background) && danger.background,
-      "--sg-radius": parseFloat(card.radius) > 0 && card.radius,
+      "--sg-radius": Number.isFinite(parseFloat(card.radius)) && card.radius,
     }).filter(([, value]) => value));
   }
 
