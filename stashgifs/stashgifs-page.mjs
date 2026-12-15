@@ -842,7 +842,7 @@
       const own = crops[index];
       const frames = own ? [own, ...others.filter((crop) => crop !== own), whole] : [whole, ...others];
       for (const found of face.matches || []) {
-        const match = found.handle ? { ...found, score: onScreenScore(found.score) } : found;
+        const match = found.handle ? { ...found, face: found.score, score: onScreenScore(found.score) } : found;
         if (skip.has(match.id) || onPost(match, people) || (best.get(match.id)?.score ?? -1) >= match.score) continue;
         best.set(match.id, { ...match, frames });
       }
@@ -874,28 +874,40 @@
     const sites = [...new Map(links.filter((link) => link.url && !handleUrls.has(link.url)).map((link) => [link.url, link])).values()];
     return handles.length > 0 || lines.length > 0 ? [{ handles, lines, sites }] : [];
   };
-  const profileLink = (profile) => h("a", {
-    key: profile.url, className: "sg-faces-profile", href: profile.url, target: "_blank", rel: "noopener noreferrer", title: `Open @${profile.handle} on ${profile.host}`,
-  }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }), ` @${profile.handle}`, h("span", { className: "sg-faces-profile-host" }, profile.host));
   const marked = (line, name) => {
     const words = new Set(textKey(name).length > 0 ? String(name).split(/\s+/).map(textKey).filter((word) => word.length >= 3) : []);
     if (words.size === 0) return line;
     return line.split(/(\s+)/).map((part, index) => (words.has(textKey(part)) ? h("mark", { key: index }, part) : part));
   };
-  const readOnScreen = (seen, name) => seen.length > 0 && h("details", { key: "read", className: "sg-faces-read", open: true },
-    h("summary", null, "Read on screen"),
-    seen[0].lines.map((line, index) => {
-      const key = textKey(line);
-      const site = seen[0].sites.find((link) => { const host = hostKey(link.url); return host && (key === host || (key.length >= 4 && host.startsWith(key))); });
-      return h("p", { key: index }, site
-        ? h("a", { href: site.url, target: "_blank", rel: "noopener noreferrer", title: `Open ${site.name || site.url}` }, marked(line, name), " ", h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }))
-        : marked(line, name));
-    }),
-    (seen[0].handles.length > 0 || seen[0].sites.some((link) => link.kind !== "studio")) && h("div", { className: "sg-faces-read-handles" },
-      seen[0].handles.map((handle) => (handle.url ? profileLink(handle) : h("span", { key: handle.handle, className: "sg-faces-profile" }, `@${handle.handle}`))),
-      seen[0].sites.filter((link) => link.kind !== "studio").map((link) => h("a", {
-        key: link.url, className: "sg-faces-profile", href: link.url, target: "_blank", rel: "noopener noreferrer", title: `Open ${link.name || link.url}`,
-      }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }), ` ${link.name || hostKey(link.url)}`))));
+  const external = () => h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt });
+  const siteFor = (seen, line) => {
+    const key = textKey(line);
+    return seen[0].sites.find((link) => { const host = hostKey(link.url); return host && (key === host || (key.length >= 4 && host.startsWith(key))); });
+  };
+  const readLines = (seen, name) => seen.length > 0 && seen[0].lines.length > 0 && seen[0].lines.map((line, index) => {
+    const site = siteFor(seen, line);
+    return h("p", { key: index }, site
+      ? h("a", { href: site.url, target: "_blank", rel: "noopener noreferrer", title: `Open ${site.name || site.url}` }, marked(line, name), " ", external())
+      : marked(line, name));
+  });
+  const readLinks = (seen, profiles = []) => {
+    const links = [
+      ...profiles.map((profile) => ({ url: profile.url, label: `@${profile.handle}`, host: profile.host })),
+      ...(seen[0]?.handles || []).filter((handle) => handle.url).map((handle) => ({ url: handle.url, label: `@${handle.handle}`, host: handle.host })),
+      ...(seen[0]?.sites || []).map((link) => ({ url: link.url, label: link.kind === "studio" ? new URL(link.url).hostname.replace(/^www\./, "") : link.name || hostKey(link.url) })),
+    ];
+    return [...new Map(links.filter((link) => link.url).map((link) => [link.url, link])).values()];
+  };
+  const LINKS_SHOWN = 3;
+  function LinkRow({ links }) {
+    const [all, setAll] = useState(false);
+    if (links.length === 0) return null;
+    const shown = all ? links : links.slice(0, LINKS_SHOWN);
+    return h("div", { className: `sg-faces-links${all ? " sg-all" : ""}` },
+      shown.map((link) => h("a", { key: link.url, className: "sg-faces-profile", href: link.url, target: "_blank", rel: "noopener noreferrer", title: `Open ${link.url}` },
+        link.label, link.host && h("span", { className: "sg-faces-profile-host" }, link.host), " ", external())),
+      !all && links.length > LINKS_SHOWN && h("button", { type: "button", className: "sg-faces-profile sg-faces-more", onClick: () => setAll(true), "aria-label": `Show ${links.length - LINKS_SHOWN} more links` }, `+${links.length - LINKS_SHOWN}`));
+  }
   const editDistance = (a, b) => {
     let row = Array.from({ length: b.length + 1 }, (_, i) => i);
     for (let i = 1; i <= a.length; i++) {
@@ -954,7 +966,7 @@
     const skip = new Set([...exclude.map(String), ...flagged.filter((match) => match.local).map((match) => String(match.id))]);
     const extra = sure ? [] : written.people.filter((person) => !skip.has(person.id) && !onPost({ ...person, stash_ids: [] }, people))
       .map((person) => ({ ...person, local: true, score: null, written: true, frames: [smallFrame(frame)] }));
-    const lifted = flagged.map((match) => (match.written && match.score != null ? { ...match, score: onScreenScore(match.score) } : match));
+    const lifted = flagged.map((match) => (match.written && match.score != null ? { ...match, face: match.score, score: onScreenScore(match.score) } : match));
     const ordered = [...lifted.filter((match) => match.written), ...extra, ...lifted.filter((match) => !match.written)].slice(0, FACE_LIMIT);
     return withSeen(ordered.map((match) => profilesOf(match, written.profiles)), written.seen, written.cam);
   }
@@ -1154,7 +1166,8 @@
 
     const matches = state.matches || [];
     const shown = matches[0];
-    const readLine = readOnScreen(seen, shown?.name);
+    const lines = readLines(seen, shown?.name);
+    const linkRow = h(LinkRow, { key: `links:${shown?.id ?? "none"}`, links: readLinks(seen, shown && !shown.picked ? shown.profiles : []) });
     useEffect(() => {
       for (const match of matches.slice(1)) {
         matchLooks(client, match).then((found) => {
@@ -1203,7 +1216,7 @@
     };
     const away = () => (shown && onLater ? onLater() : onClose());
     const actions = useRef({});
-    actions.current = { yes, no, undo, maybe: onLater || onClose, close: () => (info ? setInfo(false) : away()), info: () => details.length > 0 && setInfo((was) => !was), look: (step) => setLookAt(wrapStep(looks.length, step)), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
+    actions.current = { yes, no, undo, maybe: onLater || onClose, close: () => (info ? setInfo(false) : away()), info: () => details.length > 0 && setInfo((was) => (was === "info" ? false : "info")), look: (step) => setLookAt(wrapStep(looks.length, step)), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
 
     useEffect(() => {
       const onKey = (event) => {
@@ -1236,11 +1249,19 @@
             h(Button, { variant: "secondary", className: "sg-faces-no", onClick: no, disabled: loading, title: "No (N)" }, h(Icon, { icon: Solid.faXmark }), " No"),
             h(Button, { variant: "primary", className: "sg-faces-yes", onClick: yes, disabled: loading, title: "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }), " Yes")))
         : h("div", { className: "sg-faces-actions" }, undoButton, h(Button, { variant: "secondary", className: "sg-faces-close", onClick: onClose }, "OK"));
+    const tool = (kind, icon, label) => h("button", {
+      type: "button", className: `sg-faces-info${info === kind ? " sg-on" : ""}`, onClick: () => setInfo((was) => (was === kind ? false : kind)),
+      "aria-expanded": String(info === kind), "aria-label": label, title: label,
+    }, icon);
+    const tools = (hasDetails) => (hasDetails || lines) && h("div", { key: "tools", className: "sg-faces-tools" },
+      hasDetails && tool("info", "i", info === "info" ? "Hide details (I)" : "Details (I)"),
+      lines && tool("read", h(Icon, { icon: Solid.faFont }), info === "read" ? "Hide what was read on screen" : "Read on screen"));
+    const readPanel = info === "read" && lines && h("div", { key: "read", className: "sg-faces-details sg-faces-read" }, h("h3", null, "Read on screen"), lines);
     const card = (photo, bottom, ...overlays) => h("div", { className: "sg-faces-card" },
       photo, ...overlays, h("div", { className: "sg-faces-bottom" }, ...bottom, footer));
     const still = (bottom, scanning = false) => card(h("div", { className: "sg-faces-still" },
       preview && h("img", { src: preview, alt: "", draggable: false }),
-      scanning && h("div", { className: "sg-faces-sweep", "aria-hidden": "true" })), bottom);
+      scanning && h("div", { className: "sg-faces-sweep", "aria-hidden": "true" })), bottom, tools(false), readPanel);
     let body;
     if (loading) {
       body = still([
@@ -1251,7 +1272,7 @@
       ], true);
     } else if (!shown) {
       const canSearch = !state.error && PerformerSelect;
-      body = still([h("div", { key: "caption", className: "sg-faces-caption" },
+      body = still([!state.error && linkRow, h("div", { key: "caption", className: "sg-faces-caption" },
         canSearch
           ? h("button", { type: "button", className: `sg-faces-ring sg-faces-unknown sg-faces-ask${searching ? " sg-on" : ""}`, onClick: () => setSearching((was) => !was), title: "Search for them", "aria-label": "Search for them" }, "?")
           : h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?"),
@@ -1262,7 +1283,7 @@
           h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error)
             : declined.length > 0 ? "Said No by mistake? Undo brings them back."
               : tagged > 0 ? "Do you disagree?" : "Think you can do better?"))),
-      !state.error && readLine]);
+      ]);
     } else {
       const frame = shown.frames[frameAt] ?? shown.frames[0];
       const scored = shown.score != null;
@@ -1270,11 +1291,8 @@
       const ring = scored ? scoreColor(shown.score) : "var(--sg-accent, var(--primary, #137cbd))";
       const onScreen = shown.written && (shown.handle ? `@${shown.handle} on screen` : "Name on screen");
       const why = [scored && `${score}% confidence`, onScreen].filter(Boolean).join(" · ");
-      const infoButton = details.length > 0 && h("button", {
-          type: "button", className: `sg-faces-info${info ? " sg-on" : ""}`, onClick: () => setInfo((was) => !was),
-          "aria-expanded": String(info), "aria-label": info ? "Hide details (I)" : "Details (I)", title: info ? "Hide details (I)" : "Details (I)",
-        }, "i");
       body = card(h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, sources: h(MatchSources, { match: shown }) }), [
+        !shown.picked && linkRow,
         h("div", { key: "caption", className: "sg-faces-caption" },
           frame && h("div", {
             className: "sg-faces-face", title: why,
@@ -1289,13 +1307,16 @@
             h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, shown.name,
               shown.disambiguation && h("span", { className: "sg-faces-disambiguation" }, `(${shown.disambiguation})`)),
             !shown.picked && scored && h("div", { className: "sg-faces-chips" },
-              h("span", { className: "sg-faces-chip", style: { color: scoreText(shown.score) } }, `${score}% confidence`)),
-            (camRead || shown.profiles) && h("div", { className: "sg-faces-profiles" },
-              camRead && h("span", { className: "sg-faces-profile sg-faces-cam", title: "A cam recording: a cam site's overlay is on screen" }, h(Icon, { icon: Solid.faVideo }), " Cam"),
-              (shown.profiles || []).map(profileLink)))),
-        !shown.picked && readLine,
-      ], infoButton,
-        info && details.length > 0 && h("div", { key: "details", className: "sg-faces-details" },
+              h("span", {
+                className: "sg-faces-chip", style: { color: scoreText(shown.score) }, tabIndex: 0,
+                title: shown.face != null && shown.face !== shown.score
+                  ? `Face ${Math.round(shown.face * 100)}% + ${shown.handle ? `@${shown.handle}` : "name"} on screen = ${score}%`
+                  : `Face ${score}%`,
+              }, `${score}% confidence`)),
+            camRead && h("div", { className: "sg-faces-profiles" },
+              h("span", { className: "sg-faces-profile sg-faces-cam", title: "A cam recording: a cam site's overlay is on screen" }, h(Icon, { icon: Solid.faVideo }), " Cam")))),
+      ], tools(details.length > 0), readPanel,
+        info === "info" && details.length > 0 && h("div", { key: "details", className: "sg-faces-details" },
           h("h3", null, matchName(shown)),
           h("p", null, matchSource(shown)),
           h("dl", null, details.map((row) => h(React.Fragment, { key: row.label }, h("dt", null, row.label), h("dd", null, row.value))))));
