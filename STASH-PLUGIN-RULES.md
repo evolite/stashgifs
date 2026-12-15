@@ -39,8 +39,9 @@ How the GIFs page is built. It's a viewer: media first, controls floating over i
   avoid `!important` fights with the theme.
 - **Popups that leave the page** (popovers rendered into `<body>`) are styled through a body class the page sets
   while it is open, so they match the page and nothing else.
-- **One panel look**: menus, popovers, the rating picker, hover cards and the What's new card share the same frosted,
-  theme-coloured panel with the theme's radius and no arrow.
+- **One panel look**: menus, popovers, the rating picker and the What's new card share the same frosted,
+  theme-coloured panel with the theme's radius and no arrow. Hover cards are the exception: Stash's own card is the
+  panel, styled by the theme, with nothing of ours around it (themes frame cards their own way).
 
 ## Behaviour
 
