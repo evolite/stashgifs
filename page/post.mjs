@@ -542,7 +542,7 @@
     useEffect(() => {
       if (!editing) return undefined;
       const away = (event) => {
-        if (info.current?.contains(event.target) || event.target.closest?.(".react-select__menu, .modal, .popover")) return;
+        if (info.current?.contains(event.target) || event.target.closest?.(".sg-edit-button, .react-select__menu, .modal, .popover")) return;
         closedAt.current = Date.now();
         setEditing(false);
       };
@@ -650,10 +650,6 @@
     const tagChip = (tag, added = false) => h("span", { key: tag.id, className: added ? "sg-tag sg-added" : "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag) },
       TagLink ? h(TagLink, { tag, linkType: post.tagLinkType })
         : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name));
-    const removableTag = (tag) => h("span", { key: tag.id, className: "sg-tag sg-tag-removable" },
-      h(Badge, { className: "tag-item", variant: "secondary" }, tag.name,
-        h("button", { type: "button", className: "sg-tag-remove", onClick: () => saveTags(tags.filter((each) => each.id !== tag.id)), title: `Remove ${tag.name}`, "aria-label": `Remove ${tag.name}` },
-          h(Icon, { icon: Solid.faXmark }))));
     const suggestions = h(SuggestedTags, {
       looking: tagsLooking, paused, tags: newTags, renderAdded: (tag) => tagChip(tag, true), divided: shownTags.length > 0,
       onAdd: (tag) => {
@@ -741,10 +737,9 @@
           !editing && !allTags && shownTags.length > TAG_LIMIT && h("button", {
             type: "button", className: "sg-show-all", onClick: () => setAllTags(true), title: `Show all ${shownTags.length} tags`,
           }, `${shownTags.length - TAG_LIMIT} more`),
-          editing && tagSearchHidden && tags.map(removableTag),
           editing && TagSelect && !tagSearchHidden && h("div", { className: "sg-edit sg-edit-inline" },
             h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" })),
-          (editing || !tagSearchHidden) && h("button", {
+          !tagSearchHidden && h("button", {
             type: "button", className: `sg-add-tag${editing ? " sg-on" : ""}`, onClick: toggleEdit,
             title: editing ? "Done editing (E)" : "Add tags (E)", "aria-label": editing ? "Done editing" : "Add tags", "aria-pressed": String(editing),
           }, "+"),
@@ -758,6 +753,10 @@
           variant: "secondary", className: `sg-round sg-bookmark${bookmarked ? " sg-on" : ""}`, onClick: toggleBookmark,
           title: bookmarked ? "Remove from bookmarks (B)" : "Add to bookmarks (B)", "aria-pressed": String(bookmarked),
         }, h(AppIcon, { icon: bookmarked ? Solid.faBookmark : Regular.faBookmark })),
+        display.editButton && h(Button, {
+          variant: "secondary", className: `sg-round sg-edit-button${editing ? " sg-on" : ""}`, onClick: toggleEdit,
+          title: editing ? "Done editing (E)" : "Edit tags and performers (E)", "aria-pressed": String(editing),
+        }, h(Icon, { icon: Solid.faPen })),
         canSimilar && h(Button, { variant: "secondary", className: "sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)" },
           h(AppIcon, { icon: Solid.faWandMagicSparkles })),
         display.views && views != null && h(Button, { variant: "secondary", className: "sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} times` },

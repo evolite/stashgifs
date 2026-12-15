@@ -458,3 +458,4 @@ body.sg-reel-full {
   font-weight: 600;
   min-width: 1.5em;
 }
+.sg-reel-actions .btn.sg-round.sg-edit-button.sg-on { color: var(--sg-accent); }

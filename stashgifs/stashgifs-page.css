@@ -539,6 +539,7 @@ body.sg-reel-full {
   font-weight: 600;
   min-width: 1.5em;
 }
+.sg-reel-actions .btn.sg-round.sg-edit-button.sg-on { color: var(--sg-accent); }
 
 .sg-search {
   position: relative;
@@ -1666,22 +1667,10 @@ body.sg-reel-full {
   padding: 0 0 0 2px;
   border-radius: 50%;
   background: none !important;
-  color: var(--sg-on-video-muted) !important;
+  color: var(--sg-on-video-faint) !important;
   cursor: pointer;
 }
-.sg-edit .react-select__multi-value__remove:hover { color: var(--sg-danger) !important; }
-.sg-tag-removable .tag-item { display: inline-flex; align-items: center; gap: 0.35rem; }
-.sg-tag-removable .tag-item::before { content: "#"; margin-right: -0.35rem; color: var(--sg-accent); }
-.sg-tag-remove {
-  display: inline-flex;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--sg-on-video-muted);
-  font-size: 0.8em;
-  cursor: pointer;
-}
-.sg-tag-remove:hover, .sg-tag-remove:focus-visible { color: var(--sg-danger); }
+.sg-edit .react-select__multi-value__remove:hover { color: var(--sg-on-video) !important; }
 .sg-edit .react-select__indicator-separator { display: none; }
 .sg-edit .react-select__indicator { padding: 6px; color: var(--sg-on-video-muted); }
 .sg-edit .react-select__indicator:hover { color: var(--sg-on-video); }
