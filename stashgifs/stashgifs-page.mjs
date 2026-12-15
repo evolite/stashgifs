@@ -217,12 +217,16 @@
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
     "showOCountButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
-    "showPerformerEmbellishment", "studioLogoSize", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
+    "showPerformerEmbellishment", "studioLogoSize", "performerSize", "tagSize", "buttonSize", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
 
+  const sizeScale = (value, min, max) => Math.min(max, Math.max(min, Number(value) || 100)) / 100;
   function displayOf(settings) {
     return {
       studio: settings.showStudioChips !== false,
-      logoScale: Math.min(200, Math.max(60, Number(settings.studioLogoSize) || 100)) / 100,
+      logoScale: sizeScale(settings.studioLogoSize, 60, 300),
+      performerScale: sizeScale(settings.performerSize, 60, 200),
+      tagScale: sizeScale(settings.tagSize, 80, 200),
+      buttonScale: sizeScale(settings.buttonSize, 70, 160),
       male: settings.showMalePerformers !== false,
       female: settings.showFemalePerformers !== false,
       other: settings.showOtherGenderPerformers !== false,
@@ -3052,11 +3056,12 @@
 
     if (far) return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key });
 
-    return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key },
+    const sizes = { "--sg-logo-scale": display.logoScale, "--sg-performer-scale": display.performerScale, "--sg-tag-scale": display.tagScale, "--sg-button-scale": display.buttonScale };
+    return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key, style: sizes },
       media,
       paused && playback && !held && h("button", { type: "button", className: "sg-paused", onClick: tapPause, "aria-label": "Play" },
         h(Icon, { icon: Solid.faPlay })),
-      h("div", { className: "sg-reel-info", ref: info, style: { "--sg-logo-scale": display.logoScale } },
+      h("div", { className: "sg-reel-info", ref: info },
         asking?.later && suggested?.image_url && h("button", {
           type: "button", className: "sg-faces-mini sg-glass", onClick: askFaces, title: `Is this ${suggested.name}? Click to answer`, "aria-label": `Is this ${suggested.name}? Click to answer`,
         }, h("img", { src: suggested.image_url, alt: "" })),
@@ -3339,6 +3344,8 @@
     const row = (key, label, hint, render, extra = {}) => ({ key, label, hint, kind: "row", render, ...extra });
     const chips = (key, label, hint, items, extra = {}) => ({ key, label, hint, kind: "chips", items, ...extra });
     const mlOff = !on("mlEnabled", true) || !forYou;
+    const size = (key, label, hint, min, max, extra = {}) => row(key, label, hint,
+      () => h(SliderSetting, { value: Number(settings[key] ?? 100), min, max, step: 10, unit: "%", label, onCommit: save(key) }), extra);
     const number = (key, label, hint, fallback, min, max, extra = {}) => row(key, label, hint,
       () => h(NumberInput, { value: Number(settings[key] ?? fallback), min, max, label, onCommit: save(key) }), extra);
     const select = (value, options, onChange, label) => h(Form.Control, {
@@ -3466,9 +3473,10 @@
           sw("showPerformerPlaceholderText", "Performer circle text", "Shows \"Add performer\" next to the empty circle after the performers. With ML performer suggestions on, \"Who's this?\" always shows there.", true),
           chips("showOnPosts", "Show on posts", "Title is the scene or image title above the performers. Bookmark adds the scene to your “Stashgifs bookmark” tag in Stash.",
             [["showSceneTitle", "Title", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
-          row("studioLogoSize", "Studio logo size", "How big studio logos show on posts.",
-            () => h(SliderSetting, { value: Number(settings.studioLogoSize ?? 100), min: 60, max: 200, step: 10, unit: "%", label: "Studio logo size", onCommit: save("studioLogoSize") }),
-            { off: settings.showStudioChips === false }),
+          size("studioLogoSize", "Studio logo size", "How big studio logos show on posts.", 60, 300, { off: settings.showStudioChips === false }),
+          size("performerSize", "Performer size", "How big performer photos and names show on posts.", 60, 200),
+          size("tagSize", "Tag size", "How big tags show on posts.", 80, 200),
+          size("buttonSize", "Button size", "How big the buttons down the side of a post are.", 70, 160),
           chips("performerExtras", "Performer extras", "Age is the age at production (marked *) when the date is known. Rating rings fill around the photo by the performer's rating.",
             [["showProductionAge", "Age", false], ["showStudioChips", "Studio", true], ["showPerformerEmbellishment", "Rating rings", false]]),
           chips("showPerformers", "Show performers", "Other covers trans, intersex and non-binary. Performers without a gender set are always shown.",

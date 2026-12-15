@@ -162,7 +162,7 @@
   align-self: center;
   margin: 0;
   color: var(--sg-on-video-faint);
-  font-size: var(--sg-meta-size);
+  font-size: var(--sg-tag-text);
 }
 
 .sg-placeholder > button {
@@ -183,8 +183,8 @@
 .sg-placeholder > button:focus-visible { color: var(--sg-on-video); }
 .sg-placeholder-circle {
   position: relative;
-  width: 40px;
-  height: 40px;
+  width: var(--sg-face-size);
+  height: var(--sg-face-size);
   flex-shrink: 0;
   box-sizing: border-box;
   display: grid;

@@ -83,6 +83,8 @@
     const row = (key, label, hint, render, extra = {}) => ({ key, label, hint, kind: "row", render, ...extra });
     const chips = (key, label, hint, items, extra = {}) => ({ key, label, hint, kind: "chips", items, ...extra });
     const mlOff = !on("mlEnabled", true) || !forYou;
+    const size = (key, label, hint, min, max, extra = {}) => row(key, label, hint,
+      () => h(SliderSetting, { value: Number(settings[key] ?? 100), min, max, step: 10, unit: "%", label, onCommit: save(key) }), extra);
     const number = (key, label, hint, fallback, min, max, extra = {}) => row(key, label, hint,
       () => h(NumberInput, { value: Number(settings[key] ?? fallback), min, max, label, onCommit: save(key) }), extra);
     const select = (value, options, onChange, label) => h(Form.Control, {
@@ -210,9 +212,10 @@
           sw("showPerformerPlaceholderText", "Performer circle text", "Shows \"Add performer\" next to the empty circle after the performers. With ML performer suggestions on, \"Who's this?\" always shows there.", true),
           chips("showOnPosts", "Show on posts", "Title is the scene or image title above the performers. Bookmark adds the scene to your “Stashgifs bookmark” tag in Stash.",
             [["showSceneTitle", "Title", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
-          row("studioLogoSize", "Studio logo size", "How big studio logos show on posts.",
-            () => h(SliderSetting, { value: Number(settings.studioLogoSize ?? 100), min: 60, max: 200, step: 10, unit: "%", label: "Studio logo size", onCommit: save("studioLogoSize") }),
-            { off: settings.showStudioChips === false }),
+          size("studioLogoSize", "Studio logo size", "How big studio logos show on posts.", 60, 300, { off: settings.showStudioChips === false }),
+          size("performerSize", "Performer size", "How big performer photos and names show on posts.", 60, 200),
+          size("tagSize", "Tag size", "How big tags show on posts.", 80, 200),
+          size("buttonSize", "Button size", "How big the buttons down the side of a post are.", 70, 160),
           chips("performerExtras", "Performer extras", "Age is the age at production (marked *) when the date is known. Rating rings fill around the photo by the performer's rating.",
             [["showProductionAge", "Age", false], ["showStudioChips", "Studio", true], ["showPerformerEmbellishment", "Rating rings", false]]),
           chips("showPerformers", "Show performers", "Other covers trans, intersex and non-binary. Performers without a gender set are always shown.",

@@ -86,6 +86,10 @@ Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/m
 | O-count | Shows the O-count button on posts. | On |
 | View count | Shows the view count badge on posts. | On |
 | Rating | Shows the rating button on posts. | On |
+| Studio logo size | How big studio logos show on posts (60–300%). | 100% |
+| Performer size | How big performer photos and names show on posts (60–200%). | 100% |
+| Tag size | How big tags show on posts (80–200%). | 100% |
+| Button size | How big the buttons down the side of a post are (70–160%). | 100% |
 | Age | Shows the performer's age at production (marked *) when the date is known. | Off |
 | Studio | Shows the studio on posts. | On |
 | Rating rings | Fills rings around the performer's photo by the performer's rating. | Off |
