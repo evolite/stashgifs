@@ -216,11 +216,12 @@
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
     "showOCountButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
-    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
+    "showPerformerEmbellishment", "studioLogoSize", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
 
   function displayOf(settings) {
     return {
       studio: settings.showStudioChips !== false,
+      logoScale: Math.min(200, Math.max(60, Number(settings.studioLogoSize) || 100)) / 100,
       male: settings.showMalePerformers !== false,
       female: settings.showFemalePerformers !== false,
       other: settings.showOtherGenderPerformers !== false,

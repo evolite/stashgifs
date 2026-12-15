@@ -346,3 +346,7 @@
   height: 3rem;
 }
 .sg-settings-empty { max-width: 16rem; margin: 0; color: var(--sg-muted); font-size: 0.8rem; text-align: right; }
+
+.sg-slider { display: inline-flex; align-items: center; gap: 0.75rem; min-width: 12rem; }
+.sg-slider .custom-range { flex: 1; }
+.sg-slider-value { min-width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; color: var(--sg-muted); }

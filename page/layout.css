@@ -285,14 +285,14 @@ body.sg-reel-full {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: var(--sg-logo-width);
-  height: var(--sg-logo-height);
+  width: calc(var(--sg-logo-width) * var(--sg-logo-scale, 1));
+  height: calc(var(--sg-logo-height) * var(--sg-logo-scale, 1));
   padding: 3px 10px;
 }
 
 .sg-reel-info .sg-studio-mark.sg-studio-square {
-  width: var(--sg-logo-square);
-  height: var(--sg-logo-square);
+  width: calc(var(--sg-logo-square) * var(--sg-logo-scale, 1));
+  height: calc(var(--sg-logo-square) * var(--sg-logo-scale, 1));
   padding: 2px;
 }
 

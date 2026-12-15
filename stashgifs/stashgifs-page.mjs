@@ -218,11 +218,12 @@
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
     "showOCountButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
-    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
+    "showPerformerEmbellishment", "studioLogoSize", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
 
   function displayOf(settings) {
     return {
       studio: settings.showStudioChips !== false,
+      logoScale: Math.min(200, Math.max(60, Number(settings.studioLogoSize) || 100)) / 100,
       male: settings.showMalePerformers !== false,
       female: settings.showFemalePerformers !== false,
       other: settings.showOtherGenderPerformers !== false,
@@ -2680,16 +2681,29 @@
     const studioGuess = display.studioSuggest && readOut?.studio && readOut.studio.id !== studio?.id && !sameName(readOut.studio.name, studio?.name) ? readOut.studio : null;
     const [studioAdded, setStudioAdded] = useState(false);
 
+    const saveStudio = async (next) => {
+      const isImage = readItem.type === "image";
+      const result = await client.mutate({ mutation: isImage ? IMAGE_STUDIO : SCENE_STUDIO, variables: { id: readItem.id, studio: next?.id ?? null } });
+      setStudio((isImage ? result.data.imageUpdate : result.data.sceneUpdate).studio);
+    };
     const takeStudio = async () => {
       const before = studio;
       try {
         const { studio: next, created } = await resolveStudio(client, studioGuess);
         if (created) toast.success(`Added ${next.name} to Stash`);
         setStudio(next);
-        const isImage = readItem.type === "image";
-        const result = await client.mutate({ mutation: isImage ? IMAGE_STUDIO : SCENE_STUDIO, variables: { id: readItem.id, studio: next.id } });
-        setStudio((isImage ? result.data.imageUpdate : result.data.sceneUpdate).studio);
+        await saveStudio(next);
         setStudioAdded(true);
+      } catch (e) {
+        setStudio(before);
+        toast.error(e);
+      }
+    };
+    const pickStudio = async (next) => {
+      const before = studio;
+      setStudio(next);
+      try {
+        await saveStudio(next);
       } catch (e) {
         setStudio(before);
         toast.error(e);
@@ -2962,6 +2976,7 @@
     const performers = shownPerformers(people, display, droppedId);
     const TagSelect = component("TagSelect");
     const PerformerSelect = component("PerformerSelect");
+    const StudioSelect = component("StudioSelect");
     const pick = (items) => items.map(({ id, name, gender, image_path: imagePath, birthdate, tags: performerTags }) => ({ id, name, gender, image_path: imagePath, birthdate, tags: performerTags }));
     const views = post.playCount;
 
@@ -3001,7 +3016,7 @@
       media,
       paused && playback && !held && h("button", { type: "button", className: "sg-paused", onClick: tapPause, "aria-label": "Play" },
         h(Icon, { icon: Solid.faPlay })),
-      h("div", { className: "sg-reel-info", ref: info },
+      h("div", { className: "sg-reel-info", ref: info, style: { "--sg-logo-scale": display.logoScale } },
         asking?.later && suggested?.image_url && h("button", {
           type: "button", className: "sg-faces-mini sg-glass", onClick: askFaces, title: `Is this ${suggested.name}? Click to answer`, "aria-label": `Is this ${suggested.name}? Click to answer`,
         }, h("img", { src: suggested.image_url, alt: "" })),
@@ -3011,10 +3026,12 @@
             type: "button", className: "sg-marker-title", onClick: () => onFilter?.("marker", { name: post.markerTitle }),
             title: `Show markers named ${post.markerTitle}`,
           }, h(Icon, { icon: Solid.faPlay }), post.markerTitle),
-          display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
+          editing && StudioSelect && readItem && h("div", { className: "sg-edit sg-edit-inline sg-edit-studio" },
+            h(StudioSelect, { isMulti: false, creatable: false, values: studio ? [studio] : [], onSelect: (items) => pickStudio(items[0] ?? null), noSelectionString: "Set studio", menuPlacement: "top" })),
+          !editing && display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
             className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
           }, h(StudioLogo, { studio, fallback: studio.name }))),
-          studioGuess && h("button", {
+          !editing && studioGuess && h("button", {
             type: "button", className: `sg-studio-suggested${studioLogo(studio || {}) ? " sg-studio-box" : ""}`, onClick: takeStudio,
             title: `The watermark says ${studioGuess.name}${studioGuess.id ? "" : ", not in your Stash yet"}. Click to ${studioGuess.id ? "" : "add it and "}${studio ? `make it the studio instead of ${studio.name}` : "set it as the studio"}.`,
             "aria-label": `Set studio to ${studioGuess.name}`,
@@ -3214,6 +3231,18 @@
 
   let lastSection = null;
 
+  function SliderSetting({ value, min, max, step, unit, label, onCommit }) {
+    const [shown, setShown] = useState(value);
+    useEffect(() => setShown(value), [value]);
+    const commit = () => { if (shown !== value) onCommit(shown); };
+    return h("span", { className: "sg-slider" },
+      h("input", {
+        type: "range", className: "custom-range", min, max, step, value: shown, "aria-label": label,
+        onChange: (event) => setShown(Number(event.target.value)), onPointerUp: commit, onKeyUp: commit, onBlur: commit,
+      }),
+      h("output", { className: "sg-slider-value" }, `${shown}${unit}`));
+  }
+
   function TextSetting({ value, placeholder, onCommit }) {
     const [text, setText] = useState(value);
     useEffect(() => setText(value), [value]);
@@ -3395,6 +3424,9 @@
           sw("showPerformerPlaceholderText", "Performer circle text", "Shows \"Add performer\" next to the empty circle after the performers. With ML performer suggestions on, \"Who's this?\" always shows there.", true),
           chips("showOnPosts", "Show on posts", "Title is the scene or image title above the performers. Bookmark adds the scene to your “Stashgifs bookmark” tag in Stash.",
             [["showSceneTitle", "Title", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
+          row("studioLogoSize", "Studio logo size", "How big studio logos show on posts.",
+            () => h(SliderSetting, { value: Number(settings.studioLogoSize ?? 100), min: 60, max: 200, step: 10, unit: "%", label: "Studio logo size", onCommit: save("studioLogoSize") }),
+            { off: settings.showStudioChips === false }),
           chips("performerExtras", "Performer extras", "Age is the age at production (marked *) when the date is known. Rating rings fill around the photo by the performer's rating.",
             [["showProductionAge", "Age", false], ["showStudioChips", "Studio", true], ["showPerformerEmbellishment", "Rating rings", false]]),
           chips("showPerformers", "Show performers", "Other covers trans, intersex and non-binary. Performers without a gender set are always shown.",

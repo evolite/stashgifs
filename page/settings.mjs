@@ -15,6 +15,18 @@
 
   let lastSection = null;
 
+  function SliderSetting({ value, min, max, step, unit, label, onCommit }) {
+    const [shown, setShown] = useState(value);
+    useEffect(() => setShown(value), [value]);
+    const commit = () => { if (shown !== value) onCommit(shown); };
+    return h("span", { className: "sg-slider" },
+      h("input", {
+        type: "range", className: "custom-range", min, max, step, value: shown, "aria-label": label,
+        onChange: (event) => setShown(Number(event.target.value)), onPointerUp: commit, onKeyUp: commit, onBlur: commit,
+      }),
+      h("output", { className: "sg-slider-value" }, `${shown}${unit}`));
+  }
+
   function TextSetting({ value, placeholder, onCommit }) {
     const [text, setText] = useState(value);
     useEffect(() => setText(value), [value]);
@@ -196,6 +208,9 @@
           sw("showPerformerPlaceholderText", "Performer circle text", "Shows \"Add performer\" next to the empty circle after the performers. With ML performer suggestions on, \"Who's this?\" always shows there.", true),
           chips("showOnPosts", "Show on posts", "Title is the scene or image title above the performers. Bookmark adds the scene to your “Stashgifs bookmark” tag in Stash.",
             [["showSceneTitle", "Title", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
+          row("studioLogoSize", "Studio logo size", "How big studio logos show on posts.",
+            () => h(SliderSetting, { value: Number(settings.studioLogoSize ?? 100), min: 60, max: 200, step: 10, unit: "%", label: "Studio logo size", onCommit: save("studioLogoSize") }),
+            { off: settings.showStudioChips === false }),
           chips("performerExtras", "Performer extras", "Age is the age at production (marked *) when the date is known. Rating rings fill around the photo by the performer's rating.",
             [["showProductionAge", "Age", false], ["showStudioChips", "Studio", true], ["showPerformerEmbellishment", "Rating rings", false]]),
           chips("showPerformers", "Show performers", "Other covers trans, intersex and non-binary. Performers without a gender set are always shown.",
