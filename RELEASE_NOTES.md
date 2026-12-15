@@ -11,6 +11,18 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [10.2.3] - 2026-12-15
+
+### Highlights
+
+- For you shows once StashNet has indexed your content, so it always has something to learn from
+- The docs explain how For you learns
+
+### Features
+
+- The For you tab appears after you build StashNet's visual search index; before that the feeds are your own and Everything
+- New docs: how For you learns from your ratings, O's and what you watch, and why there may be no For you tab
+
 ## [10.2.2] - 2026-12-15
 
 ### Highlights

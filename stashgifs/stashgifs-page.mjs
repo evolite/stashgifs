@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"10.2.2","items":["For you is always the first tab while ML is on, and works from day one: until you've liked something it shows the same mix as Everything","\"Is this?\" shows the text it read on screen, so you can see reading works (and copy it)","Picking a performer from the search asks you to confirm first"]};
+  const WHATS_NEW = {"version":"10.2.3","items":["For you shows once StashNet has indexed your content, so it always has something to learn from","The docs explain how For you learns"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
