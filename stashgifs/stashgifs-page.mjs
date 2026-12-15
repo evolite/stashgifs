@@ -905,7 +905,7 @@
     const shown = all ? links : links.slice(0, LINKS_SHOWN);
     return h("div", { className: `sg-faces-links${all ? " sg-all" : ""}` },
       shown.map((link) => h("a", { key: link.url, className: "sg-faces-profile", href: link.url, target: "_blank", rel: "noopener noreferrer", title: `Open ${link.url}` },
-        link.label, link.host && h("span", { className: "sg-faces-profile-host" }, link.host), " ", external())),
+        h("span", { className: "sg-faces-link-label" }, link.label), link.host && h("span", { className: "sg-faces-profile-host" }, link.host), external())),
       !all && links.length > LINKS_SHOWN && h("button", { type: "button", className: "sg-faces-profile sg-faces-more", onClick: () => setAll(true), "aria-label": `Show ${links.length - LINKS_SHOWN} more links` }, `+${links.length - LINKS_SHOWN}`));
   }
   const editDistance = (a, b) => {
