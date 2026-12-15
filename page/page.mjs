@@ -129,10 +129,13 @@
   const newToStashGifs = () => {
     try { return !localStorage.getItem(TOUR_KEY); } catch { return false; }
   };
-  const onScreen = (selector) => [...document.querySelectorAll(selector)].find((element) => {
-    const box = element.getBoundingClientRect();
-    return box.width > 0 && box.top >= 0 && box.bottom <= window.innerHeight;
-  }) ?? null;
+  const onScreen = (selector) => {
+    const shown = (element) => {
+      const box = element.getBoundingClientRect();
+      return Math.max(0, Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0)) * Math.max(0, Math.min(box.right, window.innerWidth) - Math.max(box.left, 0));
+    };
+    return [...document.querySelectorAll(selector)].reduce((top, element) => (shown(element) > (top ? shown(top) : 0) ? element : top), null);
+  };
 
   const ISSUES_URL = "https://github.com/evolite/stashgifs/issues";
   const themeNoteText = () => h(React.Fragment, null, "StashGifs follows your Stash theme. If something looks off, report it on ",
