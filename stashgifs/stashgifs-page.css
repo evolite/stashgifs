@@ -1725,6 +1725,9 @@ body.sg-reel-full {
 .sg-faces-read-handles { display: flex; flex-wrap: wrap; gap: 0.3rem; padding-bottom: 0.6rem; }
 .sg-faces-read > p:last-child { margin-bottom: 0.6rem; }
 .sg-faces-read .sg-faces-profile { color: var(--sg-on-video); }
+.sg-faces-read p a { color: inherit; text-decoration: underline; text-decoration-color: var(--sg-on-video-faint); text-underline-offset: 0.2em; }
+.sg-faces-read p a:hover { text-decoration-color: currentColor; }
+.sg-faces-read p a svg { width: 0.7em; opacity: 0.8; }
 @media (prefers-reduced-motion: reduce) { .sg-faces-read summary::before { transition: none; } }
 .sg-faces-profiles { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.15rem 0 0.1rem; }
 .sg-faces-profile {

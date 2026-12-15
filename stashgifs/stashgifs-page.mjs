@@ -862,12 +862,17 @@
   const NOTHING_WRITTEN = { people: [], text: "", seen: [], profiles: [], cam: false };
   const READ_MAX = 120;
   const READ_LINES = 6;
-  const seenOn = (read) => {
+  const hostKey = (url) => {
+    try { return textKey(new URL(url).hostname.replace(/^www\./, "")); } catch { return ""; }
+  };
+  const seenOn = (read, links = []) => {
     const handles = [...new Map((read.handles || []).map((handle) => [handle.handle, handle])).values()].map(({ handle, host, url }) => ({ handle, host, url }));
     const handleKeys = new Set(handles.map((handle) => textKey(handle.handle)));
     const lines = distinctLines(read.text || []).filter((line) => !handleKeys.has(textKey(line))).slice(0, READ_LINES)
       .map((line) => (line.length > READ_MAX ? `${line.slice(0, READ_MAX - 1)}…` : line));
-    return handles.length > 0 || lines.length > 0 ? [{ handles, lines }] : [];
+    const handleUrls = new Set(handles.map((handle) => handle.url).filter(Boolean));
+    const sites = [...new Map(links.filter((link) => link.url && !handleUrls.has(link.url)).map((link) => [link.url, link])).values()];
+    return handles.length > 0 || lines.length > 0 ? [{ handles, lines, sites }] : [];
   };
   const profileLink = (profile) => h("a", {
     key: profile.url, className: "sg-faces-profile", href: profile.url, target: "_blank", rel: "noopener noreferrer", title: `Open @${profile.handle} on ${profile.host}`,
@@ -879,9 +884,18 @@
   };
   const readOnScreen = (seen, name) => seen.length > 0 && h("details", { key: "read", className: "sg-faces-read", open: true },
     h("summary", null, "Read on screen"),
-    seen[0].lines.map((line, index) => h("p", { key: index }, marked(line, name))),
-    seen[0].handles.length > 0 && h("div", { className: "sg-faces-read-handles" },
-      seen[0].handles.map((handle) => (handle.url ? profileLink(handle) : h("span", { key: handle.handle, className: "sg-faces-profile" }, `@${handle.handle}`)))));
+    seen[0].lines.map((line, index) => {
+      const key = textKey(line);
+      const site = seen[0].sites.find((link) => { const host = hostKey(link.url); return host && (key === host || (key.length >= 4 && host.startsWith(key))); });
+      return h("p", { key: index }, site
+        ? h("a", { href: site.url, target: "_blank", rel: "noopener noreferrer", title: `Open ${site.name || site.url}` }, marked(line, name), " ", h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }))
+        : marked(line, name));
+    }),
+    (seen[0].handles.length > 0 || seen[0].sites.some((link) => link.kind !== "studio")) && h("div", { className: "sg-faces-read-handles" },
+      seen[0].handles.map((handle) => (handle.url ? profileLink(handle) : h("span", { key: handle.handle, className: "sg-faces-profile" }, `@${handle.handle}`))),
+      seen[0].sites.filter((link) => link.kind !== "studio").map((link) => h("a", {
+        key: link.url, className: "sg-faces-profile", href: link.url, target: "_blank", rel: "noopener noreferrer", title: `Open ${link.name || link.url}`,
+      }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }), ` ${link.name || hostKey(link.url)}`))));
   const editDistance = (a, b) => {
     let row = Array.from({ length: b.length + 1 }, (_, i) => i);
     for (let i = 1; i <= a.length; i++) {
@@ -901,8 +915,13 @@
 
   async function writtenPerformers(client, item) {
     if (item?.type !== "scene" && item?.type !== "image") return NOTHING_WRITTEN;
-    const answer = await askStashNet(client, { mode: "text", item: { type: item.type, id: item.id }, names: ["performer"] }).catch(() => null);
+    const asked = { type: item.type, id: item.id };
+    const [answer, studios] = await Promise.all([
+      askStashNet(client, { mode: "text", item: asked, names: ["performer"] }).catch(() => null),
+      askStashNet(client, { mode: "studio", item: asked }).catch(() => null),
+    ]);
     const read = answer?.problem ? null : answer?.items?.[0];
+    const links = [...(read?.links || []), ...(studios?.problem ? [] : studios?.items?.[0]?.links || [])];
     if (!read) return NOTHING_WRITTEN;
     const people = new Map();
     const found = (read.found || []).filter((entry) => entry.kind === "performer");
@@ -916,7 +935,7 @@
       handle: handle.handle, host: handle.host, url: handle.url, id: handle.performer ? String(handle.performer.id) : null,
       stashIds: (handle.new_performer?.stash_ids || []).map((id) => id.stash_id),
     }));
-    return { people: [...people].map(([id, name]) => ({ id, name })), text: textKey((read.text || []).join(" ")), seen: seenOn(read), profiles, cam: read.cam === true };
+    return { people: [...people].map(([id, name]) => ({ id, name })), text: textKey((read.text || []).join(" ")), seen: seenOn(read, links), profiles, cam: read.cam === true };
   }
 
   const profilesOf = (match, profiles) => {
