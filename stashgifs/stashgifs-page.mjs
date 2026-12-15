@@ -2850,14 +2850,14 @@
         : "ML is off. Turn it on in Settings → ML for For you, More like this and suggestions.";
     return [
       { title: "Welcome to StashGifs", text: "A quick tour of the feeds, search, ML and settings. It takes about a minute.", skip: "Not now", next: "Show me" },
-      { target: ".sg-tabs", title: "Feeds", text: "Switch feeds here. Everything is always on the right; pick up to two more in Settings. Click the open tab again for a fresh shuffle." },
-      { target: ".sg-search", title: "Search", text: "Find tags, performers, studios and saved filters. Press / to jump here." },
+      { target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. Everything is always on the right; pick up to two more in Settings. Click the open tab again for a fresh shuffle." },
+      { target: ".sg-search", placement: "bottom", title: "Search", text: "Find tags, performers, studios and saved filters. Press / to jump here." },
       { title: "ML", text: mlText, next: "OK" },
-      { target: ".sg-favorite", title: "Like", text: "Click the heart to like this post: it goes into your favorites in Stash. Click it again to undo. F does the same.", click: true },
+      { target: ".sg-favorite", placement: "left", title: "Like", text: "Click the heart to like this post: it goes into your favorites in Stash. Click it again to undo. F does the same.", click: true },
       faces
-        ? { target: ".sg-placeholder button", title: "Who's this?", text: "Click the circle and ML suggests who's in this post. Pick one to add them.", click: true }
-        : { target: ".sg-placeholder button", title: "Add a performer", text: "Click the circle to add who's in this post.", click: true },
-      { target: ".sg-settings-button", title: "Settings", text: "Everything else lives in Settings. Click the gear.", click: true },
+        ? { target: ".sg-placeholder button", placement: "top", title: "Who's this?", text: "Click the circle and ML suggests who's in this post. Pick one to add them.", click: true }
+        : { target: ".sg-placeholder button", placement: "top", title: "Add a performer", text: "Click the circle to add who's in this post.", click: true },
+      { target: ".sg-settings-button", placement: "bottom", title: "Settings", text: "Everything else lives in Settings. Click the gear.", click: true },
       ...SETTINGS_TOUR.map(([section, text]) => ({ section, target: `.sg-settings-nav [data-section="${section}"]`, title: section, text, placement: "right" })),
     ];
   }
@@ -2904,7 +2904,7 @@
       return h(Modal, { show: true, centered: true, size: "sm", onHide: () => onIndex(null), className: "sg-tour-modal", contentClassName: "sg-glass" },
         h(Modal.Body, null, body));
     }
-    return h(Overlay, { target, show: true, placement: step.placement ?? "auto", popperConfig: { modifiers: [{ name: "offset", options: { offset: [0, 14] } }] } },
+    return h(Overlay, { target, show: true, placement: step.placement, popperConfig: { modifiers: [{ name: "offset", options: { offset: [0, 14] } }, { name: "preventOverflow", options: { padding: 12 } }, { name: "flip", options: { padding: 12 } }] } },
       (props) => h(Popover, { ...props, id: "sg-tour", className: "sg-tour sg-glass" }, h(Popover.Content, null, body)));
   }
 
