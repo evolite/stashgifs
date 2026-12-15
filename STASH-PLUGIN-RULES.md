@@ -71,6 +71,8 @@ How the GIFs page is built. It's a viewer: media first, controls floating over i
 - Settings live in Stash's plugin config and are shared with the standalone app. `configurePlugin` replaces the whole
   map, so anything that saves must keep keys it doesn't own.
 - localStorage keys the app also uses stay the same (seen history, HD, mute, last-seen version).
+- One switch per row. A group of on/off choices (Search shows, Show on posts, …) is a heading row followed by one
+  indented switch row each, never switches side by side.
 
 ## Code and shipping
 

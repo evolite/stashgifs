@@ -522,19 +522,23 @@
   function SettingsRow({ item, settings, onSave }) {
     const Setting = component("Setting");
     const BooleanSetting = component("BooleanSetting");
-    const className = [item.sub && "sg-settings-sub", item.off && "sg-settings-off"].filter(Boolean).join(" ");
+    const className = [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off"].filter(Boolean).join(" ");
+    const checked = ((settings[item.key] ?? item.fallback) === true) !== Boolean(item.inverted);
+    const flip = (value) => onSave({ [item.key]: value !== Boolean(item.inverted) });
     if (item.kind === "switch" && BooleanSetting && !item.off) {
       return h(BooleanSetting, {
-        id: `sg-setting-${item.key}`, className, heading: item.heading ?? item.label, subHeading: item.hint || undefined,
-        checked: (settings[item.key] ?? item.fallback) === true, onChange: (value) => onSave({ [item.key]: value }),
+        id: `sg-setting-${item.key}`, className, heading: item.heading ?? item.label, subHeading: item.hint || undefined, checked, onChange: flip,
       });
     }
-    const input = item.kind === "chips"
-      ? h("div", { className: "sg-settings-chips" }, item.items.map(([key, label, fallback, inverted = false]) => h(Form.Check, {
-        key, id: `sg-setting-${key}`, type: "switch", label, checked: ((settings[key] ?? fallback) === true) !== inverted, onChange: (event) => onSave({ [key]: event.target.checked !== inverted }),
-      })))
-      : item.kind === "switch"
-        ? h(Form.Check, { id: `sg-setting-${item.key}`, type: "switch", checked: (settings[item.key] ?? item.fallback) === true, onChange: (event) => onSave({ [item.key]: event.target.checked }) })
+    if (item.kind === "chips") {
+      return h(React.Fragment, null,
+        h(SettingsRow, { item: { ...item, kind: "row", render: () => null }, settings, onSave }),
+        item.items.map(([key, label, fallback, inverted = false]) => h(SettingsRow, {
+          key, settings, onSave, item: { key, label, kind: "switch", fallback, inverted, sub: item.sub ? 2 : true, off: item.off },
+        })));
+    }
+    const input = item.kind === "switch"
+        ? h(Form.Check, { id: `sg-setting-${item.key}`, type: "switch", checked, onChange: (event) => flip(event.target.checked) })
         : item.render();
     const control = h("fieldset", { className: "sg-settings-control", disabled: item.off }, input);
     return Setting
