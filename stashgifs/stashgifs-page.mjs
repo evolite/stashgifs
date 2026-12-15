@@ -3252,7 +3252,6 @@
     return found;
   }
 
-  const usePluginPackages = api.utils?.StashService?.useInstalledPluginPackages ?? (() => ({}));
 
   const SEEN_VERSION_KEY = "stashgifs-last-seen-version";
   const RELEASES_URL = "https://github.com/evolite/stashgifs/releases";
@@ -3302,10 +3301,35 @@
                 h(Button, { variant: "primary", size: "sm", onClick: done }, "Got it")))))));
   }
 
-  function availableUpdate(data) {
-    const mine = data?.installedPackages?.find((p) => p.package_id === "stashgifs");
-    const source = mine?.source_package;
-    return source?.date && mine.date && Date.parse(source.date) > Date.parse(mine.date) ? source.version : null;
+  const LATEST_KEY = "stashgifs-latest-release";
+  const LATEST_FRESH_MS = 12 * 60 * 60 * 1000;
+  const LATEST_FAILED_MS = 60 * 60 * 1000;
+  const readLatest = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LATEST_KEY));
+      return saved && Date.now() - saved.at < (saved.version ? LATEST_FRESH_MS : LATEST_FAILED_MS) ? saved : null;
+    } catch { return null; }
+  };
+  const writeLatest = (version) => {
+    try { localStorage.setItem(LATEST_KEY, JSON.stringify({ version, at: Date.now() })); } catch { }
+  };
+
+  function useUpdate(running) {
+    const [latest, setLatest] = useState(() => readLatest()?.version ?? null);
+    useEffect(() => {
+      if (readLatest()) return undefined;
+      let live = true;
+      fetch("https://api.github.com/repos/evolite/stashgifs/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+        .then((response) => (response.ok ? response.json() : null))
+        .catch(() => null)
+        .then((release) => {
+          const version = release?.tag_name ? String(release.tag_name).replace(/^v/, "") : null;
+          writeLatest(version);
+          if (live) setLatest(version);
+        });
+      return () => { live = false; };
+    }, []);
+    return running && latest && versionAbove(latest, running) ? latest : null;
   }
 
   function useMarkerTitles(client, text, on) {
@@ -4027,9 +4051,9 @@
 
     const LoadingIndicator = component("LoadingIndicator");
     const ready = !loadingComponents && feed !== null;
-    const packages = usePluginPackages(true);
-    const update = availableUpdate(packages.data);
-    const barReady = ready && settingsLoaded && !(packages.loading && !packages.data);
+    const running = usePlugins().data?.plugins?.find((plugin) => plugin.id === "stashgifs")?.version;
+    const update = useUpdate(running);
+    const barReady = ready && settingsLoaded;
     const tabsRef = useRef(null);
     useEffect(() => {
       const box = tabsRef.current;
