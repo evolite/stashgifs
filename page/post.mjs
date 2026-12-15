@@ -728,8 +728,7 @@
 
     if (far) return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key });
 
-    const sizes = { "--sg-logo-scale": display.logoScale, "--sg-performer-scale": display.performerScale, "--sg-tag-scale": display.tagScale, "--sg-button-scale": display.buttonScale };
-    return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key, style: sizes },
+    return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key },
       media,
       paused && playback && !held && h("button", { type: "button", className: "sg-paused", onClick: tapPause, "aria-label": "Play" },
         h(Icon, { icon: Solid.faPlay })),

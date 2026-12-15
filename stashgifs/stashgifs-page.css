@@ -39,9 +39,9 @@
   --sg-tour-shadow: var(--sg-glass-shadow), 0 0 28px color-mix(in srgb, var(--sg-accent) 30%, transparent);
   --sg-pill-height: 36px;
   --sg-search-height: 32px;
-  --sg-logo-width: 84px;
-  --sg-logo-height: 26px;
-  --sg-logo-square: 46px;
+  --sg-logo-width: 134px;
+  --sg-logo-height: 42px;
+  --sg-logo-square: 74px;
   --sg-touch: 44px;
   --sg-seek-hit: 1.25rem;
   --sg-action-icon: 1.9rem;
@@ -320,7 +320,7 @@ body.sg-reel-full {
 .sg-reel-info {
   position: absolute;
   left: 0;
-  right: var(--sg-reserve);
+  right: var(--sg-reel-reserve);
   bottom: 0;
   padding: 3rem 1rem var(--sg-seek-hit);
   isolation: isolate;
@@ -331,7 +331,7 @@ body.sg-reel-full {
 .sg-reel-info::before {
   content: "";
   position: absolute;
-  inset: 0 calc(-1 * var(--sg-reserve)) 0 0;
+  inset: 0 calc(-1 * var(--sg-reel-reserve)) 0 0;
   z-index: -1;
   background: var(--sg-fade-bottom);
   pointer-events: none;
@@ -368,14 +368,14 @@ body.sg-reel-full {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: calc(var(--sg-logo-width) * var(--sg-logo-scale, 1));
-  height: calc(var(--sg-logo-height) * var(--sg-logo-scale, 1));
+  width: var(--sg-logo-width);
+  height: var(--sg-logo-height);
   padding: 3px 10px;
 }
 
 .sg-reel-info .sg-studio-mark.sg-studio-square {
-  width: calc(var(--sg-logo-square) * var(--sg-logo-scale, 1));
-  height: calc(var(--sg-logo-square) * var(--sg-logo-scale, 1));
+  width: var(--sg-logo-square);
+  height: var(--sg-logo-square);
   padding: 2px;
 }
 
@@ -424,23 +424,23 @@ body.sg-reel-full {
 .sg-reel-actions .btn.sg-round:active,
 .sg-reel-actions .btn.sg-round:not(:disabled):not(.disabled):not(.sg-on):active {
   position: relative;
-  width: var(--sg-button);
-  height: var(--sg-button);
+  width: var(--sg-touch);
+  height: var(--sg-touch);
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
   color: var(--sg-on-video);
-  font-size: calc(1.35rem * var(--sg-button-scale, 1));
+  font-size: 1.35rem;
   filter: var(--sg-icon-shadow);
 }
 .sg-reel-actions .btn.sg-round > * { transition: transform 0.2s ease; }
 .sg-reel-actions .btn.sg-round:hover > * { transform: scale(1.1); }
 .sg-reel-actions .btn.sg-round:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 2px; }
-.sg-reel-actions .sg-app-icon svg { width: var(--sg-button-icon); height: var(--sg-button-icon); }
+.sg-reel-actions .sg-app-icon svg { width: var(--sg-action-icon); height: var(--sg-action-icon); }
 .sg-reel-actions .btn.sg-round .sg-count {
   position: absolute;
-  top: calc(50% + var(--sg-button-icon) / 2);
+  top: calc(50% + var(--sg-action-icon) / 2);
   left: 0;
   right: 0;
   font-size: 0.75rem;
@@ -979,18 +979,6 @@ body.sg-reel-full {
 }
 .sg-settings-empty { max-width: 16rem; margin: 0; color: var(--sg-muted); font-size: 0.8rem; text-align: right; }
 
-.sg-slider { display: inline-flex; align-items: center; gap: 0.75rem; min-width: 12rem; }
-.sg-slider .custom-range { flex: 1; }
-.sg-slider-value { min-width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; color: var(--sg-muted); }
-
-.sg-reel-post {
-  --sg-tag-text: calc(var(--sg-meta-size) * var(--sg-tag-scale, 1));
-  --sg-face-size: calc(var(--sg-face) * var(--sg-performer-scale, 1));
-  --sg-performer-text: calc(var(--sg-performer-size) * var(--sg-performer-scale, 1));
-  --sg-button: calc(var(--sg-touch) * var(--sg-button-scale, 1));
-  --sg-button-icon: calc(var(--sg-action-icon) * var(--sg-button-scale, 1));
-  --sg-reserve: calc(var(--sg-reel-reserve) + var(--sg-button) - var(--sg-touch));
-}
 
 .sg-reel-info .tag-item.badge {
   border-radius: var(--sg-pill-radius);
@@ -1006,7 +994,7 @@ body.sg-reel-full {
 .sg-reel-info .tag-item.badge:not(.sg-performer) {
   padding: 4px 0;
   margin: 0;
-  font-size: var(--sg-tag-text);
+  font-size: var(--sg-meta-size);
   font-weight: 500;
   background: none;
   backdrop-filter: none;
@@ -1025,7 +1013,7 @@ body.sg-reel-full {
 .sg-reel-info .tag-item.badge.sg-performer {
   padding: 0;
   margin: 0 1rem 0.3rem 0;
-  font-size: var(--sg-performer-text);
+  font-size: var(--sg-performer-size);
   font-weight: 500;
   background: none;
   backdrop-filter: none;
@@ -1050,15 +1038,15 @@ body.sg-reel-full {
 .sg-face {
   position: relative;
   flex-shrink: 0;
-  width: var(--sg-face-size);
-  height: var(--sg-face-size);
+  width: 40px;
+  height: 40px;
   margin-right: 0.6rem;
 }
 
 .sg-performer-image {
   display: block;
-  width: var(--sg-face-size);
-  height: var(--sg-face-size);
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   object-fit: cover;
   object-position: top;
@@ -1094,11 +1082,11 @@ body.sg-reel-full {
 .sg-face-initial {
   display: grid;
   place-items: center;
-  width: var(--sg-face-size);
-  height: var(--sg-face-size);
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: var(--sg-track);
-  font-size: calc(16px * var(--sg-performer-scale, 1));
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -1140,7 +1128,7 @@ body.sg-reel-full {
   border: 0;
   background: none;
   color: var(--sg-accent);
-  font-size: var(--sg-tag-text);
+  font-size: var(--sg-meta-size);
   font-weight: 600;
   line-height: 1;
   text-decoration: none;
@@ -1300,8 +1288,8 @@ body.sg-reel-full {
   gap: 0.25em;
   width: auto;
   height: auto;
-  min-height: calc(var(--sg-logo-height) * var(--sg-logo-scale, 1));
-  min-width: calc(var(--sg-logo-width) * var(--sg-logo-scale, 1));
+  min-height: var(--sg-logo-height);
+  min-width: var(--sg-logo-width);
   max-width: 12em;
   padding: 3px 0;
 }
@@ -1336,7 +1324,7 @@ body.sg-reel-full {
   align-self: center;
   margin: 0;
   color: var(--sg-on-video-faint);
-  font-size: var(--sg-tag-text);
+  font-size: var(--sg-meta-size);
 }
 
 .sg-placeholder > button {
@@ -1357,8 +1345,8 @@ body.sg-reel-full {
 .sg-placeholder > button:focus-visible { color: var(--sg-on-video); }
 .sg-placeholder-circle {
   position: relative;
-  width: var(--sg-face-size);
-  height: var(--sg-face-size);
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
   box-sizing: border-box;
   display: grid;

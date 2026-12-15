@@ -217,16 +217,11 @@
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
     "showOCountButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
-    "showPerformerEmbellishment", "studioLogoSize", "performerSize", "tagSize", "buttonSize", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
+    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
 
-  const sizeScale = (value, min, max) => Math.min(max, Math.max(min, Number(value) || 100)) / 100;
   function displayOf(settings) {
     return {
       studio: settings.showStudioChips !== false,
-      logoScale: sizeScale(settings.studioLogoSize, 60, 300),
-      performerScale: sizeScale(settings.performerSize, 60, 200),
-      tagScale: sizeScale(settings.tagSize, 80, 200),
-      buttonScale: sizeScale(settings.buttonSize, 70, 160),
       male: settings.showMalePerformers !== false,
       female: settings.showFemalePerformers !== false,
       other: settings.showOtherGenderPerformers !== false,
@@ -3056,8 +3051,7 @@
 
     if (far) return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key });
 
-    const sizes = { "--sg-logo-scale": display.logoScale, "--sg-performer-scale": display.performerScale, "--sg-tag-scale": display.tagScale, "--sg-button-scale": display.buttonScale };
-    return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key, style: sizes },
+    return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key },
       media,
       paused && playback && !held && h("button", { type: "button", className: "sg-paused", onClick: tapPause, "aria-label": "Play" },
         h(Icon, { icon: Solid.faPlay })),
@@ -3276,18 +3270,6 @@
 
   let lastSection = null;
 
-  function SliderSetting({ value, min, max, step, unit, label, onCommit }) {
-    const [shown, setShown] = useState(value);
-    useEffect(() => setShown(value), [value]);
-    const commit = () => { if (shown !== value) onCommit(shown); };
-    return h("span", { className: "sg-slider" },
-      h("input", {
-        type: "range", className: "custom-range", min, max, step, value: shown, "aria-label": label,
-        onChange: (event) => setShown(Number(event.target.value)), onPointerUp: commit, onKeyUp: commit, onBlur: commit,
-      }),
-      h("output", { className: "sg-slider-value" }, `${shown}${unit}`));
-  }
-
   function TextSetting({ value, placeholder, onCommit }) {
     const [text, setText] = useState(value);
     useEffect(() => setText(value), [value]);
@@ -3344,8 +3326,6 @@
     const row = (key, label, hint, render, extra = {}) => ({ key, label, hint, kind: "row", render, ...extra });
     const chips = (key, label, hint, items, extra = {}) => ({ key, label, hint, kind: "chips", items, ...extra });
     const mlOff = !on("mlEnabled", true) || !forYou;
-    const size = (key, label, hint, min, max, extra = {}) => row(key, label, hint,
-      () => h(SliderSetting, { value: Number(settings[key] ?? 100), min, max, step: 10, unit: "%", label, onCommit: save(key) }), extra);
     const number = (key, label, hint, fallback, min, max, extra = {}) => row(key, label, hint,
       () => h(NumberInput, { value: Number(settings[key] ?? fallback), min, max, label, onCommit: save(key) }), extra);
     const select = (value, options, onChange, label) => h(Form.Control, {
@@ -3473,10 +3453,6 @@
           sw("showPerformerPlaceholderText", "Performer circle text", "Shows \"Add performer\" next to the empty circle after the performers. With ML performer suggestions on, \"Who's this?\" always shows there.", true),
           chips("showOnPosts", "Show on posts", "Title is the scene or image title above the performers. Bookmark adds the scene to your “Stashgifs bookmark” tag in Stash.",
             [["showSceneTitle", "Title", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
-          size("studioLogoSize", "Studio logo size", "How big studio logos show on posts.", 60, 300, { off: settings.showStudioChips === false }),
-          size("performerSize", "Performer size", "How big performer photos and names show on posts.", 60, 200),
-          size("tagSize", "Tag size", "How big tags show on posts.", 80, 200),
-          size("buttonSize", "Button size", "How big the buttons down the side of a post are.", 70, 160),
           chips("performerExtras", "Performer extras", "Age is the age at production (marked *) when the date is known. Rating rings fill around the photo by the performer's rating.",
             [["showProductionAge", "Age", false], ["showStudioChips", "Studio", true], ["showPerformerEmbellishment", "Rating rings", false]]),
           chips("showPerformers", "Show performers", "Other covers trans, intersex and non-binary. Performers without a gender set are always shown. ML performer suggestions don't suggest performers who aren't shown.",

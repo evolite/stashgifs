@@ -39,9 +39,9 @@
   --sg-tour-shadow: var(--sg-glass-shadow), 0 0 28px color-mix(in srgb, var(--sg-accent) 30%, transparent);
   --sg-pill-height: 36px;
   --sg-search-height: 32px;
-  --sg-logo-width: 84px;
-  --sg-logo-height: 26px;
-  --sg-logo-square: 46px;
+  --sg-logo-width: 134px;
+  --sg-logo-height: 42px;
+  --sg-logo-square: 74px;
   --sg-touch: 44px;
   --sg-seek-hit: 1.25rem;
   --sg-action-icon: 1.9rem;

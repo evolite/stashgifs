@@ -126,8 +126,8 @@
   gap: 0.25em;
   width: auto;
   height: auto;
-  min-height: calc(var(--sg-logo-height) * var(--sg-logo-scale, 1));
-  min-width: calc(var(--sg-logo-width) * var(--sg-logo-scale, 1));
+  min-height: var(--sg-logo-height);
+  min-width: var(--sg-logo-width);
   max-width: 12em;
   padding: 3px 0;
 }
@@ -162,7 +162,7 @@
   align-self: center;
   margin: 0;
   color: var(--sg-on-video-faint);
-  font-size: var(--sg-tag-text);
+  font-size: var(--sg-meta-size);
 }
 
 .sg-placeholder > button {
@@ -183,8 +183,8 @@
 .sg-placeholder > button:focus-visible { color: var(--sg-on-video); }
 .sg-placeholder-circle {
   position: relative;
-  width: var(--sg-face-size);
-  height: var(--sg-face-size);
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
   box-sizing: border-box;
   display: grid;

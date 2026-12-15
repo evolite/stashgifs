@@ -215,16 +215,11 @@
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
     "showOCountButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
-    "showPerformerEmbellishment", "studioLogoSize", "performerSize", "tagSize", "buttonSize", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
+    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
 
-  const sizeScale = (value, min, max) => Math.min(max, Math.max(min, Number(value) || 100)) / 100;
   function displayOf(settings) {
     return {
       studio: settings.showStudioChips !== false,
-      logoScale: sizeScale(settings.studioLogoSize, 60, 300),
-      performerScale: sizeScale(settings.performerSize, 60, 200),
-      tagScale: sizeScale(settings.tagSize, 80, 200),
-      buttonScale: sizeScale(settings.buttonSize, 70, 160),
       male: settings.showMalePerformers !== false,
       female: settings.showFemalePerformers !== false,
       other: settings.showOtherGenderPerformers !== false,

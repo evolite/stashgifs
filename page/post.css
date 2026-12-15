@@ -1,12 +1,3 @@
-.sg-reel-post {
-  --sg-tag-text: calc(var(--sg-meta-size) * var(--sg-tag-scale, 1));
-  --sg-face-size: calc(var(--sg-face) * var(--sg-performer-scale, 1));
-  --sg-performer-text: calc(var(--sg-performer-size) * var(--sg-performer-scale, 1));
-  --sg-button: calc(var(--sg-touch) * var(--sg-button-scale, 1));
-  --sg-button-icon: calc(var(--sg-action-icon) * var(--sg-button-scale, 1));
-  --sg-reserve: calc(var(--sg-reel-reserve) + var(--sg-button) - var(--sg-touch));
-}
-
 .sg-reel-info .tag-item.badge {
   border-radius: var(--sg-pill-radius);
   border: 0;
@@ -21,7 +12,7 @@
 .sg-reel-info .tag-item.badge:not(.sg-performer) {
   padding: 4px 0;
   margin: 0;
-  font-size: var(--sg-tag-text);
+  font-size: var(--sg-meta-size);
   font-weight: 500;
   background: none;
   backdrop-filter: none;
@@ -40,7 +31,7 @@
 .sg-reel-info .tag-item.badge.sg-performer {
   padding: 0;
   margin: 0 1rem 0.3rem 0;
-  font-size: var(--sg-performer-text);
+  font-size: var(--sg-performer-size);
   font-weight: 500;
   background: none;
   backdrop-filter: none;
@@ -65,15 +56,15 @@
 .sg-face {
   position: relative;
   flex-shrink: 0;
-  width: var(--sg-face-size);
-  height: var(--sg-face-size);
+  width: 40px;
+  height: 40px;
   margin-right: 0.6rem;
 }
 
 .sg-performer-image {
   display: block;
-  width: var(--sg-face-size);
-  height: var(--sg-face-size);
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   object-fit: cover;
   object-position: top;
@@ -109,11 +100,11 @@
 .sg-face-initial {
   display: grid;
   place-items: center;
-  width: var(--sg-face-size);
-  height: var(--sg-face-size);
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: var(--sg-track);
-  font-size: calc(16px * var(--sg-performer-scale, 1));
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -155,7 +146,7 @@
   border: 0;
   background: none;
   color: var(--sg-accent);
-  font-size: var(--sg-tag-text);
+  font-size: var(--sg-meta-size);
   font-weight: 600;
   line-height: 1;
   text-decoration: none;
