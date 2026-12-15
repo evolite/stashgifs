@@ -73,6 +73,7 @@ Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/m
 | Setting | What it does | Default |
 |---|---|---|
 | Suggest performers | Off, When I ask (click the circle), or Automatically (also types out guesses next to the circle and asks by itself when it recognizes someone new). | Off |
+| — How often it checks | With Automatically: Once (one look when a post starts), Relaxed (again after 2, 4 and 8 seconds, then stops) or Aggressive (every 2 seconds for a minute). Guesses type out only just before a look. | Relaxed |
 | — Match confidence (%) | How sure a face match must be to be suggested (25–95). Try 40–60. | 40 |
 
 ### Tags and studios

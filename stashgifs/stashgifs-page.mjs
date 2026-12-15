@@ -779,7 +779,12 @@
   const LOOK_AGAIN_MS = 3000;
   const AUTO_FIRST = 500;
   const AUTO_GAP = 2000;
-  const AUTO_STOP = 30_000;
+  const TYPE_AHEAD = 2000;
+  const PACES = {
+    once: { grow: 1, stop: AUTO_FIRST },
+    relaxed: { grow: 2, stop: 30_000 },
+    aggressive: { grow: 1, stop: 60_000 },
+  };
   const QUIET_AFTER_CLOSE = 30_000;
 
   function captureFrame(root) {
@@ -1344,6 +1349,7 @@
     const rejected = useRef(new Set());
     useEffect(() => { if (!active) rejected.current.clear(); }, [active]);
     const quietUntil = useRef(0);
+    const [checking, setChecking] = useState(false);
     const autoPaused = useRef(false);
     const peopleRef = useRef(people);
     peopleRef.current = people;
@@ -1417,19 +1423,29 @@
       let next = AUTO_FIRST;
       let gap = AUTO_GAP;
       let checkedStill = false;
+      const pace = PACES[faces.pace] || PACES.relaxed;
       const step = 250;
+      let shown = null;
+      const show = (on) => {
+        if (shown === on) return;
+        shown = on;
+        setChecking(on);
+      };
+      show(true);
       const timer = setInterval(async () => {
         const element = video.current;
         const playing = Boolean(element && !element.paused && element.readyState >= 2);
         if (hasPlayback ? !playing : checkedStill) return;
         played += step;
+        show(busy || (next <= pace.stop && next - played <= TYPE_AHEAD));
         if (played < next || busy) return;
-        if (played > AUTO_STOP) {
+        if (played > pace.stop) {
           clearInterval(timer);
+          show(false);
           return;
         }
         next = played + gap;
-        gap *= 2;
+        gap *= pace.grow;
         if (askingRef.current || editingRef.current || Date.now() < quietUntil.current) return;
         if (!hasPlayback) checkedStill = true;
         busy = true;
@@ -1450,6 +1466,7 @@
       return () => {
         live = false;
         clearInterval(timer);
+        setChecking(false);
       };
     }, [faces, active, held, hasPlayback, client, post, onSetPaused]);
     useEffect(() => {
@@ -1458,7 +1475,7 @@
       setAsking(null);
       setSuggested(null);
     }, [active]);
-    return { asking, askFaces, closeFaces, noFace, checkLater, suggested, setSuggested, searchingAgain, rejected };
+    return { asking, askFaces, closeFaces, noFace, checkLater, suggested, setSuggested, searchingAgain, checking, rejected };
   }
 
   function faceItemOf(post, element, playback) {
@@ -2839,7 +2856,7 @@
     editingRef.current = editing;
     const hasPlayback = Boolean(playback);
     const closedAt = useRef(0);
-    const { asking, askFaces, closeFaces, noFace, checkLater, suggested, setSuggested, searchingAgain, rejected } = useWhosThis({
+    const { asking, askFaces, closeFaces, noFace, checkLater, suggested, setSuggested, searchingAgain, checking, rejected } = useWhosThis({
       client, post, faces, active, held, box, video, playback, playbackRef, hasPlayback, people, editingRef, closedAt, onSetPaused,
     });
     useEffect(() => {
@@ -3159,7 +3176,7 @@
               h("div", null,
                 h("span", { className: "sg-face", "aria-hidden": "true" },
                   h("span", { className: "sg-placeholder-circle" }, h("span", { className: faces && !editing ? "sg-ml-text" : "sg-placeholder-mark" }, faces && !editing ? "?" : "+"))),
-                (faces || display.placeholderText) && !editing && (people.length === 0 || suggestedName || searchingAgain) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active: active && (faces.auto || searchingAgain), paused, still: "Who's this?", target: suggestedName }) : "Add performer")))),
+                (faces || display.placeholderText) && !editing && (people.length === 0 || suggestedName || searchingAgain) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active: active && (checking || searchingAgain), paused, still: "Who's this?", target: suggestedName }) : "Add performer")))),
           editing && PerformerSelect && h("div", { className: "sg-edit sg-edit-inline sg-edit-people" },
             h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),
         h("div", { className: "sg-post-row" },
@@ -3506,9 +3523,12 @@
             () => h(ForYouMix, { settings, onSave }), { sub: true, off: mlOff }),
         ]],
         ["Performers", [
-          row("performerSuggestions", "Suggest performers", "When I ask: when you click the circle after the performers. Automatically: also types out guesses next to the circle, and pauses and asks when someone new is recognised.",
+          row("performerSuggestions", "Suggest performers", "When I ask: when you click the circle after the performers. Automatically: also looks by itself while a post plays, types guesses next to the circle while it looks, and pauses and asks when someone new is recognised.",
             () => select(!on("aiPerformerSuggestions") ? "off" : on("aiAutoSuggestions") ? "auto" : "ask", [["off", "Off"], ["ask", "When I ask"], ["auto", "Automatically"]],
               (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), { off: mlOff }),
+          row("aiCheckPace", "How often it checks", "Once: one look when a post starts. Relaxed: looks again after 2, 4 and 8 seconds, then stops. Aggressive: every 2 seconds for a minute. It types guesses only just before a look.",
+            () => select(["once", "relaxed", "aggressive"].includes(settings.aiCheckPace) ? settings.aiCheckPace : "relaxed", [["once", "Once"], ["relaxed", "Relaxed"], ["aggressive", "Aggressive"]],
+              (value) => onSave({ aiCheckPace: value }), "How often it checks"), { sub: true, off: mlOff || !on("aiPerformerSuggestions") || !on("aiAutoSuggestions") }),
           number("aiAutoThreshold", "Match confidence (%)", "How sure a face match must be to be suggested, in the pop-up and when you ask: 25–95, default 40. Try 40–60; lower finds more but is wrong more often.", 40, 25, 95,
             { sub: true, off: mlOff || !on("aiPerformerSuggestions") }),
         ]],
@@ -3590,6 +3610,7 @@
     const threshold = Number(settings.aiAutoThreshold);
     return {
       auto: settings.aiAutoSuggestions === true,
+      pace: settings.aiCheckPace,
       threshold: Math.min(95, Math.max(25, Number.isFinite(threshold) && threshold > 0 ? threshold : 40)) / 100,
       text: Boolean(caps.text),
       genders: shownGenders(settings),

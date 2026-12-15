@@ -457,7 +457,7 @@
     editingRef.current = editing;
     const hasPlayback = Boolean(playback);
     const closedAt = useRef(0);
-    const { asking, askFaces, closeFaces, noFace, checkLater, suggested, setSuggested, searchingAgain, rejected } = useWhosThis({
+    const { asking, askFaces, closeFaces, noFace, checkLater, suggested, setSuggested, searchingAgain, checking, rejected } = useWhosThis({
       client, post, faces, active, held, box, video, playback, playbackRef, hasPlayback, people, editingRef, closedAt, onSetPaused,
     });
     useEffect(() => {
@@ -777,7 +777,7 @@
               h("div", null,
                 h("span", { className: "sg-face", "aria-hidden": "true" },
                   h("span", { className: "sg-placeholder-circle" }, h("span", { className: faces && !editing ? "sg-ml-text" : "sg-placeholder-mark" }, faces && !editing ? "?" : "+"))),
-                (faces || display.placeholderText) && !editing && (people.length === 0 || suggestedName || searchingAgain) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active: active && (faces.auto || searchingAgain), paused, still: "Who's this?", target: suggestedName }) : "Add performer")))),
+                (faces || display.placeholderText) && !editing && (people.length === 0 || suggestedName || searchingAgain) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active: active && (checking || searchingAgain), paused, still: "Who's this?", target: suggestedName }) : "Add performer")))),
           editing && PerformerSelect && h("div", { className: "sg-edit sg-edit-inline sg-edit-people" },
             h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),
         h("div", { className: "sg-post-row" },

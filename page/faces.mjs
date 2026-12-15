@@ -5,7 +5,12 @@
   const LOOK_AGAIN_MS = 3000;
   const AUTO_FIRST = 500;
   const AUTO_GAP = 2000;
-  const AUTO_STOP = 30_000;
+  const TYPE_AHEAD = 2000;
+  const PACES = {
+    once: { grow: 1, stop: AUTO_FIRST },
+    relaxed: { grow: 2, stop: 30_000 },
+    aggressive: { grow: 1, stop: 60_000 },
+  };
   const QUIET_AFTER_CLOSE = 30_000;
 
   function captureFrame(root) {
@@ -570,6 +575,7 @@
     const rejected = useRef(new Set());
     useEffect(() => { if (!active) rejected.current.clear(); }, [active]);
     const quietUntil = useRef(0);
+    const [checking, setChecking] = useState(false);
     const autoPaused = useRef(false);
     const peopleRef = useRef(people);
     peopleRef.current = people;
@@ -643,19 +649,29 @@
       let next = AUTO_FIRST;
       let gap = AUTO_GAP;
       let checkedStill = false;
+      const pace = PACES[faces.pace] || PACES.relaxed;
       const step = 250;
+      let shown = null;
+      const show = (on) => {
+        if (shown === on) return;
+        shown = on;
+        setChecking(on);
+      };
+      show(true);
       const timer = setInterval(async () => {
         const element = video.current;
         const playing = Boolean(element && !element.paused && element.readyState >= 2);
         if (hasPlayback ? !playing : checkedStill) return;
         played += step;
+        show(busy || (next <= pace.stop && next - played <= TYPE_AHEAD));
         if (played < next || busy) return;
-        if (played > AUTO_STOP) {
+        if (played > pace.stop) {
           clearInterval(timer);
+          show(false);
           return;
         }
         next = played + gap;
-        gap *= 2;
+        gap *= pace.grow;
         if (askingRef.current || editingRef.current || Date.now() < quietUntil.current) return;
         if (!hasPlayback) checkedStill = true;
         busy = true;
@@ -676,6 +692,7 @@
       return () => {
         live = false;
         clearInterval(timer);
+        setChecking(false);
       };
     }, [faces, active, held, hasPlayback, client, post, onSetPaused]);
     useEffect(() => {
@@ -684,7 +701,7 @@
       setAsking(null);
       setSuggested(null);
     }, [active]);
-    return { asking, askFaces, closeFaces, noFace, checkLater, suggested, setSuggested, searchingAgain, rejected };
+    return { asking, askFaces, closeFaces, noFace, checkLater, suggested, setSuggested, searchingAgain, checking, rejected };
   }
 
   function faceItemOf(post, element, playback) {

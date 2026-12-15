@@ -180,9 +180,12 @@
             () => h(ForYouMix, { settings, onSave }), { sub: true, off: mlOff }),
         ]],
         ["Performers", [
-          row("performerSuggestions", "Suggest performers", "When I ask: when you click the circle after the performers. Automatically: also types out guesses next to the circle, and pauses and asks when someone new is recognised.",
+          row("performerSuggestions", "Suggest performers", "When I ask: when you click the circle after the performers. Automatically: also looks by itself while a post plays, types guesses next to the circle while it looks, and pauses and asks when someone new is recognised.",
             () => select(!on("aiPerformerSuggestions") ? "off" : on("aiAutoSuggestions") ? "auto" : "ask", [["off", "Off"], ["ask", "When I ask"], ["auto", "Automatically"]],
               (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), { off: mlOff }),
+          row("aiCheckPace", "How often it checks", "Once: one look when a post starts. Relaxed: looks again after 2, 4 and 8 seconds, then stops. Aggressive: every 2 seconds for a minute. It types guesses only just before a look.",
+            () => select(["once", "relaxed", "aggressive"].includes(settings.aiCheckPace) ? settings.aiCheckPace : "relaxed", [["once", "Once"], ["relaxed", "Relaxed"], ["aggressive", "Aggressive"]],
+              (value) => onSave({ aiCheckPace: value }), "How often it checks"), { sub: true, off: mlOff || !on("aiPerformerSuggestions") || !on("aiAutoSuggestions") }),
           number("aiAutoThreshold", "Match confidence (%)", "How sure a face match must be to be suggested, in the pop-up and when you ask: 25–95, default 40. Try 40–60; lower finds more but is wrong more often.", 40, 25, 95,
             { sub: true, off: mlOff || !on("aiPerformerSuggestions") }),
         ]],
@@ -264,6 +267,7 @@
     const threshold = Number(settings.aiAutoThreshold);
     return {
       auto: settings.aiAutoSuggestions === true,
+      pace: settings.aiCheckPace,
       threshold: Math.min(95, Math.max(25, Number.isFinite(threshold) && threshold > 0 ? threshold : 40)) / 100,
       text: Boolean(caps.text),
       genders: shownGenders(settings),
