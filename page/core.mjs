@@ -4,7 +4,7 @@
   const h = React.createElement;
   const { useState, useEffect, useRef, useCallback, useMemo } = React;
   const { Link, useLocation } = api.libraries.ReactRouterDOM;
-  const { Button, Nav, Badge, Overlay, Popover, Modal, Form, Card } = api.libraries.Bootstrap;
+  const { Button, Nav, Badge, Overlay, Popover, Modal, Form, Card, Collapse } = api.libraries.Bootstrap;
   const { gql, useApolloClient } = api.libraries.Apollo;
   const Solid = api.libraries.FontAwesomeSolid;
   const useIntl = api.libraries.Intl?.useIntl ?? (() => null);

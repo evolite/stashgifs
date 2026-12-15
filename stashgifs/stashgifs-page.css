@@ -863,11 +863,15 @@ body.sg-reel-full {
 .sg-settings-content .setting .sub-heading { font-size: 0.78rem; margin: 0.1rem 0 0; opacity: 0.7; }
 .sg-settings-content .setting.sg-settings-sub { padding-left: 2.25rem; }
 .sg-settings-content .setting.sg-settings-sub2 { padding-left: 3.75rem; }
-.sg-settings-content .setting-group { width: auto; padding: 0; border: 0; border-top: 1px solid var(--sg-pill-bg); }
-.sg-settings-content .setting-group:first-child { border-top: 0; }
-.sg-settings-content .setting-group > .setting { cursor: pointer; }
-.sg-settings-content .setting-group .collapsible-section .setting { margin: 0; padding-top: 0.45rem; padding-bottom: 0.45rem; padding-right: 0.75rem; }
-.sg-settings-content .setting-group-collapse-button { padding: 0; color: var(--sg-muted); }
+.sg-settings-content .sg-settings-group { border-top: 1px solid var(--sg-pill-bg); }
+.sg-settings-content .sg-settings-group:first-child { border-top: 0; }
+.sg-settings-content .sg-settings-group-head { cursor: pointer; }
+.sg-settings-content .sg-settings-group-head > div:last-child { display: flex; align-items: center; gap: 0.5rem; }
+.sg-settings-content .sg-settings-group-bare { flex-wrap: nowrap; }
+.sg-settings-content .sg-settings-group-bare > div:first-child { flex: 1 1 0; }
+.sg-settings-content .sg-settings-group-bare > div:last-child { flex: 0 0 auto; min-width: 0; }
+.sg-settings-content .sg-settings-chevron { padding: 0.25rem; color: var(--sg-muted); line-height: 1; }
+.sg-settings-content .sg-settings-chevron:hover, .sg-settings-content .sg-settings-chevron:focus-visible { color: var(--sg-text); }
 .sg-settings-content .setting .custom-switch { margin-right: -0.5rem; }
 .sg-settings-control { display: flex; justify-content: flex-end; min-width: 0; margin: 0; padding: 0; border: 0; }
 .sg-settings-content .setting.sg-settings-off { opacity: 0.45; }

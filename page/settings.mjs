@@ -206,8 +206,20 @@
     ];
   }
 
+  function SettingsGroup({ id, className, heading, label, hint, top, open: startOpen, children }) {
+    const Setting = component("Setting");
+    const Icon = component("Icon");
+    const [open, setOpen] = useState(startOpen);
+    const toggle = () => setOpen((value) => !value);
+    return h("div", { className: "sg-settings-group" },
+      h(Setting, { id, className: `${className} sg-settings-group-head${top ? "" : " sg-settings-group-bare"}`, heading, subHeading: hint || undefined, onClick: (event) => { if (!event.target.closest("a, button")) toggle(); } },
+        top,
+        h(Button, { variant: "link", className: "sg-settings-chevron", "aria-expanded": open, "aria-label": open ? `Hide ${label}` : `Show ${label}`, onClick: toggle },
+          Icon && h(Icon, { icon: open ? Solid.faChevronUp : Solid.faChevronDown }))),
+      h(Collapse, { in: open }, h("div", null, children)));
+  }
+
   function SettingsRow({ item, settings, onSave, searching }) {
-    const SettingGroup = component("SettingGroup");
     const Setting = component("Setting");
     const BooleanSetting = component("BooleanSetting");
     const className = [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off"].filter(Boolean).join(" ");
@@ -222,11 +234,8 @@
     if (children?.length) {
       const rows = children.map((child) => h(SettingsRow, { key: child.key, item: child, settings, onSave, searching }));
       const top = item.kind === "chips" ? null : control();
-      return SettingGroup
-        ? h(SettingGroup, {
-          key: searching ? "open" : "shut", collapsible: true, collapsedDefault: !searching, topLevel: top,
-          settingProps: { id: `sg-row-${item.key}`, className, heading: item.heading ?? item.label, subHeading: item.hint || undefined },
-        }, rows)
+      return Setting && Collapse
+        ? h(SettingsGroup, { key: searching ? "open" : "shut", id: `sg-row-${item.key}`, className, heading: item.heading ?? item.label, label: item.label, hint: item.hint, top, open: searching }, rows)
         : h(React.Fragment, null, h(SettingsRow, { item: { ...item, kind: "row", children: null, render: () => top }, settings, onSave }), rows);
     }
     if (item.kind === "switch" && BooleanSetting && !item.off) {
