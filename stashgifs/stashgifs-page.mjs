@@ -8,6 +8,7 @@
   const { Button, Nav, Badge, Overlay, Popover, Modal, Form, Card } = api.libraries.Bootstrap;
   const { gql, useApolloClient } = api.libraries.Apollo;
   const Solid = api.libraries.FontAwesomeSolid;
+  const useIntl = api.libraries.Intl?.useIntl ?? (() => null);
   const FontAwesomeIcon = api.libraries.ReactFontAwesome.FontAwesomeIcon;
 
   const PATH = "/plugins/stashgifs";
@@ -1978,6 +1979,8 @@
     bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onToggleMute, onVolume, onSimilar, onDone, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
+    const intl = useIntl();
+    const number = (value) => (intl ? intl.formatNumber(value ?? 0) : Number(value ?? 0).toLocaleString());
     const [rating, setRating] = useState(post.rating100);
     const [oCount, setOCount] = useState(post.oCount);
     const [tags, setTags] = useState(post.ownTags);
@@ -2467,10 +2470,10 @@
         }, h(Icon, { icon: Solid.faPen })),
         canSimilar && h(Button, { variant: "secondary", className: "sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)" },
           h(AppIcon, { svg: ICONS.SIMILAR_SVG })),
-        display.views && views != null && h(Button, { variant: "secondary", className: "sg-round sg-views", tabIndex: -1, title: `Played ${views} times` },
-          h(AppIcon, { svg: ICONS.EYE_SVG }), h("span", { className: "sg-count" }, views)),
+        display.views && views != null && h(Button, { variant: "secondary", className: "sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} times` },
+          h(AppIcon, { svg: ICONS.EYE_SVG }), h("span", { className: "sg-count" }, number(views))),
         display.oCount && h(Button, { variant: "secondary", className: "sg-round sg-o", onClick: addO, title: "Add O (O)" },
-          h(AppIcon, { svg: ICONS.OCOUNT_SVG }), h("span", { className: "sg-count" }, oCount)),
+          h(AppIcon, { svg: ICONS.OCOUNT_SVG }), h("span", { className: "sg-count" }, number(oCount))),
         display.rating && h(RatingButton, { value100: rating, onChange: rate }),
         playback && h("div", { className: "sg-volume" },
           h("div", { className: "sg-volume-pop" },
