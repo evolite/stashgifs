@@ -1690,6 +1690,8 @@ body.sg-reel-full {
 @media (prefers-reduced-motion: reduce) { .sg-faces-ask { transition: none; } }
 .sg-faces-read { display: block; margin-top: 0.2rem; overflow-wrap: anywhere; pointer-events: auto; user-select: text; cursor: text; }
 .sg-faces-read q { color: var(--sg-on-video); }
+.sg-faces-read-handles { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; vertical-align: middle; }
+.sg-faces-read .sg-faces-profile { cursor: pointer; }
 .sg-faces-profiles { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.15rem 0 0.1rem; }
 .sg-faces-profile {
   display: inline-flex;

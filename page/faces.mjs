@@ -87,10 +87,18 @@
   const NOTHING_WRITTEN = { people: [], text: "", seen: [], profiles: [], cam: false };
   const READ_MAX = 60;
   const seenOn = (read) => {
-    const handles = [...new Set((read.handles || []).map((handle) => `@${handle.handle}`))];
-    const words = handles.length > 0 ? handles.join(" ") : distinctLines(read.text || []).join(" · ");
-    return words ? [words.length > READ_MAX ? `${words.slice(0, READ_MAX - 1)}…` : words] : [];
+    const handles = [...new Map((read.handles || []).map((handle) => [handle.handle, handle])).values()];
+    if (handles.length > 0) return [{ handles: handles.map(({ handle, host, url }) => ({ handle, host, url })) }];
+    const words = distinctLines(read.text || []).join(" · ");
+    return words ? [{ text: words.length > READ_MAX ? `${words.slice(0, READ_MAX - 1)}…` : words }] : [];
   };
+  const profileLink = (profile) => h("a", {
+    key: profile.url, className: "sg-faces-profile", href: profile.url, target: "_blank", rel: "noopener noreferrer", title: `Open @${profile.handle} on ${profile.host}`,
+  }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }), ` @${profile.handle}`, h("span", { className: "sg-faces-profile-host" }, profile.host));
+  const readOnScreen = (seen) => seen.length > 0 && h("span", { className: "sg-faces-source sg-faces-read" }, "Read on screen: ",
+    seen[0].handles
+      ? h("span", { className: "sg-faces-read-handles" }, seen[0].handles.map((handle) => (handle.url ? profileLink(handle) : h("q", { key: handle.handle }, `@${handle.handle}`))))
+      : h("q", null, seen[0].text));
   const editDistance = (a, b) => {
     let row = Array.from({ length: b.length + 1 }, (_, i) => i);
     for (let i = 1; i <= a.length; i++) {
@@ -329,7 +337,7 @@
     const [searching, setSearching] = useState(false);
     const [seen, setSeen] = useState([]);
     const [camRead, setCamRead] = useState(false);
-    const readLine = seen.length > 0 && h("span", { className: "sg-faces-source sg-faces-read" }, "Read on screen: ", h("q", null, seen[0]));
+    const readLine = readOnScreen(seen);
     const PerformerSelect = component("PerformerSelect");
 
     useEffect(() => {
@@ -467,9 +475,7 @@
             h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}${shown.picked ? "" : "?"}`),
             (camRead || shown.profiles) && h("div", { className: "sg-faces-profiles" },
               camRead && h("span", { className: "sg-faces-profile sg-faces-cam", title: "A cam recording: a cam site's overlay is on screen" }, h(Icon, { icon: Solid.faVideo }), " Cam"),
-              (shown.profiles || []).map((profile) => h("a", {
-              key: profile.url, className: "sg-faces-profile", href: profile.url, target: "_blank", rel: "noopener noreferrer", title: `Open @${profile.handle} on ${profile.host}`,
-            }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }), ` @${profile.handle}`, h("span", { className: "sg-faces-profile-host" }, profile.host)))),
+              (shown.profiles || []).map(profileLink)),
             !shown.picked && readLine)),
         info && details.length > 0 && h("div", { className: "sg-faces-details" },
           h("h3", null, matchName(shown)),
