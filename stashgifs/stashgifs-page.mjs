@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"10.3.2","items":["Who's this? suggests one performer at a time, with links to the profiles shown on screen","Studios show their logo instead of the name","Favorites can be a feed tab, and a search stays as a tab you can go back to","A shorter header on phones and tablets"]};
+  const WHATS_NEW = {"version":"10.4.0","items":["Who's this? links each @handle read on screen to its profile, even when no performer matches yet","Lite mode is a setting: Automatic, On or Off","Change or clear a post's studio in edit mode, and set how big studio logos show","The seek bar is easier to grab and can be dragged"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;

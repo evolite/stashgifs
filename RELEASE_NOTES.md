@@ -11,6 +11,36 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [10.4.0] - 2026-12-15
+
+### Highlights
+
+- Who's this? links each @handle read on screen to its profile, even when no performer matches yet
+- Lite mode is a setting: Automatic, On or Off
+- Change or clear a post's studio in edit mode, and set how big studio logos show
+- The seek bar is easier to grab and can be dragged
+
+### Features
+
+- Who's this? turns each @handle read on screen into a link to its profile (Reddit, OnlyFans and others) when StashNet knows the page, so a handle without a performer still links.
+- Who's this? shows at least a 90% match when the face matches and the performer's name is read on screen.
+- Lite mode is in Settings → Display: Automatic (slow devices and less-motion systems), On or Off. It's saved in each browser.
+- Edit mode can change or clear the studio with Stash's studio picker.
+- A Studio logo size slider in Display settings; square logos get a bigger square box.
+- A suggested studio pops in as its logo, centred on the same line as the text.
+- What's new says when a newer StashGifs is out.
+- The seek bar has a bigger hit area and follows your finger or mouse while dragging; swiping up or down on it still moves the feed.
+- The standalone app is gone: the GIFs page is all of StashGifs, and the "Use the standalone StashGifs app" setting is removed.
+
+### Bug Fixes
+
+- The views, O and rating buttons line their icons up with the other buttons; the edit pencil is the same size as the rest.
+- Videos Stash has to convert stop using CPU when you're not watching them: only the post on screen streams, and a paused one picks up at the same second.
+- Who's this? waits 20 seconds between automatic checks instead of asking StashNet every few seconds.
+- A studio whose picture is a square photo shows its name instead of a tiny picture, and so does a logo that fails to load.
+- Who's this? titles wrap instead of being cut off.
+- Layout clean-up: tab labels are centred, tabs scroll at every width, icon buttons are one size and the settings footer stacks on phones.
+
 ## [10.3.2] - 2026-12-15
 
 ### Highlights
