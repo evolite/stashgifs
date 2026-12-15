@@ -1653,6 +1653,18 @@ body.sg-reel-full {
 .sg-faces-read { display: block; margin-top: 0.2rem; overflow-wrap: anywhere; pointer-events: auto; user-select: text; cursor: text; }
 .sg-faces-read q { color: var(--sg-on-video); }
 
+.sg-cam {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  line-height: 1;
+  padding: 0.2em 0.55em;
+  border-radius: var(--sg-pill-radius);
+  background: var(--sg-pill-bg);
+  color: var(--sg-on-video);
+  font-size: var(--sg-meta-size);
+}
+
 .sg-edit .react-select__control {
   min-height: 40px;
   padding: 0.15rem 0.3rem 0.15rem 0.5rem;

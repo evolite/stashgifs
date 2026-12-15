@@ -555,3 +555,15 @@
 @media (prefers-reduced-motion: reduce) { .sg-faces-ask { transition: none; } }
 .sg-faces-read { display: block; margin-top: 0.2rem; overflow-wrap: anywhere; pointer-events: auto; user-select: text; cursor: text; }
 .sg-faces-read q { color: var(--sg-on-video); }
+
+.sg-cam {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  line-height: 1;
+  padding: 0.2em 0.55em;
+  border-radius: var(--sg-pill-radius);
+  background: var(--sg-pill-bg);
+  color: var(--sg-on-video);
+  font-size: var(--sg-meta-size);
+}
