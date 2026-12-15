@@ -1621,6 +1621,33 @@
     return seconds < 3 && watched < 0.3 ? -1 : 0;
   }
 
+  const WATCH_KEY = "stashgifs-watch-lengths";
+  const WATCH_KEPT = 100;
+  const WATCH_MIN = 20;
+  const WATCH_TOP = 0.2;
+  const LENGTHS = [10, 30, 120, 600];
+
+  function lengthGroup(duration) {
+    if (!(duration > 0)) return "image";
+    const at = LENGTHS.findIndex((limit) => duration < limit);
+    return String(at < 0 ? LENGTHS.length : at);
+  }
+
+  function watchedWell(seconds, duration, score) {
+    const groups = readJSON(WATCH_KEY, {}) || {};
+    const group = lengthGroup(duration);
+    const past = groups[group] || [];
+    groups[group] = [...past, seconds].slice(-WATCH_KEPT);
+    try {
+      localStorage.setItem(WATCH_KEY, JSON.stringify(groups));
+    } catch {
+      return score >= 1;
+    }
+    if (past.length < WATCH_MIN) return score >= 1;
+    const sorted = [...past].sort((a, b) => a - b);
+    return score > 0 && seconds > sorted[Math.floor(sorted.length * (1 - WATCH_TOP))];
+  }
+
   function noteLike(post) {
     if (!post.similar) return;
     const key = `${post.similar.type}:${post.similar.id}`;
@@ -2383,8 +2410,9 @@
       return () => {
         clearInterval(timer);
         const score = engagement(watch.seconds, watch.duration);
+        const well = watch.seconds >= 1 && watchedWell(watch.seconds, watch.duration, score);
         if (!score) return;
-        if (score >= 1) noteLike(post);
+        if (well) noteLike(post);
         if (score > 0) likedRef.current(post);
       };
     }, [activePost?.key, tracking]);
