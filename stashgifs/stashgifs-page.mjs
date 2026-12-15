@@ -3500,10 +3500,8 @@
         h("div", { className: "sg-panel-row" },
         h("div", { className: "sg-tabs", role: "tablist" },
           tabs.map(tabButton),
-          special && h("button", {
-            type: "button", role: "tab", className: "sg-tab sg-tab-similar", "aria-selected": "true", onClick: () => setSpecial(null),
-            title: special.kind === "find" ? "Leave the visual search" : special.kind === "filter" ? "Leave this saved filter" : "Leave More like this",
-          }, special.kind === "filter" ? `${special.name} ` : h("span", { className: "sg-ml-text" }, special.kind === "find" ? `“${special.text}”` : "More like this"), " ", h(Icon, { icon: Solid.faXmark }))),
+          special && h("button", { type: "button", role: "tab", className: "sg-tab sg-tab-similar", "aria-selected": "true" },
+            special.kind === "filter" ? special.name : h("span", { className: "sg-ml-text" }, special.kind === "find" ? special.text : "More like this"))),
         h(SearchBox, { inputRef: searchInput, visual: Boolean(caps?.search), saved: savedOptions, hides: searchHides, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch }),
         h("div", { className: "sg-panel-actions" },
             h(Button, {
