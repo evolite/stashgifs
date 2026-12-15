@@ -11,6 +11,25 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [10.2.2] - 2026-12-15
+
+### Highlights
+
+- For you is always the first tab while ML is on, and works from day one: until you've liked something it shows the same mix as Everything
+- "Is this?" shows the text it read on screen, so you can see reading works (and copy it)
+- Picking a performer from the search asks you to confirm first
+
+### Features
+
+- For you sits first and Everything last; Feeds picks up to two of your own in between
+- The text read on screen shows under a suggestion and when no one is recognised, once per watermark, and can be selected and copied
+- A performer picked from the search shows the same Is this view as an ML suggestion; No closes it
+
+### Bug Fixes
+
+- For you no longer shows "StashNet: nothing_liked" for new users, and other StashNet problems read in plain words
+- A real suggestion finishes typing while the post is paused; only the guessing stops
+
 ## [10.2.1] - 2026-12-15
 
 ### Highlights

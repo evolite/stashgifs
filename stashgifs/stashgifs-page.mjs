@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"10.2.1","items":["\"Is this?\" has Let me check: the guess waits in a small photo card while the post plays on","No one recognised? Click the ? to search for them, or add someone new","Setting both feeds to None keeps just Everything again"]};
+  const WHATS_NEW = {"version":"10.2.2","items":["For you is always the first tab while ML is on, and works from day one: until you've liked something it shows the same mix as Everything","\"Is this?\" shows the text it read on screen, so you can see reading works (and copy it)","Picking a performer from the search asks you to confirm first"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
