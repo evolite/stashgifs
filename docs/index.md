@@ -14,4 +14,4 @@ One endless, looping feed of your library. Nothing leaves your network.
 
 ## Get started
 
-See [Installation](getting-started/installation.md).
+See [Installation](getting-started/installation.md). The first time you open the GIFs page, it offers a [short tour](getting-started/installation.md#take-the-tour).

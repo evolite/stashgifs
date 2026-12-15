@@ -2842,7 +2842,7 @@
     ["Shortcuts", "Every keyboard shortcut. Buttons show theirs when you hover them."],
   ];
 
-  function tourSteps({ stashNet, ml, faces }) {
+  function tourSteps({ stashNet, ml, similar, faces }) {
     const mlText = !stashNet
       ? withStashNetLinks("For you, More like this, search by what's in the picture and performer suggestions come with StashNet. Install it whenever you like; there's nothing else to set up.")
       : ml
@@ -2853,7 +2853,8 @@
       { target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. Everything is always on the right; pick up to two more in Settings. Click the open tab again for a fresh shuffle." },
       { target: ".sg-search", placement: "bottom", title: "Search", text: "Find tags, performers, studios and saved filters. Press / to jump here." },
       { title: "ML", text: mlText, next: "OK" },
-      { target: ".sg-favorite", placement: "left", title: "Like", text: "Click the heart to like this post: it goes into your favorites in Stash. Click it again to undo. F does the same.", click: true },
+      { target: ".sg-reel-actions", placement: "left", title: "Your buttons", text: "Use these to interact with the post: like it, bookmark it, edit its tags and performers, add an O, rate it, or open it in Stash. Hover a button to see its key." },
+      ...(similar ? [{ target: ".sg-similar", placement: "left", title: "More like this", text: "The wand fills the feed with posts that look like this one. S does the same." }] : []),
       faces
         ? { target: ".sg-placeholder button", placement: "top", title: "Who's this?", text: "Click the circle and ML suggests who's in this post. Pick one to add them.", click: true }
         : { target: ".sg-placeholder button", placement: "top", title: "Add a performer", text: "Click the circle to add who's in this post.", click: true },
@@ -3373,7 +3374,7 @@
     const mlOn = settings.mlEnabled !== false;
     const caps = useMemo(() => (stashNet && !mlOn ? { ...stashNet, forYou: false, similar: false, search: false, identify: false, text: false, studio: false } : stashNet), [stashNet, mlOn]);
     const faces = useMemo(() => facesOf(settings, caps), [settings, caps]);
-    const tour = useMemo(() => tourSteps({ stashNet: Boolean(stashNet?.forYou), ml: Boolean(caps?.forYou), faces: Boolean(faces) }), [stashNet, caps, faces]);
+    const tour = useMemo(() => tourSteps({ stashNet: Boolean(stashNet?.forYou), ml: Boolean(caps?.forYou), similar: Boolean(caps?.similar), faces: Boolean(faces) }), [stashNet, caps, faces]);
     const tourSection = tourStep === null ? null : tour[tourStep]?.section ?? null;
     const showSettings = settingsOpen || Boolean(tourSection);
     const moveTour = useCallback((next) => {

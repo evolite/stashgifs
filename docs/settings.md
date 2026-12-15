@@ -1,23 +1,28 @@
 # Settings
 
-Open them with the gear button in the top bar. They're saved in Stash and shared with the standalone app.
+Open them with the gear button in the top bar. They're saved in Stash and shared with the standalone app. Use the search box at the top to find one. **Take the tour** at the bottom starts the [tour](getting-started/installation.md#take-the-tour) again.
 
 ## ML
 
-Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/ml.md).
+Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/ml.md). While ML is off or StashNet isn't installed, these settings are greyed out.
 
 | Setting | What it does | Default |
 |---|---|---|
 | ML features | Turns all ML features on or off. | On |
 | — For you: random (%) | Share of For you picked at random, so it learns what else you like (0–50). | 20 |
 | — For you: never watched (%) | Share of For you kept for posts you have never watched (0–50). | 20 |
-| Placeholder text | Shows "Who's this?" or "Add performer" next to the empty circle after the performers. | On |
-| Suggest performers | Off, When I ask, or Automatically (also asks by itself when it recognizes someone new). | Off |
-| — Match confidence (%) | How sure a face match must be to be suggested (25–95). Try 40–60. | 40 |
-| Suggest tags and studio while playing | Suggests tags from similar posts and the studio a watermark names. | Off |
+| — Suggest tags and studio while playing | Suggests tags from similar posts and the studio a watermark names. | Off |
 | — Set the studio automatically | Sets the studio when a post has none and its watermark names one. | Off |
-| Add only from suggestions | Hides the search when you add tags or performers. | Off |
-| Search shows | Tags, Performers, Studios and Saved filters in the search box. | All |
+| — Add only from suggestions | Hides the search when you add tags or performers. | Off |
+| — Search shows | Tags, Performers, Studios and Saved filters in the search box. Turn one off to search by what is in the picture instead. | All |
+
+### Performers
+
+| Setting | What it does | Default |
+|---|---|---|
+| Placeholder text | Shows "Who's this?" or "Add performer" next to the empty circle after the performers. | On |
+| Suggest performers | Off, When I ask, or Automatically (also asks by itself when it recognizes someone new). Needs ML. | Off |
+| — Match confidence (%) | How sure a face match must be to be suggested (25–95). Try 40–60. | 40 |
 
 ## Content
 

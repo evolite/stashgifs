@@ -11,7 +11,13 @@ Install StashGifs from the Stash plugin index, then open the GIFs page.
 
 ## Open the GIFs page
 
-It opens full screen. Press <kbd>,</kbd> to show Stash's menu again.
+It opens full screen. Press <kbd>,</kbd> to show Stash's menu again. To change how it opens, set **Settings → Display → Open**.
+
+## Take the tour
+
+The first time you open the GIFs page, it asks **Take a quick tour?** Click **Yes** to see the feeds, search, ML, the buttons on a post and each part of the settings, or **No** to skip it. It asks only once.
+
+To take it later, open the settings (gear button) and click **Take the tour** at the bottom.
 
 ## Use the standalone app
 
@@ -24,9 +30,6 @@ The app and the GIFs page share the same settings.
 
 ## Turn on ML
 
-ML features need [StashNet](https://github.com/evolite/stashnet) installed in Stash.
-
-1. On the GIFs page, click the gear button.
-2. Go to **ML** and turn on **ML features**.
+ML features need [StashNet](https://github.com/evolite/stashnet) installed in Stash. Once it is, they're on: there's nothing else to set up. To turn them off, open the gear button → **ML** and turn off **ML features**.
 
 See [ML features](../using/ml.md).

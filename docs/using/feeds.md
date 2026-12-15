@@ -6,7 +6,7 @@ Feeds are the tabs above the reel.
 
 **Everything** is always the last tab. You can add up to two feeds before it in **Settings → Filters & search → Feeds**:
 
-- **For you**: picked for you by ML (see [ML features](ml.md)).
+- **For you**: picked for you by ML (see [ML features](ml.md)). It's added for you when ML turns on.
 - **My searches**: a search you saved.
 - **Stash filters**: a saved marker or image filter from Stash.
 

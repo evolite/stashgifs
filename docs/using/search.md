@@ -4,7 +4,7 @@ Press <kbd>/</kbd> to search tags, performers, studios and saved filters.
 
 ## Pick a filter
 
-Type to see matches, then click one or press <kbd>Enter</kbd>:
+Click the search box to see a few tags and performers to start from. Type to see matches, then click one, or use the arrow keys and <kbd>Enter</kbd>:
 
 - **Tags**, **performers** and **studios** filter the feed.
 - **Saved** has **Favorites**, your saved searches and your Stash filters.
@@ -19,5 +19,7 @@ Click **Save** next to the chips, type a name and press <kbd>Enter</kbd>. It sho
 ## Search anything
 
 With visual search on, type anything and pick **Find "…"** to search by what is in the picture. See [ML features](ml.md).
+
+Choose what the search box lists in **Settings → ML → Search shows**. Turn one off to search by what is in the picture instead.
 
 What the feed includes is set in [Settings](../settings.md) → **Content** and **Filters & search**.

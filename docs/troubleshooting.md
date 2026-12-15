@@ -16,11 +16,15 @@ If you see **Nothing here yet.**, check:
 
 ## Why do the ML features not work?
 
-Install [StashNet](https://github.com/evolite/stashnet), then turn on **Settings → ML → ML features**.
+Install [StashNet](https://github.com/evolite/stashnet). If the ML settings are greyed out, turn on **Settings → ML → ML features**.
 
 ## How do I get Stash's menu back?
 
 Press <kbd>,</kbd> or click the full screen button. To change how the page opens, set **Settings → Display → Page → Open**.
+
+## How do I see the tour again?
+
+Open the settings (gear button) and click **Take the tour** at the bottom.
 
 ## Where are my settings saved?
 
