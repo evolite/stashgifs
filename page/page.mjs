@@ -423,7 +423,7 @@
       ]],
       ["Filters & search", [
         ["Start", [
-          row("feeds", "Feeds", "Up to two feeds of your own, shown as tabs between For you (while ML is on and StashNet has indexed your content) and Everything, which are always there. Pick None for both to have just those. My searches mix every type you have on; a Stash filter uses any Stash criteria and its own order, for its own type: markers, scenes (as clips) or images.",
+          row("feeds", "Feeds", "Up to two feeds of your own, shown as tabs between For you (while ML is on) and Everything, which are always there. Pick None for both to have just those. My searches mix every type you have on; a Stash filter uses any Stash criteria and its own order, for its own type: markers, scenes (as clips) or images.",
             () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
               select(value, feedChoices(index), (next) => pickFeed(index, next), `Feed ${index + 1}`))),
               (settings.savedSearches || []).length + (savedFilters || []).length === 0 && h("p", { className: "sg-settings-empty" },

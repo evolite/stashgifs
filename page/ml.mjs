@@ -275,9 +275,6 @@
     };
   }
 
-  const INDEX_TYPES = ["image", "marker", "scene"];
-  const indexed = (search) => !search || !INDEX_TYPES.some((type) => type in search) || INDEX_TYPES.some((type) => (search[type] || 0) > 0);
-
   function useStashNet(client) {
     const [caps, setCaps] = useState(() => readJSON(CAPS_KEY, null) ?? undefined);
     useEffect(() => {
@@ -286,7 +283,7 @@
         .then((health) => {
           const list = health && (health.api ?? 0) >= MIN_STASHNET_API ? (health.capabilities || []) : [];
           return {
-            forYou: list.includes("for_you") && indexed(health?.search), similar: list.includes("similar"), search: list.includes("search"), identify: list.includes("identify"),
+            forYou: list.includes("for_you"), similar: list.includes("similar"), search: list.includes("search"), identify: list.includes("identify"),
             text: list.includes("text") && health?.search?.ocr?.on === true, studio: list.includes("studio"),
           };
         })

@@ -627,8 +627,9 @@
         next = [...current.pool.splice(0, Math.max(0, take - fresh.length)), ...fresh];
       }
       const finished = hitsDone && !(current.pool || []).length;
+      if (finished && feed.key === "foryou") current.cold = true;
       const have = new Set(next.map((post) => post.key));
-      return { next: spreadKinds(mixIn(next, random.filter((post) => !have.has(post.key)))), finished };
+      return { next: spreadKinds(mixIn(next, random.filter((post) => !have.has(post.key)))), finished: finished && !current.cold };
     }, [feed, content, seed, byIds, query, settings, fetchHits, loadPlain]);
 
     const loadMore = useCallback(async () => {

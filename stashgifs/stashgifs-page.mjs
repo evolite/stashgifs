@@ -767,9 +767,6 @@
     };
   }
 
-  const INDEX_TYPES = ["image", "marker", "scene"];
-  const indexed = (search) => !search || !INDEX_TYPES.some((type) => type in search) || INDEX_TYPES.some((type) => (search[type] || 0) > 0);
-
   function useStashNet(client) {
     const [caps, setCaps] = useState(() => readJSON(CAPS_KEY, null) ?? undefined);
     useEffect(() => {
@@ -778,7 +775,7 @@
         .then((health) => {
           const list = health && (health.api ?? 0) >= MIN_STASHNET_API ? (health.capabilities || []) : [];
           return {
-            forYou: list.includes("for_you") && indexed(health?.search), similar: list.includes("similar"), search: list.includes("search"), identify: list.includes("identify"),
+            forYou: list.includes("for_you"), similar: list.includes("similar"), search: list.includes("search"), identify: list.includes("identify"),
             text: list.includes("text") && health?.search?.ocr?.on === true, studio: list.includes("studio"),
           };
         })
@@ -1856,8 +1853,9 @@
         next = [...current.pool.splice(0, Math.max(0, take - fresh.length)), ...fresh];
       }
       const finished = hitsDone && !(current.pool || []).length;
+      if (finished && feed.key === "foryou") current.cold = true;
       const have = new Set(next.map((post) => post.key));
-      return { next: spreadKinds(mixIn(next, random.filter((post) => !have.has(post.key)))), finished };
+      return { next: spreadKinds(mixIn(next, random.filter((post) => !have.has(post.key)))), finished: finished && !current.cold };
     }, [feed, content, seed, byIds, query, settings, fetchHits, loadPlain]);
 
     const loadMore = useCallback(async () => {
@@ -3020,7 +3018,7 @@
   function tourSteps({ similar, faces }) {
     return [
       { icon: Solid.faCompass, title: "Take a quick tour?", text: "See the feeds, search, posts and settings in about a minute.", skip: "No", next: "Yes" },
-      { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. For you (with ML, once StashNet has indexed your content) and Everything are always there; pick up to two more in Settings. Click the open tab again for a fresh shuffle." },
+      { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. For you (with ML) and Everything are always there; pick up to two more in Settings. Click the open tab again for a fresh shuffle." },
       { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", text: "Find tags, performers, studios and saved filters. Press / to jump here." },
       { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", text: "Use these to interact with the post: like it, bookmark it, edit its tags and performers, add an O, rate it, or open it in Stash. Hover a button to see its key." },
       ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", text: "The wand fills the feed with posts that look like this one. S does the same." }] : []),
@@ -3518,7 +3516,7 @@
       ]],
       ["Filters & search", [
         ["Start", [
-          row("feeds", "Feeds", "Up to two feeds of your own, shown as tabs between For you (while ML is on and StashNet has indexed your content) and Everything, which are always there. Pick None for both to have just those. My searches mix every type you have on; a Stash filter uses any Stash criteria and its own order, for its own type: markers, scenes (as clips) or images.",
+          row("feeds", "Feeds", "Up to two feeds of your own, shown as tabs between For you (while ML is on) and Everything, which are always there. Pick None for both to have just those. My searches mix every type you have on; a Stash filter uses any Stash criteria and its own order, for its own type: markers, scenes (as clips) or images.",
             () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
               select(value, feedChoices(index), (next) => pickFeed(index, next), `Feed ${index + 1}`))),
               (settings.savedSearches || []).length + (savedFilters || []).length === 0 && h("p", { className: "sg-settings-empty" },
