@@ -2826,7 +2826,7 @@
     try { localStorage.setItem(TOUR_KEY, "1"); } catch { }
   };
   const newToStashGifs = () => {
-    try { return !localStorage.getItem(TOUR_KEY) && !readSeenVersion(); } catch { return false; }
+    try { return !localStorage.getItem(TOUR_KEY); } catch { return false; }
   };
   const onScreen = (selector) => [...document.querySelectorAll(selector)].find((element) => {
     const box = element.getBoundingClientRect();
@@ -2849,7 +2849,7 @@
         ? "ML is on: For you learns what you like, the wand finds more like the post you're watching, and search understands what's in the picture. Nothing to set up."
         : "ML is off. Turn it on in Settings → ML for For you, More like this and suggestions.";
     return [
-      { title: "Welcome to StashGifs", text: "A quick tour of the feeds, search, ML and settings. It takes about a minute.", skip: "Not now", next: "Show me" },
+      { title: "Take a quick tour?", text: "See the feeds, search, ML and settings in about a minute.", skip: "No", next: "Yes" },
       { target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. Everything is always on the right; pick up to two more in Settings. Click the open tab again for a fresh shuffle." },
       { target: ".sg-search", placement: "bottom", title: "Search", text: "Find tags, performers, studios and saved filters. Press / to jump here." },
       { title: "ML", text: mlText, next: "OK" },
@@ -2858,15 +2858,25 @@
         ? { target: ".sg-placeholder button", placement: "top", title: "Who's this?", text: "Click the circle and ML suggests who's in this post. Pick one to add them.", click: true }
         : { target: ".sg-placeholder button", placement: "top", title: "Add a performer", text: "Click the circle to add who's in this post.", click: true },
       { target: ".sg-settings-button", placement: "bottom", title: "Settings", text: "Everything else lives in Settings. Click the gear.", click: true },
-      ...SETTINGS_TOUR.map(([section, text]) => ({ section, target: `.sg-settings-nav [data-section="${section}"]`, title: section, text, placement: "right" })),
+      ...SETTINGS_TOUR.map(([section, text]) => ({ section, title: section, text })),
     ];
+  }
+
+  function TourCard({ steps, index, onIndex }) {
+    const step = steps[index];
+    const last = index === steps.length - 1;
+    return h("div", { className: "sg-tour-body" },
+      h("div", { className: "sg-tour-head" }, h("strong", null, step.title), index > 0 && h("span", { className: "sg-tour-count" }, `${index} / ${steps.length - 1}`)),
+      h("p", null, step.text),
+      h("div", { className: "sg-tour-foot" },
+        h(Button, { variant: "link", size: "sm", onClick: () => onIndex(null) }, step.skip ?? "Skip tour"),
+        h(Button, { variant: "primary", size: "sm", onClick: () => onIndex(last ? null : index + 1) }, step.next ?? (last ? "Done" : "Next"))));
   }
 
   function Tour({ steps, index, onIndex }) {
     const step = steps[index];
-    const last = index === steps.length - 1;
     const [target, setTarget] = useState(undefined);
-    const next = useCallback(() => onIndex(last ? null : index + 1), [index, last, onIndex]);
+    const next = useCallback(() => onIndex(index + 1), [index, onIndex]);
     useEffect(() => {
       setTarget(undefined);
       if (!step.target) {
@@ -2893,13 +2903,8 @@
         target.removeEventListener("click", next);
       };
     }, [target, next, step.click]);
-    if (target === undefined) return null;
-    const body = h("div", { className: "sg-tour-body" },
-      h("div", { className: "sg-tour-head" }, h("strong", null, step.title), index > 0 && h("span", { className: "sg-tour-count" }, `${index} / ${steps.length - 1}`)),
-      h("p", null, step.text),
-      h("div", { className: "sg-tour-foot" },
-        h(Button, { variant: "link", size: "sm", onClick: () => onIndex(null) }, step.skip ?? "Skip tour"),
-        h(Button, { variant: "primary", size: "sm", onClick: next }, step.next ?? (last ? "Done" : "Next"))));
+    if (target === undefined || step.section) return null;
+    const body = h(TourCard, { steps, index, onIndex });
     if (!target) {
       return h(Modal, { show: true, centered: true, size: "sm", onHide: () => onIndex(null), className: "sg-tour-modal", contentClassName: "sg-glass" },
         h(Modal.Body, null, body));
@@ -3257,7 +3262,7 @@
   const usePlugins = api.GQL?.usePluginsQuery ?? (() => ({}));
 
   function SettingsDialog(props) {
-    const { settings, onSave, onClose, section, onTour } = props;
+    const { settings, onSave, onClose, section, onTour, tour } = props;
     const version = usePlugins().data?.plugins?.find((plugin) => plugin.id === "stashgifs")?.version;
     const sections = settingsSections(props);
     const [current, setCurrent] = useState(() => (sections.some(([name]) => name === lastSection) ? lastSection : sections[0][0]));
@@ -3295,7 +3300,8 @@
         h(Button, { variant: "link", onClick: onTour }, "Take the tour"),
         h("a", { className: "btn btn-link", href: "https://discourse.stashapp.cc/t/stashgifs-social-media-style-browsing-experience", target: "_blank", rel: "noreferrer" }, "Discourse"),
         h("a", { className: "btn btn-link", href: "https://github.com/evolite/stashgifs", target: "_blank", rel: "noreferrer" }, "GitHub"),
-        h(Button, { variant: "primary", onClick: onClose }, "Done")));
+        h(Button, { variant: "primary", onClick: onClose }, "Done")),
+      tour && h("div", { className: "sg-tour sg-tour-dock sg-glass" }, tour));
   }
 
   function StashGifsPage() {
@@ -3654,6 +3660,7 @@
       barReady && tourStep !== null && h(Tour, { steps: tour, index: tourStep, onIndex: moveTour }),
       showSettings && h(SettingsDialog, {
         settings, onSave: saveSettings, hd, section: tourSection,
+        tour: tourSection && h(TourCard, { steps: tour, index: tourStep, onIndex: moveTour }),
         onClose: () => (tourSection ? moveTour(null) : setSettingsOpen(false)),
         onTour: () => { setSettingsOpen(false); setTourStep(1); }, onHd: changeHd, forYou: Boolean(stashNet?.forYou), savedFilters: savedFilters || [],
       }));

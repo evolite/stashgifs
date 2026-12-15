@@ -829,6 +829,12 @@ body.sg-reel-full {
 
 .sg-settings-control { min-width: 0; margin: 0; padding: 0; border: 0; }
 .sg-settings-content .setting.sg-settings-off { opacity: 0.45; }
+.sg-tour-dock {
+  position: absolute;
+  right: 1rem;
+  bottom: 4.5rem;
+  width: min(320px, calc(100% - 2rem));
+}
 
 .sg-reel-info .tag-item.badge {
   border-radius: var(--sg-pill-radius);
