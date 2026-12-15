@@ -2076,15 +2076,16 @@
   function PerformerBadge({ performer, date, showAge, tiers, onFilter, dropped = false }) {
     const age = showAge ? ageOf(performer.birthdate, date) : null;
     const rated = tiers && performer.rating100 > 0;
+    const verified = dropped || (performer.stash_ids || []).length > 0;
     return h(Badge, { className: `tag-item tag-link sg-performer${dropped ? " sg-dropped" : ""}`, variant: "secondary", "data-sort-name": performer.name },
       h(Link, { to: `/performers/${performer.id}`, onClickCapture: filterOnClick(onFilter, "performers", performer) },
         h("div", null,
-          (rated || performer.image_path || dropped) && h("span", { className: "sg-face" },
+          (rated || performer.image_path || verified) && h("span", { className: "sg-face" },
             performer.image_path
               ? h("img", { className: "sg-performer-image", src: performer.image_path, alt: "", loading: "lazy" })
               : h("span", { className: "sg-face-initial", "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
             rated && h(RatingRing, { rating100: performer.rating100 }),
-            dropped && h("span", { className: "sg-dropped-check", "aria-hidden": "true" }, h(Icon, { icon: Solid.faCheck }))),
+            verified && h("span", { className: "sg-verified", title: "Verified", "aria-label": "Verified" }, h(Icon, { icon: Solid.faCheck }))),
           dropped ? h("span", { className: "sg-dropped-name" }, performer.name) : performer.name,
           age && h("span", { className: "sg-performer-age" }, `(${age})`))));
   }

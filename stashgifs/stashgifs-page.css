@@ -1502,7 +1502,7 @@ body.sg-reel-full {
   from { box-shadow: var(--sg-success-glow); }
   to { box-shadow: var(--sg-success-glow-out); }
 }
-.sg-dropped-check {
+.sg-verified {
   position: absolute;
   right: -4px;
   bottom: -4px;
@@ -1518,8 +1518,8 @@ body.sg-reel-full {
   color: var(--sg-on-accent);
   font-size: 9px;
   text-shadow: none;
-  animation: sg-check-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) 0.35s both;
 }
+.sg-dropped .sg-verified { animation: sg-check-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) 0.35s both; }
 @keyframes sg-check-pop {
   0% { opacity: 0; transform: scale(0); }
   60% { opacity: 1; transform: scale(1.15); }
@@ -1533,7 +1533,7 @@ body.sg-reel-full {
 @media (prefers-reduced-motion: reduce) {
   .sg-dropped .sg-face::before { display: none; }
   .sg-dropped .sg-performer-image, .sg-dropped .sg-face-initial, .sg-dropped .sg-face, .sg-dropped-name { animation: none; }
-  .sg-dropped-check { animation: none; }
+  .sg-dropped .sg-verified { animation: none; }
 }
 .sg-lite .sg-dropped .sg-face { animation: none; }
 
