@@ -9,6 +9,29 @@ the commit-derived history is in CHANGELOG.md.
 To release: add a `## [x.y.z] - YYYY-MM-DD` section at the top (use `### Features` and `### Bug Fixes`), then tag.
 A version without a section gets a one-line "maintenance release" note.
 
+## [10.0.0] - 2026-12-15
+
+### Features
+
+- The GIFs page inside Stash is now the default: Stash's menu has one GIFs item, and it opens the feed as a page inside Stash, with Stash's own menu, login, colours and data. No switch to turn on any more
+- Want the original app back? Turn on "Use the standalone StashGifs app" in Stash → Settings → Plugins → StashGifs, and the GIFs item opens it in its own tab. Both share their settings. The separate second GIFs button is gone
+- Filters live in the search box: tags, performers, studios, saved searches and Stash saved filters, with the best matches first. Save the current search with one click, and search marker titles
+- The page opens on the feed you used last, and Back brings you to the same place
+- For you learns from what you watch: skipped posts count against their tags and performers, posts you watch through count for them
+- ML performer suggestions ("Is this?") on the GIFs page, with StashNet: a card asks whether a face is a known performer, Yes adds them, and their photo drops into place. It also reads names written on screen, leaves out genders you hide, and follows one Match confidence setting
+- Suggested tags and studio while playing: StashNet's suggestions type themselves out at the end of the tag line, and one click adds them. A studio named in a watermark is offered next to the studio
+- Performer rating rings replace the tier wreaths: a ring around the photo fills with the rating, so 7s and 8s look clearly different, and a 10 gets the colour ring
+- An empty circle after the performers asks "Who's this?" with ML on, or adds a performer with ML off. Its text can be turned off
+- A + after the tags opens the tag and performer editor, which now matches the search bar
+- Tags stop at 8 with an "N more" button; volume slider on the sound button; Stash's own keyboard shortcuts; 1–9 and 0 rate the post
+- More like this has a new wand icon, and heavy effects switch off by themselves on weak devices
+
+### Bug Fixes
+
+- Stash saved filters keep their own sort order; filters sorted Random shuffle anew on every visit instead of repeating the same order
+- Typing in the search box no longer pauses the post, and closing "Is this?" by clicking the video no longer pauses it again
+- Edits on a post are kept when you come back to the feed
+
 ## [9.6.0] - 2026-12-14
 
 ### Features
