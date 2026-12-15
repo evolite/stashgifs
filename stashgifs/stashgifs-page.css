@@ -1571,6 +1571,10 @@ body.sg-reel-full {
   .sg-reel-info .sg-added,
   .sg-reel-info .sg-added a { animation: none; }
 }
+.sg-placeholder.sg-on .sg-placeholder-circle { border-style: solid; border-color: var(--sg-accent); color: var(--sg-accent); }
+.sg-placeholder-mark { display: inline-block; transition: transform 0.15s ease; }
+.sg-placeholder.sg-on .sg-placeholder-mark { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .sg-placeholder-mark { transition: none; } }
 
 .sg-edit .react-select__control {
   min-height: 40px;
