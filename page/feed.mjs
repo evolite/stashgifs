@@ -482,7 +482,7 @@
     const loadSaved = useCallback(async (current) => {
       if (!current.saved) {
         const saved = (await query(SAVED_FILTER, { id: feed.savedFilter.id })).findSavedFilter;
-        if (!saved) throw new Error("This saved filter no longer exists in Stash.");
+        if (!saved) throw new Error("This saved filter was deleted in Stash. Pick another feed in Settings → Feeds.");
         current.saved = saved;
       }
       const { mode, object_filter: objectFilter, find_filter: findFilter } = current.saved;
@@ -658,7 +658,7 @@
         setDone(finished);
         perf(`${feed.key} page of ${next.length} loaded in ${Math.round(performance.now() - started)} ms`);
       } catch (e) {
-        if (state.current === current) setError(e instanceof Error ? e.message : String(e));
+        if (state.current === current) setError(e?.name === "ApolloError" || e instanceof TypeError || !(e instanceof Error) ? "Couldn't load more posts. Check that Stash is running, then try again." : e.message);
       } finally {
         current.busy = false;
         if (state.current === current) setLoading(false);
@@ -903,7 +903,7 @@
         onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onSoundBlocked: soundBlocked, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
-        error ? h("span", { className: "text-danger" }, error)
+        error ? h(React.Fragment, null, h("span", { className: "text-danger" }, error), " ", h(Button, { variant: "link", size: "sm", onClick: () => setError(null) }, "Try again"))
           : loading ? (LoadingIndicator ? h(LoadingIndicator, { message: "" }) : null)
             : items.length === 0 ? "Nothing here yet." : "You've seen everything here."),
       !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));

@@ -32,7 +32,7 @@ Open the settings (gear button) and click **Take the tour** at the bottom.
 
 ## Something looks off in my theme
 
-StashGifs takes its colours, panels and corners from your Stash theme. If something looks wrong, report it on [GitHub](https://github.com/evolite/stashgifs/issues) or to your theme's maker.
+StashGifs takes its colours, panels and corners from your Stash theme. If something looks wrong, use **Report an issue** in Settings (it opens [GitHub](https://github.com/evolite/stashgifs/issues)) or tell your theme's maker.
 
 ## Where are my settings saved?
 

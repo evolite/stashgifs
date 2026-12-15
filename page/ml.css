@@ -84,7 +84,7 @@
 .sg-faces-why a { color: inherit; text-decoration: underline; }
 .sg-faces-waiting { opacity: 0.35; }
 .sg-faces-close { min-height: 44px; padding: 0 1.75rem; border-radius: var(--sg-pill-radius); }
-@media (prefers-reduced-motion: reduce) { .sg-faces-ring { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sg-faces-ring, .sg-faces-sweep { animation: none; } }
 
 .sg-faces-face { position: relative; flex-shrink: 0; padding: 5px; border-radius: 50%; pointer-events: auto; box-shadow: var(--sg-soft-shadow); }
 .sg-faces-face .sg-faces-inset { border: 2px solid var(--sg-scrim); box-shadow: none; }
@@ -135,7 +135,7 @@
 .sg-faces-undo { position: absolute; left: 0.5rem; min-height: 44px; padding: 0 0.5rem; color: inherit; opacity: 0.7; font-size: 0.85rem; }
 .sg-faces-undo:hover { color: inherit; opacity: 1; }
 .sg-faces-later { position: relative; display: flex; justify-content: center; padding: 0.35rem 0 0.1rem; }
-.sg-faces-maybe { min-height: 36px; padding: 0 0.75rem; color: var(--sg-muted); font-size: 0.85rem; }
+.sg-faces-maybe { min-height: 44px; padding: 0 0.75rem; color: var(--sg-muted); font-size: 0.85rem; }
 .sg-faces-maybe:hover, .sg-faces-maybe:focus-visible { color: inherit; }
 .sg-faces-maybe:focus-visible,
 .sg-faces-info:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: -2px; box-shadow: none; }
@@ -560,5 +560,5 @@
 .sg-faces-profile:hover,
 .sg-faces-profile:focus-visible { color: var(--sg-on-video); background: var(--sg-hover); text-decoration: none; }
 .sg-faces-profile svg { width: 0.7em; opacity: 0.8; }
-.sg-faces-cam svg { width: 0.9em; }
+.sg-faces-cam svg { width: 0.7em; }
 .sg-faces-profile-host { color: var(--sg-on-video-soft); }

@@ -66,4 +66,7 @@
   .sg-burst { display: none; }
   .sg-tour-progress > span { transition: none; }
 }
-.sg-lite .sg-tour-target.sg-tour-target { animation: none; }
+.sg-lite .sg-tour-target.sg-tour-target,
+.sg-lite .sg-tour-body,
+.sg-lite .sg-tour-icon { animation: none; }
+.sg-lite .sg-burst { display: none; }

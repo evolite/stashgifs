@@ -8,6 +8,7 @@ Feeds are the tabs above the reel.
 
 Between them go up to two feeds of your own. At first they are two of your saved Stash filters, picked at random; change them in **Settings → Filters & search → Feeds**:
 
+- **Favorites**: everything with your StashGifs favorite tag.
 - **My searches (all types)**: a search you saved on the GIFs page.
 - **Stash filters (one type each)**: a saved marker, scene or image filter from Stash. Scenes play as short clips.
 

@@ -195,7 +195,7 @@ body.sg-reel-full {
     max-width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
-    padding: 0 0.6rem;
+    padding: 0.25rem 0.6rem;
   }
 
   .sg-tabs {

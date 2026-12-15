@@ -59,7 +59,7 @@ Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/m
 
 | Setting | What it does | Default |
 |---|---|---|
-| Video quality | HD plays full scenes from Stash. Preview clips load fastest. Choose HD, HD up to 4K, 1080p, 720p or 480p. | HD |
+| Video quality | HD plays full scenes from Stash. Preview clips load fastest. Choose Preview clips, HD, or HD up to 4K, 1080p, 720p or 480p. | HD |
 | Start with sound | Posts play with sound when the page opens. If the browser blocks sound, they start muted. | Off |
 | Watch history | Updates play count and resume time in Stash. | On |
 

@@ -110,7 +110,7 @@
     return h(React.Fragment, null,
       h(Button, {
         ref: target, variant: "secondary", className: "sg-icon-button sg-whats-new-button", active: open,
-        onClick: () => (open ? done() : setOpen(true)), title: `What's new in StashGifs ${notes.version}`, "aria-expanded": String(open),
+        onClick: () => (open ? done() : setOpen(true)), title: `What's new in StashGifs ${notes.version}`, "aria-label": "What's new", "aria-expanded": String(open),
       }, h(Icon, { icon: Solid.faGift })),
       h(Overlay, { target: target.current, show: open, placement: "bottom", rootClose: true, onHide: done },
         (props) => h(Popover, { ...props, id: "sg-whats-new", className: "sg-whats-new sg-glass" },
@@ -239,7 +239,8 @@
             return h("button", {
               key: `${option.kind}:${option.item?.id ?? option.key ?? option.text}`,
               type: "button", className: `dropdown-item sg-search-item${mine === highlight ? " active" : ""}${option.on ? " sg-picked" : ""}`,
-              "aria-pressed": option.on === undefined ? undefined : String(option.on),
+              "aria-pressed": option.on === undefined ? undefined : String(option.on), title: option.label,
+              ref: mine === highlight ? (element) => element?.scrollIntoView({ block: "nearest" }) : undefined,
               onMouseEnter: () => setHighlight(mine), onClick: () => pick(option),
             },
             option.image
@@ -548,7 +549,7 @@
                   : h(Card, null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave })))))))))),
       h(Modal.Footer, null,
         h("span", { className: "sg-settings-hint" }, version && h("span", { className: "sg-version" }, `StashGifs ${version} · `),
-          update && h(React.Fragment, null, h(Link, { className: "sg-update", to: "/settings?tab=plugins", onClick: onClose }, `${update} is available`), " · "),
+          update && h(React.Fragment, null, h(Link, { className: "sg-update", to: "/settings?tab=plugins", onClick: onClose }, `StashGifs ${update} is available`), " · "),
           "Shared with the full app and saved in Stash."),
         h(Button, { variant: "link", onClick: onTour }, "Take the tour"),
         h("a", { className: "btn btn-link", href: DISCOURSE_URL, target: "_blank", rel: "noreferrer" }, "Discourse"),
@@ -903,15 +904,15 @@
         h("div", { className: "sg-panel-actions" },
             h(Button, {
               variant: "secondary", className: "sg-icon-button", active: full, onClick: toggleFull,
-              title: full ? "Show Stash around the feed (,)" : "Full screen (,)", "aria-pressed": String(full),
+              title: full ? "Show Stash around the feed (,)" : "Full screen (,)", "aria-label": "Full screen", "aria-pressed": String(full),
             }, h(Icon, { icon: full ? Solid.faCompress : Solid.faExpand })),
             h(Button, {
               variant: "secondary", className: "sg-icon-button", active: autoScroll, onClick: toggleAuto,
-              title: autoScroll ? "Auto-scroll on (A)" : "Auto-scroll off (A)", "aria-pressed": String(autoScroll),
+              title: autoScroll ? "Auto-scroll on (A)" : "Auto-scroll off (A)", "aria-label": "Auto-scroll", "aria-pressed": String(autoScroll),
             }, h(Icon, { icon: Solid.faAnglesDown })),
             h(Button, {
               variant: "secondary", className: `sg-icon-button sg-settings-button${update ? " sg-has-update" : ""}`, active: showSettings,
-              title: update ? `Settings · StashGifs ${update} is available` : "Settings",
+              title: update ? `Settings · StashGifs ${update} is available` : "Settings", "aria-label": "Settings",
               onClick: () => setSettingsOpen(true),
             }, h(Icon, { icon: Solid.faGear || Solid.faCog })),
             h(WhatsNew, { onTour: () => setTourStep(1) }))),

@@ -966,7 +966,7 @@
           ? h("button", { type: "button", className: `sg-faces-ring sg-faces-unknown sg-faces-ask${searching ? " sg-on" : ""}`, onClick: () => setSearching((was) => !was), title: "Search for them", "aria-label": "Search for them" }, "?")
           : h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?"),
         searching && canSearch ? h("div", { className: "sg-faces-who sg-faces-find" },
-          h(PerformerSelect, { isMulti: false, creatable: true, values: [], onSelect: (items) => pick(items[0]), noSelectionString: "Who is it?", menuPlacement: "top", autoFocus: true }))
+          h(PerformerSelect, { isMulti: false, creatable: true, values: [], onSelect: (items) => pick(items[0]), noSelectionString: "Who's this?", menuPlacement: "top", autoFocus: true }))
         : h("div", { className: "sg-faces-who", role: "status" },
           h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : declined.length > 0 ? "That was everyone" : tagged > 0 ? (tagged === 1 ? "The performer is already added" : "All performers are already added") : "No one recognised"),
           h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error)
@@ -997,7 +997,7 @@
             }, h("img", { src: frame.src, alt: "", className: frame.whole ? "sg-contain" : "", draggable: false }))),
           h("div", { className: "sg-faces-who" },
             !shown.picked && h("span", { className: "sg-faces-lead" }, ["Is this ", h("strong", { key: "why", style: { color: scored ? scoreText(shown.score) : undefined } }, `· ${why}`)]),
-            h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}?`),
+            h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}${shown.picked ? "" : "?"}`),
             (camRead || shown.profiles) && h("div", { className: "sg-faces-profiles" },
               camRead && h("span", { className: "sg-faces-profile sg-faces-cam", title: "A cam recording: a cam site's overlay is on screen" }, h(Icon, { icon: Solid.faVideo }), " Cam"),
               (shown.profiles || []).map((profile) => h("a", {
@@ -1015,7 +1015,7 @@
       variant: "link", className: "sg-faces-undo", onClick: undo,
       title: `Undo No on ${matchName(declined.at(-1))} (U)`, "aria-label": `Undo No on ${matchName(declined.at(-1))} (U)`,
     }, h(Icon, { icon: Solid.faRotateLeft }), " Undo");
-    return h(Modal, { show: true, onHide: away, centered: true, keyboard: false, restoreFocus: false, className: "sg-faces", "aria-label": "Is this performer" },
+    return h(Modal, { show: true, onHide: away, centered: true, keyboard: false, restoreFocus: false, className: "sg-faces", "aria-label": "Who's this?" },
       h(Modal.Body, { "aria-busy": String(loading) },
         !hideSearch && PerformerSelect && h("div", { className: "sg-faces-search" },
           h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => pick(items[0]), noSelectionString: "Search performers…" })),
@@ -1146,7 +1146,7 @@
       })();
       return writer.stop;
     }, [client, kind, active, still, target]);
-    if (!active || still) return h("span", null, target || stillText);
+    if (!active || still) return h("span", null, kind === "performer" && target && !target.endsWith("?") ? `${target}?` : target || stillText);
     return h("span", { "aria-label": target || stillText },
       h("span", { "aria-hidden": "true" }, typed),
       h("span", { className: `sg-tag-caret${paused && !target ? " sg-held" : ""}`, "aria-hidden": "true" }),
@@ -1212,7 +1212,7 @@
         title: `Suggested from similar posts (${Math.round(tag.share * 100)}% of them have it). Click to add.`, "aria-label": `Add suggested tag ${tag.name}`,
       }, h("span", { className: "sg-ml-text" }, "#"), tag.name)))),
       typing && wrap("typing", h("span", {
-        className: "sg-tag-suggested sg-tag-guess", title: looking ? "StashNet is looking for tags in what is on screen" : undefined,
+        className: "sg-tag-suggested sg-tag-guess", title: looking ? "Looking for tags in what is on screen" : undefined,
         "aria-label": looking ? "Looking for tags" : undefined,
       }, cursor !== "caret" && h("span", { className: "sg-ml-text" }, "#"), h("span", { "aria-hidden": "true" }, still ? "…" : typed), h("span", { className: `sg-tag-caret${paused && looking ? " sg-held" : ""}`, "aria-hidden": "true" }))));
   }
@@ -1746,7 +1746,7 @@
     const loadSaved = useCallback(async (current) => {
       if (!current.saved) {
         const saved = (await query(SAVED_FILTER, { id: feed.savedFilter.id })).findSavedFilter;
-        if (!saved) throw new Error("This saved filter no longer exists in Stash.");
+        if (!saved) throw new Error("This saved filter was deleted in Stash. Pick another feed in Settings → Feeds.");
         current.saved = saved;
       }
       const { mode, object_filter: objectFilter, find_filter: findFilter } = current.saved;
@@ -1922,7 +1922,7 @@
         setDone(finished);
         perf(`${feed.key} page of ${next.length} loaded in ${Math.round(performance.now() - started)} ms`);
       } catch (e) {
-        if (state.current === current) setError(e instanceof Error ? e.message : String(e));
+        if (state.current === current) setError(e?.name === "ApolloError" || e instanceof TypeError || !(e instanceof Error) ? "Couldn't load more posts. Check that Stash is running, then try again." : e.message);
       } finally {
         current.busy = false;
         if (state.current === current) setLoading(false);
@@ -2167,7 +2167,7 @@
         onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onSoundBlocked: soundBlocked, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
-        error ? h("span", { className: "text-danger" }, error)
+        error ? h(React.Fragment, null, h("span", { className: "text-danger" }, error), " ", h(Button, { variant: "link", size: "sm", onClick: () => setError(null) }, "Try again"))
           : loading ? (LoadingIndicator ? h(LoadingIndicator, { message: "" }) : null)
             : items.length === 0 ? "Nothing here yet." : "You've seen everything here."),
       !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));
@@ -2293,7 +2293,7 @@
     return h(React.Fragment, null,
       h(Button, {
         ref: target, variant: "secondary", className: `sg-round sg-rate${stars > 0 ? " sg-on" : ""}`,
-        onClick: () => setOpen((was) => !was), title: "Rate (1–9, 0)", "aria-expanded": String(open),
+        onClick: () => setOpen((was) => !was), title: "Rate (1–9, 0)", "aria-label": "Rate", "aria-expanded": String(open),
       }, h(AppIcon, { icon: stars > 0 ? Solid.faStar : Regular.faStar }), h("span", { className: "sg-count" }, stars > 0 ? String(stars) : "")),
       h(Overlay, { target: target.current, show: open, placement: "left", rootClose: true, onHide: () => setOpen(false) },
         (props) => h(Popover, { ...props, id: "sg-rating-popover", className: "sg-rating-popover sg-glass" },
@@ -2999,7 +2999,7 @@
           h(Badge, { key: `placeholder:${placeholderKey}`, className: `tag-item tag-link sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}${faces ? " sg-placeholder-ml" : ""}${people.length > 0 && !suggestedName && !editing ? " sg-subtle" : ""}${editing ? " sg-on" : ""}`, variant: "secondary" },
             h("button", {
               type: "button", onClick: faces && !editing ? askFaces : toggleEdit, "aria-pressed": String(editing),
-              title: editing ? "Done editing (E)" : faces ? "Who's this?" : "Add performer", "aria-label": editing ? "Done editing" : faces ? "Suggest performers" : "Add performer",
+              title: editing ? "Done editing (E)" : faces ? "Who's this?" : "Add performer (E)", "aria-label": editing ? "Done editing" : faces ? "Who's this?" : "Add performer",
             },
               h("div", null,
                 h("span", { className: "sg-face", "aria-hidden": "true" },
@@ -3010,7 +3010,7 @@
         h("div", { className: "sg-post-row" },
           !editing && (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map((tag) => tagChip(tag)),
           !editing && !allTags && shownTags.length > TAG_LIMIT && h("button", {
-            type: "button", className: "sg-show-all", onClick: () => setAllTags(true), title: `Show all ${shownTags.length} tags`,
+            type: "button", className: "sg-show-all", onClick: () => setAllTags(true), title: `Show ${shownTags.length - TAG_LIMIT} more tags`,
           }, `${shownTags.length - TAG_LIMIT} more`),
           editing && TagSelect && !tagSearchHidden && h("div", { className: "sg-edit sg-edit-inline" },
             h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" })),
@@ -3022,22 +3022,22 @@
       h("div", { className: "sg-reel-actions" },
         h(Button, {
           variant: "secondary", className: `sg-round sg-favorite${favorite ? " sg-on" : ""}`, onClick: toggleFavorite,
-          title: favorite ? "Remove from favorites (F)" : "Favorite (F)", "aria-pressed": String(favorite),
+          title: favorite ? "Remove from favorites (F)" : "Add to favorites (F)", "aria-label": favorite ? "Remove from favorites" : "Add to favorites", "aria-pressed": String(favorite),
         }, h(AppIcon, { icon: favorite ? Solid.faHeart : Regular.faHeart })),
         bookmarkable && h(Button, {
           variant: "secondary", className: `sg-round sg-bookmark${bookmarked ? " sg-on" : ""}`, onClick: toggleBookmark,
-          title: bookmarked ? "Remove from bookmarks (B)" : "Add to bookmarks (B)", "aria-pressed": String(bookmarked),
+          title: bookmarked ? "Remove from bookmarks (B)" : "Add to bookmarks (B)", "aria-label": bookmarked ? "Remove from bookmarks" : "Add to bookmarks", "aria-pressed": String(bookmarked),
         }, h(AppIcon, { icon: bookmarked ? Solid.faBookmark : Regular.faBookmark })),
         display.editButton && h(Button, {
           variant: "secondary", className: `sg-round sg-edit-button${editing ? " sg-on" : ""}`, onClick: toggleEdit,
-          title: editing ? "Done editing (E)" : "Edit tags and performers (E)", "aria-pressed": String(editing),
+          title: editing ? "Done editing (E)" : "Edit tags and performers (E)", "aria-label": editing ? "Done editing" : "Edit tags and performers", "aria-pressed": String(editing),
         }, h(Icon, { icon: Solid.faPen })),
         post.kind === "snippet" && h(MarkerButton, { post }),
-        canSimilar && h(Button, { variant: "secondary", className: "sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)" },
+        canSimilar && h(Button, { variant: "secondary", className: "sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)", "aria-label": "More like this" },
           h(AppIcon, { icon: Solid.faWandMagicSparkles })),
-        display.views && views != null && h(Button, { variant: "secondary", className: "sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} times` },
+        display.views && views != null && h(Button, { variant: "secondary", className: "sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} time${views === 1 ? "" : "s"}` },
           h(AppIcon, { icon: Regular.faEye }), h("span", { className: "sg-count" }, number(views))),
-        display.oCount && h(Button, { variant: "secondary", className: "sg-round sg-o", onClick: addO, title: "Add O (O)" },
+        display.oCount && h(Button, { variant: "secondary", className: "sg-round sg-o", onClick: addO, title: "Add O (O)", "aria-label": "Add O" },
           h(OCountIcon), h("span", { className: "sg-count" }, number(oCount))),
         display.rating && h(RatingButton, { value100: rating, onChange: rate }),
         playback && h("div", { className: "sg-volume" },
@@ -3046,9 +3046,9 @@
               type: "range", min: 0, max: 1, step: 0.05, value: muted ? 0 : volume, "aria-label": "Volume",
               onChange: (event) => onVolume(Number(event.target.value)),
             })),
-          h(Button, { variant: "secondary", className: "sg-round sg-mute", onClick: onToggleMute, title: muted ? "Sound on (M)" : "Sound off (M)" },
+          h(Button, { variant: "secondary", className: "sg-round sg-mute", onClick: onToggleMute, title: muted ? "Sound on (M)" : "Sound off (M)", "aria-label": muted ? "Sound on" : "Sound off" },
             h(AppIcon, { icon: muted ? Solid.faVolumeXmark : Solid.faVolumeHigh }))),
-        h(Link, { className: "btn btn-secondary sg-round sg-open", to: post.link, title: isImage ? "Open the image" : "Open the scene" },
+        h(Link, { className: "btn btn-secondary sg-round sg-open", to: post.link, title: isImage ? "Open the image" : "Open the scene", "aria-label": isImage ? "Open the image" : "Open the scene" },
           h(AppIcon, { icon: Solid.faUpRightFromSquare }))),
       playback && h("div", { className: "sg-progress", onClick: seek, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
         h("div", { className: "sg-progress-fill", ref: fill })),
@@ -3278,7 +3278,7 @@
     return h(React.Fragment, null,
       h(Button, {
         ref: target, variant: "secondary", className: "sg-icon-button sg-whats-new-button", active: open,
-        onClick: () => (open ? done() : setOpen(true)), title: `What's new in StashGifs ${notes.version}`, "aria-expanded": String(open),
+        onClick: () => (open ? done() : setOpen(true)), title: `What's new in StashGifs ${notes.version}`, "aria-label": "What's new", "aria-expanded": String(open),
       }, h(Icon, { icon: Solid.faGift })),
       h(Overlay, { target: target.current, show: open, placement: "bottom", rootClose: true, onHide: done },
         (props) => h(Popover, { ...props, id: "sg-whats-new", className: "sg-whats-new sg-glass" },
@@ -3407,7 +3407,8 @@
             return h("button", {
               key: `${option.kind}:${option.item?.id ?? option.key ?? option.text}`,
               type: "button", className: `dropdown-item sg-search-item${mine === highlight ? " active" : ""}${option.on ? " sg-picked" : ""}`,
-              "aria-pressed": option.on === undefined ? undefined : String(option.on),
+              "aria-pressed": option.on === undefined ? undefined : String(option.on), title: option.label,
+              ref: mine === highlight ? (element) => element?.scrollIntoView({ block: "nearest" }) : undefined,
               onMouseEnter: () => setHighlight(mine), onClick: () => pick(option),
             },
             option.image
@@ -3716,7 +3717,7 @@
                   : h(Card, null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave })))))))))),
       h(Modal.Footer, null,
         h("span", { className: "sg-settings-hint" }, version && h("span", { className: "sg-version" }, `StashGifs ${version} · `),
-          update && h(React.Fragment, null, h(Link, { className: "sg-update", to: "/settings?tab=plugins", onClick: onClose }, `${update} is available`), " · "),
+          update && h(React.Fragment, null, h(Link, { className: "sg-update", to: "/settings?tab=plugins", onClick: onClose }, `StashGifs ${update} is available`), " · "),
           "Shared with the full app and saved in Stash."),
         h(Button, { variant: "link", onClick: onTour }, "Take the tour"),
         h("a", { className: "btn btn-link", href: DISCOURSE_URL, target: "_blank", rel: "noreferrer" }, "Discourse"),
@@ -4071,15 +4072,15 @@
         h("div", { className: "sg-panel-actions" },
             h(Button, {
               variant: "secondary", className: "sg-icon-button", active: full, onClick: toggleFull,
-              title: full ? "Show Stash around the feed (,)" : "Full screen (,)", "aria-pressed": String(full),
+              title: full ? "Show Stash around the feed (,)" : "Full screen (,)", "aria-label": "Full screen", "aria-pressed": String(full),
             }, h(Icon, { icon: full ? Solid.faCompress : Solid.faExpand })),
             h(Button, {
               variant: "secondary", className: "sg-icon-button", active: autoScroll, onClick: toggleAuto,
-              title: autoScroll ? "Auto-scroll on (A)" : "Auto-scroll off (A)", "aria-pressed": String(autoScroll),
+              title: autoScroll ? "Auto-scroll on (A)" : "Auto-scroll off (A)", "aria-label": "Auto-scroll", "aria-pressed": String(autoScroll),
             }, h(Icon, { icon: Solid.faAnglesDown })),
             h(Button, {
               variant: "secondary", className: `sg-icon-button sg-settings-button${update ? " sg-has-update" : ""}`, active: showSettings,
-              title: update ? `Settings · StashGifs ${update} is available` : "Settings",
+              title: update ? `Settings · StashGifs ${update} is available` : "Settings", "aria-label": "Settings",
               onClick: () => setSettingsOpen(true),
             }, h(Icon, { icon: Solid.faGear || Solid.faCog })),
             h(WhatsNew, { onTour: () => setTourStep(1) }))),
