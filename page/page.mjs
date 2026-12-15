@@ -752,6 +752,12 @@
       setMarkerName(null);
       setChosen("foryou");
     }, [mlOn, settingsLoaded]);
+    useEffect(() => {
+      if (!settingsLoaded || savedFilters === undefined || stashNet === undefined) return;
+      if ((Array.isArray(settings.feeds) && settings.feeds.length > 0) || settings.defaultFilter) return;
+      const picks = [...(stashNet.forYou && mlOn ? ["foryou"] : []), ...pickRandom(savedFilters, EXTRA_FEEDS).map((saved) => `filter:${saved.id}`)].slice(0, EXTRA_FEEDS);
+      if (picks.length > 0) saveSettings({ feeds: picks });
+    }, [settingsLoaded, savedFilters, stashNet]);
     const showSimilar = useCallback((post) => setSpecial({ kind: "similar", post }), []);
     const beforeFilter = useRef(null);
     const toEverything = () => {
