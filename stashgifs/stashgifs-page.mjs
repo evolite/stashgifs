@@ -1873,7 +1873,8 @@
     if (!active || still) return h("span", null, target || stillText);
     return h("span", { "aria-label": target || stillText },
       h("span", { "aria-hidden": "true" }, typed),
-      h("span", { className: "sg-tag-caret", "aria-hidden": "true" }));
+      h("span", { className: "sg-tag-caret", "aria-hidden": "true" }),
+      kind === "performer" && typed && !typed.endsWith("?") && h("span", { "aria-hidden": "true" }, "?"));
   }
 
 
