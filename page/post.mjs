@@ -360,7 +360,7 @@
       }, 2000);
       return () => clearTimeout(timer);
     }, [reading, active, paused, readOut]);
-    const studioGuess = display.studioSuggest && readOut?.studio && readOut.studio.id !== studio?.id ? readOut.studio : null;
+    const studioGuess = display.studioSuggest && readOut?.studio && readOut.studio.id !== studio?.id && !sameName(readOut.studio.name, studio?.name) ? readOut.studio : null;
     const [studioAdded, setStudioAdded] = useState(false);
     const takeStudio = async () => {
       const before = studio;

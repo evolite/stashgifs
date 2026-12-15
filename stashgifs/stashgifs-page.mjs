@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"10.3.0","items":["Saved scene filters from Stash work as feeds, playing their scenes as clips","The Feeds setting says how to add a feed when you have nothing saved yet"]};
+  const WHATS_NEW = {"version":"10.3.1","items":["Make a scene marker from a random clip with the new pin button","Studio watermarks you don't have yet can be added to Stash with one click","For you is always there while ML is on, even in a small library"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
@@ -2518,7 +2518,7 @@
       }, 2000);
       return () => clearTimeout(timer);
     }, [reading, active, paused, readOut]);
-    const studioGuess = display.studioSuggest && readOut?.studio && readOut.studio.id !== studio?.id ? readOut.studio : null;
+    const studioGuess = display.studioSuggest && readOut?.studio && readOut.studio.id !== studio?.id && !sameName(readOut.studio.name, studio?.name) ? readOut.studio : null;
     const [studioAdded, setStudioAdded] = useState(false);
     const takeStudio = async () => {
       const before = studio;
