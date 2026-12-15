@@ -531,10 +531,11 @@
     let text = start;
     let timer = null;
     let live = true;
+    let guessing = false;
     const sleep = (ms) => new Promise((resolve) => { timer = setTimeout(resolve, ms); });
     const wait = async (ms) => {
       await sleep(ms);
-      while (live && held?.current) await sleep(150);
+      while (live && guessing && held?.current) await sleep(150);
     };
     const show = (next) => {
       text = next;
@@ -554,6 +555,7 @@
     };
     const guessLoop = async (words, fallback, calm = false) => {
       const pool = words.length > 0 ? words : [fallback];
+      guessing = true;
       for (let last = null; live;) {
         last = pickOther(pool, last);
         const partly = calm && last.length > 5 && Math.random() < 0.5;
@@ -598,7 +600,7 @@
     if (!active || still) return h("span", null, target || stillText);
     return h("span", { "aria-label": target || stillText },
       h("span", { "aria-hidden": "true" }, typed),
-      h("span", { className: `sg-tag-caret${paused ? " sg-held" : ""}`, "aria-hidden": "true" }),
+      h("span", { className: `sg-tag-caret${paused && !target ? " sg-held" : ""}`, "aria-hidden": "true" }),
       kind === "performer" && typed && !typed.endsWith("?") && h("span", { "aria-hidden": "true" }, "?"));
   }
 
@@ -663,7 +665,7 @@
       typing && wrap("typing", h("span", {
         className: "sg-tag-suggested sg-tag-guess", title: looking ? "StashNet is looking for tags in what is on screen" : undefined,
         "aria-label": looking ? "Looking for tags" : undefined,
-      }, cursor !== "caret" && h("span", { className: "sg-ml-text" }, "#"), h("span", { "aria-hidden": "true" }, still ? "…" : typed), h("span", { className: `sg-tag-caret${paused ? " sg-held" : ""}`, "aria-hidden": "true" }))));
+      }, cursor !== "caret" && h("span", { className: "sg-ml-text" }, "#"), h("span", { "aria-hidden": "true" }, still ? "…" : typed), h("span", { className: `sg-tag-caret${paused && looking ? " sg-held" : ""}`, "aria-hidden": "true" }))));
   }
 
   const readItemOf = (post) => (post.kind === "image" ? { type: "image", id: post.image.id } : post.scene ? { type: "scene", id: post.scene.id } : null);
