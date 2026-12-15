@@ -75,13 +75,15 @@ Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/m
 
 ## Display
 
+Show on posts, Performer extras and Show performers are groups: click one to open its switches.
+
 | Setting | What it does | Default |
 |---|---|---|
 | Open | Full screen, With Stash's menu, or As I left it. | Full screen |
 | Lite mode | Turns off blur and animations so the page runs smoothly on slow devices. **Automatic** turns it on for slow devices and when your system asks for less motion; **On** and **Off** force it. Saved in each browser. | Automatic |
-| Edit button | A pen in the post's buttons that opens the editor for tags and performers, like the + after the tags or E. | On |
 | Performer circle text | Shows "Add performer" next to the empty circle after the performers. With ML performer suggestions on, "Who's this?" always shows there. | On |
 | Title | Shows the scene or image title above the performers. | Off |
+| Edit button | A pen in the post's buttons that opens the editor for tags and performers, like the + after the tags or E. | On |
 | Bookmark | Shows the bookmark button (your "Stashgifs bookmark" tag). | Off |
 | O-count | Shows the O-count button on posts. | On |
 | View count | Shows the view count badge on posts. | On |
@@ -91,4 +93,4 @@ Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/m
 | Rating rings | Fills rings around the performer's photo by the performer's rating. | Off |
 | Male | Shows male performers. | On |
 | Female | Shows female performers. | On |
-| Other | Shows trans, intersex and non-binary performers. Performers with no gender set always show. | On |
+| Other | Shows trans, intersex and non-binary performers. Performers with no gender set always show. ML performer suggestions skip performers who aren't shown. | On |

@@ -3449,10 +3449,9 @@
             () => select(lite, [["auto", "Automatic"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
         ["Posts", [
-          sw("showEditButton", "Edit button", "A pen in the post's buttons that opens the editor for tags and performers, like the + after the tags or E.", true),
           sw("showPerformerPlaceholderText", "Performer circle text", "Shows \"Add performer\" next to the empty circle after the performers. With ML performer suggestions on, \"Who's this?\" always shows there.", true),
-          chips("showOnPosts", "Show on posts", "Title is the scene or image title above the performers. Bookmark adds the scene to your “Stashgifs bookmark” tag in Stash.",
-            [["showSceneTitle", "Title", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
+          chips("showOnPosts", "Show on posts", "Title is the scene or image title above the performers. Edit is a pen that opens the editor for tags and performers, like E. Bookmark adds the scene to your “Stashgifs bookmark” tag in Stash.",
+            [["showSceneTitle", "Title", false], ["showEditButton", "Edit button", true], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
           chips("performerExtras", "Performer extras", "Age is the age at production (marked *) when the date is known. Rating rings fill around the photo by the performer's rating.",
             [["showProductionAge", "Age", false], ["showStudioChips", "Studio", true], ["showPerformerEmbellishment", "Rating rings", false]]),
           chips("showPerformers", "Show performers", "Other covers trans, intersex and non-binary. Performers without a gender set are always shown. ML performer suggestions don't suggest performers who aren't shown.",
@@ -3463,7 +3462,8 @@
     ];
   }
 
-  function SettingsRow({ item, settings, onSave }) {
+  function SettingsRow({ item, settings, onSave, searching }) {
+    const SettingGroup = component("SettingGroup");
     const Setting = component("Setting");
     const BooleanSetting = component("BooleanSetting");
     const className = [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off"].filter(Boolean).join(" ");
@@ -3475,11 +3475,15 @@
       });
     }
     if (item.kind === "chips") {
-      return h(React.Fragment, null,
-        h(SettingsRow, { item: { ...item, kind: "row", render: () => null }, settings, onSave }),
-        item.items.map(([key, label, fallback, inverted = false]) => h(SettingsRow, {
-          key, settings, onSave, item: { key, label, kind: "switch", fallback, inverted, sub: item.sub ? 2 : true, off: item.off },
-        })));
+      const switches = item.items.map(([key, label, fallback, inverted = false]) => h(SettingsRow, {
+        key, settings, onSave, item: { key, label, kind: "switch", fallback, inverted, sub: item.sub ? 2 : true, off: item.off },
+      }));
+      return SettingGroup
+        ? h(SettingGroup, {
+          key: searching ? "open" : "shut", collapsible: true, collapsedDefault: !searching,
+          settingProps: { id: `sg-row-${item.key}`, className, heading: item.heading ?? item.label, subHeading: item.hint || undefined },
+        }, switches)
+        : h(React.Fragment, null, h(SettingsRow, { item: { ...item, kind: "row", render: () => null }, settings, onSave }), switches);
     }
     const input = item.kind === "switch"
         ? h(Form.Check, { id: `sg-setting-${item.key}`, type: "switch", checked, onChange: (event) => flip(event.target.checked) })
@@ -3549,7 +3553,7 @@
                 h("h1", null, title),
                 name === "Shortcuts"
                   ? h("dl", { className: "sg-shortcuts" }, items.map((item) => h(React.Fragment, { key: item.key }, h("dt", null, item.render()), h("dd", null, item.label))))
-                  : h(Card, null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave })))))))))),
+                  : h(Card, null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave, searching: Boolean(query) })))))))))),
       h(Modal.Footer, null,
         h("span", { className: "sg-settings-hint" }, version && h("span", { className: "sg-version" }, `StashGifs ${version} (`,
             h("a", { href: `${RELEASES_URL}/tag/v${version}`, target: "_blank", rel: "noopener noreferrer" }, "what's new"), ") · "),
