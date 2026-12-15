@@ -361,8 +361,22 @@
     useEffect(() => { onShown?.(shown ? { ...shown, image_url: shown.image_url || looks[0] } : null); }, [shown, looks]);
 
     const yes = () => shown && onAdd(shown);
+    const pick = (performer) => {
+      if (!performer) return;
+      setSearching(false);
+      setCurrent(0);
+      setState({ error: null, matches: [{
+        id: performer.id, name: performer.name, image_url: performer.image_path, local: true, picked: true, score: null,
+        frames: preview ? [{ src: preview, whole: true }] : [],
+      }] });
+    };
     const no = () => {
       if (!shown) return declined.length > 0 && onClose();
+      if (shown.picked) {
+        setState({ matches: matches.filter((match) => match !== shown), error: null });
+        setCurrent(0);
+        return;
+      }
       onReject(shown.id);
       setDeclined([...declined, { match: shown, at: matches.indexOf(shown) }]);
       setState({ matches: matches.filter((match) => match !== shown), error: null });
@@ -419,7 +433,7 @@
           ? h("button", { type: "button", className: `sg-faces-ring sg-faces-unknown sg-faces-ask${searching ? " sg-on" : ""}`, onClick: () => setSearching((was) => !was), title: "Search for them", "aria-label": "Search for them" }, "?")
           : h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?"),
         searching && canSearch ? h("div", { className: "sg-faces-who sg-faces-find" },
-          h(PerformerSelect, { isMulti: false, creatable: true, values: [], onSelect: (items) => items[0] && onAdd({ ...items[0], local: true }), noSelectionString: "Who is it?", menuPlacement: "top", autoFocus: true }))
+          h(PerformerSelect, { isMulti: false, creatable: true, values: [], onSelect: (items) => pick(items[0]), noSelectionString: "Who is it?", menuPlacement: "top", autoFocus: true }))
         : h("div", { className: "sg-faces-who", role: "status" },
           h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : declined.length > 0 ? "That was everyone" : tagged > 0 ? (tagged === 1 ? "The performer is already added" : "All performers are already added") : "No one recognised"),
           h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error)
@@ -453,7 +467,7 @@
               "aria-label": "The face in this frame",
             }, h("img", { src: frame.src, alt: "", className: frame.whole ? "sg-contain" : "", draggable: false }))),
           h("div", { className: "sg-faces-who" },
-            h("span", { className: "sg-faces-lead" }, "Is this ", h("strong", { style: { color: scored ? scoreText(shown.score) : undefined } }, `· ${why}`)),
+            h("span", { className: "sg-faces-lead" }, shown.picked ? "Are you sure?" : ["Is this ", h("strong", { key: "why", style: { color: scored ? scoreText(shown.score) : undefined } }, `· ${why}`)]),
             h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}?`))),
         info && details.length > 0 && h("div", { className: "sg-faces-details" },
           h("h3", null, matchName(shown)),
@@ -469,7 +483,7 @@
     return h(Modal, { show: true, onHide: away, centered: true, keyboard: false, restoreFocus: false, className: "sg-faces", "aria-label": "Is this performer" },
       h(Modal.Body, { "aria-busy": String(loading) },
         !hideSearch && PerformerSelect && h("div", { className: "sg-faces-search" },
-          h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => items[0] && onAdd({ ...items[0], local: true }), noSelectionString: "Search performers…" })),
+          h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => pick(items[0]), noSelectionString: "Search performers…" })),
         body),
       answering
         ? h("div", { className: `sg-faces-answer${loading ? " sg-faces-waiting" : ""}` },
