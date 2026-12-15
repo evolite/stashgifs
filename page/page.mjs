@@ -1,8 +1,13 @@
   const NEEDED = ["Scenes", "SceneMarkerList", "Tags", "Performers", "Studios", "TagLink", "PerformerSelect", "StudioSelect"];
 
-  function useFullScreen(start) {
+  const fullScreenMode = (settings) => settings.fullScreenStart ?? (settings.openFullScreen === false ? "normal" : "full");
+
+  function useFullScreen(start, onChange) {
     const [full, setFull] = useState(false);
-    const toggle = useCallback(() => setFull((was) => !was), []);
+    const toggle = useCallback(() => {
+      setFull(!full);
+      onChange(!full);
+    }, [full, onChange]);
     useEffect(() => { if (start !== null) setFull(start); }, [start]);
     useEffect(() => {
       document.body.classList.toggle("sg-reel-full", full);
@@ -401,7 +406,8 @@
       ]],
       ["Display", [
         ["Page", [
-          sw("openFullScreen", "Open full screen", "Hide Stash's menu around the feed when the page opens. Switch any time with the button or the , key.", true),
+          row("fullScreenStart", "Open", "Full screen hides Stash's menu around the feed. Switch any time with the button or the , key.",
+            () => select(fullScreenMode(settings), [["full", "Full screen"], ["normal", "With Stash's menu"], ["remember", "As I left it"]], save("fullScreenStart"), "Open")),
         ]],
         ["Posts", [
           chips("showOnPosts", "Show on posts", "Title is the scene or image title above the performers. Bookmark adds the scene to your “Stashgifs bookmark” tag in Stash.",
@@ -543,7 +549,9 @@
       if (kept.feed) kept.feed.at = left;
     }, []);
     const autoScrollSetting = useMemo(() => (autoScroll ? autoScrollOf(feedSettings) : null), [autoScroll, feedSettings]);
-    const [full, toggleFull] = useFullScreen(settingsLoaded ? settings.openFullScreen !== false : null);
+    const startMode = fullScreenMode(settings);
+    const rememberFull = useCallback((next) => { if (startMode === "remember") saveSettings({ fullScreenLast: next }); }, [startMode, saveSettings]);
+    const [full, toggleFull] = useFullScreen(settingsLoaded ? (startMode === "remember" ? settings.fullScreenLast !== false : startMode === "full") : null, rememberFull);
     const root = useRef(null);
     useFitBelowNav(root, full);
 

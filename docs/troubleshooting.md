@@ -20,7 +20,7 @@ Install [StashNet](https://github.com/evolite/stashnet), then turn on **Settings
 
 ## How do I get Stash's menu back?
 
-Press <kbd>,</kbd> or click the full screen button. To stop the page from opening full screen, turn off **Settings → Display → Page → Open full screen**.
+Press <kbd>,</kbd> or click the full screen button. To change how the page opens, set **Settings → Display → Page → Open**.
 
 ## Where are my settings saved?
 

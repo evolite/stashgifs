@@ -59,7 +59,7 @@ Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/m
 
 | Setting | What it does | Default |
 |---|---|---|
-| Open full screen | Opens without Stash's menu around the feed. | On |
+| Open | Full screen, With Stash's menu, or As I left it. | Full screen |
 | Title | Shows the scene or image title above the performers. | Off |
 | Bookmark | Shows the bookmark button (your "Stashgifs bookmark" tag). | Off |
 | O-count | Shows the O-count button on posts. | On |
