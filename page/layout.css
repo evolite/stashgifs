@@ -129,6 +129,8 @@ body.sg-reel-full {
   border-bottom: 2px solid transparent;
 }
 
+.sg-tab:hover { color: #fff; }
+
 .sg-tab[aria-selected="true"] {
   color: #fff;
   border-bottom-color: var(--sg-accent, var(--primary, #137cbd));
@@ -155,6 +157,17 @@ body.sg-reel-full {
 .sg-panel-actions .btn.sg-icon-button:focus-visible {
   color: #fff;
   background: rgba(255, 255, 255, 0.1);
+}
+
+.sg-panel-actions .btn.sg-icon-button:focus-visible,
+.sg-tab:focus-visible {
+  outline: 2px solid var(--sg-accent, var(--primary, #137cbd));
+  outline-offset: 2px;
+}
+
+.sg-panel-actions .btn.sg-icon-button.sg-whats-new-button,
+.sg-panel-actions .btn.sg-icon-button.sg-update {
+  color: var(--sg-accent, var(--primary, #137cbd));
 }
 
 .sg-panel-actions .btn.sg-icon-button.active {
@@ -200,6 +213,7 @@ body.sg-reel-full {
 
   .sg-panel-actions .btn.sg-icon-button {
     width: 32px;
+    height: 32px;
   }
 
   .sg-chips {

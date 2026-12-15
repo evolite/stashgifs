@@ -397,6 +397,7 @@
 .sg-lite .sg-tag-caret { animation: none; }
 
 .sg-show-all {
+  line-height: 1;
   align-self: center;
   margin: 0;
   border: 0;
@@ -413,6 +414,7 @@
 .sg-studio-doubted { text-decoration: line-through rgba(255, 255, 255, 0.5); }
 
 .sg-studio-suggested {
+  line-height: 1;
   border: 0;
   padding: 0;
   background: none;
@@ -430,6 +432,7 @@
 
 
 .sg-tag-divider {
+  line-height: 1;
   align-self: center;
   margin: 0;
   color: rgba(255, 255, 255, 0.35);

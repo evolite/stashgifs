@@ -134,3 +134,18 @@ body.sg-reel-open .hover-popover-content .card .performer-card-image,
 body.sg-reel-open .hover-popover-content .card .studio-card-image { max-height: 200px; object-fit: cover; }
 body.sg-reel-open .hover-popover-content .tag-popover-card-placeholder,
 body.sg-reel-open .hover-popover-content .sg-hover-card-loading { width: 182px; min-height: 230px; }
+
+.sg-lite body.sg-reel-open .hover-popover-content,
+.sg-lite .sg-search-menu {
+  backdrop-filter: none;
+  background: var(--sg-surface, #141418);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-reel-actions .btn.sg-round > *,
+  .sg-volume-pop {
+    transition: none;
+  }
+  .sg-reel-actions .btn.sg-round:hover > * { transform: none; }
+}
+
