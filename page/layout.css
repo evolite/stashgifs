@@ -284,7 +284,7 @@ body.sg-reel-full {
 
 .sg-reel-info .sg-studio a { color: inherit; }
 
-.sg-reel-info .sg-studio-pill {
+.sg-reel-info .sg-studio-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -292,8 +292,6 @@ body.sg-reel-full {
   width: 84px;
   height: 26px;
   padding: 3px 10px;
-  border-radius: var(--sg-pill-radius);
-  background: var(--sg-pill-bg);
 }
 
 .sg-studio-logo {

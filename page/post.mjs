@@ -803,7 +803,7 @@
             title: `Show markers named ${post.markerTitle}`,
           }, h(Icon, { icon: Solid.faPlay }), post.markerTitle),
           display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
-            className: `sg-studio${studioLogo(studio) ? " sg-studio-pill" : ""}${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
+            className: `sg-studio${studioLogo(studio) ? " sg-studio-mark" : ""}${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
           }, studioLogo(studio) ? h("img", { className: "sg-studio-logo", src: studioLogo(studio), alt: studio.name, title: studio.name }) : studio.name)),
           studioGuess && h("button", {
             type: "button", className: "sg-studio-suggested", onClick: takeStudio,
