@@ -3,8 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SCRIPT_PARTS = ['core', 'ml', 'feed', 'post', 'page'];
-const STYLE_PARTS = ['tokens', 'layout', 'search-settings', 'post', 'ml', 'edit-hover'];
+const SCRIPT_PARTS = ['core', 'ml', 'feed', 'post', 'tour', 'page'];
+const STYLE_PARTS = ['tokens', 'layout', 'search-settings', 'post', 'ml', 'edit-hover', 'tour'];
 
 const read = (name) => fs.readFileSync(path.join(root, 'page', name), 'utf8');
 
