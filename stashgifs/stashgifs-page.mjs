@@ -2008,7 +2008,7 @@
         onClick: () => setOpen((was) => !was), title: "Rate (1–9, 0)", "aria-expanded": String(open),
       }, h(AppIcon, { icon: stars > 0 ? Solid.faStar : Regular.faStar }), h("span", { className: "sg-count" }, stars > 0 ? String(stars) : "")),
       h(Overlay, { target: target.current, show: open, placement: "left", rootClose: true, onHide: () => setOpen(false) },
-        (props) => h(Popover, { ...props, id: "sg-rating-popover", className: "sg-rating-popover" },
+        (props) => h(Popover, { ...props, id: "sg-rating-popover", className: "sg-rating-popover sg-glass" },
           h(Popover.Content, null, h(StarRating, { value100, onChange: choose })))));
   }
 
@@ -2800,7 +2800,7 @@
         onClick: () => (open ? done() : setOpen(true)), title: `What's new in StashGifs ${notes.version}`, "aria-expanded": String(open),
       }, h(Icon, { icon: Solid.faGift })),
       h(Overlay, { target: target.current, show: open, placement: "bottom", rootClose: true, onHide: done },
-        (props) => h(Popover, { ...props, id: "sg-whats-new", className: "sg-whats-new" },
+        (props) => h(Popover, { ...props, id: "sg-whats-new", className: "sg-whats-new sg-glass" },
           h(Popover.Content, null,
             h("div", { className: "sg-whats-new-title" }, "What's new in ", h("strong", null, notes.version)),
             h("ul", null, notes.items.map((item) => h("li", { key: item }, withStashNetLinks(item)))),
@@ -2911,7 +2911,7 @@
       h(Icon, { icon: Solid.faMagnifyingGlass, className: "sg-search-icon" }),
       visual && !text && h("span", { className: "sg-search-hint", "aria-hidden": "true" }, "Search ", h("span", { className: "sg-ml-text" }, "anything")),
       h("input", {
-        ref: inputRef, type: "search", className: "form-control sg-search-input", value: text,
+        ref: inputRef, type: "search", className: "form-control sg-pill sg-search-input", value: text,
         placeholder: visual ? "" : "Search tags, performers, studios",
         "aria-label": visual ? "Search anything" : "Search", autoComplete: "off",
         onChange: (event) => { setText(event.target.value); setOpen(true); },
@@ -2919,7 +2919,7 @@
         onBlur: () => setOpen(false),
         onKeyDown,
       }),
-      open && options.length > 0 && h("div", { className: "dropdown-menu show sg-search-menu", onMouseDown: (event) => event.preventDefault() },
+      open && options.length > 0 && h("div", { className: "dropdown-menu show sg-search-menu sg-glass", onMouseDown: (event) => event.preventDefault() },
         sections.map(([title, list]) => h(React.Fragment, { key: title },
           h("h6", { className: "dropdown-header" }, title),
           list.map((option) => {
@@ -3520,13 +3520,13 @@
             h(WhatsNew),
             h(UpdateHint, { data: packages.data }))),
         chips.length > 0 && h("div", { className: "sg-chips" },
-          chips.map(({ item, kind, remove }) => h(Badge, { key: `${kind}:${item.id}`, variant: "secondary", className: "tag-item sg-chip" },
+          chips.map(({ item, kind, remove }) => h(Badge, { key: `${kind}:${item.id}`, variant: "secondary", className: "tag-item sg-pill sg-chip" },
             kind === "marker" && h(Icon, { icon: Solid.faPlay }), item.name,
             h("button", { type: "button", className: "sg-chip-remove", onClick: remove, "aria-label": `Remove ${item.name}` },
               h(Icon, { icon: Solid.faXmark })))),
           naming
             ? h("input", {
-              type: "text", className: "form-control sg-save-name", placeholder: "Name this search", autoFocus: true, "aria-label": "Name this search",
+              type: "text", className: "form-control sg-pill sg-save-name", placeholder: "Name this search", autoFocus: true, "aria-label": "Name this search",
               onKeyDown: (event) => {
                 if (event.key === "Enter") saveSearch(event.currentTarget.value);
                 else if (event.key === "Escape") setNaming(false);
@@ -3535,7 +3535,7 @@
               },
               onBlur: () => setNaming(false),
             })
-            : h("button", { type: "button", className: "badge badge-secondary sg-chip sg-save-search", onClick: () => setNaming(true), title: "Save this search" },
+            : h("button", { type: "button", className: "badge badge-secondary sg-pill sg-chip sg-save-search", onClick: () => setNaming(true), title: "Save this search" },
               h(Icon, { icon: Solid.faBookmark }), "Save")))),
       ready ? h(MemoFeed, {
         feed, tags, performers, studios, markerName, seed, hd, settings: feedSettings, display, excluded,

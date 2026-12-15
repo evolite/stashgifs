@@ -1,0 +1,21 @@
+{
+  "rules": {
+    "color-no-hex": true,
+    "color-named": "never",
+    "function-disallowed-list": ["rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch"],
+    "declaration-property-value-allowed-list": {
+      "/^(backdrop-filter|box-shadow|text-shadow)$/": ["none", "inherit", "/^var\\(/"],
+      "/^border(-[a-z]+)*-radius$/": ["0", "50%", "inherit", "/^var\\(/", "/^max\\(/", "/^[\\d.\\s%/]+$/"]
+    }
+  },
+  "overrides": [
+    {
+      "files": ["page/tokens.css"],
+      "rules": {
+        "color-no-hex": null,
+        "function-disallowed-list": null,
+        "declaration-property-value-allowed-list": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+:root {
+  --sg-accent: var(--primary, #137cbd);
+  --sg-on-accent: #fff;
+  --sg-surface: #141418;
+  --sg-text: #fff;
+  --sg-muted: #a7b6c2;
+  --sg-danger: var(--danger, #db3737);
+  --sg-radius: 18px;
+  --sg-radius-item: 12px;
+  --sg-radius-small: 0.5rem;
+  --sg-radius-tiny: 4px;
+  --sg-pill-radius: 999px;
+
+  --sg-black: #000;
+  --sg-on-video: #fff;
+  --sg-on-video-soft: rgba(255, 255, 255, 0.75);
+  --sg-on-video-muted: rgba(255, 255, 255, 0.6);
+  --sg-on-video-faint: rgba(255, 255, 255, 0.35);
+  --sg-on-video-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+  --sg-icon-shadow: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+  --sg-line: rgba(255, 255, 255, 0.14);
+  --sg-hover: rgba(255, 255, 255, 0.1);
+  --sg-track: rgba(255, 255, 255, 0.18);
+  --sg-scrim: rgba(0, 0, 0, 0.5);
+  --sg-scrim-strong: rgba(0, 0, 0, 0.72);
+  --sg-fade-top: linear-gradient(rgba(0, 0, 0, 0.55), transparent);
+  --sg-fade-bottom: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
+  --sg-fade-bottom-strong: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+  --sg-soft-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+
+  --sg-glass-bg: color-mix(in srgb, var(--sg-surface) 88%, transparent);
+  --sg-glass-blur: blur(12px);
+  --sg-glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --sg-pill-height: 36px;
+  --sg-pill-bg: rgba(255, 255, 255, 0.08);
+  --sg-pill-blur: blur(10px);
+
+  --sg-favorite: #ff4d6d;
+  --sg-rating: #ffd700;
+  --sg-caret: #ff6ec7;
+  --sg-ml-stops: var(--sg-accent), #ff6ec7, #ffb86b, #7ad7ff, #a78bfa, var(--sg-accent);
+  --sg-ml-colours: linear-gradient(90deg, var(--sg-ml-stops));
+  --sg-shine: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.9) 50%, transparent 58%);
+}
+
+.sg-glass.sg-glass {
+  border: 1px solid var(--sg-line);
+  border-radius: var(--sg-radius);
+  background: var(--sg-glass-bg);
+  backdrop-filter: var(--sg-glass-blur);
+  box-shadow: var(--sg-glass-shadow);
+  color: var(--sg-text);
+}
+
+.sg-pill.sg-pill {
+  box-sizing: border-box;
+  height: var(--sg-pill-height);
+  border: 1px solid var(--sg-line);
+  border-radius: var(--sg-pill-radius);
+  background: var(--sg-pill-bg);
+  color: var(--sg-on-video);
+}
+
+.sg-on-video {
+  color: var(--sg-on-video);
+  text-shadow: var(--sg-on-video-shadow);
+}
+
+.sg-lite .sg-glass,
+.sg-lite.sg-glass {
+  backdrop-filter: none;
+  background: var(--sg-surface);
+}

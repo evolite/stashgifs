@@ -1,19 +1,18 @@
 .sg-edit .react-select__control {
   min-height: 40px;
   padding: 0.15rem 0.3rem 0.15rem 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 20px;
-  background: rgba(0, 0, 0, 0.5);
-  background: color-mix(in srgb, var(--sg-surface, #141418) 70%, transparent);
-  backdrop-filter: blur(10px);
+  border: 1px solid var(--sg-line);
+  border-radius: var(--sg-pill-radius);
+  background: color-mix(in srgb, var(--sg-surface) 70%, transparent);
+  backdrop-filter: var(--sg-pill-blur);
   box-shadow: none;
 }
 .sg-edit .react-select__control--is-focused,
-.sg-edit .react-select__control:hover { border-color: var(--sg-accent, var(--primary, #137cbd)); box-shadow: none; }
+.sg-edit .react-select__control:hover { border-color: var(--sg-accent); box-shadow: none; }
 .sg-edit .react-select__value-container { gap: 2px 0.6rem; padding: 0.1rem 0.25rem; }
-.sg-edit .react-select__placeholder { color: rgba(255, 255, 255, 0.55); }
+.sg-edit .react-select__placeholder { color: var(--sg-on-video-muted); }
 .sg-edit .react-select__input-container,
-.sg-edit .react-select__input { color: #fff !important; }
+.sg-edit .react-select__input { color: var(--sg-on-video) !important; }
 .sg-edit .react-select__multi-value {
   display: inline-flex;
   align-items: center;
@@ -27,65 +26,64 @@
   align-items: center;
   padding: 0;
   background: none !important;
-  color: #fff !important;
+  color: var(--sg-on-video) !important;
   font-size: 14px;
   font-weight: 500;
   line-height: 22px;
   white-space: nowrap;
 }
 .sg-edit .react-select__multi-value__label * { display: inline; background: none !important; color: inherit !important; }
-.sg-edit .react-select__multi-value__label::before { content: "#"; color: var(--sg-accent, var(--primary, #137cbd)); }
+.sg-edit .react-select__multi-value__label::before { content: "#"; color: var(--sg-accent); }
 .sg-edit .sg-edit-people .react-select__multi-value__label::before { content: none; }
 .sg-edit .react-select__multi-value__remove {
   padding: 0 0 0 2px;
   border-radius: 50%;
   background: none !important;
-  color: rgba(255, 255, 255, 0.45) !important;
+  color: var(--sg-on-video-faint) !important;
   cursor: pointer;
 }
-.sg-edit .react-select__multi-value__remove:hover { color: #fff !important; }
+.sg-edit .react-select__multi-value__remove:hover { color: var(--sg-on-video) !important; }
 .sg-edit .react-select__indicator-separator { display: none; }
-.sg-edit .react-select__indicator { padding: 6px; color: rgba(255, 255, 255, 0.55); }
-.sg-edit .react-select__indicator:hover { color: #fff; }
+.sg-edit .react-select__indicator { padding: 6px; color: var(--sg-on-video-muted); }
+.sg-edit .react-select__indicator:hover { color: var(--sg-on-video); }
 .sg-edit .react-select__menu {
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: var(--sg-radius, 18px);
-  background: rgba(0, 0, 0, 0.72);
-  background: color-mix(in srgb, var(--sg-surface, #141418) 88%, transparent);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--sg-line);
+  border-radius: var(--sg-radius);
+  background: var(--sg-glass-bg);
+  backdrop-filter: var(--sg-glass-blur);
+  box-shadow: var(--sg-glass-shadow);
 }
 .sg-edit .react-select__menu-list { padding: 0.35rem; scrollbar-width: thin; }
 .sg-edit .react-select__option {
-  border-radius: 12px;
+  border-radius: var(--sg-radius-item);
   padding: 0.4rem 0.65rem;
   background: none;
-  color: #fff;
+  color: var(--sg-on-video);
   font-size: 0.9rem;
 }
-.sg-edit .react-select__option--is-focused { background: rgba(255, 255, 255, 0.1); }
-.sg-edit .react-select__option--is-selected { background: none; color: var(--sg-accent, var(--primary, #137cbd)); }
+.sg-edit .react-select__option--is-focused { background: var(--sg-hover); }
+.sg-edit .react-select__option--is-selected { background: none; color: var(--sg-accent); }
 
 .sg-add-tag {
   align-self: center;
   width: 22px;
   height: 22px;
   padding: 0;
-  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border: 1.5px dashed var(--sg-on-video-faint);
   border-radius: 50%;
   background: none;
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--sg-on-video-soft);
   font-size: 15px;
   font-weight: 600;
   line-height: 1;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+  text-shadow: var(--sg-on-video-shadow);
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 .sg-add-tag:hover,
-.sg-add-tag:focus-visible { color: var(--sg-accent, var(--primary, #137cbd)); border-color: var(--sg-accent, var(--primary, #137cbd)); }
-.sg-add-tag.sg-on { color: var(--sg-accent, var(--primary, #137cbd)); border-color: var(--sg-accent, var(--primary, #137cbd)); border-style: solid; transform: rotate(45deg); }
+.sg-add-tag:focus-visible { color: var(--sg-accent); border-color: var(--sg-accent); }
+.sg-add-tag.sg-on { color: var(--sg-accent); border-color: var(--sg-accent); border-style: solid; transform: rotate(45deg); }
 
 .sg-hover {
   display: inline-flex;
@@ -94,13 +92,12 @@
 }
 
 body.sg-reel-open .hover-popover-content {
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: var(--sg-radius, 18px);
-  background: rgba(0, 0, 0, 0.72);
-  background: color-mix(in srgb, var(--sg-surface, #141418) 88%, transparent);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-  color: var(--sg-text, #fff);
+  border: 1px solid var(--sg-line);
+  border-radius: var(--sg-radius);
+  background: var(--sg-glass-bg);
+  backdrop-filter: var(--sg-glass-blur);
+  box-shadow: var(--sg-glass-shadow);
+  color: var(--sg-text);
 }
 
 body.sg-reel-open .hover-popover-content > .arrow { display: none; }
@@ -117,7 +114,7 @@ body.sg-reel-open .hover-popover-content .card {
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: max(0px, calc(var(--sg-radius, 18px) - 5px));
+  border-radius: max(0px, calc(var(--sg-radius) - 5px));
   overflow: hidden;
   background: transparent;
   box-shadow: none;
@@ -127,7 +124,7 @@ body.sg-reel-open .hover-popover-content .card {
 body.sg-reel-open .hover-popover-content .card .card-section { padding: 0.5rem 0.6rem 0.3rem; }
 body.sg-reel-open .hover-popover-content .card h5,
 body.sg-reel-open .hover-popover-content .card .card-section-title { font-size: 0.9rem; margin-bottom: 0.2rem; }
-body.sg-reel-open .hover-popover-content .card hr { margin: 0.3rem 0; border-color: rgba(255, 255, 255, 0.1); }
+body.sg-reel-open .hover-popover-content .card hr { margin: 0.3rem 0; border-color: var(--sg-hover); }
 body.sg-reel-open .hover-popover-content .card .card-popovers { margin: 0; padding: 0.15rem 0; }
 body.sg-reel-open .hover-popover-content .card .card-popovers .btn { padding: 0.15rem 0.4rem; font-size: 0.8rem; }
 body.sg-reel-open .hover-popover-content .card .performer-card-image,
@@ -135,10 +132,9 @@ body.sg-reel-open .hover-popover-content .card .studio-card-image { max-height: 
 body.sg-reel-open .hover-popover-content .tag-popover-card-placeholder,
 body.sg-reel-open .hover-popover-content .sg-hover-card-loading { width: 182px; min-height: 230px; }
 
-.sg-lite body.sg-reel-open .hover-popover-content,
-.sg-lite .sg-search-menu {
+.sg-lite body.sg-reel-open .hover-popover-content {
   backdrop-filter: none;
-  background: var(--sg-surface, #141418);
+  background: var(--sg-surface);
 }
 
 @media (prefers-reduced-motion: reduce) {

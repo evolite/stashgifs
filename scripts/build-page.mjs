@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPT_PARTS = ['core', 'ml', 'feed', 'post', 'page'];
-const STYLE_PARTS = ['layout', 'search-settings', 'post', 'ml', 'edit-hover'];
+const STYLE_PARTS = ['tokens', 'layout', 'search-settings', 'post', 'ml', 'edit-hover'];
 
 const read = (name) => fs.readFileSync(path.join(root, 'page', name), 'utf8');
 
