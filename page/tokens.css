@@ -31,6 +31,7 @@
   --sg-success-glow: 0 0 0 0 color-mix(in srgb, var(--sg-accent) 75%, transparent);
   --sg-success-glow-out: 0 0 0 14px transparent;
   --sg-added-glow: 0 0 10px color-mix(in srgb, var(--sg-accent) 85%, transparent);
+  --sg-added-drop: drop-shadow(0 0 12px color-mix(in srgb, var(--sg-accent) 90%, transparent));
 
   --sg-glass-bg: color-mix(in srgb, var(--sg-surface) 88%, transparent);
   --sg-glass-blur: blur(12px);

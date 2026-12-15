@@ -299,9 +299,15 @@
 @keyframes sg-added {
   from { color: var(--sg-accent); text-shadow: var(--sg-added-glow); }
 }
+.sg-reel-info .sg-studio.sg-added .sg-studio-logo.sg-ready { animation: sg-drop-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both, sg-studio-glow 0.9s ease-out 0.4s 2 both; }
+@keyframes sg-studio-glow {
+  from { filter: var(--sg-logo-shadow) var(--sg-added-drop); }
+  to { filter: var(--sg-logo-shadow); }
+}
 @media (prefers-reduced-motion: reduce) {
   .sg-reel-info .sg-added,
-  .sg-reel-info .sg-added a { animation: none; }
+  .sg-reel-info .sg-added a,
+  .sg-reel-info .sg-studio.sg-added .sg-studio-logo.sg-ready { animation: none; }
 }
 .sg-placeholder.sg-on .sg-placeholder-circle { border-style: solid; border-color: var(--sg-accent); color: var(--sg-accent); }
 .sg-placeholder-mark { display: inline-block; transition: transform 0.15s ease; }
