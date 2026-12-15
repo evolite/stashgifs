@@ -100,7 +100,7 @@ body.sg-reel-full {
   max-width: 100%;
   padding: 0.3rem 0.35rem 0.3rem 1rem;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 22px;
+  border-radius: var(--sg-radius, 22px);
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(10px);
 }
@@ -486,7 +486,7 @@ body.sg-reel-full {
   overscroll-behavior: contain;
   padding: 0.35rem;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 18px;
+  border-radius: var(--sg-radius, 18px);
   background: rgba(0, 0, 0, 0.72);
   background: color-mix(in srgb, var(--sg-surface, #141418) 88%, transparent);
   backdrop-filter: blur(12px);
@@ -1401,7 +1401,7 @@ body.sg-reel-full {
 .sg-edit .react-select__menu {
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 18px;
+  border-radius: var(--sg-radius, 18px);
   background: rgba(0, 0, 0, 0.72);
   background: color-mix(in srgb, var(--sg-surface, #141418) 88%, transparent);
   backdrop-filter: blur(12px);
@@ -1446,7 +1446,7 @@ body.sg-reel-full {
 
 body.sg-reel-open .hover-popover-content {
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 18px;
+  border-radius: var(--sg-radius, 18px);
   background: rgba(0, 0, 0, 0.72);
   background: color-mix(in srgb, var(--sg-surface, #141418) 88%, transparent);
   backdrop-filter: blur(12px);
@@ -1468,7 +1468,7 @@ body.sg-reel-open .hover-popover-content .card {
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 13px;
+  border-radius: max(0px, calc(var(--sg-radius, 18px) - 5px));
   overflow: hidden;
   background: transparent;
   box-shadow: none;

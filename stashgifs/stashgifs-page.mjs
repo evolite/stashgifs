@@ -3412,10 +3412,30 @@
     }, name);
 
     useEffect(() => {
-      const look = themeLook();
       const root = document.documentElement.style;
-      Object.entries(look).forEach(([name, value]) => root.setProperty(name, value));
-      return () => Object.keys(look).forEach((name) => root.removeProperty(name));
+      const names = new Set();
+      let frame = 0;
+      const apply = () => {
+        frame = 0;
+        names.forEach((name) => root.removeProperty(name));
+        names.clear();
+        Object.entries(themeLook()).forEach(([name, value]) => {
+          root.setProperty(name, value);
+          names.add(name);
+        });
+      };
+      const later = () => { if (!frame) frame = requestAnimationFrame(apply); };
+      const loaded = (event) => { if (event.target instanceof HTMLLinkElement || event.target instanceof HTMLStyleElement) later(); };
+      const watcher = new MutationObserver(later);
+      apply();
+      watcher.observe(document.head, { childList: true, subtree: true, characterData: true });
+      document.addEventListener("load", loaded, true);
+      return () => {
+        watcher.disconnect();
+        document.removeEventListener("load", loaded, true);
+        cancelAnimationFrame(frame);
+        names.forEach((name) => root.removeProperty(name));
+      };
     }, []);
     useEffect(() => {
       if (!isLiteDevice()) return undefined;
