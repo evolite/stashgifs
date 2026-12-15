@@ -2821,6 +2821,93 @@
               h(Button, { variant: "primary", size: "sm", onClick: done }, "Got it"))))));
   }
 
+  const TOUR_KEY = "stashgifs-tour-done";
+  const finishTour = () => {
+    try { localStorage.setItem(TOUR_KEY, "1"); } catch { }
+  };
+  const newToStashGifs = () => {
+    try { return !localStorage.getItem(TOUR_KEY) && !readSeenVersion(); } catch { return false; }
+  };
+  const onScreen = (selector) => [...document.querySelectorAll(selector)].find((element) => {
+    const box = element.getBoundingClientRect();
+    return box.width > 0 && box.top >= 0 && box.bottom <= window.innerHeight;
+  }) ?? null;
+
+  const SETTINGS_TOUR = [
+    ["ML", "Turn ML on or off, tune For you, and choose when performers, tags and studios are suggested."],
+    ["Content", "What the feed plays: markers, shorts, images, random scenes and scene previews."],
+    ["Playback", "Video quality, starting with sound, and whether watching updates Stash's play count."],
+    ["Filters & search", "Your feed tabs, tags you never want to see, and what search matches."],
+    ["Display", "How the page opens and what shows on each post."],
+    ["Shortcuts", "Every keyboard shortcut. Buttons show theirs when you hover them."],
+  ];
+
+  function tourSteps({ stashNet, ml, faces }) {
+    const mlText = !stashNet
+      ? withStashNetLinks("For you, More like this, search by what's in the picture and performer suggestions come with StashNet. Install it whenever you like; there's nothing else to set up.")
+      : ml
+        ? "ML is on: For you learns what you like, the wand finds more like the post you're watching, and search understands what's in the picture. Nothing to set up."
+        : "ML is off. Turn it on in Settings → ML for For you, More like this and suggestions.";
+    return [
+      { title: "Welcome to StashGifs", text: "A quick tour of the feeds, search, ML and settings. It takes about a minute.", skip: "Not now", next: "Show me" },
+      { target: ".sg-tabs", title: "Feeds", text: "Switch feeds here. Everything is always on the right; pick up to two more in Settings. Click the open tab again for a fresh shuffle." },
+      { target: ".sg-search", title: "Search", text: "Find tags, performers, studios and saved filters. Press / to jump here." },
+      { title: "ML", text: mlText, next: "OK" },
+      { target: ".sg-favorite", title: "Like", text: "Click the heart to like this post: it goes into your favorites in Stash. Click it again to undo. F does the same.", click: true },
+      faces
+        ? { target: ".sg-placeholder button", title: "Who's this?", text: "Click the circle and ML suggests who's in this post. Pick one to add them.", click: true }
+        : { target: ".sg-placeholder button", title: "Add a performer", text: "Click the circle to add who's in this post.", click: true },
+      { target: ".sg-settings-button", title: "Settings", text: "Everything else lives in Settings. Click the gear.", click: true },
+      ...SETTINGS_TOUR.map(([section, text]) => ({ section, target: `.sg-settings-nav [data-section="${section}"]`, title: section, text, placement: "right" })),
+    ];
+  }
+
+  function Tour({ steps, index, onIndex }) {
+    const step = steps[index];
+    const last = index === steps.length - 1;
+    const [target, setTarget] = useState(undefined);
+    const next = useCallback(() => onIndex(last ? null : index + 1), [index, last, onIndex]);
+    useEffect(() => {
+      setTarget(undefined);
+      if (!step.target) {
+        setTarget(null);
+        return undefined;
+      }
+      let frame = 0;
+      let tries = 0;
+      const find = () => {
+        const found = onScreen(step.target);
+        tries += 1;
+        if (found || tries > 90) setTarget(found);
+        else frame = requestAnimationFrame(find);
+      };
+      find();
+      return () => cancelAnimationFrame(frame);
+    }, [index, step.target]);
+    useEffect(() => {
+      if (!target) return undefined;
+      target.classList.add("sg-tour-target");
+      if (step.click) target.addEventListener("click", next);
+      return () => {
+        target.classList.remove("sg-tour-target");
+        target.removeEventListener("click", next);
+      };
+    }, [target, next, step.click]);
+    if (target === undefined) return null;
+    const body = h("div", { className: "sg-tour-body" },
+      h("div", { className: "sg-tour-head" }, h("strong", null, step.title), index > 0 && h("span", { className: "sg-tour-count" }, `${index} / ${steps.length - 1}`)),
+      h("p", null, step.text),
+      h("div", { className: "sg-tour-foot" },
+        h(Button, { variant: "link", size: "sm", onClick: () => onIndex(null) }, step.skip ?? "Skip tour"),
+        h(Button, { variant: "primary", size: "sm", onClick: next }, step.next ?? (last ? "Done" : "Next"))));
+    if (!target) {
+      return h(Modal, { show: true, centered: true, size: "sm", onHide: () => onIndex(null), className: "sg-tour-modal", contentClassName: "sg-glass" },
+        h(Modal.Body, null, body));
+    }
+    return h(Overlay, { target, show: true, placement: step.placement ?? "auto" },
+      (props) => h(Popover, { ...props, id: "sg-tour", className: "sg-tour sg-glass" }, h(Popover.Content, null, body)));
+  }
+
   function UpdateHint({ data }) {
     const mine = data?.installedPackages?.find((p) => p.package_id === "stashgifs");
     const source = mine?.source_package;
@@ -3169,18 +3256,19 @@
   const usePlugins = api.GQL?.usePluginsQuery ?? (() => ({}));
 
   function SettingsDialog(props) {
-    const { settings, onSave, onClose } = props;
+    const { settings, onSave, onClose, section, onTour } = props;
     const version = usePlugins().data?.plugins?.find((plugin) => plugin.id === "stashgifs")?.version;
     const sections = settingsSections(props);
     const [current, setCurrent] = useState(() => (sections.some(([name]) => name === lastSection) ? lastSection : sections[0][0]));
     const [search, setSearch] = useState("");
     const query = search.trim().toLowerCase();
     const open = (name) => { lastSection = name; setCurrent(name); setSearch(""); };
+    useEffect(() => { if (section) open(section); }, [section]);
     const visible = (item) => item.when !== false && (!query || matches(item, query));
     const shown = (query ? sections : sections.filter(([name]) => name === current))
       .map(([name, groups, note]) => [name, groups.map(([title, items]) => [title, items.filter(visible)]).filter(([, items]) => items.length > 0), note])
       .filter(([, groups]) => groups.length > 0);
-    return h(Modal, { show: true, onHide: onClose, size: "xl", scrollable: true, restoreFocusOptions: { preventScroll: true }, className: "sg-settings" },
+    return h(Modal, { show: true, onHide: onClose, size: "xl", scrollable: true, enforceFocus: !section, restoreFocusOptions: { preventScroll: true }, className: "sg-settings" },
       h(Modal.Header, { closeButton: true },
         h(Modal.Title, null, "StashGifs settings"),
         h(Form.Control, {
@@ -3190,7 +3278,7 @@
       h(Modal.Body, null,
         h("div", { className: "sg-settings-layout" },
           h(Nav, { variant: "pills", className: "flex-column sg-settings-nav" }, sections.map(([name]) => h(Nav.Item, { key: name },
-            h(Nav.Link, { active: !query && name === current, onClick: () => open(name) }, name)))),
+            h(Nav.Link, { "data-section": name, active: !query && name === current, onClick: () => open(name) }, name)))),
           h("div", { className: "sg-settings-content" },
             shown.length === 0 && h("p", { className: "sg-settings-empty" }, `No settings match “${search.trim()}”`),
             shown.map(([name, groups, note]) => h(React.Fragment, { key: name },
@@ -3203,6 +3291,7 @@
                   : h(Card, null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave })))))))))),
       h(Modal.Footer, null,
         h("span", { className: "sg-settings-hint" }, version && h("span", { className: "sg-version" }, `StashGifs ${version} · `), "Shared with the full app and saved in Stash."),
+        h(Button, { variant: "link", onClick: onTour }, "Take the tour"),
         h("a", { className: "btn btn-link", href: "https://discourse.stashapp.cc/t/stashgifs-social-media-style-browsing-experience", target: "_blank", rel: "noreferrer" }, "Discourse"),
         h("a", { className: "btn btn-link", href: "https://github.com/evolite/stashgifs", target: "_blank", rel: "noreferrer" }, "GitHub"),
         h(Button, { variant: "primary", onClick: onClose }, "Done")));
@@ -3217,6 +3306,7 @@
     const feedSettings = useFeedSettings(settings);
     const display = useMemo(() => displayOf(settings), [settings]);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const [tourStep, setTourStep] = useState(() => (newToStashGifs() ? 0 : null));
     const interacting = useInteracting();
     const excluded = useExcludedTags(client, feedSettings);
     const location = useLocation();
@@ -3272,9 +3362,23 @@
       saveSettings({ reelAutoScroll: !autoScroll });
     }, [autoScroll, saveSettings]);
 
+    const savedFilters = useSavedFilters();
+    const mlOn = settings.mlEnabled !== false;
+    const caps = useMemo(() => (stashNet && !mlOn ? { ...stashNet, forYou: false, similar: false, search: false, identify: false, text: false, studio: false } : stashNet), [stashNet, mlOn]);
+    const faces = useMemo(() => facesOf(settings, caps), [settings, caps]);
+    const tour = useMemo(() => tourSteps({ stashNet: Boolean(stashNet?.forYou), ml: Boolean(caps?.forYou), faces: Boolean(faces) }), [stashNet, caps, faces]);
+    const tourSection = tourStep === null ? null : tour[tourStep]?.section ?? null;
+    const showSettings = settingsOpen || Boolean(tourSection);
+    const moveTour = useCallback((next) => {
+      if (next === null) {
+        finishTour();
+        setSettingsOpen(false);
+      }
+      setTourStep(next);
+    }, []);
     useEffect(() => {
       const onKey = (event) => {
-        if (settingsOpen || typing(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (showSettings || typing(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
         if (event.key === "/") searchInput.current?.focus();
         else if (event.key === "," || (event.key === "Escape" && full)) toggleFull();
         else if (event.key === "h") toggleHd();
@@ -3284,12 +3388,7 @@
       };
       window.addEventListener("keydown", onKey);
       return () => window.removeEventListener("keydown", onKey);
-    }, [full, toggleFull, toggleHd, toggleAuto, settingsOpen]);
-
-    const savedFilters = useSavedFilters();
-    const mlOn = settings.mlEnabled !== false;
-    const caps = useMemo(() => (stashNet && !mlOn ? { ...stashNet, forYou: false, similar: false, search: false, identify: false, text: false, studio: false } : stashNet), [stashNet, mlOn]);
-    const faces = useMemo(() => facesOf(settings, caps), [settings, caps]);
+    }, [full, toggleFull, toggleHd, toggleAuto, showSettings]);
     const tabs = useMemo(() => (caps === undefined || savedFilters === undefined ? [] : feedTabs(feedSettings, caps.forYou, savedFilters)), [caps, feedSettings, savedFilters]);
     const tabKey = chosen ?? tabs[0]?.key ?? null;
     useEffect(() => {
@@ -3504,7 +3603,7 @@
       return () => document.documentElement.classList.remove("sg-lite");
     }, []);
     return h("div", { className: `sg-reel${full ? " sg-reel--full" : ""}`, ref: root },
-      h("div", { className: `sg-reel-bar${barHidden && !settingsOpen ? " sg-bar-hidden" : ""}` },
+      h("div", { className: `sg-reel-bar${barHidden && !showSettings && tourStep === null ? " sg-bar-hidden" : ""}` },
         barReady && h("div", { className: "sg-panel sg-panel-in" },
         h("div", { className: "sg-panel-row" },
         h("div", { className: "sg-tabs", role: "tablist" },
@@ -3522,7 +3621,7 @@
               title: autoScroll ? "Auto-scroll on (A)" : "Auto-scroll off (A)", "aria-pressed": String(autoScroll),
             }, h(Icon, { icon: Solid.faAnglesDown })),
             h(Button, {
-              variant: "secondary", className: "sg-icon-button", active: settingsOpen, title: "Settings",
+              variant: "secondary", className: "sg-icon-button sg-settings-button", active: showSettings, title: "Settings",
               onClick: () => setSettingsOpen(true),
             }, h(Icon, { icon: Solid.faGear || Solid.faCog })),
             h(WhatsNew),
@@ -3548,10 +3647,15 @@
       ready ? h(MemoFeed, {
         feed, tags, performers, studios, markerName, seed, hd, settings: feedSettings, display, excluded,
         autoScroll: autoScrollSetting,
-        canSimilar: Boolean(caps?.similar), canRead: Boolean(caps?.studio || caps?.text), onSimilar: showSimilar, onFilter, held: settingsOpen || interacting, faces,
+        canSimilar: Boolean(caps?.similar), canRead: Boolean(caps?.studio || caps?.text), onSimilar: showSimilar, onFilter, held: showSettings || interacting, faces,
       })
         : h("div", { className: "sg-reel-note" }, LoadingIndicator ? h(LoadingIndicator) : null),
-      settingsOpen && h(SettingsDialog, { settings, onSave: saveSettings, onClose: () => setSettingsOpen(false), hd, onHd: changeHd, forYou: Boolean(stashNet?.forYou), savedFilters: savedFilters || [] }));
+      barReady && tourStep !== null && h(Tour, { steps: tour, index: tourStep, onIndex: moveTour }),
+      showSettings && h(SettingsDialog, {
+        settings, onSave: saveSettings, hd, section: tourSection,
+        onClose: () => (tourSection ? moveTour(null) : setSettingsOpen(false)),
+        onTour: () => { setSettingsOpen(false); setTourStep(1); }, onHd: changeHd, forYou: Boolean(stashNet?.forYou), savedFilters: savedFilters || [],
+      }));
   }
 
   const useFindSavedFilters = api.utils?.StashService?.useFindSavedFilters ?? (() => ({ data: { findSavedFilters: [] } }));
