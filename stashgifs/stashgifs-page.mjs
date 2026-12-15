@@ -1756,7 +1756,7 @@
           h("div", { className: "sg-faces-split" },
             h("button", { type: "button", className: "sg-faces-no", onClick: no, disabled: loading, title: "No (N)" }, h(Icon, { icon: Solid.faXmark }), " No"),
             h("button", { type: "button", className: "sg-faces-yes", onClick: yes, disabled: loading, title: "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }), " Yes")))
-        : h("div", { className: "sg-faces-actions" }, undoButton, h(Button, { variant: "secondary", className: "sg-faces-close", onClick: onClose }, "Close")));
+        : h("div", { className: "sg-faces-actions" }, undoButton, h(Button, { variant: "secondary", className: "sg-faces-close", onClick: onClose }, "OK")));
   }
 
   const TAG_LOOKALIKES = 25;
