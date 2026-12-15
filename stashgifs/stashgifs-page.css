@@ -886,6 +886,7 @@ body.sg-reel-full {
   width: 3rem;
   height: 3rem;
 }
+.sg-settings-empty { max-width: 16rem; margin: 0; color: var(--sg-muted); font-size: 0.8rem; text-align: right; }
 
 .sg-reel-info .tag-item.badge {
   border-radius: var(--sg-pill-radius);

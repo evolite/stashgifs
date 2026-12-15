@@ -1655,7 +1655,13 @@
         sort: ownSort || page.sort, direction: ownSort ? (findFilter.direction || "DESC") : page.direction,
       });
       const isImages = mode === "IMAGES";
-      const list = await source(current, isImages ? "images" : "markers", true, (page) => isImages
+      const list = mode === "SCENES"
+        ? await source(current, "scenes", true, (page) => query(SCENES, { filter: sorted(page), sceneFilter: unrated(objectFilterInput, content.unrated) })
+          .then((data) => ({
+            list: data.findScenes.scenes.filter((scene) => sceneDuration(scene) > 0).map((scene) => fromScene(scene, "snippet", randomStart(scene), content.snippetLength)),
+            count: data.findScenes.count,
+          })))
+        : await source(current, isImages ? "images" : "markers", true, (page) => isImages
         ? query(IMAGES, { filter: sorted(page), imageFilter: unrated(withFileTypes(objectFilterInput, content), content.unrated) })
           .then((data) => ({ list: data.findImages.images.map(fromImage), count: data.findImages.count }))
         : query(MARKERS, { filter: sorted(page), markerFilter: content.unrated ? { ...objectFilterInput, scene_filter: unrated(objectFilterInput.scene_filter || {}, true) } : objectFilterInput })
@@ -3297,10 +3303,11 @@
     const TagSelect = component("TagSelect");
     const GalleryIDSelect = component("GalleryIDSelect");
     const feedSlots = Array.from({ length: EXTRA_FEEDS }, (_, index) => chosenFeeds(settings)[index] ?? "");
+    const FILTER_KINDS = { SCENE_MARKERS: "markers", SCENES: "scenes", IMAGES: "images" };
     const feedChoices = (index) => [
       ["", "None"],
       ["My searches (all types)", (settings.savedSearches || []).map((search) => [`search:${search.id}`, search.name])],
-      ["Stash filters (markers or images)", (savedFilters || []).map((saved) => [`filter:${saved.id}`, saved.name])],
+      ["Stash filters (one type each)", (savedFilters || []).map((saved) => [`filter:${saved.id}`, `${saved.name} (${FILTER_KINDS[saved.mode]})`])],
     ];
     const pickFeed = (index, value) => {
       const feeds = [...new Set(feedSlots.map((slot, slotIndex) => (slotIndex === index ? value : slot)).filter(Boolean))];
@@ -3380,9 +3387,11 @@
       ]],
       ["Filters & search", [
         ["Start", [
-          row("feeds", "Feeds", "Up to two feeds of your own, shown as tabs between For you (while ML is on and StashNet has indexed your content) and Everything, which are always there. Pick None for both to have just those. My searches mix every type you have on; a Stash filter uses any Stash criteria and its own order, for markers or images only.",
+          row("feeds", "Feeds", "Up to two feeds of your own, shown as tabs between For you (while ML is on and StashNet has indexed your content) and Everything, which are always there. Pick None for both to have just those. My searches mix every type you have on; a Stash filter uses any Stash criteria and its own order, for its own type: markers, scenes (as clips) or images.",
             () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
-              select(value, feedChoices(index), (next) => pickFeed(index, next), `Feed ${index + 1}`))))),
+              select(value, feedChoices(index), (next) => pickFeed(index, next), `Feed ${index + 1}`))),
+              (settings.savedSearches || []).length + (savedFilters || []).length === 0 && h("p", { className: "sg-settings-empty" },
+                "Nothing saved yet: use Save in the search box, or save a marker, scene or image filter in Stash."))),
         ]],
         ["Show", [
           sw("unratedOnly", "Unrated only", "Only content without a rating. Markers use their scene’s rating."),
@@ -3880,7 +3889,7 @@
   function useSavedFilters() {
     const { data, loading } = useFindSavedFilters();
     return useMemo(() => (loading && !data ? undefined
-      : (data?.findSavedFilters || []).filter((filter) => filter.mode === "SCENE_MARKERS" || filter.mode === "IMAGES")), [data, loading]);
+      : (data?.findSavedFilters || []).filter((filter) => ["SCENE_MARKERS", "SCENES", "IMAGES"].includes(filter.mode))), [data, loading]);
   }
 
   const useStashConfiguration = api.utils?.StashService?.useConfiguration ?? (() => ({}));

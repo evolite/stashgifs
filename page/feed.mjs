@@ -492,7 +492,13 @@
         sort: ownSort || page.sort, direction: ownSort ? (findFilter.direction || "DESC") : page.direction,
       });
       const isImages = mode === "IMAGES";
-      const list = await source(current, isImages ? "images" : "markers", true, (page) => isImages
+      const list = mode === "SCENES"
+        ? await source(current, "scenes", true, (page) => query(SCENES, { filter: sorted(page), sceneFilter: unrated(objectFilterInput, content.unrated) })
+          .then((data) => ({
+            list: data.findScenes.scenes.filter((scene) => sceneDuration(scene) > 0).map((scene) => fromScene(scene, "snippet", randomStart(scene), content.snippetLength)),
+            count: data.findScenes.count,
+          })))
+        : await source(current, isImages ? "images" : "markers", true, (page) => isImages
         ? query(IMAGES, { filter: sorted(page), imageFilter: unrated(withFileTypes(objectFilterInput, content), content.unrated) })
           .then((data) => ({ list: data.findImages.images.map(fromImage), count: data.findImages.count }))
         : query(MARKERS, { filter: sorted(page), markerFilter: content.unrated ? { ...objectFilterInput, scene_filter: unrated(objectFilterInput.scene_filter || {}, true) } : objectFilterInput })
