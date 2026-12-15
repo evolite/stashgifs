@@ -134,12 +134,17 @@
     return box.width > 0 && box.top >= 0 && box.bottom <= window.innerHeight;
   }) ?? null;
 
+  const ISSUES_URL = "https://github.com/evolite/stashgifs/issues";
+  const themeNoteText = () => h(React.Fragment, null, "StashGifs follows your Stash theme. If something looks off, report it on ",
+    h("a", { href: ISSUES_URL, target: "_blank", rel: "noopener noreferrer" }, "GitHub"), " or to your theme's maker.");
+  const ThemeNote = () => h("div", { className: "sg-callout" }, h(Icon, { icon: Solid.faPalette, className: "sg-callout-icon" }), h("span", null, themeNoteText()));
+
   const SETTINGS_TOUR = [
     ["ML", "Turn ML on or off, tune For you, and choose when performers, tags and studios are suggested."],
     ["Content", "What the feed plays: markers, shorts, images, random scenes and scene previews."],
     ["Playback", "Video quality, starting with sound, and whether watching updates Stash's play count."],
     ["Filters & search", "Your feed tabs, tags you never want to see, and what search matches."],
-    ["Display", "How the page opens and what shows on each post."],
+    ["Display", "How the page opens and what shows on each post.", true],
     ["Shortcuts", "Every keyboard shortcut. Buttons show theirs when you hover them."],
   ];
 
@@ -158,7 +163,7 @@
         ? "Click a performer, tag or studio to filter the feed. Click the ? circle and ML suggests who's in the post; + adds a tag."
         : "Click a performer, tag or studio to filter the feed. The circle adds a performer; + adds a tag." },
       { icon: Solid.faGear, target: ".sg-settings-button", placement: "bottom", title: "Settings", text: "Everything else lives in Settings. Click the gear.", click: true },
-      ...SETTINGS_TOUR.map(([section, text]) => ({ icon: Solid.faSliders, section, title: section, text })),
+      ...SETTINGS_TOUR.map(([section, text, theme]) => ({ icon: Solid.faSliders, section, title: section, text: theme ? h(React.Fragment, null, text, h(ThemeNote)) : text })),
     ];
   }
 
@@ -173,7 +178,7 @@
           h("span", { className: "sg-tour-icon", "aria-hidden": "true" }, h(Icon, { icon: step.icon || Solid.faCircleInfo })),
           h("strong", null, step.title),
           index > 0 && h("span", { className: "sg-tour-count" }, `${index} / ${count}`)),
-        h("p", null, step.text),
+        h("div", { className: "sg-tour-text" }, step.text),
         h("div", { className: "sg-tour-foot" },
           h(Button, { variant: "link", size: "sm", onClick: () => onIndex(null) }, step.skip ?? "Skip tour"),
           h(Button, { variant: "primary", size: "sm", onClick: () => onIndex(last ? null : index + 1) }, step.next ?? (last ? "Done" : "Next")))));
@@ -540,7 +545,7 @@
           chips("showPerformers", "Show performers", "Other covers trans, intersex and non-binary. Performers without a gender set are always shown.",
             [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
         ]],
-      ]],
+      ], h(ThemeNote)],
       ["Shortcuts", SHORTCUTS.map(([group, keys]) => [group, keys.map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
     ];
   }
@@ -625,7 +630,7 @@
             shown.length === 0 && h("p", { className: "sg-settings-empty" }, `No settings match “${search.trim()}”`),
             shown.map(([name, groups, note]) => h(React.Fragment, { key: name },
               query && h("h4", { className: "sg-settings-section" }, name),
-              !query && note && h("p", { className: "sg-settings-note" }, note),
+              !query && note && h("div", { className: "sg-settings-note" }, note),
               groups.map(([title, items]) => h("div", { key: title, className: "setting-section" },
                 h("h1", null, title),
                 name === "Shortcuts"
