@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SCRIPT_PARTS = ['core', 'stashnet', 'ml', 'faces', 'feed', 'post', 'tour', 'settings', 'page'];
+const SCRIPT_PARTS = ['core', 'stashnet', 'ml', 'sheet', 'faces', 'feed', 'post', 'tour', 'settings', 'page'];
 const STYLE_PARTS = ['tokens', 'layout', 'search-settings', 'post', 'ml', 'faces', 'edit-hover', 'tour', 'lite'];
 
 const read = (name) => fs.readFileSync(path.join(root, 'page', name), 'utf8');

@@ -275,33 +275,6 @@
     return { performer: (await client.mutate({ mutation: CREATE_PERFORMER, variables: { input } })).data.performerCreate, created: true };
   }
 
-  const yearsSince = (date) => {
-    const born = new Date(date);
-    if (Number.isNaN(born.getTime())) return null;
-    const now = new Date();
-    return now.getFullYear() - born.getFullYear() - (now < new Date(now.getFullYear(), born.getMonth(), born.getDate()) ? 1 : 0);
-  };
-  const DETAIL_ROWS = [
-    ["Tattoos", (p) => p.tattoos],
-    ["Piercings", (p) => p.piercings],
-    ["Hair", (p) => p.hair_color],
-    ["Eyes", (p) => p.eye_color],
-    ["Ethnicity", (p) => p.ethnicity],
-    ["Breasts", (p) => p.fake_tits],
-    ["Height", (p) => (p.height_cm ? `${p.height_cm} cm` : p.height && (/^\d+$/.test(p.height) ? `${p.height} cm` : p.height))],
-    ["Measurements", (p) => p.measurements],
-    ["Born", (p) => p.birthdate && `${p.birthdate.slice(0, 4)}${yearsSince(p.birthdate) != null ? ` (${yearsSince(p.birthdate)})` : ""}`],
-    ["Country", (p) => p.country],
-    ["Active", (p) => (p.career_start || p.career_end) && `${p.career_start || "?"}–${p.career_end || ""}`],
-    ["Aliases", (p) => (Array.isArray(p.alias_list) ? p.alias_list.join(", ") : p.aliases)],
-  ];
-  function performerDetails(sources) {
-    return DETAIL_ROWS.flatMap(([label, read]) => {
-      const value = sources.map((source) => read(source)).find((found) => found != null && String(found).trim() !== "");
-      return value == null ? [] : [{ label, value: String(value).trim() }];
-    });
-  }
-
   const lookCache = new Map();
   function matchLooks(client, match) {
     const key = match.local ? `local:${match.id}` : match.id;
@@ -379,7 +352,7 @@
     const [frameAt, setFrameAt] = useState(0);
     const [lookAt, setLookAt] = useState(0);
     const [looks, setLooks] = useState([]);
-    const [details, setDetails] = useState([]);
+    const [details, setDetails] = useState({});
     const [info, setInfo] = useState(false);
     const [declined, setDeclined] = useState(declinedBefore);
     const [searching, setSearching] = useState(false);
@@ -415,12 +388,12 @@
       if (!shown) return undefined;
       const quick = shown.image_url || (shown.local ? `/performer/${shown.id}/image` : null);
       setLooks(quick ? [quick] : []);
-      setDetails([]);
+      setDetails({});
       let live = true;
       const show = (found) => {
         if (!live) return;
         if (found.pictures.length > 0) setLooks(found.pictures);
-        if (found.details.length > 0) setDetails(found.details);
+        if (Object.keys(found.details).length > 0) setDetails(found.details);
       };
       const looking = matchLooks(client, shown);
       looking.first.then(show, () => {});
@@ -454,7 +427,7 @@
     };
     const away = () => (shown && onLater ? onLater() : onClose());
     const actions = useRef({});
-    actions.current = { yes, no, undo, maybe: onLater || onClose, close: () => (info ? setInfo(false) : away()), info: () => details.length > 0 && setInfo((was) => (was === "info" ? false : "info")), look: (step) => setLookAt(wrapStep(looks.length, step)), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
+    actions.current = { yes, no, undo, maybe: onLater || onClose, close: () => (info ? setInfo(false) : away()), info: () => Object.keys(details).length > 0 && setInfo((was) => (was === "info" ? false : "info")), look: (step) => setLookAt(wrapStep(looks.length, step)), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
 
     useEffect(() => {
       const onKey = (event) => {
@@ -556,11 +529,9 @@
           h("div", { className: "sg-faces-round" },
             h(Button, { variant: "secondary", className: "sg-faces-no", onClick: no, title: "No (N)", "aria-label": "No (N)" }, h(Icon, { icon: Solid.faXmark })),
             h(Button, { variant: "primary", className: "sg-faces-yes", onClick: yes, title: "Yes (Y)", "aria-label": "Yes (Y)" }, h(Icon, { icon: Solid.faCheck })))),
-      ], tools(details.length > 0), readPanel,
-        info === "info" && details.length > 0 && h("div", { key: "details", className: "sg-faces-details" },
-          h("h3", null, matchName(shown)),
-          h("p", null, matchSource(shown)),
-          h("dl", null, details.map((row) => h(React.Fragment, { key: row.label }, h("dt", null, row.label), h("dd", null, row.value))))));
+      ], tools(Object.keys(details).length > 0), readPanel,
+        info === "info" && Object.keys(details).length > 0 && h("div", { key: "details", className: "sg-faces-details" },
+          h(PerformerSheet, { title: matchName(shown), source: matchSource(shown), details })));
     }
 
     return h(Modal, { show: true, onHide: away, centered: true, keyboard: false, restoreFocus: false, className: "sg-faces", "aria-label": "Who's this?" },

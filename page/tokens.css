@@ -49,6 +49,8 @@
   --sg-face: 40px;
   --sg-face-large: 88px;
   --sg-face-compact: 52px;
+  --sg-piercing: #ffc857;
+  --sg-figure: rgba(255, 255, 255, 0.16);
   --sg-reel-reserve: 4.5rem;
   --sg-z-reel: 1050;
   --sg-z-popover: 1070;

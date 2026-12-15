@@ -129,9 +129,23 @@
 @media (prefers-reduced-motion: reduce) { .sg-faces-details { animation: none; } }
 .sg-faces-details h3 { margin: 0 0 0.1rem; font-size: 1rem; font-weight: 600; }
 .sg-faces-details p { margin: 0 0 0.6rem; font-size: 0.75rem; color: var(--sg-muted); }
-.sg-faces-details dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 0.75rem; font-size: 0.8rem; line-height: 1.35; }
-.sg-faces-details dt { color: var(--sg-muted); font-weight: 600; }
-.sg-faces-details dd { margin: 0; }
+.sg-sheet-top { display: flex; gap: 0.9rem; align-items: flex-start; }
+.sg-sheet-body { flex-shrink: 0; width: 80px; height: 170px; }
+.sg-sheet-figure { fill: var(--sg-figure); }
+.sg-sheet-dot { stroke: var(--sg-scrim); stroke-width: 1; }
+.sg-sheet-tattoo { fill: var(--sg-accent); background: var(--sg-accent); }
+.sg-sheet-piercing { fill: var(--sg-piercing); background: var(--sg-piercing); }
+.sg-sheet-stats { flex: 1; min-width: 0; }
+.sg-sheet-stat { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.3rem 0; border-bottom: 1px solid var(--sg-hover); font-size: 0.82rem; }
+.sg-sheet-stat span { color: var(--sg-muted); }
+.sg-sheet-stat b { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.sg-sheet-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.65rem; }
+.sg-sheet-chip { display: inline-flex; align-items: center; gap: 0.4em; padding: 0.2em 0.65em; border-radius: var(--sg-pill-radius); background: var(--sg-hover); font-size: 0.78rem; }
+.sg-sheet-swatch { width: 0.75em; height: 0.75em; border-radius: 50%; border: 1px solid var(--sg-figure); }
+.sg-sheet-label { color: var(--sg-muted); }
+.sg-sheet-key { width: 0.5em; height: 0.5em; border-radius: 50%; }
+.sg-faces-details .sg-sheet-aka { margin: 0.7rem 0 0; font-size: 0.8rem; }
+.sg-sheet-aka span { color: var(--sg-text); }
 .sg-faces-actions { position: relative; display: flex; align-items: center; justify-content: center; gap: 1.5rem; padding: 0.25rem 0; }
 .sg-faces-undo { position: absolute; left: 0.5rem; min-height: var(--sg-touch); padding: 0 0.5rem; color: inherit; opacity: 0.7; font-size: 0.85rem; }
 .sg-faces-undo:hover { color: inherit; opacity: 1; }
