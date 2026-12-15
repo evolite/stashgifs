@@ -850,7 +850,7 @@
     return failed ? label : h("img", { src, alt: label, onError: () => setFailed(true) });
   }
 
-  function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onUnreject, onNo, onClose, onLater, tagged = 0, onShown, declinedBefore = [], cam = false }) {
+  function FaceDialog({ load, preview, hideSearch, onAdd, onReject, onUnreject, onNo, onClose, onLater, tagged = 0, onShown, declinedBefore = [] }) {
     const client = useApolloClient();
     const [state, setState] = useState({ matches: null, error: null });
     const [frameAt, setFrameAt] = useState(0);
@@ -862,7 +862,6 @@
     const [searching, setSearching] = useState(false);
     const [seen, setSeen] = useState([]);
     const [camRead, setCamRead] = useState(false);
-    const camChip = cam || camRead;
     const readLine = seen.length > 0 && h("span", { className: "sg-faces-source sg-faces-read" }, "Read on screen: ", h("q", null, seen[0]));
     const PerformerSelect = component("PerformerSelect");
 
@@ -999,8 +998,8 @@
           h("div", { className: "sg-faces-who" },
             !shown.picked && h("span", { className: "sg-faces-lead" }, ["Is this ", h("strong", { key: "why", style: { color: scored ? scoreText(shown.score) : undefined } }, `· ${why}`)]),
             h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}?`),
-            (camChip || shown.profiles) && h("div", { className: "sg-faces-profiles" },
-              camChip && h("span", { className: "sg-faces-profile sg-faces-cam", title: "A cam recording: a cam site's overlay is on screen" }, h(Icon, { icon: Solid.faVideo }), " Camgirl"),
+            (camRead || shown.profiles) && h("div", { className: "sg-faces-profiles" },
+              camRead && h("span", { className: "sg-faces-profile sg-faces-cam", title: "A cam recording: a cam site's overlay is on screen" }, h(Icon, { icon: Solid.faVideo }), " Cam"),
               (shown.profiles || []).map((profile) => h("a", {
               key: profile.url, className: "sg-faces-profile", href: profile.url, target: "_blank", rel: "noopener noreferrer", title: `Open @${profile.handle} on ${profile.host}`,
             }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }), ` @${profile.handle}`, h("span", { className: "sg-faces-profile-host" }, profile.host)))),
@@ -1236,7 +1235,7 @@
     }
     const known = read?.new_studio;
     const newStudio = !guess && known && !sameName(known.name, studio?.name) ? { ...known, id: null } : null;
-    return { studio: guess ?? newStudio, cam: read?.cam === true, replaces: guess && read.studio && !read.studio.host ? read.studio : null };
+    return { studio: guess ?? newStudio, replaces: guess && read.studio && !read.studio.host ? read.studio : null };
   }
 
   async function resolveStudio(client, wanted) {
@@ -3046,7 +3045,7 @@
       playback && h("div", { className: "sg-progress", onClick: seek, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
         h("div", { className: "sg-progress-fill", ref: fill })),
       asking && !asking.later && h(FaceDialog, {
-        load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: () => closeFaces(), onLater: checkLater, onNo: noFace, declinedBefore: asking.declined, cam: readOut?.cam === true, tagged: people.length, onShown: setSuggested,
+        load: asking.load, preview: asking.preview, hideSearch: faces?.hideSearch, onAdd: addMatch, onClose: () => closeFaces(), onLater: checkLater, onNo: noFace, declinedBefore: asking.declined, tagged: people.length, onShown: setSuggested,
         onReject: (id) => rejected.current.add(id),
         onUnreject: (id) => rejected.current.delete(id),
       }));
