@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.1.0] - 2026-12-15
+
+### Bug Fixes
+
+- Follow the theme's corner radius even when its CSS loads late
+- Read the theme more faithfully
+- The volume panel doesn't stay open after clicking the sound button
+- Performers and the Who's this? circle share one box, so the drop-in lands in place
+- The dark fade under the post spans the full width, so no light strip behind the buttons
+- Visual search text and ML labels show again
+- Only performers with a stash ID get the verified check
+
+### Features
+
+- Hovering a performer or studio shows Stash's own card, like tags do
+- Typed performer names end with a ?, so the circle looks like it's asking
+- Everything is always the last tab, filters open it, and performer guesses type calmer
+- A What's new card after an update, from the release notes' Highlights
+- The settings window shows the running StashGifs version
+- No Open the full app link in the settings window
+- Removing the last filter goes back to the feed you were on
+- A performer added from Is this? lands with a success cue
+- The check on a performer added from Is this? stays
+- The visual search, saved filter and More like this tab has no quotes or x
+- A verified check on every performer linked to StashDB
+- Set the studio automatically, and a small flare when a studio or tag is added
+- The GIFs page opens full screen, with a setting to turn it off
+- A Start with sound setting
+
 ## [10.0.0] - 2026-12-15
 
 ### Bug Fixes
