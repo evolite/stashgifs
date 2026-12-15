@@ -768,14 +768,14 @@ body.sg-reel-full {
 .sg-settings-content .setting-section { margin: 0 0 0.9rem; }
 .sg-settings-content .setting-section h1 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.6; margin: 0 0 0.2rem; }
 .sg-settings-content .setting-section .card { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.sg-settings-content .setting { min-height: 0; margin: 0; padding: 0.4rem 0; border: 0; border-top: 1px solid var(--sg-pill-bg); background: none; }
+.sg-settings-content .setting { min-height: 0; margin: 0; padding: 0.45rem 0.75rem; border: 0; border-top: 1px solid var(--sg-pill-bg); background: none; }
 .sg-settings-content .setting:first-child { border-top: 0; }
 .sg-settings-content .setting h3 { font-size: 0.95rem; margin: 0; }
 .sg-settings-content .setting .sub-heading { font-size: 0.78rem; margin: 0.1rem 0 0; opacity: 0.7; }
-.sg-settings-content .setting.sg-settings-sub { padding-left: 1.5rem; }
-.sg-settings-content .setting.sg-settings-sub2 { padding-left: 3rem; }
-.sg-settings-control { display: flex; justify-content: flex-end; min-width: 0; margin: 0; padding: 0; border: 0; }
+.sg-settings-content .setting.sg-settings-sub { padding-left: 2.25rem; }
+.sg-settings-content .setting.sg-settings-sub2 { padding-left: 3.75rem; }
 .sg-settings-content .setting .custom-switch { margin-right: -0.5rem; }
+.sg-settings-control { display: flex; justify-content: flex-end; min-width: 0; margin: 0; padding: 0; border: 0; }
 .sg-settings-content .setting.sg-settings-off { opacity: 0.45; }
 .sg-settings-off .custom-control-input:disabled:checked ~ .custom-control-label::before { border-color: var(--sg-accent); background-color: var(--sg-accent); }
 .sg-settings-content .form-control { height: calc(1.5em + 0.5rem + 2px); padding: 0.25rem 0.5rem; font-size: 0.875rem; }

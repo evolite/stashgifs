@@ -289,6 +289,11 @@
   const wrapStep = (length, step) => (index) => (length < 2 ? index : (index + step + length) % length);
 
   const visible = (colour) => Boolean(colour) && colour !== "transparent" && !/^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(colour);
+  function readableOn(color) {
+    const [r, g, b] = (color.match(/[\d.]+/g) || []).map(Number);
+    return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? "#000" : "#fff";
+  }
+
   function themeLook() {
     const probe = (tag, className) => {
       const element = document.createElement(tag);
@@ -301,12 +306,20 @@
       return read;
     };
     const button = probe("button", "btn btn-primary");
+    const toggle = document.createElement("div");
+    toggle.className = "custom-control custom-switch";
+    toggle.style.cssText = "position:absolute;visibility:hidden;pointer-events:none";
+    toggle.innerHTML = '<input type="checkbox" class="custom-control-input" checked><label class="custom-control-label"></label>';
+    document.body.append(toggle);
+    const on = getComputedStyle(toggle.lastElementChild, "::before").backgroundColor;
+    toggle.remove();
+    const accent = visible(on) ? on : visible(button.background) && button.background;
     const card = probe("div", "card");
     const muted = probe("span", "text-muted");
     const danger = probe("button", "btn btn-danger");
     return Object.fromEntries(Object.entries({
-      "--sg-accent": visible(button.background) && button.background,
-      "--sg-on-accent": visible(button.color) && button.color,
+      "--sg-accent": accent,
+      "--sg-on-accent": accent && (accent === button.background && visible(button.color) ? button.color : readableOn(accent)),
       "--sg-surface": visible(card.background) && card.background,
       "--sg-text": visible(card.color) && card.color,
       "--sg-muted": visible(muted.color) && muted.color,
