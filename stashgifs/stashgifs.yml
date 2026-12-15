@@ -9,9 +9,6 @@ ui:
     - stashgifs-page.mjs
   css:
     - stashgifs-page.css
-  csp:
-    connect-src:
-      - https://api.github.com
 settings:
   standaloneApp:
     displayName: Use the standalone StashGifs app

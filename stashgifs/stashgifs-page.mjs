@@ -3617,34 +3617,19 @@
                 h(Button, { variant: "primary", size: "sm", onClick: done }, "Got it")))))));
   }
 
-  const LATEST_KEY = "stashgifs-latest-release";
-  const LATEST_FRESH_MS = 12 * 60 * 60 * 1000;
-  const LATEST_FAILED_MS = 60 * 60 * 1000;
-  const readLatest = () => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(LATEST_KEY));
-      return saved && Date.now() - saved.at < (saved.version ? LATEST_FRESH_MS : LATEST_FAILED_MS) ? saved : null;
-    } catch { return null; }
-  };
-  const writeLatest = (version) => {
-    try { localStorage.setItem(LATEST_KEY, JSON.stringify({ version, at: Date.now() })); } catch { }
-  };
+  const SOURCE_VERSION = gql(`query StashGifsSourceVersion {
+    installedPackages(type: Plugin) { package_id source_package { version } }
+  }`);
 
-  function useUpdate(running) {
-    const [latest, setLatest] = useState(() => readLatest()?.version ?? null);
+  function useUpdate(client, running) {
+    const [latest, setLatest] = useState(null);
     useEffect(() => {
-      if (readLatest()) return undefined;
       let live = true;
-      fetch("https://api.github.com/repos/evolite/stashgifs/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
-        .then((response) => (response.ok ? response.json() : null))
-        .catch(() => null)
-        .then((release) => {
-          const version = release?.tag_name ? String(release.tag_name).replace(/^v/, "") : null;
-          writeLatest(version);
-          if (live) setLatest(version);
-        });
+      client.query({ query: SOURCE_VERSION, fetchPolicy: "network-only" })
+        .then(({ data }) => live && setLatest((data?.installedPackages || []).find((p) => p.package_id === "stashgifs")?.source_package?.version || null))
+        .catch(() => {});
       return () => { live = false; };
-    }, []);
+    }, [client]);
     return running && latest && versionAbove(latest, running) ? latest : null;
   }
 
@@ -4062,7 +4047,7 @@
     const LoadingIndicator = component("LoadingIndicator");
     const ready = !loadingComponents && feed !== null;
     const running = usePlugins().data?.plugins?.find((plugin) => plugin.id === "stashgifs")?.version;
-    const update = useUpdate(running);
+    const update = useUpdate(client, running);
     const barReady = ready && settingsLoaded;
     const tabsRef = useRef(null);
     useEffect(() => {
