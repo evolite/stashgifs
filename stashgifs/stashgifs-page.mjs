@@ -3166,11 +3166,11 @@
   const ThemeNote = () => h("div", { className: "sg-callout" }, h(Icon, { icon: Solid.faPalette, className: "sg-callout-icon" }), h("span", null, themeNoteText()));
 
   const SETTINGS_TOUR = [
-    ["ML", "Turn ML on or off, tune For you, and choose when performers, tags and studios are suggested."],
     ["Content", "What the feed plays: markers, shorts, images, random scenes and scene previews."],
     ["Playback", "Video quality, starting with sound, and whether watching updates Stash's play count."],
     ["Filters & search", "Your feed tabs, tags you never want to see, and what search matches."],
     ["Display", "How the page opens and what shows on each post.", true],
+    ["ML", "Turn ML on or off, tune For you, and choose when performers, tags and studios are suggested."],
     ["Shortcuts", "Every keyboard shortcut. Buttons show theirs when you hover them."],
   ];
 
@@ -3350,50 +3350,19 @@
     };
 
     return [
-      ["ML", [
-        ["ML", [
-          sw("mlEnabled", "ML features", "For you, visual search, More like this and suggestions. Turn off to switch them all off.", true, {
-            heading: h(React.Fragment, null, "ML features ", h("span", { className: "sg-requires" }, "(requires ",
-              h(Link, { to: STASHNET_PATH, onClick: (event) => event.stopPropagation() }, "StashNet"), ")")),
-          }),
-          row("forYouMix", "For you mix", "What each page of For you is made of. Your taste: posts like the ones you watch and like. Not seen lately: also your taste, but never watched or not in a while. Surprise: anything from your library, so it learns what else you like.",
-            () => h(ForYouMix, { settings, onSave }), { sub: true, off: mlOff }),
-        ]],
-        ["Performers", [
-          row("performerSuggestions", "Suggest performers", "When I ask: when you click the circle after the performers. Automatically: also types out guesses next to the circle, and pauses and asks when someone new is recognised.",
-            () => select(!on("aiPerformerSuggestions") ? "off" : on("aiAutoSuggestions") ? "auto" : "ask", [["off", "Off"], ["ask", "When I ask"], ["auto", "Automatically"]],
-              (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), { off: mlOff }),
-          number("aiAutoThreshold", "Match confidence (%)", "How sure a face match must be to be suggested, in the pop-up and when you ask: 25–95, default 40. Try 40–60; lower finds more but is wrong more often.", 40, 25, 95,
-            { sub: true, off: mlOff || !on("aiPerformerSuggestions") }),
-        ]],
-        ["Tags and studios", [
-          sw("aiTagSuggestions", "Suggest tags and studios while playing", "Once per post, shows tags from similar posts under the real tags, and the studio a watermark names next to the studio; click one to add it.", false, { off: mlOff }),
-          sw("aiAutoStudio", "Set the studio automatically", "When a post has no studio and its watermark names one, set it without asking.", false, { sub: true, off: mlOff || !on("aiTagSuggestions") }),
-        ]],
-        ["Adding", [
-          row("suggestionsOnly", "Add only from suggestions", "Hides the search when you add tags or performers; pick from the ML suggestions instead.",
-            () => h(Form.Check, { id: "sg-setting-suggestionsOnly", type: "switch", checked: on("aiHideTagSearch") && on("aiHidePerformerSearch"),
-              onChange: (event) => onSave({ aiHideTagSearch: event.target.checked, aiHidePerformerSearch: event.target.checked }) }),
-            { off: mlOff || !(on("aiTagSuggestions") || on("aiPerformerSuggestions")) }),
-        ]],
-        ["Search", [
-          chips("searchShows", "Search shows", "Turn one off to search by what is in the picture instead.",
-            [["aiHideSearchBarTags", "Tags", false, true], ["aiHideSearchBarPerformers", "Performers", false, true], ["aiHideSearchBarStudios", "Studios", false, true], ["aiHideSearchBarSaved", "Saved filters", false, true]],
-            { off: mlOff }),
-        ]],
-      ], withStashNetLinks(`StashNet ${forYou ? "is installed" : "isn't installed"}.`)],
       ["Content", [
-        ["Content", [
+        ["Types", [
           sw("includeMarkersInFeed", "Markers", "Scene marker clips.", true),
           sw("playMarkersToEnd", "Play to scene end", "Keep playing after the marker until the scene ends.", false, { sub: true, when: on("includeMarkersInFeed", true) }),
           sw("includeShortForm", "Shorts", "Short videos, played in full.", true),
-          row("shortFormFolder", "Short video folder", "If you set a folder or pick tags, shorts must match the folder or at least one selected tag.",
+          row("shortFormFolder", "Shorts folder", "If you set a folder or pick tags, shorts must match the folder or at least one selected tag.",
             () => h(TextSetting, { value: settings.shortFormFolder || "", placeholder: "/media/shorts", onCommit: (text) => onSave({ shortFormFolder: text.trim() }) }),
             { sub: true, when: on("includeShortForm", true) }),
-          row("shortFormTags", "Short video tags", "Shorts must have at least one of these tags (or be in the short video folder).", () => TagSelect && h(TagSelect, {
+          row("shortFormTags", "Shorts tags", "Shorts must have at least one of these tags (or be in the Shorts folder).", () => TagSelect && h(TagSelect, {
             isMulti: true, values: settings.shortFormTags || [], noSelectionString: "None", className: "sg-settings-picker",
             onSelect: (items) => onSave({ shortFormTags: items.map(({ id, name }) => ({ id, name })) }),
           }), { sub: true, when: on("includeShortForm", true) }),
+          number("shortFormMaxDuration", "Short video cutoff (seconds)", "Shorter videos count as Shorts; longer ones go to Random and Scene previews.", DEFAULT_SHORT_MAX, 1, 600),
           sw("includeImagesInFeed", "Images", "Images, GIFs and image videos.", true),
           row("enabledFileTypes", "File types", "Comma-separated, e.g. jpg, png, gif, mp4, m4v, webm. Blank or “all” shows every image and is fastest on big libraries.",
             () => h(TextSetting, { value: formatFileTypes(settings.enabledFileTypes), placeholder: "jpg, png, gif, mp4", onCommit: (text) => onSave({ enabledFileTypes: parseFileTypes(text) }) }),
@@ -3404,11 +3373,10 @@
               isMulti: true, ids: (settings.galleryIds || []).map(String), noSelectionString: "Any gallery", className: "sg-settings-picker",
               onSelect: (items) => onSave({ galleryIds: items.map((item) => String(item.id)) }),
             })), { sub: true, when: on("includeImagesInFeed", true) }),
-          sw("includeRandomInFeed", "Random", "Long scenes from a random spot. Tag filters and search do not apply."),
+          sw("includeRandomInFeed", "Random clips", "Long scenes from a random spot. Tag filters and search do not apply."),
           sw("randomIncludeScenesWithMarkers", "Marked scenes too", "Also pick scenes that have markers.", false, { sub: true, when: on("includeRandomInFeed") }),
           number("randomSnippetDuration", "Clip length (seconds)", "How long each random clip plays.", SNIPPET, 1, 600, { sub: true, when: on("includeRandomInFeed") }),
           sw("includeScenePreviews", "Scene previews", "Hover-preview clips from long scenes."),
-          number("shortFormMaxDuration", "Short video cutoff (seconds)", "Shorter videos count as Shorts; longer ones go to Random and Scene previews.", DEFAULT_SHORT_MAX, 1, 600),
         ]],
       ]],
       ["Playback", [
@@ -3437,7 +3405,7 @@
         ]],
         ["Search", [
           sw("searchMarkersByName", "Marker title search", "Find markers by title; marker posts show their title."),
-          chips("alsoMatch", "Also match", "Scene tags also show on marker posts; performer tags also show on posts.",
+          chips("alsoMatch", "Also match", "Scene tags also show on marker posts; performer tags also show on posts. Excluded tags checks them too.",
             [["showSceneTags", "Scene / image tags", false], ["showPerformerTags", "Performer tags", false]]),
         ]],
       ]],
@@ -3449,15 +3417,46 @@
             () => select(lite, [["auto", "Automatic"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
         ["Posts", [
-          sw("showPerformerPlaceholderText", "Performer circle text", "Shows \"Add performer\" next to the empty circle after the performers. With ML performer suggestions on, \"Who's this?\" always shows there.", true),
           chips("showOnPosts", "Show on posts", "Title is the scene or image title above the performers. Edit is a pen that opens the editor for tags and performers, like E. Bookmark adds the scene to your “Stashgifs bookmark” tag in Stash.",
-            [["showSceneTitle", "Title", false], ["showEditButton", "Edit button", true], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
-          chips("performerExtras", "Performer extras", "Age is the age at production (marked *) when the date is known. Rating rings fill around the photo by the performer's rating.",
-            [["showProductionAge", "Age", false], ["showStudioChips", "Studio", true], ["showPerformerEmbellishment", "Rating rings", false]]),
+            [["showSceneTitle", "Title", false], ["showEditButton", "Edit button", true], ["showStudioChips", "Studio", true], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
+          chips("performerExtras", "Performer extras", "Age is the age at production (marked *) when the date is known. Rating rings fill around the photo by the performer's rating. \"Add performer\" shows next to the empty circle after the performers; with ML performer suggestions on, \"Who's this?\" always shows there.",
+            [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false], ["showPerformerPlaceholderText", "\"Add performer\" text", true]]),
           chips("showPerformers", "Show performers", "Other covers trans, intersex and non-binary. Performers without a gender set are always shown. ML performer suggestions don't suggest performers who aren't shown.",
             [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
         ]],
       ], h(ThemeNote)],
+      ["ML", [
+        ["Features", [
+          sw("mlEnabled", "ML features", "For you, visual search, More like this and suggestions. Turn off to switch them all off.", true, {
+            heading: h(React.Fragment, null, "ML features ", h("span", { className: "sg-requires" }, "(requires ",
+              h(Link, { to: STASHNET_PATH, onClick: (event) => event.stopPropagation() }, "StashNet"), ")")),
+          }),
+          row("forYouMix", "For you mix", "What each page of For you is made of. Your taste: posts like the ones you watch and like. Not seen lately: also your taste, but never watched or not in a while. Surprise: anything from your library, so it learns what else you like.",
+            () => h(ForYouMix, { settings, onSave }), { sub: true, off: mlOff }),
+        ]],
+        ["Performers", [
+          row("performerSuggestions", "Suggest performers", "When I ask: when you click the circle after the performers. Automatically: also types out guesses next to the circle, and pauses and asks when someone new is recognised.",
+            () => select(!on("aiPerformerSuggestions") ? "off" : on("aiAutoSuggestions") ? "auto" : "ask", [["off", "Off"], ["ask", "When I ask"], ["auto", "Automatically"]],
+              (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), { off: mlOff }),
+          number("aiAutoThreshold", "Match confidence (%)", "How sure a face match must be to be suggested, in the pop-up and when you ask: 25–95, default 40. Try 40–60; lower finds more but is wrong more often.", 40, 25, 95,
+            { sub: true, off: mlOff || !on("aiPerformerSuggestions") }),
+        ]],
+        ["Tags and studios", [
+          sw("aiTagSuggestions", "Suggest tags and studios while playing", "Once per post, shows tags from similar posts under the real tags, and the studio a watermark names next to the studio; click one to add it.", false, { off: mlOff }),
+          sw("aiAutoStudio", "Set the studio automatically", "When a post has no studio and its watermark names one, set it without asking.", false, { sub: true, off: mlOff || !on("aiTagSuggestions") }),
+        ]],
+        ["Adding", [
+          row("suggestionsOnly", "Add only from suggestions", "Hides the search when you add tags or performers; pick from the ML suggestions instead.",
+            () => h(Form.Check, { id: "sg-setting-suggestionsOnly", type: "switch", checked: on("aiHideTagSearch") && on("aiHidePerformerSearch"),
+              onChange: (event) => onSave({ aiHideTagSearch: event.target.checked, aiHidePerformerSearch: event.target.checked }) }),
+            { off: mlOff || !(on("aiTagSuggestions") || on("aiPerformerSuggestions")) }),
+        ]],
+        ["Search box", [
+          chips("searchShows", "Search shows", "Turn one off to search by what is in the picture instead.",
+            [["aiHideSearchBarTags", "Tags", false, true], ["aiHideSearchBarPerformers", "Performers", false, true], ["aiHideSearchBarStudios", "Studios", false, true], ["aiHideSearchBarSaved", "Saved filters", false, true]],
+            { off: mlOff }),
+        ]],
+      ], withStashNetLinks(`StashNet ${forYou ? "is installed" : "isn't installed"}.`)],
       ["Shortcuts", SHORTCUTS.map(([group, keys]) => [group, keys.map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
     ];
   }
