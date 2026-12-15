@@ -13,6 +13,8 @@ Between them go up to two feeds of your own. At first they are two of your saved
 
 With nothing saved yet, the Feeds setting says how to add a feed.
 
+A visual search, **More like this**, or a Stash filter picked in search opens as one more tab after Everything. It stays there while you switch tabs, so you can go back to it, until your next one of these replaces it.
+
 ### My searches or Stash filters?
 
 | | My searches | Stash filters |

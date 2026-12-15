@@ -3721,7 +3721,13 @@
     });
     const [chosen, setChosen] = useState(() => back?.chosen ?? localStorage.getItem(LAST_FEED_KEY));
     useEffect(() => { if (chosen) localStorage.setItem(LAST_FEED_KEY, chosen); }, [chosen]);
-    const [special, setSpecial] = useState(back?.special ?? null);
+    const [special, setSpecialTab] = useState(back?.special ?? null);
+    const [specialOpen, setSpecialOpen] = useState(back?.specialOpen ?? Boolean(back?.special));
+    const setSpecial = useCallback((next) => {
+      setSpecialTab(next);
+      setSpecialOpen(Boolean(next));
+    }, []);
+    const shownSpecial = specialOpen ? special : null;
     const searchInput = useRef(null);
     const [tags, setTags] = useState(back?.tags ?? []);
     const [performers, setPerformers] = useState(back?.performers ?? []);
@@ -3733,8 +3739,8 @@
     const [autoScroll, setAutoScroll] = useState(() => back?.autoScroll ?? settings.reelAutoScroll === true);
     useEffect(() => { if (settingsLoaded && !back) setAutoScroll(settings.reelAutoScroll === true); }, [settingsLoaded]);
     useEffect(() => {
-      kept.page = { chosen, special, tags, performers, studios, markerName, seed, autoScroll, at: Date.now() };
-    }, [chosen, special, tags, performers, studios, markerName, seed, autoScroll]);
+      kept.page = { chosen, special, specialOpen, tags, performers, studios, markerName, seed, autoScroll, at: Date.now() };
+    }, [chosen, special, specialOpen, tags, performers, studios, markerName, seed, autoScroll]);
     useEffect(() => () => {
       const left = Date.now();
       if (kept.page) Object.assign(kept.page, { at: left, entry: location.key });
@@ -3798,21 +3804,21 @@
     const explore = Math.min(50, Math.max(0, settings.forYouExplore ?? 20)) / 100;
     const feed = useMemo(() => {
       if (caps === undefined) return null;
-      if (special?.kind === "similar") return { key: `similar:${special.post.key}`, ml: true, item: special.post.similar };
-      if (special?.kind === "find") return { key: `find:${special.text}`, ml: true, text: special.text };
-      if (special?.kind === "filter") return { key: special.key, ml: false, savedFilter: special.savedFilter };
+      if (shownSpecial?.kind === "similar") return { key: `similar:${shownSpecial.post.key}`, ml: true, item: shownSpecial.post.similar };
+      if (shownSpecial?.kind === "find") return { key: `find:${shownSpecial.text}`, ml: true, text: shownSpecial.text };
+      if (shownSpecial?.kind === "filter") return { key: shownSpecial.key, ml: false, savedFilter: shownSpecial.savedFilter };
       const tab = tabs.find((candidate) => candidate.key === tabKey) ?? tabs[0];
       if (!tab) return null;
       if (tab.key === "foryou") return { key: "foryou", ml: true, explore };
       return { key: tab.key, ml: false, search: tab.search, savedFilter: tab.savedFilter };
-    }, [caps, special, tabKey, explore, tabs]);
+    }, [caps, shownSpecial, tabKey, explore, tabs]);
 
     const openFeed = (key) => {
-      if (key === tabKey && !special) {
+      if (key === tabKey && !shownSpecial) {
         setSeed(newSeed());
         return;
       }
-      setSpecial(null);
+      setSpecialOpen(false);
       if (key === "foryou") {
         setTags([]);
         setPerformers([]);
@@ -3843,8 +3849,8 @@
     const showSimilar = useCallback((post) => setSpecial({ kind: "similar", post }), []);
     const beforeFilter = useRef(null);
     const toEverything = () => {
-      if (beforeFilter.current === null) beforeFilter.current = special ? "" : tabKey;
-      setSpecial(null);
+      if (beforeFilter.current === null) beforeFilter.current = shownSpecial ? "" : tabKey;
+      setSpecialOpen(false);
       setChosen("all");
     };
     const filtering = tags.length > 0 || performers.length > 0 || studios.length > 0 || Boolean(markerName);
@@ -3855,7 +3861,7 @@
       if (!ended) return;
       const back = beforeFilter.current;
       beforeFilter.current = null;
-      if (tabKey === "all" && !special) setChosen(back || tabs[0]?.key || "all");
+      if (tabKey === "all" && !shownSpecial) setChosen(back || tabs[0]?.key || "all");
     }, [filtering]);
     const [barHidden, setBarHidden] = useState(false);
     useEffect(() => {
@@ -3973,7 +3979,7 @@
     const packages = usePluginPackages(true);
     const barReady = ready && settingsLoaded && !(packages.loading && !packages.data);
     const tabButton = ({ key, name }) => h("button", {
-      key, type: "button", role: "tab", className: "sg-tab", "aria-selected": String(!special && feed?.key === key), onClick: () => openFeed(key),
+      key, type: "button", role: "tab", className: "sg-tab", "aria-selected": String(!shownSpecial && feed?.key === key), onClick: () => openFeed(key),
     }, name);
 
     useEffect(() => {
@@ -4013,7 +4019,10 @@
         h("div", { className: "sg-panel-row" },
         h("div", { className: "sg-tabs", role: "tablist" },
           tabs.map(tabButton),
-          special && h("button", { type: "button", role: "tab", className: "sg-tab sg-tab-similar", "aria-selected": "true" },
+          special && h("button", {
+            type: "button", role: "tab", className: "sg-tab sg-tab-similar", "aria-selected": String(specialOpen),
+            onClick: () => (specialOpen ? setSeed(newSeed()) : setSpecialOpen(true)),
+          },
             special.kind === "filter" ? special.name : h("span", { className: "sg-ml-text" }, special.kind === "find" ? special.text : "More like this"))),
         h(SearchBox, { inputRef: searchInput, visual: Boolean(caps?.search), saved: savedOptions, hides: searchHides, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch }),
         h("div", { className: "sg-panel-actions" },
