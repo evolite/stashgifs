@@ -118,6 +118,9 @@ body.sg-reel-full {
 }
 
 .sg-tab {
+  max-width: 12ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
   border: 0;
   background: none;
   padding: 0.25rem 0;
@@ -164,8 +167,7 @@ body.sg-reel-full {
   outline-offset: 2px;
 }
 
-.sg-panel-actions .btn.sg-icon-button.sg-whats-new-button,
-.sg-panel-actions .btn.sg-icon-button.sg-update {
+.sg-panel-actions .btn.sg-icon-button.sg-whats-new-button {
   color: var(--sg-accent);
 }
 
@@ -197,8 +199,12 @@ body.sg-reel-full {
 
   .sg-tabs {
     flex-basis: 100%;
-    justify-content: center;
+    -webkit-mask: linear-gradient(to right, transparent, var(--sg-black) 0.6rem, var(--sg-black) calc(100% - 0.6rem), transparent);
+    mask: linear-gradient(to right, transparent, var(--sg-black) 0.6rem, var(--sg-black) calc(100% - 0.6rem), transparent);
   }
+
+  .sg-tabs > :first-child { margin-left: auto; }
+  .sg-tabs > :last-child { margin-right: auto; }
 
   .sg-reel-bar .sg-search {
     flex: 1 1 0;
@@ -386,9 +392,7 @@ body.sg-reel-full {
 }
 
 .sg-tab-similar {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
+  display: inline-block;
 }
 
 .sg-stars {
@@ -482,4 +486,42 @@ body.sg-reel-full {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem;
+}
+
+@media (min-width: 761px) and (max-width: 1000px) {
+  .sg-reel-bar .sg-search {
+    width: var(--sg-pill-height);
+    min-width: var(--sg-pill-height);
+  }
+
+  .sg-reel-bar .sg-search .sg-search-icon {
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .sg-reel-bar .sg-search .sg-search-input.form-control {
+    padding: 0;
+    color: transparent;
+    cursor: pointer;
+  }
+
+  .sg-reel-bar .sg-search:not(:focus-within) .sg-search-hint { display: none; }
+  .sg-reel-bar .sg-search:not(:focus-within) .sg-search-input::placeholder { color: transparent; }
+
+  .sg-reel-bar .sg-search:focus-within {
+    width: 260px;
+  }
+
+  .sg-reel-bar .sg-search:focus-within .sg-search-icon {
+    left: 0.85rem;
+    transform: translateY(-50%);
+  }
+
+  .sg-reel-bar .sg-search:focus-within .sg-search-input.form-control {
+    padding: 0 0.9rem 0 2.25rem;
+    color: var(--sg-on-video);
+    cursor: text;
+  }
+
+  .sg-panel-row:has(.sg-search:focus-within) .sg-tabs { display: none; }
 }

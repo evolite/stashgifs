@@ -191,6 +191,7 @@
 }
 
 .sg-whats-new-button { position: relative; color: var(--sg-accent); }
+.sg-has-update::after,
 .sg-whats-new-button::after {
   content: "";
   position: absolute;

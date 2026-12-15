@@ -3267,14 +3267,10 @@
                 h(Button, { variant: "primary", size: "sm", onClick: done }, "Got it")))))));
   }
 
-  function UpdateHint({ data }) {
+  function availableUpdate(data) {
     const mine = data?.installedPackages?.find((p) => p.package_id === "stashgifs");
     const source = mine?.source_package;
-    if (!(source?.date && mine.date && Date.parse(source.date) > Date.parse(mine.date))) return null;
-    return h(Link, {
-      className: "btn btn-secondary sg-icon-button sg-update", to: "/settings?tab=plugins",
-      title: `StashGifs ${source.version} is available: update it in Settings → Plugins`,
-    }, h(Icon, { icon: Solid.faCircleArrowUp }));
+    return source?.date && mine.date && Date.parse(source.date) > Date.parse(mine.date) ? source.version : null;
   }
 
   function useMarkerTitles(client, text, on) {
@@ -3658,7 +3654,7 @@
   const usePlugins = api.GQL?.usePluginsQuery ?? (() => ({}));
 
   function SettingsDialog(props) {
-    const { settings, onSave, onClose, section, onSection, onTour } = props;
+    const { settings, onSave, onClose, section, onSection, onTour, update } = props;
     const version = usePlugins().data?.plugins?.find((plugin) => plugin.id === "stashgifs")?.version;
     const sections = settingsSections(props);
     const [current, setCurrent] = useState(() => (sections.some(([name]) => name === lastSection) ? lastSection : sections[0][0]));
@@ -3693,7 +3689,9 @@
                   ? h("dl", { className: "sg-shortcuts" }, items.map((item) => h(React.Fragment, { key: item.key }, h("dt", null, item.render()), h("dd", null, item.label))))
                   : h(Card, null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave })))))))))),
       h(Modal.Footer, null,
-        h("span", { className: "sg-settings-hint" }, version && h("span", { className: "sg-version" }, `StashGifs ${version} · `), "Shared with the full app and saved in Stash."),
+        h("span", { className: "sg-settings-hint" }, version && h("span", { className: "sg-version" }, `StashGifs ${version} · `),
+          update && h(React.Fragment, null, h(Link, { className: "sg-update", to: "/settings?tab=plugins", onClick: onClose }, `${update} is available`), " · "),
+          "Shared with the full app and saved in Stash."),
         h(Button, { variant: "link", onClick: onTour }, "Take the tour"),
         h("a", { className: "btn btn-link", href: DISCOURSE_URL, target: "_blank", rel: "noreferrer" }, "Discourse"),
         h("a", { className: "btn btn-link", href: "https://github.com/evolite/stashgifs", target: "_blank", rel: "noreferrer" }, "GitHub"),
@@ -3977,9 +3975,19 @@
     const LoadingIndicator = component("LoadingIndicator");
     const ready = !loadingComponents && feed !== null;
     const packages = usePluginPackages(true);
+    const update = availableUpdate(packages.data);
     const barReady = ready && settingsLoaded && !(packages.loading && !packages.data);
+    const tabsRef = useRef(null);
+    useEffect(() => {
+      const box = tabsRef.current;
+      const tab = box?.querySelector('[aria-selected="true"]');
+      if (!box || !tab || box.scrollWidth <= box.clientWidth) return;
+      const [boxAt, tabAt] = [box.getBoundingClientRect(), tab.getBoundingClientRect()];
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      box.scrollTo({ left: box.scrollLeft + tabAt.left - boxAt.left - (boxAt.width - tabAt.width) / 2, behavior: calm ? "auto" : "smooth" });
+    }, [feed?.key, barReady, special]);
     const tabButton = ({ key, name }) => h("button", {
-      key, type: "button", role: "tab", className: "sg-tab", "aria-selected": String(!shownSpecial && feed?.key === key), onClick: () => openFeed(key),
+      key, type: "button", role: "tab", className: "sg-tab", title: name, "aria-selected": String(!shownSpecial && feed?.key === key), onClick: () => openFeed(key),
     }, name);
 
     useEffect(() => {
@@ -4017,10 +4025,11 @@
       h("div", { className: `sg-reel-bar${barHidden && !showSettings && tourStep === null ? " sg-bar-hidden" : ""}` },
         barReady && h("div", { className: "sg-panel sg-panel-in" },
         h("div", { className: "sg-panel-row" },
-        h("div", { className: "sg-tabs", role: "tablist" },
+        h("div", { className: "sg-tabs", role: "tablist", ref: tabsRef },
           tabs.map(tabButton),
           special && h("button", {
             type: "button", role: "tab", className: "sg-tab sg-tab-similar", "aria-selected": String(specialOpen),
+            title: special.kind === "filter" ? special.name : special.kind === "find" ? special.text : "More like this",
             onClick: () => (specialOpen ? setSeed(newSeed()) : setSpecialOpen(true)),
           },
             special.kind === "filter" ? special.name : h("span", { className: "sg-ml-text" }, special.kind === "find" ? special.text : "More like this"))),
@@ -4035,11 +4044,11 @@
               title: autoScroll ? "Auto-scroll on (A)" : "Auto-scroll off (A)", "aria-pressed": String(autoScroll),
             }, h(Icon, { icon: Solid.faAnglesDown })),
             h(Button, {
-              variant: "secondary", className: "sg-icon-button sg-settings-button", active: showSettings, title: "Settings",
+              variant: "secondary", className: `sg-icon-button sg-settings-button${update ? " sg-has-update" : ""}`, active: showSettings,
+              title: update ? `Settings · StashGifs ${update} is available` : "Settings",
               onClick: () => setSettingsOpen(true),
             }, h(Icon, { icon: Solid.faGear || Solid.faCog })),
-            h(WhatsNew, { onTour: () => setTourStep(1) }),
-            h(UpdateHint, { data: packages.data }))),
+            h(WhatsNew, { onTour: () => setTourStep(1) }))),
         chips.length > 0 && h("div", { className: "sg-chips" },
           chips.map(({ item, kind, remove }) => h(Badge, { key: `${kind}:${item.id}`, variant: "secondary", className: "tag-item sg-pill sg-chip" },
             kind === "marker" && h(Icon, { icon: Solid.faPlay }), item.name,
@@ -4069,7 +4078,7 @@
         settings, onSave: saveSettings, hd, section: tourSection,
         onSection: (name) => setTourStep(tour.findIndex((step) => step.section === name)),
         onClose: () => (tourSection ? moveTour(null) : setSettingsOpen(false)),
-        onTour: () => { setSettingsOpen(false); setTourStep(1); }, onHd: changeHd, forYou: Boolean(stashNet?.forYou), savedFilters: savedFilters || [],
+        onTour: () => { setSettingsOpen(false); setTourStep(1); }, onHd: changeHd, forYou: Boolean(stashNet?.forYou), savedFilters: savedFilters || [], update,
       }));
   }
 
