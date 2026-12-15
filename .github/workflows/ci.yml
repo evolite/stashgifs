@@ -40,6 +40,7 @@ jobs:
         run: |
           python3 .stashnet/kit/sync.py --client page/stashnet.mjs --check
           python3 .stashnet/kit/sync.py --client src/vendor/stashnet-client.ts --check
+          python3 .stashnet/kit/file_limits.py
           rm -rf .stashnet
 
       - name: Type-check and build

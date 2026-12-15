@@ -1,0 +1,10 @@
+{
+  "limit": 1000,
+  "skip": [
+    "src/",
+    "stashgifs/app/",
+    "stashgifs/stashgifs-page.mjs",
+    "stashgifs/stashgifs-page.css"
+  ],
+  "over": {}
+}
