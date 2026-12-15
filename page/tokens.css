@@ -68,11 +68,6 @@
   color: var(--sg-on-video);
 }
 
-.sg-on-video {
-  color: var(--sg-on-video);
-  text-shadow: var(--sg-on-video-shadow);
-}
-
 .sg-lite .sg-glass,
 .sg-lite.sg-glass {
   backdrop-filter: none;

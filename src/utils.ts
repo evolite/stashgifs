@@ -201,67 +201,6 @@ export function showToast(message: string, duration: number = 2000): void {
       }, 300);
     }, duration);
 }
-
-export interface DeviceCapabilities {
-  isHighEnd: boolean;
-  hasHighDPI: boolean;
-  availableRAM: number;
-  recommendedVideoQuality: '480p' | '720p' | '1080p';
-  recommendedThumbnailWidth: number;
-}
-
-export function detectDeviceCapabilities(): DeviceCapabilities {
-  const isMobile = isMobileDevice();
-  const isTablet = /iPad|Android/i.test(navigator.userAgent) && !/Mobile/i.test(navigator.userAgent);
-  
-  const hasHighDPI = globalThis.devicePixelRatio > 1.5;
-  
-  const nav = navigator as Navigator & { deviceMemory?: number };
-  let estimatedRAM: number;
-  if (nav.deviceMemory) {
-    estimatedRAM = nav.deviceMemory * 1024;
-  } else if (isMobile) {
-    estimatedRAM = 2048;
-  } else if (isTablet) {
-    estimatedRAM = 3072;
-  } else {
-    estimatedRAM = 4096;
-  }
-  
-  const isHighEnd = estimatedRAM >= 3072 && hasHighDPI;
-  
-  let recommendedQuality: '480p' | '720p' | '1080p';
-  if (estimatedRAM < 2048) {
-    recommendedQuality = '480p';
-  } else if (estimatedRAM >= 4096 && !isMobile) {
-    recommendedQuality = '1080p';
-  } else {
-    recommendedQuality = '720p';
-  }
-  
-  const viewportWidth = globalThis.innerWidth;
-  let thumbnailWidth: number;
-  if (recommendedQuality === '1080p') {
-    thumbnailWidth = 800;
-  } else if (recommendedQuality === '720p') {
-    thumbnailWidth = 600;
-  } else {
-    thumbnailWidth = 400;
-  }
-  const finalThumbnailWidth = Math.min(
-    Math.ceil(viewportWidth * (hasHighDPI ? 1.5 : 1)),
-    thumbnailWidth
-  );
-  
-  return {
-    isHighEnd,
-    hasHighDPI,
-    availableRAM: estimatedRAM,
-    recommendedVideoQuality: recommendedQuality,
-    recommendedThumbnailWidth: finalThumbnailWidth,
-  };
-}
-
 export function toAbsoluteUrl(url?: string): string | undefined {
   if (!url) return undefined;
   if (/^https?:\/\//i.test(url)) return url;

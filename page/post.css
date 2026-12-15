@@ -76,7 +76,6 @@
   color: var(--sg-on-video-muted);
 }
 
-.sg-settings .sg-feed-select { width: auto; max-width: 14rem; }
 
 .sg-reel-bar {
   transition: transform 0.25s ease, opacity 0.25s ease;
