@@ -518,11 +518,11 @@
 
   const textKey = (text) => String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
   const NOTHING_WRITTEN = { people: [], text: "", seen: [] };
-  const SEEN_MAX = 60;
+  const READ_MAX = 60;
   const seenOn = (read) => {
     const handles = [...new Set((read.handles || []).map((handle) => `@${handle.handle}`))];
     const words = handles.length > 0 ? handles.join(" ") : (read.text || []).join(" ").replace(/\s+/g, " ").trim();
-    return words ? [words.length > SEEN_MAX ? `${words.slice(0, SEEN_MAX - 1)}…` : words] : [];
+    return words ? [words.length > READ_MAX ? `${words.slice(0, READ_MAX - 1)}…` : words] : [];
   };
   const withSeen = (matches, seen) => Object.assign(matches, { seen: seen || [] });
 
