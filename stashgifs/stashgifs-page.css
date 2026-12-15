@@ -194,6 +194,7 @@ body.sg-reel-full {
 }
 
 .sg-tab {
+  flex-shrink: 0;
   max-width: 12ch;
   overflow: hidden;
   text-overflow: ellipsis;
