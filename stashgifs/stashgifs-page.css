@@ -920,13 +920,7 @@ body.sg-reel-full {
 .sg-tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .sg-tour-foot .btn-link { padding-left: 0; color: var(--sg-muted); }
 .sg-tour-target.sg-tour-target { outline: 2px solid var(--sg-accent); outline-offset: 3px; animation: sg-tour-pulse 1.6s ease-in-out infinite; }
-.sg-settings .modal-footer { position: relative; }
-.sg-tour-dock.sg-tour-dock {
-  position: absolute;
-  right: 1rem;
-  bottom: calc(100% + 1rem);
-  width: min(320px, calc(100% - 2rem));
-}
+.sg-settings-content.sg-tour-target.sg-tour-target { outline-offset: -4px; animation: none; }
 @keyframes sg-tour-pop { from { opacity: 0; transform: translateY(8px) scale(0.94); } }
 @keyframes sg-tour-icon { from { transform: scale(0) rotate(-45deg); } }
 @keyframes sg-tour-pulse { 50% { outline-offset: 6px; outline-color: var(--sg-tour-ring); } }

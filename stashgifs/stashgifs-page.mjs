@@ -2901,7 +2901,7 @@
         ? "Click a performer, tag or studio to filter the feed. Click the ? circle and ML suggests who's in the post; + adds a tag."
         : "Click a performer, tag or studio to filter the feed. The circle adds a performer; + adds a tag." },
       { icon: Solid.faGear, target: ".sg-settings-button", placement: "bottom", title: "Settings", text: "Everything else lives in Settings. Click the gear.", click: true },
-      ...SETTINGS_TOUR.map(([section, text, theme]) => ({ icon: Solid.faSliders, section, title: section, text: theme ? h(React.Fragment, null, text, h(ThemeNote)) : text })),
+      ...SETTINGS_TOUR.map(([section, text, theme]) => ({ icon: Solid.faSliders, section, target: ".sg-settings-content", anchor: ".sg-settings .modal-content", placement: "left", title: section, text: theme ? h(React.Fragment, null, text, h(ThemeNote)) : text })),
     ];
   }
 
@@ -2952,13 +2952,13 @@
         target.removeEventListener("click", next);
       };
     }, [target, next, step.click]);
-    if (target === undefined || step.section) return null;
+    if (target === undefined) return null;
     const body = h(TourCard, { steps, index, onIndex });
     if (!target) {
       return h(Modal, { show: true, centered: true, size: "sm", onHide: () => onIndex(null), className: "sg-tour-modal", contentClassName: "sg-glass sg-tour-card" },
         h(Modal.Body, null, body));
     }
-    return h(Overlay, { target, show: true, placement: step.placement, popperConfig: { modifiers: [{ name: "offset", options: { offset: [0, 14] } }, { name: "preventOverflow", options: { padding: 12 } }, { name: "flip", options: { padding: 12 } }] } },
+    return h(Overlay, { target: (step.anchor && document.querySelector(step.anchor)) || target, show: true, placement: step.placement, popperConfig: { modifiers: [{ name: "offset", options: { offset: [0, 14] } }, { name: "preventOverflow", options: { padding: 12 } }, { name: "flip", options: { padding: 12 } }] } },
       (props) => h(Popover, { ...props, id: "sg-tour", className: "sg-tour sg-tour-card sg-glass" }, h(Popover.Content, null, body)));
   }
 
@@ -3341,14 +3341,15 @@
   const usePlugins = api.GQL?.usePluginsQuery ?? (() => ({}));
 
   function SettingsDialog(props) {
-    const { settings, onSave, onClose, section, onTour, tour } = props;
+    const { settings, onSave, onClose, section, onSection, onTour } = props;
     const version = usePlugins().data?.plugins?.find((plugin) => plugin.id === "stashgifs")?.version;
     const sections = settingsSections(props);
     const [current, setCurrent] = useState(() => (sections.some(([name]) => name === lastSection) ? lastSection : sections[0][0]));
     const [search, setSearch] = useState("");
     const query = search.trim().toLowerCase();
-    const open = (name) => { lastSection = name; setCurrent(name); setSearch(""); };
-    useEffect(() => { if (section) open(section); }, [section]);
+    const show = (name) => { lastSection = name; setCurrent(name); setSearch(""); };
+    const open = (name) => { show(name); if (section) onSection(name); };
+    useEffect(() => { if (section) show(section); }, [section]);
     const visible = (item) => item.when !== false && (!query || matches(item, query));
     const shown = (query ? sections : sections.filter(([name]) => name === current))
       .map(([name, groups, note]) => [name, groups.map(([title, items]) => [title, items.filter(visible)]).filter(([, items]) => items.length > 0), note])
@@ -3375,7 +3376,6 @@
                   ? h("dl", { className: "sg-shortcuts" }, items.map((item) => h(React.Fragment, { key: item.key }, h("dt", null, item.render()), h("dd", null, item.label))))
                   : h(Card, null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave })))))))))),
       h(Modal.Footer, null,
-        tour && h("div", { className: "sg-tour sg-tour-card sg-tour-dock sg-glass" }, tour),
         h("span", { className: "sg-settings-hint" }, version && h("span", { className: "sg-version" }, `StashGifs ${version} · `), "Shared with the full app and saved in Stash."),
         h(Button, { variant: "link", onClick: onTour }, "Take the tour"),
         h("a", { className: "btn btn-link", href: "https://discourse.stashapp.cc/t/stashgifs-social-media-style-browsing-experience", target: "_blank", rel: "noreferrer" }, "Discourse"),
@@ -3745,7 +3745,7 @@
       barReady && tourStep !== null && h(Tour, { steps: tour, index: tourStep, onIndex: moveTour }),
       showSettings && h(SettingsDialog, {
         settings, onSave: saveSettings, hd, section: tourSection,
-        tour: tourSection && h(TourCard, { steps: tour, index: tourStep, onIndex: moveTour }),
+        onSection: (name) => setTourStep(tour.findIndex((step) => step.section === name)),
         onClose: () => (tourSection ? moveTour(null) : setSettingsOpen(false)),
         onTour: () => { setSettingsOpen(false); setTourStep(1); }, onHd: changeHd, forYou: Boolean(stashNet?.forYou), savedFilters: savedFilters || [],
       }));
