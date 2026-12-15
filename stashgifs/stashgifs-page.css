@@ -1625,7 +1625,7 @@ body.sg-reel-full {
 .sg-faces-ask:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 2px; }
 .sg-faces-find { align-self: center; text-shadow: none; pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) { .sg-faces-ask { transition: none; } }
-.sg-faces-read { display: block; margin-top: 0.2rem; overflow-wrap: anywhere; }
+.sg-faces-read { display: block; margin-top: 0.2rem; overflow-wrap: anywhere; pointer-events: auto; user-select: text; cursor: text; }
 .sg-faces-read q { color: var(--sg-on-video); }
 
 .sg-edit .react-select__control {
