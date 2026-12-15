@@ -1320,9 +1320,7 @@
                 title: shown.face != null && shown.face !== shown.score
                   ? `Face ${Math.round(shown.face * 100)}% + ${shown.handle ? `@${shown.handle}` : "name"} on screen = ${score}%`
                   : `Face ${score}%`,
-              }, `${score}% confidence`)),
-            camRead && h("div", { className: "sg-faces-profiles" },
-              h("span", { className: "sg-faces-profile sg-faces-cam", title: "A cam recording: a cam site's overlay is on screen" }, h(Icon, { icon: Solid.faVideo }), " Cam")))),
+              }, `${score}% confidence`)))),
       ], tools(details.length > 0), readPanel,
         info === "info" && details.length > 0 && h("div", { key: "details", className: "sg-faces-details" },
           h("h3", null, matchName(shown)),
