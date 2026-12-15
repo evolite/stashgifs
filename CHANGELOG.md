@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.2.1] - 2026-12-15
+
+### Bug Fixes
+
+- The Let me check card uses the first loaded photo when the match has no profile picture
+- The ? in No one recognised takes clicks
+- No theme outline inside the No one recognised search
+- The No one recognised search is the theme's own select, without our box or outline overrides
+- No pointer cursor over the video, like Stash's scene player
+- Removable tags keep the # mark
+- None for both feeds keeps just Everything instead of refilling them
+
+### Features
+
+- Take the tour from the What's new card
+- Let me check keeps the suggestion in a small card while the post plays on; Yes and No are theme buttons
+- The Let me check card is just a bigger photo; the typed name says who
+- Click the ? to search or add a performer when no one is recognised; clicking away from a suggestion means Let me check
+- Shorter No one recognised line
+- The No one recognised search uses the editor's look, no helper text
+- No one new asks Do you disagree?
+- Remove tags in the editor even when the tag search is hidden; clearer × on performers; All performers are already added
+- Typed guesses and tag suggestions stop mid-word while the post is paused
+- Bring back the edit button as a setting (Display → Posts, on by default); roll back the removable tag chips
+
 ## [10.2.0] - 2026-12-15
 
 ### Bug Fixes
