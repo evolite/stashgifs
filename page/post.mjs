@@ -700,9 +700,9 @@
       paused && playback && !held && h("button", { type: "button", className: "sg-paused", onClick: tapPause, "aria-label": "Play" },
         h(Icon, { icon: Solid.faPlay })),
       h("div", { className: "sg-reel-info", ref: info },
-        asking?.later && suggested && h("button", { type: "button", className: "sg-faces-mini sg-glass", onClick: askFaces, title: `Is this ${suggested.name}? Click to answer` },
-          suggested.image_url && h("img", { src: suggested.image_url, alt: "" }),
-          h("span", null, h("span", { className: "sg-faces-mini-lead" }, "Is this"), h("strong", null, `${suggested.name}?`))),
+        asking?.later && suggested?.image_url && h("button", {
+          type: "button", className: "sg-faces-mini sg-glass", onClick: askFaces, title: `Is this ${suggested.name}? Click to answer`, "aria-label": `Is this ${suggested.name}? Click to answer`,
+        }, h("img", { src: suggested.image_url, alt: "" })),
         h("div", { className: "sg-post-title" },
           display.title && post.title && h(Link, { to: post.link }, post.title),
           display.markerTitles && post.markerTitle && h("button", {

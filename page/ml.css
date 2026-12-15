@@ -536,21 +536,13 @@
 @media (prefers-reduced-motion: reduce) { .sg-placeholder-mark { transition: none; } }
 
 .sg-faces-mini {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
+  display: block;
   margin: 0 0 0.6rem;
-  padding: 0.3rem 0.9rem 0.3rem 0.3rem;
-  color: var(--sg-text);
-  font-size: 0.85rem;
-  text-align: left;
-  text-shadow: none;
+  padding: 3px;
   pointer-events: auto;
   cursor: pointer;
   animation: sg-appear 0.35s ease-out both;
 }
-.sg-faces-mini.sg-glass.sg-glass { border-radius: var(--sg-pill-radius); }
 .sg-faces-mini:hover, .sg-faces-mini:focus-visible { border-color: var(--sg-accent); }
-.sg-faces-mini img { width: 34px; height: 34px; flex: 0 0 auto; border-radius: 50%; object-fit: cover; object-position: top center; }
-.sg-faces-mini-lead { display: block; color: var(--sg-muted); font-size: 0.72rem; }
+.sg-faces-mini img { display: block; width: 120px; height: 150px; border-radius: var(--sg-radius-small); object-fit: cover; object-position: top center; }
 @media (prefers-reduced-motion: reduce) { .sg-faces-mini { animation: none; } }
