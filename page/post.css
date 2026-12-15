@@ -1,6 +1,5 @@
 .sg-reel-info .tag-item.badge {
   border-radius: var(--sg-pill-radius);
-  margin: 0 0.3rem 0.3rem 0;
   border: 0;
   background: var(--sg-line);
   backdrop-filter: var(--sg-pill-blur);

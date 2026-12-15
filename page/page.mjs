@@ -576,7 +576,7 @@
     }, [feed?.key, barReady, special]);
     const tabButton = ({ key, name }) => h("button", {
       key, type: "button", role: "tab", className: "sg-tab", title: name, "aria-selected": String(!shownSpecial && feed?.key === key), onClick: () => openFeed(key),
-    }, name);
+    }, h("span", { className: "sg-tab-label" }, name));
 
     useEffect(() => {
       const root = document.documentElement.style;
@@ -620,7 +620,7 @@
             title: special.kind === "filter" ? special.name : special.kind === "find" ? special.text : "More like this",
             onClick: () => (specialOpen ? setSeed(newSeed()) : setSpecialOpen(true)),
           },
-            special.kind === "filter" ? special.name : h("span", { className: "sg-ml-text" }, special.kind === "find" ? special.text : "More like this"))),
+            h("span", { className: `sg-tab-label${special.kind === "filter" ? "" : " sg-ml-text"}` }, special.kind === "filter" ? special.name : special.kind === "find" ? special.text : "More like this"))),
         h(SearchBox, { inputRef: searchInput, visual: Boolean(caps?.search), saved: savedOptions, hides: searchHides, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch }),
         h("div", { className: "sg-panel-actions" },
             h(Button, {

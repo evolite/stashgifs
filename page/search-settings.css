@@ -200,7 +200,7 @@
 
 .sg-whats-new {
   max-width: min(360px, calc(100vw - 2rem));
-  z-index: 1070;
+  z-index: var(--sg-z-popover);
 }
 .sg-whats-new > .arrow { display: none; }
 .sg-whats-new .popover-body { padding: 0.9rem 1rem; color: inherit; }
@@ -291,6 +291,11 @@
 @media (prefers-reduced-motion: reduce) { .sg-mix-bar > span { transition: none; } }
 .sg-settings-hint { font-size: 0.8rem; opacity: 0.65; margin: 0; }
 .sg-settings .modal-footer .sg-settings-hint { margin: 0 auto 0 0; }
+
+@media (max-width: 640px) {
+  .sg-settings .modal-footer { justify-content: center; }
+  .sg-settings .modal-footer .sg-settings-hint { flex-basis: 100%; margin: 0 0 0.25rem; text-align: center; }
+}
 .sg-kbd { padding: 0.05rem 0.4rem; border-radius: var(--sg-radius-tiny); background: var(--sg-hover); color: inherit; font-family: inherit; font-size: 0.75rem; }
 
 @media (min-width: 576px) {

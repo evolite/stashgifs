@@ -11,7 +11,7 @@
   transition: none !important;
   backdrop-filter: none !important;
 }
-.sg-lite .sg-reel-info .tag-item.badge { background: var(--sg-scrim); }
+.sg-lite .sg-reel-info .tag-item.badge:not(.sg-performer) { background: var(--sg-scrim); }
 
 .sg-volume { position: relative; display: flex; justify-content: center; }
 .sg-volume-pop {
@@ -142,8 +142,8 @@
   gap: 0.25em;
   width: auto;
   height: auto;
-  min-height: 26px;
-  min-width: 84px;
+  min-height: var(--sg-logo-height);
+  min-width: var(--sg-logo-width);
   max-width: 12em;
   padding: 3px 0;
 }
