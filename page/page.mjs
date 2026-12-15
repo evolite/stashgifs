@@ -643,10 +643,22 @@
       setChosen("foryou");
     }, [mlOn, settingsLoaded]);
     const showSimilar = useCallback((post) => setSpecial({ kind: "similar", post }), []);
+    const beforeFilter = useRef(null);
     const toEverything = () => {
+      if (beforeFilter.current === null) beforeFilter.current = special ? "" : tabKey;
       setSpecial(null);
       setChosen("all");
     };
+    const filtering = tags.length > 0 || performers.length > 0 || studios.length > 0 || Boolean(markerName);
+    const wasFiltering = useRef(filtering);
+    useEffect(() => {
+      const ended = wasFiltering.current && !filtering;
+      wasFiltering.current = filtering;
+      if (!ended) return;
+      const back = beforeFilter.current;
+      beforeFilter.current = null;
+      if (tabKey === "all" && !special) setChosen(back || tabs[0]?.key || "all");
+    }, [filtering]);
     const [barHidden, setBarHidden] = useState(false);
     const autoHide = settings.autoHideSearchBar !== false;
     useEffect(() => {
