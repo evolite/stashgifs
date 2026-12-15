@@ -650,6 +650,10 @@
     const tagChip = (tag, added = false) => h("span", { key: tag.id, className: added ? "sg-tag sg-added" : "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag) },
       TagLink ? h(TagLink, { tag, linkType: post.tagLinkType })
         : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name));
+    const removableTag = (tag) => h("span", { key: tag.id, className: "sg-tag sg-tag-removable" },
+      h(Badge, { className: "tag-item", variant: "secondary" }, tag.name,
+        h("button", { type: "button", className: "sg-tag-remove", onClick: () => saveTags(tags.filter((each) => each.id !== tag.id)), title: `Remove ${tag.name}`, "aria-label": `Remove ${tag.name}` },
+          h(Icon, { icon: Solid.faXmark }))));
     const suggestions = h(SuggestedTags, {
       looking: tagsLooking, tags: newTags, renderAdded: (tag) => tagChip(tag, true), divided: shownTags.length > 0,
       onAdd: (tag) => {
@@ -737,9 +741,10 @@
           !editing && !allTags && shownTags.length > TAG_LIMIT && h("button", {
             type: "button", className: "sg-show-all", onClick: () => setAllTags(true), title: `Show all ${shownTags.length} tags`,
           }, `${shownTags.length - TAG_LIMIT} more`),
+          editing && tagSearchHidden && tags.map(removableTag),
           editing && TagSelect && !tagSearchHidden && h("div", { className: "sg-edit sg-edit-inline" },
             h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => saveTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" })),
-          !tagSearchHidden && h("button", {
+          (editing || !tagSearchHidden) && h("button", {
             type: "button", className: `sg-add-tag${editing ? " sg-on" : ""}`, onClick: toggleEdit,
             title: editing ? "Done editing (E)" : "Add tags (E)", "aria-label": editing ? "Done editing" : "Add tags", "aria-pressed": String(editing),
           }, "+"),

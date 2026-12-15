@@ -25,7 +25,7 @@ Choose which show in **Settings → Display → Show on posts**.
   - **Check**: the performer is linked to a stash-box such as StashDB.
   - **Age** (optional): their age when it was made.
 - **Empty circle** after the performers: add a performer. With ML on it reads **Who's this?** and suggests who it is (see [ML features](ml.md#whos-this)).
-- **Tags**: click to filter. **N more** shows the rest. **+** after the tags (or <kbd>E</kbd>) opens the editor for tags and performers; click outside it to close it.
+- **Tags**: click to filter. **N more** shows the rest. **+** after the tags (or <kbd>E</kbd>) opens the editor for tags and performers; click outside it to close it. In the editor, the **×** on a performer or tag removes it, even when the tag search is hidden by **Add only from suggestions**.
 - **Progress bar** along the bottom: click to jump.
 - Tap the video to pause.
 
