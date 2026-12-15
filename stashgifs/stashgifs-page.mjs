@@ -2475,6 +2475,17 @@
     const tapPause = () => {
       if (Date.now() - closedAt.current > 500) onTogglePause();
     };
+    const info = useRef(null);
+    useEffect(() => {
+      if (!editing) return undefined;
+      const away = (event) => {
+        if (info.current?.contains(event.target) || event.target.closest?.(".sg-edit-button, .react-select__menu, .modal, .popover")) return;
+        closedAt.current = Date.now();
+        setEditing(false);
+      };
+      document.addEventListener("pointerdown", away, true);
+      return () => document.removeEventListener("pointerdown", away, true);
+    }, [editing]);
     const closeFaces = (keepName = false) => {
       closedAt.current = Date.now();
       if (!keepName) setSuggested(null);
@@ -2617,7 +2628,7 @@
       media,
       paused && playback && !held && h("button", { type: "button", className: "sg-paused", onClick: tapPause, "aria-label": "Play" },
         h(Icon, { icon: Solid.faPlay })),
-      h("div", { className: "sg-reel-info" },
+      h("div", { className: "sg-reel-info", ref: info },
         h("div", { className: "sg-post-title" },
           display.title && post.title && h(Link, { to: post.link }, post.title),
           display.markerTitles && post.markerTitle && h("button", {
