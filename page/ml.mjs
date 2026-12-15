@@ -113,9 +113,23 @@
   const READ_MAX = 60;
   const seenOn = (read) => {
     const handles = [...new Set((read.handles || []).map((handle) => `@${handle.handle}`))];
-    const words = handles.length > 0 ? handles.join(" ") : (read.text || []).join(" ").replace(/\s+/g, " ").trim();
+    const words = handles.length > 0 ? handles.join(" ") : distinctLines(read.text || []).join(" · ");
     return words ? [words.length > READ_MAX ? `${words.slice(0, READ_MAX - 1)}…` : words] : [];
   };
+  const editDistance = (a, b) => {
+    let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j++) next.push(Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+      row = next;
+    }
+    return row[b.length];
+  };
+  const alike = (a, b) => a.includes(b) || b.includes(a) || editDistance(a, b) <= Math.max(1, Math.floor(Math.min(a.length, b.length) / 5));
+  const distinctLines = (lines) => lines.map((line) => line.replace(/\s+/g, " ").trim()).reduce((kept, line) => {
+    const key = textKey(line);
+    return !key || kept.some((other) => alike(textKey(other), key)) ? kept : [...kept, line];
+  }, []);
   const withSeen = (matches, seen) => Object.assign(matches, { seen: seen || [] });
 
 
