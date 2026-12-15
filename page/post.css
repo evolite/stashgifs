@@ -1,7 +1,6 @@
 .sg-reel-info .tag-item.badge {
   border-radius: var(--sg-pill-radius);
   margin: 0 0.3rem 0.3rem 0;
-  font-size: 13px;
   border: 0;
   background: var(--sg-line);
   backdrop-filter: var(--sg-pill-blur);
@@ -14,7 +13,7 @@
 .sg-reel-info .tag-item.badge:not(.sg-performer) {
   padding: 4px 0;
   margin: 0;
-  font-size: 14px;
+  font-size: var(--sg-meta-size);
   font-weight: 500;
   background: none;
   backdrop-filter: none;
@@ -33,7 +32,7 @@
 .sg-reel-info .tag-item.badge.sg-performer {
   padding: 0;
   margin: 0 1rem 0.3rem 0;
-  font-size: 15px;
+  font-size: var(--sg-performer-size);
   font-weight: 500;
   background: none;
   backdrop-filter: none;
@@ -74,7 +73,7 @@
 
 .sg-performer-age {
   margin-left: 0.3em;
-  opacity: 0.6;
+  color: var(--sg-on-video-muted);
 }
 
 .sg-settings .sg-feed-select { width: auto; max-width: 14rem; }
@@ -142,17 +141,20 @@
   color: var(--sg-accent);
 }
 
-.sg-reel-info .btn.sg-more {
+.sg-reel-info .btn.sg-more,
+.sg-show-all {
+  align-self: center;
+  margin: 0;
   padding: 0;
-  margin: 0 0 0.1rem;
   border: 0;
+  background: none;
   color: var(--sg-accent);
-  font-size: 18px;
-  line-height: 1.2;
-  letter-spacing: 2px;
+  font-size: var(--sg-meta-size);
+  font-weight: 600;
+  line-height: 1;
   text-decoration: none;
   text-shadow: var(--sg-on-video-shadow);
-  vertical-align: middle;
+  cursor: pointer;
 }
 
 .sg-app-icon {

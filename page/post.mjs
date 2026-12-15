@@ -85,7 +85,7 @@
 
   function MoreToggle({ count, noun, onClick }) {
     const label = `Show ${count} more ${noun}`;
-    return h(Button, { variant: "link", className: "sg-more", onClick, title: label, "aria-label": label }, "• • •");
+    return h(Button, { variant: "link", className: "sg-more", onClick, title: label, "aria-label": label }, `${count} more`);
   }
 
   const plainClick = (event) => event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;

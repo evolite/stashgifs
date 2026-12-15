@@ -32,6 +32,8 @@
   --sg-glass-blur: blur(12px);
   --sg-glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   --sg-pill-height: 36px;
+  --sg-meta-size: 14px;
+  --sg-performer-size: 15px;
   --sg-pill-bg: rgba(255, 255, 255, 0.08);
   --sg-pill-blur: blur(10px);
 

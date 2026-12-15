@@ -32,6 +32,8 @@
   --sg-glass-blur: blur(12px);
   --sg-glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   --sg-pill-height: 36px;
+  --sg-meta-size: 14px;
+  --sg-performer-size: 15px;
   --sg-pill-bg: rgba(255, 255, 255, 0.08);
   --sg-pill-blur: blur(10px);
 
@@ -346,13 +348,16 @@ body.sg-reel-full {
 
 .sg-studio {
   font-weight: normal;
-  font-size: 0.875rem;
-  opacity: 0.8;
+  font-size: var(--sg-meta-size);
+  color: var(--sg-on-video-soft);
 }
+
+.sg-reel-info .sg-studio a { color: inherit; }
 
 .sg-post-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px 8px;
   margin-bottom: 0.3rem;
 }
@@ -807,7 +812,6 @@ body.sg-reel-full {
 .sg-reel-info .tag-item.badge {
   border-radius: var(--sg-pill-radius);
   margin: 0 0.3rem 0.3rem 0;
-  font-size: 13px;
   border: 0;
   background: var(--sg-line);
   backdrop-filter: var(--sg-pill-blur);
@@ -820,7 +824,7 @@ body.sg-reel-full {
 .sg-reel-info .tag-item.badge:not(.sg-performer) {
   padding: 4px 0;
   margin: 0;
-  font-size: 14px;
+  font-size: var(--sg-meta-size);
   font-weight: 500;
   background: none;
   backdrop-filter: none;
@@ -839,7 +843,7 @@ body.sg-reel-full {
 .sg-reel-info .tag-item.badge.sg-performer {
   padding: 0;
   margin: 0 1rem 0.3rem 0;
-  font-size: 15px;
+  font-size: var(--sg-performer-size);
   font-weight: 500;
   background: none;
   backdrop-filter: none;
@@ -880,7 +884,7 @@ body.sg-reel-full {
 
 .sg-performer-age {
   margin-left: 0.3em;
-  opacity: 0.6;
+  color: var(--sg-on-video-muted);
 }
 
 .sg-settings .sg-feed-select { width: auto; max-width: 14rem; }
@@ -948,17 +952,20 @@ body.sg-reel-full {
   color: var(--sg-accent);
 }
 
-.sg-reel-info .btn.sg-more {
+.sg-reel-info .btn.sg-more,
+.sg-show-all {
+  align-self: center;
+  margin: 0;
   padding: 0;
-  margin: 0 0 0.1rem;
   border: 0;
+  background: none;
   color: var(--sg-accent);
-  font-size: 18px;
-  line-height: 1.2;
-  letter-spacing: 2px;
+  font-size: var(--sg-meta-size);
+  font-weight: 600;
+  line-height: 1;
   text-decoration: none;
   text-shadow: var(--sg-on-video-shadow);
-  vertical-align: middle;
+  cursor: pointer;
 }
 
 .sg-app-icon {
@@ -986,7 +993,7 @@ body.sg-reel-full {
 
 
 .sg-faces .modal-dialog { max-width: min(380px, calc(100vw - 2rem)); }
-.sg-faces .modal-content { border-radius: var(--sg-radius); overflow: hidden; }
+.sg-faces .modal-content { overflow: hidden; }
 .sg-faces .modal-body { padding: 0; overflow: visible; }
 .sg-faces .modal-body > .sg-faces-card { z-index: 1; }
 .sg-faces-search { padding: 0.75rem; }
@@ -1147,7 +1154,12 @@ body.sg-reel-full {
 .sg-faces-undo:hover { color: inherit; opacity: 1; }
 .sg-faces-later { position: relative; display: flex; justify-content: center; padding: 0.35rem 0 0.1rem; }
 .sg-faces-maybe { min-height: 36px; padding: 0 0.75rem; color: var(--sg-muted); font-size: 0.85rem; }
-.sg-faces-maybe:hover, .sg-faces-maybe:focus { color: inherit; }
+.sg-faces-maybe:hover, .sg-faces-maybe:focus-visible { color: inherit; }
+.sg-faces-no:focus-visible,
+.sg-faces-yes:focus-visible,
+.sg-faces-maybe:focus-visible,
+.sg-faces-info:focus-visible,
+.sg-faces-dots button:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: -2px; box-shadow: none; }
 .sg-faces-split { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid color-mix(in srgb, var(--sg-muted) 25%, transparent); }
 .sg-faces-no,
 .sg-faces-yes {
@@ -1381,19 +1393,6 @@ body.sg-reel-full {
 @media (prefers-reduced-motion: reduce) { .sg-tag-caret { animation: none; } }
 .sg-lite .sg-tag-caret { animation: none; }
 
-.sg-show-all {
-  line-height: 1;
-  align-self: center;
-  margin: 0;
-  border: 0;
-  padding: 0;
-  background: none;
-  color: var(--sg-accent);
-  font-size: 13px;
-  font-weight: 600;
-  text-shadow: var(--sg-on-video-shadow);
-  cursor: pointer;
-}
 
 
 .sg-studio-doubted { text-decoration: line-through var(--sg-on-video-faint); }
@@ -1406,8 +1405,7 @@ body.sg-reel-full {
   color: var(--sg-on-video-muted);
   font: inherit;
   font-weight: normal;
-  font-size: 0.875rem;
-  text-shadow: var(--sg-on-video-shadow);
+  font-size: var(--sg-meta-size);
   cursor: pointer;
 }
 
@@ -1421,8 +1419,7 @@ body.sg-reel-full {
   align-self: center;
   margin: 0;
   color: var(--sg-on-video-faint);
-  font-size: 14px;
-  text-shadow: var(--sg-on-video-shadow);
+  font-size: var(--sg-meta-size);
 }
 
 .sg-placeholder > button {

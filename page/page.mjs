@@ -826,7 +826,7 @@
             h(Button, {
               variant: "secondary", className: "sg-icon-button", active: settingsOpen, title: "Settings",
               onClick: () => setSettingsOpen(true),
-            }, h(AppIcon, { icon: Solid.faEllipsis })),
+            }, h(Icon, { icon: Solid.faGear || Solid.faCog })),
             h(WhatsNew),
             h(UpdateHint, { data: packages.data }))),
         chips.length > 0 && h("div", { className: "sg-chips" },

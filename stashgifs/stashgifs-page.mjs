@@ -2038,7 +2038,7 @@
 
   function MoreToggle({ count, noun, onClick }) {
     const label = `Show ${count} more ${noun}`;
-    return h(Button, { variant: "link", className: "sg-more", onClick, title: label, "aria-label": label }, "• • •");
+    return h(Button, { variant: "link", className: "sg-more", onClick, title: label, "aria-label": label }, `${count} more`);
   }
 
   const plainClick = (event) => event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
@@ -3516,7 +3516,7 @@
             h(Button, {
               variant: "secondary", className: "sg-icon-button", active: settingsOpen, title: "Settings",
               onClick: () => setSettingsOpen(true),
-            }, h(AppIcon, { icon: Solid.faEllipsis })),
+            }, h(Icon, { icon: Solid.faGear || Solid.faCog })),
             h(WhatsNew),
             h(UpdateHint, { data: packages.data }))),
         chips.length > 0 && h("div", { className: "sg-chips" },

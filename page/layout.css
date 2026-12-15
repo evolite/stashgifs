@@ -272,13 +272,16 @@ body.sg-reel-full {
 
 .sg-studio {
   font-weight: normal;
-  font-size: 0.875rem;
-  opacity: 0.8;
+  font-size: var(--sg-meta-size);
+  color: var(--sg-on-video-soft);
 }
+
+.sg-reel-info .sg-studio a { color: inherit; }
 
 .sg-post-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px 8px;
   margin-bottom: 0.3rem;
 }
