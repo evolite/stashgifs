@@ -5,6 +5,53 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.2.0] - 2026-12-15
+
+### Bug Fixes
+
+- Tour cards keep a gap from what they point at
+- Tour cards sit on a fixed side of each control and stay on screen
+- The add-performer tour card sits above the post's info instead of over it
+- Restore the greyed-out look and plain control box for settings that are off
+- Settings inputs look like fields you can type in
+- Settings rows keep switches beside their text on narrow screens; clearer New to you colour
+- Take the accent from the theme's switch colour; settings rows keep side padding inside themed cards
+- Read the theme's accent and panel colour from whichever Stash element carries them, so translucent and gradient themes like Refract come out right
+- The theme note's GitHub link shows as a link in every theme; docs: theme troubleshooting
+- Hover cards are the theme's own card, with no panel of ours behind them
+- Tour steps anchor to the most visible match, so the performer and tag step points at the post
+- During the settings tour the window moves right so the card fits beside it
+- Tour links show as links in every theme
+
+### Features
+
+- Fewer settings: merged suggestion, search and gallery choices; cut what needs no choice
+- Choose how the GIFs page opens: full screen, with Stash's menu, or as you left it
+- Optional tour for new users: feeds, search, ML, like, add performer and each settings section
+- ML settings stay visible and grey out when ML is off; search choices sit under ML features
+- Ask every user once whether to take the tour; settings steps dock in the window's corner
+- Tour shows the post's button column and the wand; docs cover the tour and the new ML settings
+- The tour skips the ML card while ML is off
+- The tour outlines the whole performer and tag area in one step
+- The performer circle turns into × while editing, like the tag +
+- Livelier tour cards; settings card keeps an even gap; settings window fits small screens
+- Clicking outside the tag and performer editor closes it, without pausing
+- Drop the pen button; the + after the tags and the E key open the editor
+- Settings show one switch per row; groups get a heading row and indented switches
+- The performer search opens next to the performer circle; tags keep theirs below
+- While editing, each search box takes its row's place, so tags and performers show once
+- With no feeds set, fill the two tabs with For you and the user's Stash filters at random
+- Explain My searches vs Stash filters in the Feeds setting and docs; label the groups
+- One For you mix with presets and a bar; settings controls line up on the right
+- A note in Display and the tour: StashGifs follows your theme, report anything off on GitHub or to the theme
+- The tour drops its ML card; Settings → ML covers it
+- Settings tour steps sit left of the window, outline the page they describe, and follow the section you open
+- The tour lives in its own part; it ends by closing Settings with a thank-you card, links and a success burst
+- ML settings in groups: ML, Performers, Tags and studios, Adding, Search
+- Performer circle text moves to Display; ML types out guesses only with Suggest performers on Automatically
+- For you's New to you becomes Not seen lately: never watched first, then what you haven't watched longest
+- Performer circle text applies without ML; with ML suggestions on, Who's this? always shows
+
 ## [10.1.0] - 2026-12-15
 
 ### Bug Fixes
