@@ -1809,7 +1809,7 @@ body.sg-reel-open .hover-popover-content .sg-hover-card-loading { width: 182px; 
 @media (min-width: 900px) {
   .sg-settings-touring .modal-dialog.modal-dialog { max-width: min(1140px, calc(100vw - 23rem)); margin-right: 1rem; margin-left: auto; }
 }
-.sg-tour-text a { color: var(--sg-accent); text-decoration: underline; }
+.sg-tour-text.sg-tour-text a { color: var(--sg-accent); text-decoration: underline; }
 .sg-tour-finale { position: relative; text-align: center; }
 .sg-tour-finale .sg-tour-head { flex-direction: column; gap: 0.75rem; margin: 0.5rem 0 0.6rem; font-size: 1.1rem; }
 .sg-tour-finale .sg-tour-icon { width: 56px; height: 56px; font-size: 1.5rem; animation: sg-tour-success 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.5) 0.1s both; }
