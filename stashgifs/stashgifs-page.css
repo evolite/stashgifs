@@ -1624,7 +1624,8 @@ body.sg-reel-full {
 .sg-faces-ask:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 2px; }
 .sg-faces-find { gap: 0.35rem; text-shadow: none; pointer-events: auto; }
 .sg-faces-find.sg-edit { margin-top: 0; align-self: center; }
-.sg-faces-find input:focus, .sg-faces-find input:focus-visible { outline: none; box-shadow: none; }
+.sg-faces-find .react-select__input,
+.sg-faces-find .react-select__control { outline: none !important; box-shadow: none !important; }
 @media (prefers-reduced-motion: reduce) { .sg-faces-ask { transition: none; } }
 
 .sg-edit .react-select__control {
