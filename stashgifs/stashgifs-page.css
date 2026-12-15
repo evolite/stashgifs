@@ -827,6 +827,9 @@ body.sg-reel-full {
 .sg-tour-foot .btn-link { padding-left: 0; color: var(--sg-muted); }
 .sg-tour-target.sg-tour-target { outline: 2px solid var(--sg-accent); outline-offset: 3px; }
 
+.sg-settings-control { min-width: 0; margin: 0; padding: 0; border: 0; }
+.sg-settings-content .setting.sg-settings-off { opacity: 0.45; }
+
 .sg-reel-info .tag-item.badge {
   border-radius: var(--sg-pill-radius);
   margin: 0 0.3rem 0.3rem 0;

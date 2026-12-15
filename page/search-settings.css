@@ -284,3 +284,6 @@
 .sg-tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .sg-tour-foot .btn-link { padding-left: 0; color: var(--sg-muted); }
 .sg-tour-target.sg-tour-target { outline: 2px solid var(--sg-accent); outline-offset: 3px; }
+
+.sg-settings-control { min-width: 0; margin: 0; padding: 0; border: 0; }
+.sg-settings-content .setting.sg-settings-off { opacity: 0.45; }

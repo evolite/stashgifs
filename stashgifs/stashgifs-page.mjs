@@ -3083,7 +3083,8 @@
     const save = (key) => (value) => onSave({ [key]: value });
     const sw = (key, label, hint, fallback = false, extra = {}) => ({ key, label, hint, kind: "switch", fallback, ...extra });
     const row = (key, label, hint, render, extra = {}) => ({ key, label, hint, kind: "row", render, ...extra });
-    const chips = (key, label, hint, items) => ({ key, label, hint, kind: "chips", items });
+    const chips = (key, label, hint, items, extra = {}) => ({ key, label, hint, kind: "chips", items, ...extra });
+    const mlOff = !on("mlEnabled", true) || !forYou;
     const number = (key, label, hint, fallback, min, max, extra = {}) => row(key, label, hint,
       () => h(NumberInput, { value: Number(settings[key] ?? fallback), min, max, label, onCommit: save(key) }), extra);
     const select = (value, options, onChange, label) => h(Form.Control, {
@@ -3106,31 +3107,30 @@
     return [
       ["ML", [
         ["ML", [
-          sw("mlEnabled", "ML features", "For you, visual search, More like this and suggestions. Turn off to hide them all.", true, {
+          sw("mlEnabled", "ML features", "For you, visual search, More like this and suggestions. Turn off to switch them all off.", true, {
             heading: h(React.Fragment, null, "ML features ", h("span", { className: "sg-requires" }, "(requires ",
               h(Link, { to: STASHNET_PATH, onClick: (event) => event.stopPropagation() }, "StashNet"), ")")),
           }),
-          number("forYouExplore", "For you: random (%)", "How much of For you is picked at random, so it learns what else you like: 0–50, default 20.", 20, 0, 50, { sub: true, when: on("mlEnabled", true) }),
+          number("forYouExplore", "For you: random (%)", "How much of For you is picked at random, so it learns what else you like: 0–50, default 20.", 20, 0, 50, { sub: true, off: mlOff }),
           number("forYouNew", "For you: never watched (%)", "How much of For you is kept for posts you have never watched, here or in Stash: 0–50, default 20. The rest follows your taste.", 20, 0, 50,
-            { sub: true, when: on("mlEnabled", true) }),
+            { sub: true, off: mlOff }),
+          sw("aiTagSuggestions", "Suggest tags and studio while playing", "Once per post, shows tags from similar posts under the real tags, and the studio a watermark names next to the studio; click one to add it.", false, { sub: true, off: mlOff }),
+          sw("aiAutoStudio", "Set the studio automatically", "When a post has no studio and its watermark names one, set it without asking.", false, { sub: true, off: mlOff || !on("aiTagSuggestions") }),
+          row("suggestionsOnly", "Add only from suggestions", "Hides the search when you add tags or performers; pick from the ML suggestions instead.",
+            () => h(Form.Check, { id: "sg-setting-suggestionsOnly", type: "switch", checked: on("aiHideTagSearch") && on("aiHidePerformerSearch"),
+              onChange: (event) => onSave({ aiHideTagSearch: event.target.checked, aiHidePerformerSearch: event.target.checked }) }),
+            { sub: true, off: mlOff || !(on("aiTagSuggestions") || on("aiPerformerSuggestions")) }),
+          chips("searchShows", "Search shows", "Turn one off to search by what is in the picture instead.",
+            [["aiHideSearchBarTags", "Tags", false, true], ["aiHideSearchBarPerformers", "Performers", false, true], ["aiHideSearchBarStudios", "Studios", false, true], ["aiHideSearchBarSaved", "Saved filters", false, true]],
+            { sub: true, off: mlOff }),
         ]],
         ["Performers", [
           sw("showPerformerPlaceholderText", "Placeholder text", "Shows \"Who's this?\" or \"Add performer\" next to the empty circle after the performers.", true),
           row("performerSuggestions", "Suggest performers", "When I ask: when you add a performer. Automatically: also pauses and asks when someone new is recognised.",
             () => select(!on("aiPerformerSuggestions") ? "off" : on("aiAutoSuggestions") ? "auto" : "ask", [["off", "Off"], ["ask", "When I ask"], ["auto", "Automatically"]],
-              (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), { when: on("mlEnabled", true) }),
+              (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), { off: mlOff }),
           number("aiAutoThreshold", "Match confidence (%)", "How sure a face match must be to be suggested, in the pop-up and when you ask: 25–95, default 40. Try 40–60; lower finds more but is wrong more often.", 40, 25, 95,
-            { sub: true, when: on("mlEnabled", true) && on("aiPerformerSuggestions") }),
-        ]],
-        ["Search", [
-          sw("aiTagSuggestions", "Suggest tags and studio while playing", "Once per post, shows tags from similar posts under the real tags, and the studio a watermark names next to the studio; click one to add it.", false, { when: on("mlEnabled", true) }),
-          sw("aiAutoStudio", "Set the studio automatically", "When a post has no studio and its watermark names one, set it without asking.", false, { sub: true, when: on("mlEnabled", true) && on("aiTagSuggestions") }),
-          row("suggestionsOnly", "Add only from suggestions", "Hides the search when you add tags or performers; pick from the ML suggestions instead.",
-            () => h(Form.Check, { id: "sg-setting-suggestionsOnly", type: "switch", checked: on("aiHideTagSearch") && on("aiHidePerformerSearch"),
-              onChange: (event) => onSave({ aiHideTagSearch: event.target.checked, aiHidePerformerSearch: event.target.checked }) }),
-            { when: on("mlEnabled", true) && (on("aiTagSuggestions") || on("aiPerformerSuggestions")) }),
-          chips("searchShows", "Search shows", "Turn one off to search by what is in the picture instead.",
-            [["aiHideSearchBarTags", "Tags", false, true], ["aiHideSearchBarPerformers", "Performers", false, true], ["aiHideSearchBarStudios", "Studios", false, true], ["aiHideSearchBarSaved", "Saved filters", false, true]]),
+            { sub: true, off: mlOff || !on("aiPerformerSuggestions") }),
         ]],
       ], withStashNetLinks(`StashNet ${forYou ? "is installed" : "isn't installed"}.`)],
       ["Content", [
@@ -3211,20 +3211,21 @@
   function SettingsRow({ item, settings, onSave }) {
     const Setting = component("Setting");
     const BooleanSetting = component("BooleanSetting");
-    const className = item.sub ? "sg-settings-sub" : "";
-    if (item.kind === "switch" && BooleanSetting) {
+    const className = [item.sub && "sg-settings-sub", item.off && "sg-settings-off"].filter(Boolean).join(" ");
+    if (item.kind === "switch" && BooleanSetting && !item.off) {
       return h(BooleanSetting, {
         id: `sg-setting-${item.key}`, className, heading: item.heading ?? item.label, subHeading: item.hint || undefined,
         checked: (settings[item.key] ?? item.fallback) === true, onChange: (value) => onSave({ [item.key]: value }),
       });
     }
-    const control = item.kind === "chips"
+    const input = item.kind === "chips"
       ? h("div", { className: "sg-settings-chips" }, item.items.map(([key, label, fallback, inverted = false]) => h(Form.Check, {
         key, id: `sg-setting-${key}`, type: "switch", label, checked: ((settings[key] ?? fallback) === true) !== inverted, onChange: (event) => onSave({ [key]: event.target.checked !== inverted }),
       })))
       : item.kind === "switch"
         ? h(Form.Check, { id: `sg-setting-${item.key}`, type: "switch", checked: (settings[item.key] ?? item.fallback) === true, onChange: (event) => onSave({ [item.key]: event.target.checked }) })
         : item.render();
+    const control = h("fieldset", { className: "sg-settings-control", disabled: item.off }, input);
     return Setting
       ? h(Setting, { id: `sg-row-${item.key}`, className, heading: item.heading ?? item.label, subHeading: item.hint || undefined }, control)
       : h("div", { className: `setting ${className}` }, h("div", null, h("h3", null, item.heading ?? item.label), item.hint && h("div", { className: "sub-heading" }, item.hint)), h("div", null, control));
