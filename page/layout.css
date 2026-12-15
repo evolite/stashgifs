@@ -224,8 +224,17 @@ body.sg-reel-full {
   right: 4.5rem;
   bottom: 0;
   padding: 3rem 1rem 1.25rem;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
+  isolation: isolate;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+.sg-reel-info::before {
+  content: "";
+  position: absolute;
+  inset: 0 -4.5rem 0 0;
+  z-index: -1;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
   pointer-events: none;
 }
 
