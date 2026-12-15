@@ -2,10 +2,10 @@
   const FACE_LIMIT = 3;
   const ON_SCREEN_SURE = 0.9;
   const LOOK_AGAIN_MS = 3000;
-  const AUTO_EVERY = 2500;
   const AUTO_FIRST = 500;
+  const AUTO_GAP = 2000;
+  const AUTO_STOP = 30_000;
   const QUIET_AFTER_CLOSE = 30_000;
-  const QUIET_AFTER_CHECK = 20_000;
 
   function captureFrame(root) {
     if (!root) return null;
@@ -555,7 +555,7 @@
       stopLookingAgain();
       if (rest.length === 0) return;
       const wait = LOOK_AGAIN_MS + Math.random() * LOOK_AGAIN_MS;
-      quietUntil.current = Date.now() + wait + AUTO_EVERY;
+      quietUntil.current = Date.now() + wait + AUTO_GAP;
       setSearchingAgain(true);
       lookAgain.current = setTimeout(() => {
         setSearchingAgain(false);
@@ -582,6 +582,7 @@
       let busy = false;
       let played = 0;
       let next = AUTO_FIRST;
+      let gap = AUTO_GAP;
       let checkedStill = false;
       const step = 250;
       const timer = setInterval(async () => {
@@ -590,11 +591,15 @@
         if (hasPlayback ? !playing : checkedStill) return;
         played += step;
         if (played < next || busy) return;
-        next = played + AUTO_EVERY;
+        if (played > AUTO_STOP) {
+          clearInterval(timer);
+          return;
+        }
+        next = played + gap;
+        gap *= 2;
         if (askingRef.current || editingRef.current || Date.now() < quietUntil.current) return;
         if (!hasPlayback) checkedStill = true;
         busy = true;
-        quietUntil.current = Date.now() + QUIET_AFTER_CHECK;
         try {
           const found = await autoFaces(client, box.current, excludedFaces(), faceItemOf(post, element, playbackRef.current), peopleRef.current, faces);
           if (!live || !found?.length || askingRef.current) return;
