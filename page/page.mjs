@@ -341,7 +341,6 @@
     const feedSlots = Array.from({ length: EXTRA_FEEDS }, (_, index) => chosenFeeds(settings)[index] ?? "");
     const feedChoices = (index) => [
       ["", "None"],
-      ...(forYou || feedSlots[index] === "foryou" ? [["foryou", "For you"]] : []),
       ["My searches (all types)", (settings.savedSearches || []).map((search) => [`search:${search.id}`, search.name])],
       ["Stash filters (markers or images)", (savedFilters || []).map((saved) => [`filter:${saved.id}`, saved.name])],
     ];
@@ -423,7 +422,7 @@
       ]],
       ["Filters & search", [
         ["Start", [
-          row("feeds", "Feeds", "Up to two feeds, shown as tabs before Everything, which is always there. Pick None for both to have just Everything. For you shows while ML is on. My searches mix every type you have on; a Stash filter uses any Stash criteria and its own order, for markers or images only.",
+          row("feeds", "Feeds", "Up to two feeds of your own, shown as tabs between For you (while ML is on) and Everything, which are always there. Pick None for both to have just those. My searches mix every type you have on; a Stash filter uses any Stash criteria and its own order, for markers or images only.",
             () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
               select(value, feedChoices(index), (next) => pickFeed(index, next), `Feed ${index + 1}`))))),
         ]],
@@ -682,8 +681,6 @@
       const turnedOn = mlBefore.current === false && mlOn;
       mlBefore.current = mlOn;
       if (!turnedOn) return;
-      const feeds = chosenFeeds(settings);
-      if (!feeds.includes("foryou") && feeds.length < EXTRA_FEEDS) saveSettings({ feeds: [...feeds, "foryou"] });
       setSpecial(null);
       setTags([]);
       setPerformers([]);
@@ -694,7 +691,7 @@
     useEffect(() => {
       if (!settingsLoaded || savedFilters === undefined || stashNet === undefined) return;
       if ((Array.isArray(settings.feeds) && settings.feeds.length > 0) || settings.defaultFilter) return;
-      const picks = [...(stashNet.forYou && mlOn ? ["foryou"] : []), ...pickRandom(savedFilters, EXTRA_FEEDS).map((saved) => `filter:${saved.id}`)].slice(0, EXTRA_FEEDS);
+      const picks = pickRandom(savedFilters, EXTRA_FEEDS).map((saved) => `filter:${saved.id}`);
       if (picks.length > 0) saveSettings({ feeds: picks });
     }, [settingsLoaded, savedFilters, stashNet]);
     const showSimilar = useCallback((post) => setSpecial({ kind: "similar", post }), []);

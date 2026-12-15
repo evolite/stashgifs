@@ -4,9 +4,10 @@ Feeds are the tabs above the reel.
 
 ## Tabs
 
-**Everything** is always the last tab. Up to two feeds come before it. At first they are **For you** (with ML) and your saved Stash filters, picked at random; change them in **Settings → Filters & search → Feeds**:
+**For you** is always the first tab while ML is on: picked for you by ML (see [ML features](ml.md)). Until you've liked something it shows the same mix as Everything. **Everything** is always the last tab.
 
-- **For you**: picked for you by ML (see [ML features](ml.md)). It's added for you when ML turns on.
+Between them go up to two feeds of your own. At first they are two of your saved Stash filters, picked at random; change them in **Settings → Filters & search → Feeds**:
+
 - **My searches (all types)**: a search you saved on the GIFs page.
 - **Stash filters (markers or images)**: a saved marker or image filter from Stash.
 

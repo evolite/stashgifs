@@ -115,14 +115,13 @@
   }
 
   function chosenFeeds(settings) {
-    const extra = (keys) => [...new Set(keys)].filter((key) => key && key !== "all").slice(0, EXTRA_FEEDS);
+    const extra = (keys) => [...new Set(keys)].filter((key) => key && key !== "all" && key !== "foryou").slice(0, EXTRA_FEEDS);
     if (Array.isArray(settings.feeds) && settings.feeds.length > 0) return extra(settings.feeds);
-    return extra(["foryou", settings.defaultFilter]);
+    return extra([settings.defaultFilter]);
   }
 
   function feedTabs(settings, forYou, savedFilters) {
     const tabs = chosenFeeds(settings).flatMap((key) => {
-      if (key === "foryou") return forYou ? [{ key, name: "For you" }] : [];
       if (key.startsWith("search:")) {
         const search = (settings.savedSearches || []).find((saved) => `search:${saved.id}` === key);
         return search ? [{ key, name: search.name, search }] : [];
@@ -133,7 +132,7 @@
       }
       return [];
     });
-    return [...tabs, { key: "all", name: "Everything" }];
+    return [...(forYou ? [{ key: "foryou", name: "For you" }] : []), ...tabs, { key: "all", name: "Everything" }];
   }
 
   const idsOf = (pairs) => (pairs || []).map(([id]) => String(id));

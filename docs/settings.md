@@ -67,7 +67,7 @@ Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/m
 
 | Setting | What it does | Default |
 |---|---|---|
-| Feeds | Up to two feeds, shown as tabs before Everything. Pick None for both to have just Everything. For you shows while ML is on. My searches mix every type you have on; a Stash filter uses any Stash criteria and its own order, for markers or images only ([compare](using/feeds.md#my-searches-or-stash-filters)). | For you (with ML), then your Stash filters picked at random |
+| Feeds | Up to two feeds of your own, shown as tabs between For you (while ML is on) and Everything, which are always there. Pick None for both to have just those. My searches mix every type you have on; a Stash filter uses any Stash criteria and its own order, for markers or images only ([compare](using/feeds.md#my-searches-or-stash-filters)). | Two of your Stash filters, picked at random |
 | Unrated only | Only shows content without a rating. Markers use their scene's rating. | Off |
 | Excluded tags | Hides posts with any of these tags, comma-separated. | VR |
 | Marker title search | Finds markers by title, and shows the title on marker posts. | Off |

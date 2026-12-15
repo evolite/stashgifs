@@ -1254,14 +1254,13 @@
   }
 
   function chosenFeeds(settings) {
-    const extra = (keys) => [...new Set(keys)].filter((key) => key && key !== "all").slice(0, EXTRA_FEEDS);
+    const extra = (keys) => [...new Set(keys)].filter((key) => key && key !== "all" && key !== "foryou").slice(0, EXTRA_FEEDS);
     if (Array.isArray(settings.feeds) && settings.feeds.length > 0) return extra(settings.feeds);
-    return extra(["foryou", settings.defaultFilter]);
+    return extra([settings.defaultFilter]);
   }
 
   function feedTabs(settings, forYou, savedFilters) {
     const tabs = chosenFeeds(settings).flatMap((key) => {
-      if (key === "foryou") return forYou ? [{ key, name: "For you" }] : [];
       if (key.startsWith("search:")) {
         const search = (settings.savedSearches || []).find((saved) => `search:${saved.id}` === key);
         return search ? [{ key, name: search.name, search }] : [];
@@ -1272,7 +1271,7 @@
       }
       return [];
     });
-    return [...tabs, { key: "all", name: "Everything" }];
+    return [...(forYou ? [{ key: "foryou", name: "For you" }] : []), ...tabs, { key: "all", name: "Everything" }];
   }
 
   const idsOf = (pairs) => (pairs || []).map(([id]) => String(id));
@@ -2860,7 +2859,7 @@
   function tourSteps({ similar, faces }) {
     return [
       { icon: Solid.faCompass, title: "Take a quick tour?", text: "See the feeds, search, posts and settings in about a minute.", skip: "No", next: "Yes" },
-      { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. Everything is always on the right; pick up to two more in Settings. Click the open tab again for a fresh shuffle." },
+      { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. For you (with ML) and Everything are always there; pick up to two more in Settings. Click the open tab again for a fresh shuffle." },
       { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", text: "Find tags, performers, studios and saved filters. Press / to jump here." },
       { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", text: "Use these to interact with the post: like it, bookmark it, edit its tags and performers, add an O, rate it, or open it in Stash. Hover a button to see its key." },
       ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", text: "The wand fills the feed with posts that look like this one. S does the same." }] : []),
@@ -3276,7 +3275,6 @@
     const feedSlots = Array.from({ length: EXTRA_FEEDS }, (_, index) => chosenFeeds(settings)[index] ?? "");
     const feedChoices = (index) => [
       ["", "None"],
-      ...(forYou || feedSlots[index] === "foryou" ? [["foryou", "For you"]] : []),
       ["My searches (all types)", (settings.savedSearches || []).map((search) => [`search:${search.id}`, search.name])],
       ["Stash filters (markers or images)", (savedFilters || []).map((saved) => [`filter:${saved.id}`, saved.name])],
     ];
@@ -3358,7 +3356,7 @@
       ]],
       ["Filters & search", [
         ["Start", [
-          row("feeds", "Feeds", "Up to two feeds, shown as tabs before Everything, which is always there. Pick None for both to have just Everything. For you shows while ML is on. My searches mix every type you have on; a Stash filter uses any Stash criteria and its own order, for markers or images only.",
+          row("feeds", "Feeds", "Up to two feeds of your own, shown as tabs between For you (while ML is on) and Everything, which are always there. Pick None for both to have just those. My searches mix every type you have on; a Stash filter uses any Stash criteria and its own order, for markers or images only.",
             () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
               select(value, feedChoices(index), (next) => pickFeed(index, next), `Feed ${index + 1}`))))),
         ]],
@@ -3617,8 +3615,6 @@
       const turnedOn = mlBefore.current === false && mlOn;
       mlBefore.current = mlOn;
       if (!turnedOn) return;
-      const feeds = chosenFeeds(settings);
-      if (!feeds.includes("foryou") && feeds.length < EXTRA_FEEDS) saveSettings({ feeds: [...feeds, "foryou"] });
       setSpecial(null);
       setTags([]);
       setPerformers([]);
@@ -3629,7 +3625,7 @@
     useEffect(() => {
       if (!settingsLoaded || savedFilters === undefined || stashNet === undefined) return;
       if ((Array.isArray(settings.feeds) && settings.feeds.length > 0) || settings.defaultFilter) return;
-      const picks = [...(stashNet.forYou && mlOn ? ["foryou"] : []), ...pickRandom(savedFilters, EXTRA_FEEDS).map((saved) => `filter:${saved.id}`)].slice(0, EXTRA_FEEDS);
+      const picks = pickRandom(savedFilters, EXTRA_FEEDS).map((saved) => `filter:${saved.id}`);
       if (picks.length > 0) saveSettings({ feeds: picks });
     }, [settingsLoaded, savedFilters, stashNet]);
     const showSimilar = useCallback((post) => setSpecial({ kind: "similar", post }), []);
