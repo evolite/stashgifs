@@ -128,6 +128,9 @@
   }`);
 
   const PERSON_FIELDS = PERFORMER_PARTS;
+  const PERFORMER_IDS = gql(`query StashGifsPerformerIds($filter: PerformerFilterType) {
+    findPerformers(performer_filter: $filter, filter: { per_page: 40, sort: "id" }) { performers { id } }
+  }`);
   const FIND_PERFORMER = gql(`query StashGifsFindPerformer($filter: PerformerFilterType) {
     findPerformers(performer_filter: $filter, filter: { per_page: 1 }) { performers { ${PERSON_FIELDS} } }
   }`);

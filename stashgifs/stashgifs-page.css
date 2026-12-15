@@ -1496,6 +1496,11 @@ body.sg-reel-full {
 .sg-faces-card > .sg-gallery,
 .sg-faces-card > .sg-faces-still { position: absolute; inset: 0; padding: 0; aspect-ratio: auto; }
 .sg-faces-card .sg-gallery-frame { height: 100%; aspect-ratio: auto; border-radius: 0; background: none; }
+.sg-gallery-frame { position: relative; }
+.sg-gallery-frame .sg-gallery-placeholder { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sg-gallery-frame .sg-gallery-photo { position: relative; opacity: 0; transition: opacity 0.35s ease-out; }
+.sg-gallery-frame .sg-gallery-photo.sg-ready { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .sg-gallery-frame .sg-gallery-photo { transition: none; } }
 .sg-faces-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: var(--sg-backdrop-filter); transform: scale(1.2); animation: sg-faces-drift 14s ease-in-out infinite alternate; pointer-events: none; }
 @keyframes sg-faces-drift { from { transform: scale(1.2) translate(-2%, -1%); } to { transform: scale(1.3) translate(2%, 1%); } }
 @media (prefers-reduced-motion: reduce) { .sg-faces-backdrop { animation: none; } }

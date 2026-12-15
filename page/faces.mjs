@@ -301,8 +301,28 @@
     return { first: own.then((result) => gather([result]), () => gather([])), all };
   }
 
-  function Gallery({ pictures, index, onStep, contain, score, sources, name }) {
+  const portraitPools = new Map();
+  function portraitPool(client, genders) {
+    const key = genders?.length ? [...genders].sort().join(",") : "any";
+    if (!portraitPools.has(key)) {
+      const filter = genders?.length ? { gender: { value_list: genders, modifier: "INCLUDES" } } : undefined;
+      portraitPools.set(key, client.query({ query: PERFORMER_IDS, variables: { filter } })
+        .then(({ data }) => data.findPerformers.performers.map((performer) => performer.id), () => []));
+    }
+    return portraitPools.get(key);
+  }
+  async function defaultPortrait(client, match, genders) {
+    if (match.local) return `/performer/${match.id}/image?default=true`;
+    let pool = await portraitPool(client, genders);
+    if (pool.length === 0 && genders?.length) pool = await portraitPool(client, null);
+    if (pool.length === 0) return null;
+    const hash = [...String(match.name || "")].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7);
+    return `/performer/${pool[hash % pool.length]}/image?default=true`;
+  }
+
+  function Gallery({ pictures, index, onStep, contain, score, sources, name, placeholder }) {
     const swipe = useRef(null);
+    const [loaded, setLoaded] = useState(null);
     const many = pictures.length > 1;
     const picture = pictures[index];
     const onWheel = (event) => {
@@ -318,8 +338,16 @@
     return h("div", { className: "sg-gallery", onWheel, onPointerDown: (event) => { swipe.current = event.clientX; }, onPointerUp },
       h("div", { className: "sg-gallery-frame" },
         picture
-          ? h("img", { key: picture, src: picture, alt: name || "", className: contain ? "sg-contain" : "", draggable: false })
-          : h("span", { className: "sg-gallery-letter" }, (name || "?").charAt(0).toUpperCase())),
+          ? [
+            placeholder && loaded !== picture && h("img", { key: "placeholder", src: placeholder, alt: "", className: "sg-gallery-placeholder", draggable: false }),
+            h("img", {
+              key: picture, src: picture, alt: name || "", draggable: false,
+              className: `sg-gallery-photo${contain ? " sg-contain" : ""}${loaded === picture ? " sg-ready" : ""}`,
+              onLoad: () => setLoaded(picture), onError: () => setLoaded(picture),
+            }),
+          ]
+          : placeholder ? h("img", { src: placeholder, alt: "", className: "sg-gallery-placeholder", draggable: false })
+            : h("span", { className: "sg-gallery-letter" }, (name || "?").charAt(0).toUpperCase())),
       (many || sources) && h("div", { className: "sg-gallery-shade" }),
       many && h("span", { className: "sg-gallery-count" }, `${index + 1} / ${pictures.length}`),
       sources && h("div", { className: "sg-gallery-sources" }, sources),
@@ -346,13 +374,14 @@
     return failed ? label : h("img", { src, alt: label, onError: () => setFailed(true) });
   }
 
-  function FaceDialog({ load, preview, onAdd, onReject, onUnreject, onNo, onClose, onLater, tagged = 0, onShown, declinedBefore = [] }) {
+  function FaceDialog({ load, preview, genders, onAdd, onReject, onUnreject, onNo, onClose, onLater, tagged = 0, onShown, declinedBefore = [] }) {
     const client = useApolloClient();
     const [state, setState] = useState({ matches: null, error: null });
     const [frameAt, setFrameAt] = useState(0);
     const [lookAt, setLookAt] = useState(0);
     const [looks, setLooks] = useState([]);
     const [details, setDetails] = useState({});
+    const [portrait, setPortrait] = useState(null);
     const [info, setInfo] = useState(false);
     const [declined, setDeclined] = useState(declinedBefore);
     const [searching, setSearching] = useState(false);
@@ -389,7 +418,9 @@
       const quick = shown.image_url || (shown.local ? `/performer/${shown.id}/image` : null);
       setLooks(quick ? [quick] : []);
       setDetails({});
+      setPortrait(null);
       let live = true;
+      defaultPortrait(client, shown, genders).then((src) => { if (live) setPortrait(src); }, () => {});
       const show = (found) => {
         if (!live) return;
         if (found.pictures.length > 0) setLooks(found.pictures);
@@ -503,7 +534,7 @@
       const ring = scored ? scoreColor(shown.score) : "var(--sg-accent, var(--primary, #137cbd))";
       const onScreen = shown.written && (shown.handle ? `@${shown.handle} on screen` : "Name on screen");
       const why = [scored && `${score}% confidence`, onScreen].filter(Boolean).join(" · ");
-      body = card(h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, sources: h(MatchSources, { match: shown }) }), [
+      body = card(h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, placeholder: portrait, sources: h(MatchSources, { match: shown }) }), [
         !shown.picked && linkRow,
         h("div", { key: "caption", className: "sg-faces-caption" },
           frame && h("div", {
