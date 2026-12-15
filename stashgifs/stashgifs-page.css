@@ -1444,11 +1444,44 @@ body.sg-reel-full {
   min-width: 0;
 }
 
-.hover-popover-content .sg-hover-card {
-  max-width: 260px;
+body.sg-reel-open .hover-popover-content {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.72);
+  background: color-mix(in srgb, var(--sg-surface, #141418) 88%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  color: #fff;
 }
 
-.hover-popover-content .sg-hover-card-loading {
-  width: 240px;
-  height: 320px;
+body.sg-reel-open .hover-popover-content > .arrow { display: none; }
+body.sg-reel-open .hover-popover-content .popover-body { padding: 0; color: inherit; }
+
+body.sg-reel-open .hover-popover-content :is(.tag-popover-card, .sg-hover-card) {
+  padding: 0.35rem;
+  text-align: left;
 }
+
+body.sg-reel-open .hover-popover-content .card {
+  width: 170px;
+  max-width: calc(100vw - 2rem);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  overflow: hidden;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.8rem;
+}
+
+body.sg-reel-open .hover-popover-content .card .card-section { padding: 0.5rem 0.6rem 0.3rem; }
+body.sg-reel-open .hover-popover-content .card h5,
+body.sg-reel-open .hover-popover-content .card .card-section-title { font-size: 0.9rem; margin-bottom: 0.2rem; }
+body.sg-reel-open .hover-popover-content .card hr { margin: 0.3rem 0; border-color: rgba(255, 255, 255, 0.1); }
+body.sg-reel-open .hover-popover-content .card .card-popovers { margin: 0; padding: 0.15rem 0; }
+body.sg-reel-open .hover-popover-content .card .card-popovers .btn { padding: 0.15rem 0.4rem; font-size: 0.8rem; }
+body.sg-reel-open .hover-popover-content .card .performer-card-image,
+body.sg-reel-open .hover-popover-content .card .studio-card-image { max-height: 200px; object-fit: cover; }
+body.sg-reel-open .hover-popover-content .tag-popover-card-placeholder,
+body.sg-reel-open .hover-popover-content .sg-hover-card-loading { width: 182px; min-height: 230px; }

@@ -1427,7 +1427,7 @@
     const age = showAge ? ageOf(performer.birthdate, date) : null;
     const rated = tiers && performer.rating100 > 0;
     return h(Badge, { className: `tag-item tag-link sg-performer${dropped ? " sg-dropped" : ""}`, variant: "secondary", "data-sort-name": performer.name },
-      h(Link, { to: `/performers/${performer.id}`, onClickCapture: filterOnClick(onFilter, "performers", performer), title: onFilter ? `Filter by ${performer.name} (Ctrl+click opens the performer)` : undefined },
+      h(Link, { to: `/performers/${performer.id}`, onClickCapture: filterOnClick(onFilter, "performers", performer) },
         h("div", null,
           (rated || performer.image_path || dropped) && h("span", { className: "sg-face" },
             performer.image_path
@@ -2357,7 +2357,7 @@
         .map((tag) => (kept(tag) ? { ...tag, added: true } : tag)) : [];
     const suggesting = tagsLooking || Array.isArray(suggestedTags);
     const tagSearchHidden = display.tagSuggest && display.hideTagSearch && canSimilar;
-    const tagChip = (tag) => h("span", { key: tag.id, className: "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag), title: `Filter by ${tag.name} (Ctrl+click opens the tag)` },
+    const tagChip = (tag) => h("span", { key: tag.id, className: "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag) },
       TagLink ? h(TagLink, { tag, linkType: post.tagLinkType })
         : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name));
     const suggestions = h(SuggestedTags, {
@@ -2418,7 +2418,6 @@
           }, h(Icon, { icon: Solid.faPlay }), post.markerTitle),
           display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
             className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
-            title: `Filter by ${studio.name} (Ctrl+click opens the studio)`,
           }, studio.name)),
           studioGuess && h("button", {
             type: "button", className: "sg-studio-suggested", onClick: takeStudio,
@@ -2504,7 +2503,7 @@
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(() => {
           const focused = document.activeElement;
-          setOn((editingText(focused) && !focused.closest(".sg-search")) || document.body.classList.contains("modal-open") || Boolean(document.querySelector("body > .popover")));
+          setOn((editingText(focused) && !focused.closest(".sg-search")) || document.body.classList.contains("modal-open") || Boolean(document.querySelector("body > .popover:not(.hover-popover-content)")));
         });
       };
       document.addEventListener("focusin", check);
