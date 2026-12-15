@@ -282,7 +282,7 @@
   transition: opacity 0.15s ease, transform 0.15s ease;
 }
 .sg-volume:hover .sg-volume-pop,
-.sg-volume:focus-within .sg-volume-pop {
+.sg-volume:has(:focus-visible) .sg-volume-pop {
   opacity: 1;
   pointer-events: auto;
   transform: translate(0, -50%);
