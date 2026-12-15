@@ -33,6 +33,7 @@
   const Regular = api.libraries.FontAwesomeRegular;
   const SWEAT_DROPS = "M22.855.758L7.875 7.024l12.537 9.733c2.633 2.224 6.377 2.937 9.77 1.518c4.826-2.018 7.096-7.576 5.072-12.413C33.232 1.024 27.68-1.261 22.855.758zm-9.962 17.924L2.05 10.284L.137 23.529a7.993 7.993 0 0 0 2.958 7.803a8.001 8.001 0 0 0 9.798-12.65zm15.339 7.015l-8.156-4.69l-.033 9.223c-.088 2 .904 3.98 2.75 5.041a5.462 5.462 0 0 0 7.479-2.051c1.499-2.644.589-6.013-2.04-7.523z";
 
+  const LOGO_MIN_RATIO = 1.6;
   const studioLogo = (studio) => (studio.image_path && !studio.image_path.includes("default=true") ? studio.image_path : null);
   const AppIcon = ({ icon }) => h("span", { className: "sg-app-icon", "aria-hidden": "true" }, h(Icon, { icon }));
 
@@ -361,6 +362,8 @@
       }, 2000);
       return () => clearTimeout(timer);
     }, [reading, active, paused, readOut]);
+    const [logoShape, setLogoShape] = useState(null);
+    const showLogo = Boolean(studio && studioLogo(studio)) && logoShape !== `square:${studioLogo(studio)}`;
     const studioGuess = display.studioSuggest && readOut?.studio && readOut.studio.id !== studio?.id && !sameName(readOut.studio.name, studio?.name) ? readOut.studio : null;
     const [studioAdded, setStudioAdded] = useState(false);
     const takeStudio = async () => {
@@ -803,10 +806,14 @@
             title: `Show markers named ${post.markerTitle}`,
           }, h(Icon, { icon: Solid.faPlay }), post.markerTitle),
           display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
-            className: `sg-studio${studioLogo(studio) ? " sg-studio-mark" : ""}${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
-          }, studioLogo(studio) ? h("img", { className: "sg-studio-logo", src: studioLogo(studio), alt: studio.name, title: studio.name }) : studio.name)),
+            className: `sg-studio${showLogo ? " sg-studio-mark" : ""}${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
+          }, showLogo ? h("img", {
+            className: `sg-studio-logo${logoShape === studioLogo(studio) ? " sg-ready" : ""}`, src: studioLogo(studio), alt: studio.name, title: studio.name,
+            onLoad: (event) => setLogoShape(event.currentTarget.naturalWidth >= LOGO_MIN_RATIO * event.currentTarget.naturalHeight ? studioLogo(studio) : `square:${studioLogo(studio)}`),
+            onError: () => setLogoShape(`square:${studioLogo(studio)}`),
+          }) : studio.name)),
           studioGuess && h("button", {
-            type: "button", className: `sg-studio-suggested${studio && studioLogo(studio) ? " sg-studio-box" : ""}`, onClick: takeStudio,
+            type: "button", className: `sg-studio-suggested${showLogo ? " sg-studio-box" : ""}`, onClick: takeStudio,
             title: `The watermark says ${studioGuess.name}${studioGuess.id ? "" : ", not in your Stash yet"}. Click to ${studioGuess.id ? "" : "add it and "}${studio ? `make it the studio instead of ${studio.name}` : "set it as the studio"}.`,
             "aria-label": `Set studio to ${studioGuess.name}`,
           }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"), " ", h("span", { className: "sg-studio-name" }, studioGuess.name))),

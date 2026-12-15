@@ -381,6 +381,8 @@ body.sg-reel-full {
   filter: var(--sg-logo-shadow);
 }
 
+.sg-studio-logo:not(.sg-ready) { opacity: 0; }
+
 .sg-studio-doubted .sg-studio-logo { opacity: 0.45; }
 
 .sg-post-row {
