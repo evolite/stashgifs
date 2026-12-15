@@ -883,7 +883,7 @@
               "aria-label": "The face in this frame",
             }, h("img", { src: frame.src, alt: "", className: frame.whole ? "sg-contain" : "", draggable: false }))),
           h("div", { className: "sg-faces-who" },
-            h("span", { className: "sg-faces-lead" }, shown.picked ? "Are you sure?" : ["Is this ", h("strong", { key: "why", style: { color: scored ? scoreText(shown.score) : undefined } }, `· ${why}`)]),
+            !shown.picked && h("span", { className: "sg-faces-lead" }, ["Is this ", h("strong", { key: "why", style: { color: scored ? scoreText(shown.score) : undefined } }, `· ${why}`)]),
             h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}?`))),
         info && details.length > 0 && h("div", { className: "sg-faces-details" },
           h("h3", null, matchName(shown)),
