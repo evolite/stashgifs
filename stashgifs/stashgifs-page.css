@@ -1425,11 +1425,11 @@ body.sg-reel-full {
   pointer-events: none;
   animation: sg-ring-turn 6s linear infinite, sg-ring-out 0.5s ease-in 0.55s forwards;
 }
-.sg-dropped .sg-performer-image,
-.sg-dropped .sg-face-initial { animation: sg-drop-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.sg-drop .sg-drop-media:not(.sg-ready) { opacity: 0; }
+.sg-drop .sg-drop-media.sg-ready { animation: sg-drop-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 @keyframes sg-drop-in { from { opacity: 0; transform: translateY(-16px) scale(0.55); } }
 @keyframes sg-ring-out { to { opacity: 0; transform: scale(1.2); } }
-.sg-dropped .sg-face { border-radius: 50%; animation: sg-success-glow 0.9s ease-out 0.4s 2 both; }
+.sg-dropped .sg-face { border-radius: 50%; animation: sg-success-glow 0.9s ease-out 0.3s 2 both; }
 @keyframes sg-success-glow {
   from { box-shadow: var(--sg-success-glow); }
   to { box-shadow: var(--sg-success-glow-out); }
@@ -1464,7 +1464,7 @@ body.sg-reel-full {
 }
 @media (prefers-reduced-motion: reduce) {
   .sg-dropped .sg-face::before { display: none; }
-  .sg-dropped .sg-performer-image, .sg-dropped .sg-face-initial, .sg-dropped .sg-face, .sg-dropped-name { animation: none; }
+  .sg-drop .sg-drop-media.sg-ready, .sg-dropped .sg-face, .sg-dropped-name { animation: none; }
   .sg-dropped .sg-verified { animation: none; }
 }
 
@@ -1473,7 +1473,7 @@ body.sg-reel-full {
 @keyframes sg-added {
   from { color: var(--sg-accent); text-shadow: var(--sg-added-glow); }
 }
-.sg-reel-info .sg-studio.sg-added .sg-studio-logo.sg-ready { animation: sg-drop-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both, sg-studio-glow 0.9s ease-out 0.15s 2 both; }
+.sg-drop .sg-studio-logo.sg-drop-media.sg-ready { animation: sg-drop-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both, sg-studio-glow 0.9s ease-out 0.3s 2 both; }
 @keyframes sg-studio-glow {
   from { filter: var(--sg-logo-shadow) var(--sg-added-drop); }
   to { filter: var(--sg-logo-shadow); }
@@ -1481,7 +1481,7 @@ body.sg-reel-full {
 @media (prefers-reduced-motion: reduce) {
   .sg-reel-info .sg-added,
   .sg-reel-info .sg-added a,
-  .sg-reel-info .sg-studio.sg-added .sg-studio-logo.sg-ready { animation: none; }
+  .sg-drop .sg-studio-logo.sg-drop-media.sg-ready { animation: none; }
 }
 .sg-placeholder.sg-on .sg-placeholder-circle { border-style: solid; border-color: var(--sg-accent); color: var(--sg-accent); }
 .sg-placeholder-mark { display: inline-block; transition: transform 0.15s ease; }
@@ -2002,7 +2002,7 @@ body.sg-reel-open .hover-popover-content .sg-hover-card-loading { width: 182px; 
 .sg-lite .sg-tag-caret { animation: none; }
 .sg-lite .sg-placeholder-ml .sg-placeholder-circle { animation: none; background: var(--sg-on-video-muted); }
 .sg-lite .sg-dropped .sg-face { animation: none; }
-.sg-lite .sg-studio.sg-added .sg-studio-logo.sg-ready { animation: none; }
+.sg-lite .sg-drop .sg-drop-media { animation: none; opacity: 1; }
 
 .sg-lite .sg-faces-sweep { display: none; }
 .sg-lite .sg-faces-backdrop { display: none; }

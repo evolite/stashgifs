@@ -2502,13 +2502,17 @@
   const LOGO_MIN_RATIO = 1.6;
   const studioLogo = (studio) => (studio.image_path && !studio.image_path.includes("default=true") ? studio.image_path : null);
 
+  const sameImage = (a, b) => Boolean(a && b) && a.split("?")[0] === b.split("?")[0];
+  const keepImage = (saved, shown) => (saved && shown && String(saved.id) === String(shown.id) && sameImage(saved.image_path, shown.image_path)
+    ? { ...saved, image_path: shown.image_path } : saved);
+
   function StudioLogo({ studio, pop = false }) {
     const src = studioLogo(studio);
     const [shape, setShape] = useState(null);
     const known = shape?.src === src ? shape.kind : null;
-    if (!src || known === "broken") return h("span", { className: `sg-studio-mark sg-studio-text${pop ? " sg-studio-pop" : ""}`, title: studio.name }, h("span", { className: "sg-studio-name" }, studio.name));
+    if (!src || known === "broken") return h("span", { className: `sg-studio-mark sg-studio-text${pop ? " sg-studio-pop" : ""}`, title: studio.name }, h("span", { className: "sg-studio-name sg-drop-media sg-ready" }, studio.name));
     return h("span", { className: `sg-studio-mark${known === "square" ? " sg-studio-square" : ""}${pop ? " sg-studio-pop" : ""}` }, h("img", {
-      className: `sg-studio-logo${known ? " sg-ready" : ""}`, src, alt: studio.name, title: studio.name,
+      className: `sg-studio-logo sg-drop-media${known ? " sg-ready" : ""}`, src, alt: studio.name, title: studio.name,
       onLoad: (event) => setShape({ src, kind: event.currentTarget.naturalWidth >= LOGO_MIN_RATIO * event.currentTarget.naturalHeight ? "wide" : "square" }),
       onError: () => setShape({ src, kind: "broken" }),
     }));
@@ -2665,16 +2669,20 @@
   }
 
   function PerformerBadge({ performer, date, showAge, tiers, onFilter, dropped = false }) {
+    const [loaded, setLoaded] = useState(null);
     const age = showAge ? ageOf(performer.birthdate, date) : null;
     const rated = tiers && performer.rating100 > 0;
     const verified = (performer.stash_ids || []).length > 0;
-    return h(Badge, { className: `tag-item tag-link sg-performer${dropped ? " sg-dropped" : ""}`, variant: "secondary", "data-sort-name": performer.name },
+    return h(Badge, { className: `tag-item tag-link sg-performer${dropped ? " sg-dropped sg-drop" : ""}`, variant: "secondary", "data-sort-name": performer.name },
       h(Link, { to: `/performers/${performer.id}`, onClickCapture: filterOnClick(onFilter, "performers", performer) },
         h("div", null,
           (rated || performer.image_path || verified || dropped) && h("span", { className: "sg-face" },
             performer.image_path
-              ? h("img", { className: "sg-performer-image", src: performer.image_path, alt: "", loading: "lazy" })
-              : h("span", { className: "sg-face-initial", "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
+              ? h("img", {
+                className: `sg-performer-image sg-drop-media${loaded === performer.image_path ? " sg-ready" : ""}`, src: performer.image_path, alt: "", loading: dropped ? "eager" : "lazy",
+                onLoad: () => setLoaded(performer.image_path), onError: () => setLoaded(performer.image_path),
+              })
+              : h("span", { className: "sg-face-initial sg-drop-media sg-ready", "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
             rated && h(RatingRing, { rating100: performer.rating100 }),
             verified && h("span", { className: "sg-verified", title: "Verified", "aria-label": "Verified" }, h(Icon, { icon: Solid.faCheck }))),
           dropped ? h("span", { className: "sg-dropped-name" }, performer.name) : performer.name,
@@ -2844,7 +2852,7 @@
     const saveStudio = async (next) => {
       const isImage = readItem.type === "image";
       const result = await client.mutate({ mutation: isImage ? IMAGE_STUDIO : SCENE_STUDIO, variables: { id: readItem.id, studio: next?.id ?? null } });
-      setStudio((isImage ? result.data.imageUpdate : result.data.sceneUpdate).studio);
+      setStudio(keepImage((isImage ? result.data.imageUpdate : result.data.sceneUpdate).studio, next));
     };
     const newStudioSite = studioGuess && !studioGuess.id && studioGuess.stash_id ? siteOf(studioGuess.endpoint) : null;
     const takeStudio = async () => {
@@ -3033,7 +3041,7 @@
           const at = order.indexOf(String(performer.id));
           return at < 0 ? order.length : at;
         };
-        setPeople([...saved].sort((a, b) => place(a) - place(b)));
+        setPeople([...saved].sort((a, b) => place(a) - place(b)).map((performer) => keepImage(performer, next.find((shown) => String(shown.id) === String(performer.id)))));
         return true;
       } catch (e) {
         setPeople(before);
@@ -3050,7 +3058,6 @@
     useEffect(() => {
       if (addingFrom.current === null || people.length <= addingFrom.current) return;
       addingFrom.current = null;
-      setDroppedId(people.at(-1)?.id ?? null);
       setSuggested(null);
       setPlaceholderKey((was) => was + 1);
     }, [people.length]);
@@ -3079,6 +3086,7 @@
           toast.success(`"${performer.name}" is already on this post`);
           return;
         }
+        setDroppedId(performer.id);
         if (await savePerformers([...current, performer]) && created) toast.success(`Created "${performer.name}" in Stash`);
       } catch (e) {
         toast.error(`Couldn't add ${match.name}: ${e.message}`);
@@ -3213,7 +3221,7 @@
           editing && StudioSelect && readItem && h("div", { className: "sg-edit sg-edit-inline sg-edit-studio" },
             h(StudioSelect, { isMulti: false, creatable: false, values: studio ? [studio] : [], onSelect: (items) => pickStudio(items[0] ?? null), noSelectionString: "Set studio", menuPlacement: "top" })),
           !editing && display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
-            className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
+            className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added sg-drop" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
           }, h(StudioLogo, { studio }))),
           !editing && studioGuess && studioGuess.id && h("button", {
             type: "button", className: "sg-studio-suggested", onClick: takeStudio,
