@@ -575,7 +575,7 @@
     const peopleRef = useRef(people);
     peopleRef.current = people;
     const excludedFaces = () => [...peopleRef.current.map((performer) => performer.id), ...rejected.current];
-    const fresh = (matches) => withSeen(matches.filter((match) => !rejected.current.has(match.id)), matches.seen);
+    const fresh = (matches) => withSeen(matches.filter((match) => !rejected.current.has(match.id)), matches.seen, matches.cam);
     const askFaces = () => {
       if (askingRef.current?.later) {
         setAsking({ ...askingRef.current, later: false });

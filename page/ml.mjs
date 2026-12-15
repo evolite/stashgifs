@@ -100,7 +100,7 @@
   }
 
   const textKey = (text) => String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-  const NOTHING_WRITTEN = { people: [], text: "", seen: [], profiles: [] };
+  const NOTHING_WRITTEN = { people: [], text: "", seen: [], profiles: [], cam: false };
   const READ_MAX = 60;
   const seenOn = (read) => {
     const handles = [...new Set((read.handles || []).map((handle) => `@${handle.handle}`))];
@@ -121,7 +121,7 @@
     const key = textKey(line);
     return !key || kept.some((other) => alike(textKey(other), key)) ? kept : [...kept, line];
   }, []);
-  const withSeen = (matches, seen) => Object.assign(matches, { seen: seen || [] });
+  const withSeen = (matches, seen, cam) => Object.assign(matches, { seen: seen || [], cam: cam === true });
 
 
   async function writtenPerformers(client, item) {
@@ -141,7 +141,7 @@
       handle: handle.handle, host: handle.host, url: handle.url, id: handle.performer ? String(handle.performer.id) : null,
       stashIds: (handle.new_performer?.stash_ids || []).map((id) => id.stash_id),
     }));
-    return { people: [...people].map(([id, name]) => ({ id, name })), text: textKey((read.text || []).join(" ")), seen: seenOn(read), profiles };
+    return { people: [...people].map(([id, name]) => ({ id, name })), text: textKey((read.text || []).join(" ")), seen: seenOn(read), profiles, cam: read.cam === true };
   }
 
   const profilesOf = (match, profiles) => {
@@ -161,7 +161,7 @@
     const extra = sure ? [] : written.people.filter((person) => !skip.has(person.id) && !onPost({ ...person, stash_ids: [] }, people))
       .map((person) => ({ ...person, local: true, score: null, written: true, frames: [smallFrame(frame)] }));
     const ordered = [...flagged.filter((match) => match.written), ...extra, ...flagged.filter((match) => !match.written)].slice(0, FACE_LIMIT);
-    return withSeen(ordered.map((match) => profilesOf(match, written.profiles)), written.seen);
+    return withSeen(ordered.map((match) => profilesOf(match, written.profiles)), written.seen, written.cam);
   }
 
   async function identifyFrame(client, frame, exclude, item, people, reading) {
@@ -365,6 +365,8 @@
     const [declined, setDeclined] = useState(declinedBefore);
     const [searching, setSearching] = useState(false);
     const [seen, setSeen] = useState([]);
+    const [camRead, setCamRead] = useState(false);
+    const camChip = cam || camRead;
     const readLine = seen.length > 0 && h("span", { className: "sg-faces-source sg-faces-read" }, "Read on screen: ", h("q", null, seen[0]));
     const PerformerSelect = component("PerformerSelect");
 
@@ -373,6 +375,7 @@
       load().then((matches) => {
         if (!live) return;
         setSeen(matches?.seen || []);
+        setCamRead(matches?.cam === true);
         setState({ matches, error: null });
       }, (error) => live && setState({ matches: null, error: error.message }));
       return () => { live = false; };
@@ -417,7 +420,7 @@
       if (!shown) return declined.length > 0 && onClose();
       if (shown.picked) return onClose();
       onReject(shown.id);
-      return onNo(withSeen(matches.slice(1), seen), [...declined, shown]);
+      return onNo(withSeen(matches.slice(1), seen, camRead), [...declined, shown]);
     };
     const undo = () => {
       const last = declined.at(-1);
@@ -500,8 +503,8 @@
           h("div", { className: "sg-faces-who" },
             !shown.picked && h("span", { className: "sg-faces-lead" }, ["Is this ", h("strong", { key: "why", style: { color: scored ? scoreText(shown.score) : undefined } }, `· ${why}`)]),
             h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, `${matchName(shown)}?`),
-            (cam || shown.profiles) && h("div", { className: "sg-faces-profiles" },
-              cam && h("span", { className: "sg-faces-profile sg-faces-cam", title: "A cam recording: a cam site's overlay is on screen" }, h(Icon, { icon: Solid.faVideo }), " Camgirl"),
+            (camChip || shown.profiles) && h("div", { className: "sg-faces-profiles" },
+              camChip && h("span", { className: "sg-faces-profile sg-faces-cam", title: "A cam recording: a cam site's overlay is on screen" }, h(Icon, { icon: Solid.faVideo }), " Camgirl"),
               (shown.profiles || []).map((profile) => h("a", {
               key: profile.url, className: "sg-faces-profile", href: profile.url, target: "_blank", rel: "noopener noreferrer", title: `Open @${profile.handle} on ${profile.host}`,
             }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }), ` @${profile.handle}`, h("span", { className: "sg-faces-profile-host" }, profile.host)))),
