@@ -380,6 +380,7 @@
       const result = await client.mutate({ mutation: isImage ? IMAGE_STUDIO : SCENE_STUDIO, variables: { id: readItem.id, studio: next?.id ?? null } });
       setStudio((isImage ? result.data.imageUpdate : result.data.sceneUpdate).studio);
     };
+    const newStudioSite = studioGuess && !studioGuess.id && studioGuess.stash_id ? siteOf(studioGuess.endpoint) : null;
     const takeStudio = async () => {
       const before = studio;
       try {
@@ -752,7 +753,11 @@
             title: `The watermark says ${studioGuess.name}${studioGuess.id ? "" : ", not in your Stash yet"}. Click to ${studioGuess.id ? "" : "add it and "}${studio ? `make it the studio instead of ${studio.name}` : "set it as the studio"}.`,
             "aria-label": `Set studio to ${studioGuess.name}`,
           }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"),
-            h(StudioLogo, { studio: studioGuess, pop: true, fallback: h("span", { className: "sg-studio-name" }, studioGuess.name) }))),
+            h(StudioLogo, { studio: studioGuess, pop: true, fallback: h("span", { className: "sg-studio-name" }, studioGuess.name) })),
+          !editing && newStudioSite && h("a", {
+            className: "sg-studio-new", href: `${newStudioSite.origin}/studios/${encodeURIComponent(studioGuess.stash_id)}`, target: "_blank", rel: "noopener noreferrer",
+            title: `${studioGuess.name} on ${newStudioSite.label}: not in your Stash yet. Click the studio to add it.`,
+          }, `New · ${newStudioSite.label} `, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }))),
         h("div", { className: "sg-post-row" },
           !editing && (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
             h(PerformerBadge, { performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, dropped: performer.id === droppedId }))),

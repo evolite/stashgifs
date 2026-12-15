@@ -157,6 +157,23 @@
 .sg-studio-suggested:hover,
 .sg-studio-suggested:focus-visible { color: var(--sg-on-video); }
 
+.sg-studio-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  margin-left: 0.4em;
+  padding: 0.15em 0.55em;
+  border-radius: var(--sg-pill-radius);
+  background: var(--sg-pill-bg);
+  color: var(--sg-on-video-soft);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.sg-studio-new:hover,
+.sg-studio-new:focus-visible { color: var(--sg-on-video); text-decoration: none; }
+.sg-studio-new svg { width: 0.7em; }
+
 .sg-tag-divider {
   line-height: 1;
   align-self: center;
