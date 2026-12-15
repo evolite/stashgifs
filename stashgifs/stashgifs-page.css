@@ -814,7 +814,7 @@ body.sg-reel-full {
 }
 .sg-settings-note .sg-callout { margin: 0; }
 .sg-callout-icon { flex: 0 0 auto; margin-top: 0.15rem; color: var(--sg-accent); }
-.sg-callout a { color: var(--sg-accent); text-decoration: underline; }
+.sg-callout.sg-callout a { color: var(--sg-accent); text-decoration: underline; }
 .sg-settings-field { width: 16rem; max-width: 100%; }
 .sg-settings-number { width: 6rem; }
 .sg-settings-picker { width: 20rem; max-width: 100%; color: var(--sg-black); }

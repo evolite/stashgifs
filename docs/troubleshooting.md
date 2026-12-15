@@ -26,6 +26,10 @@ Press <kbd>,</kbd> or click the full screen button. To change how the page opens
 
 Open the settings (gear button) and click **Take the tour** at the bottom.
 
+## Something looks off in my theme
+
+StashGifs takes its colours, panels and corners from your Stash theme. If something looks wrong, report it on [GitHub](https://github.com/evolite/stashgifs/issues) or to your theme's maker.
+
 ## Where are my settings saved?
 
 In Stash. The settings are shared with the standalone app.
