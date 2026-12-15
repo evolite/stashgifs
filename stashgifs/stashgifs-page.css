@@ -415,7 +415,6 @@ body.sg-reel-full {
 .sg-reel-actions .btn.sg-round:hover > * { transform: scale(1.1); }
 .sg-reel-actions .btn.sg-round:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 2px; }
 .sg-reel-actions .btn.sg-round .sg-count { margin-top: 0.15rem; font-size: 0.75rem; font-weight: 600; }
-.sg-reel-actions .btn.sg-round.sg-edit-button.sg-on { color: var(--sg-accent); }
 
 .sg-progress {
   position: absolute;

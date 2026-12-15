@@ -533,7 +533,7 @@
     useEffect(() => {
       if (!editing) return undefined;
       const away = (event) => {
-        if (info.current?.contains(event.target) || event.target.closest?.(".sg-edit-button, .react-select__menu, .modal, .popover")) return;
+        if (info.current?.contains(event.target) || event.target.closest?.(".react-select__menu, .modal, .popover")) return;
         closedAt.current = Date.now();
         setEditing(false);
       };
@@ -732,10 +732,6 @@
           variant: "secondary", className: `sg-round sg-bookmark${bookmarked ? " sg-on" : ""}`, onClick: toggleBookmark,
           title: bookmarked ? "Remove from bookmarks (B)" : "Add to bookmarks (B)", "aria-pressed": String(bookmarked),
         }, h(AppIcon, { icon: bookmarked ? Solid.faBookmark : Regular.faBookmark })),
-        h(Button, {
-          variant: "secondary", className: `sg-round sg-edit-button${editing ? " sg-on" : ""}`, onClick: toggleEdit,
-          title: editing ? "Done editing (E)" : "Edit tags and performers (E)", "aria-pressed": String(editing),
-        }, h(Icon, { icon: Solid.faPen })),
         canSimilar && h(Button, { variant: "secondary", className: "sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)" },
           h(AppIcon, { icon: Solid.faWandMagicSparkles })),
         display.views && views != null && h(Button, { variant: "secondary", className: "sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} times` },
