@@ -2916,9 +2916,11 @@
     const pickStudio = async (next) => {
       const before = studio;
       setStudio(next);
+      setStudioAdded(Boolean(next) && next.id !== before?.id);
       try {
         await saveStudio(next);
       } catch (e) {
+        setStudioAdded(false);
         setStudio(before);
         toast.error(e);
       }
@@ -3119,6 +3121,12 @@
       document.addEventListener("pointerdown", away, true);
       return () => document.removeEventListener("pointerdown", away, true);
     }, [editing]);
+    const addPicked = (next) => {
+      const had = new Set(peopleRef.current.map((person) => person.id));
+      const added = next.filter((person) => !had.has(person.id)).at(-1);
+      if (added) setDroppedId(added.id);
+      return savePerformers(next);
+    };
     const addMatch = async (match) => {
       setSuggested(match);
       addingFrom.current = peopleRef.current.length;
@@ -3297,7 +3305,7 @@
                   h("span", { className: "sg-placeholder-circle" }, h("span", { className: faces && !editing ? "sg-ml-text" : "sg-placeholder-mark" }, faces && !editing ? "?" : "+"))),
                 (faces || display.placeholderText) && !editing && (people.length === 0 || suggestedName || searchingAgain) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active: active && (checking || searchingAgain), paused, still: "Who's this?", target: suggestedName }) : "Add performer")))),
           editing && PerformerSelect && h("div", { className: "sg-edit sg-edit-inline sg-edit-people" },
-            h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),
+            h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => addPicked(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),
         h("div", { className: "sg-post-row" },
           !editing && (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map((tag) => tagChip(tag)),
           !editing && !allTags && shownTags.length > TAG_LIMIT && h("button", {
