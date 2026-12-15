@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.3.1] - 2026-12-15
+
+### Bug Fixes
+
+- A studio suggestion goes away once it is the studio (a studio just added from StashDB included); page rebuilt for the 10.3.1 notes
+
+### Features
+
+- Make a marker of a random clip (pin button, recent tags first, Stash's tag picker)
+- A face match whose handle StashNet reads on screen counts as 90% sure, comes first and says @handle on screen
+- For you is always a tab while ML is on; before StashNet has anything to pick, and after its picks run out in a small library, it carries on with the Everything mix
+- Suggest a watermark's studio that isn't in Stash yet (StashNet's new_studio); clicking adds it from StashDB with its links and sets it
+
 ## [10.3.0] - 2026-12-15
 
 ### Features
