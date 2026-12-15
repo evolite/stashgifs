@@ -8,7 +8,7 @@ A feed that learns from what you watch. Add it as a tab in **Settings → Filter
 
 ## Visual search
 
-Turn on **Settings → ML → Visual search**, type anything in search and pick **Find "…"**.
+Type anything in search and pick **Find "…"**.
 
 ## More like this
 
@@ -17,7 +17,7 @@ Click the wand on a post, or press <kbd>S</kbd>, for posts that look like it.
 ## Who's this?
 
 - Click the empty circle after the performers to ask who is in the frame.
-- With **Find faces automatically** on, it asks by itself when it recognizes someone new.
+- With **Suggest performers** set to **Automatically**, it asks by itself when it recognizes someone new.
 - **Yes** adds the performer, creating them from StashDB if they're new.
 
 ## Suggested tags and studio

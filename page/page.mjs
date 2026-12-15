@@ -256,14 +256,6 @@
     return tokens.map((ext) => (ext.startsWith(".") ? ext : `.${ext}`));
   };
 
-  const MIX_KINDS = [
-    ["markers", "Markers", "markers", "includeMarkersInFeed", true],
-    ["shortform", "Shorts", "shorts", "includeShortForm", true],
-    ["random", "Random", "random clips", "includeRandomInFeed", false],
-    ["previews", "Scene previews", "scene previews", "includeScenePreviews", false],
-    ["images", "Images", "images", "includeImagesInFeed", true],
-  ];
-
   const SHORTCUTS = [
     ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"], ["P N / P P", "Next / previous post"]]],
     ["Play", [["Space / Enter", "Play / pause"], ["M", "Mute / unmute"], ["← / →", "Seek 10 seconds"], ["Shift + ← / →", "Seek 5 seconds"], ["Ctrl + ← / →", "Seek 1 minute"]]],
@@ -333,21 +325,21 @@
         ]],
         ["Performers", [
           sw("showPerformerPlaceholderText", "Placeholder text", "Shows \"Who's this?\" or \"Add performer\" next to the empty circle after the performers.", true),
-          sw("aiPerformerSuggestions", "Suggest performers", "Suggests who is in the frame when you add a performer.", false, { when: on("mlEnabled", true) }),
-          sw("aiAutoSuggestions", "Find faces automatically", "Pauses and suggests when someone new is recognised.", false, { sub: true, when: on("mlEnabled", true) && on("aiPerformerSuggestions") }),
+          row("performerSuggestions", "Suggest performers", "When I ask: when you add a performer. Automatically: also pauses and asks when someone new is recognised.",
+            () => select(!on("aiPerformerSuggestions") ? "off" : on("aiAutoSuggestions") ? "auto" : "ask", [["off", "Off"], ["ask", "When I ask"], ["auto", "Automatically"]],
+              (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), { when: on("mlEnabled", true) }),
           number("aiAutoThreshold", "Match confidence (%)", "How sure a face match must be to be suggested, in the pop-up and when you ask: 25–95, default 40. Try 40–60; lower finds more but is wrong more often.", 40, 25, 95,
             { sub: true, when: on("mlEnabled", true) && on("aiPerformerSuggestions") }),
-          sw("aiHidePerformerSearch", "Hide performer search", "Adding a performer shows only the ML suggestions, without a search box.", false, { sub: true, when: on("mlEnabled", true) && on("aiPerformerSuggestions") }),
         ]],
         ["Search", [
-          sw("aiSearch", "Visual search", "Search by what is in the picture, and show More like this on posts.", false, { when: on("mlEnabled", true) }),
-          sw("aiTagSuggestions", "Suggest tags and studio while playing", "Once per post, shows tags from similar posts under the real tags, and the studio a watermark names next to the studio; click one to add it.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
-          sw("aiAutoStudio", "Set the studio automatically", "When a post has no studio and its watermark names one, set it without asking.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") && on("aiTagSuggestions") }),
-          sw("aiHideTagSearch", "Hide tag search", "Hides the + for adding tags; add tags from the suggestions instead.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") && on("aiTagSuggestions") }),
-          sw("aiHideSearchBarTags", "No tags in the search bar", "The search bar leaves out tags, so you search by what is in the picture.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
-          sw("aiHideSearchBarPerformers", "No performers in the search bar", "The search bar leaves out performers.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
-          sw("aiHideSearchBarStudios", "No studios in the search bar", "The search bar leaves out studios.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
-          sw("aiHideSearchBarSaved", "No saved filters in the search bar", "The search bar leaves out Favorites and your saved filters.", false, { sub: true, when: on("mlEnabled", true) && on("aiSearch") }),
+          sw("aiTagSuggestions", "Suggest tags and studio while playing", "Once per post, shows tags from similar posts under the real tags, and the studio a watermark names next to the studio; click one to add it.", false, { when: on("mlEnabled", true) }),
+          sw("aiAutoStudio", "Set the studio automatically", "When a post has no studio and its watermark names one, set it without asking.", false, { sub: true, when: on("mlEnabled", true) && on("aiTagSuggestions") }),
+          row("suggestionsOnly", "Add only from suggestions", "Hides the search when you add tags or performers; pick from the ML suggestions instead.",
+            () => h(Form.Check, { id: "sg-setting-suggestionsOnly", type: "switch", checked: on("aiHideTagSearch") && on("aiHidePerformerSearch"),
+              onChange: (event) => onSave({ aiHideTagSearch: event.target.checked, aiHidePerformerSearch: event.target.checked }) }),
+            { when: on("mlEnabled", true) && (on("aiTagSuggestions") || on("aiPerformerSuggestions")) }),
+          chips("searchShows", "Search shows", "Turn one off to search by what is in the picture instead.",
+            [["aiHideSearchBarTags", "Tags", false, true], ["aiHideSearchBarPerformers", "Performers", false, true], ["aiHideSearchBarStudios", "Studios", false, true], ["aiHideSearchBarSaved", "Saved filters", false, true]]),
         ]],
       ], withStashNetLinks(`StashNet ${forYou ? "is installed" : "isn't installed"}.`)],
       ["Content", [
@@ -366,20 +358,18 @@
           row("enabledFileTypes", "File types", "Comma-separated, e.g. jpg, png, gif, mp4, m4v, webm. Blank or “all” shows every image and is fastest on big libraries.",
             () => h(TextSetting, { value: formatFileTypes(settings.enabledFileTypes), placeholder: "jpg, png, gif, mp4", onCommit: (text) => onSave({ enabledFileTypes: parseFileTypes(text) }) }),
             { sub: true, when: on("includeImagesInFeed", true) }),
-          sw("imagesInGalleryOnly", "Gallery only", "Only show images that belong to a Stash gallery.", false, { sub: true, when: on("includeImagesInFeed", true) }),
-          row("galleryIds", "Galleries", "Leave empty for any gallery.", () => GalleryIDSelect && h(GalleryIDSelect, {
-            isMulti: true, ids: (settings.galleryIds || []).map(String), noSelectionString: "Any gallery", className: "sg-settings-picker",
-            onSelect: (items) => onSave({ galleryIds: items.map((item) => String(item.id)) }),
-          }), { sub: true, when: on("includeImagesInFeed", true) && on("imagesInGalleryOnly") }),
+          row("galleryIds", "Images from", "Galleries only leaves out images that aren't in a Stash gallery; pick galleries to narrow it down.", () => h("div", { className: "sg-settings-stack" },
+            select(on("imagesInGalleryOnly") ? "galleries" : "anywhere", [["anywhere", "Anywhere"], ["galleries", "Galleries only"]], (value) => onSave({ imagesInGalleryOnly: value === "galleries" }), "Images from"),
+            on("imagesInGalleryOnly") && GalleryIDSelect && h(GalleryIDSelect, {
+              isMulti: true, ids: (settings.galleryIds || []).map(String), noSelectionString: "Any gallery", className: "sg-settings-picker",
+              onSelect: (items) => onSave({ galleryIds: items.map((item) => String(item.id)) }),
+            })), { sub: true, when: on("includeImagesInFeed", true) }),
           sw("includeRandomInFeed", "Random", "Long scenes from a random spot. Tag filters and search do not apply."),
           sw("randomIncludeScenesWithMarkers", "Marked scenes too", "Also pick scenes that have markers.", false, { sub: true, when: on("includeRandomInFeed") }),
           number("randomSnippetDuration", "Clip length (seconds)", "How long each random clip plays.", SNIPPET, 1, 600, { sub: true, when: on("includeRandomInFeed") }),
           sw("includeScenePreviews", "Scene previews", "Hover-preview clips from long scenes."),
           number("shortFormMaxDuration", "Short video cutoff (seconds)", "Shorter videos count as Shorts; longer ones go to Random and Scene previews.", DEFAULT_SHORT_MAX, 1, 600),
         ]],
-        ["Mix", MIX_KINDS.filter(([, , , key, fallback]) => on(key, fallback)).map(([kind, label, noun]) => row(`mix-${kind}`, label, `How many ${noun} each page brings.`,
-          () => select(String(mixWeight(settings.contentMix, kind)), MIX_CHOICES.map(([value, name]) => [String(value), name]),
-            (value) => onSave({ contentMix: { ...(settings.contentMix || {}), [kind]: Number(value) } }), label)))],
       ]],
       ["Playback", [
         ["Video", [
@@ -388,14 +378,6 @@
             (value) => { onHd(value !== "preview"); if (value !== "preview") onSave({ maxResolution: Number(value) }); }, "Video quality")),
           sw("startWithSound", "Start with sound", "Posts play with sound when the page opens. If the browser blocks sound before you've clicked the page, they start muted.", false),
           sw("trackWatchHistory", "Watch history", "Update play count and resume time in Stash.", true),
-        ]],
-        ["Browsing", [
-          sw("reelAutoScroll", "Auto-scroll", "Move on to the next post by itself."),
-          row("reelAutoScrollMode", "Move on", "Once: each clip plays one time. Minimum time: short clips repeat until the time is up, longer clips play to the end.", () => h("div", { className: "sg-settings-inline" },
-            select(settings.reelAutoScrollMode === "interval" ? "interval" : "loop", [["loop", "Once"], ["interval", "Minimum time"]], save("reelAutoScrollMode"), "Move on"),
-            settings.reelAutoScrollMode === "interval" && h(NumberInput, { value: Number(settings.reelAutoScrollInterval) || 10, min: 1, max: 600, label: "Minimum seconds", onCommit: save("reelAutoScrollInterval") })),
-          { sub: true, when: on("reelAutoScroll") }),
-          sw("autoHideSearchBar", "Auto-hide search bar", "Hides when you scroll down, comes back when you scroll up.", true),
         ]],
       ]],
       ["Filters & search", [
@@ -413,9 +395,8 @@
         ]],
         ["Search", [
           sw("searchMarkersByName", "Marker title search", "Find markers by title; marker posts show their title."),
-          sw("includeSubtags", "Include sub-hierarchy", "Tag and studio searches include child tags and studios."),
-          sw("showSceneTags", "Scene / image tags", "Also match the scene’s tags, and show them on marker posts."),
-          sw("showPerformerTags", "Performer tags", "Also match performers’ tags, and show them on posts."),
+          chips("alsoMatch", "Also match", "Scene tags also show on marker posts; performer tags also show on posts.",
+            [["showSceneTags", "Scene / image tags", false], ["showPerformerTags", "Performer tags", false]]),
         ]],
       ]],
       ["Display", [
@@ -446,8 +427,8 @@
       });
     }
     const control = item.kind === "chips"
-      ? h("div", { className: "sg-settings-chips" }, item.items.map(([key, label, fallback]) => h(Form.Check, {
-        key, id: `sg-setting-${key}`, type: "switch", label, checked: (settings[key] ?? fallback) === true, onChange: (event) => onSave({ [key]: event.target.checked }),
+      ? h("div", { className: "sg-settings-chips" }, item.items.map(([key, label, fallback, inverted = false]) => h(Form.Check, {
+        key, id: `sg-setting-${key}`, type: "switch", label, checked: ((settings[key] ?? fallback) === true) !== inverted, onChange: (event) => onSave({ [key]: event.target.checked !== inverted }),
       })))
       : item.kind === "switch"
         ? h(Form.Check, { id: `sg-setting-${item.key}`, type: "switch", checked: (settings[item.key] ?? item.fallback) === true, onChange: (event) => onSave({ [item.key]: event.target.checked }) })
@@ -579,7 +560,10 @@
       localStorage.setItem(HD_KEY, String(!was));
       return !was;
     }), []);
-    const toggleAuto = useCallback(() => setAutoScroll((was) => !was), []);
+    const toggleAuto = useCallback(() => {
+      setAutoScroll(!autoScroll);
+      saveSettings({ reelAutoScroll: !autoScroll });
+    }, [autoScroll, saveSettings]);
 
     useEffect(() => {
       const onKey = (event) => {
@@ -663,11 +647,10 @@
       if (tabKey === "all" && !special) setChosen(back || tabs[0]?.key || "all");
     }, [filtering]);
     const [barHidden, setBarHidden] = useState(false);
-    const autoHide = settings.autoHideSearchBar !== false;
     useEffect(() => {
       const element = root.current;
       setBarHidden(false);
-      if (!element || !autoHide) return undefined;
+      if (!element) return undefined;
       let last = 0;
       const onScroll = (event) => {
         if (!event.target.classList?.contains("sg-reel-scroller")) return;
@@ -677,8 +660,15 @@
         last = top;
       };
       element.addEventListener("scroll", onScroll, { capture: true, passive: true });
-      return () => element.removeEventListener("scroll", onScroll, { capture: true });
-    }, [autoHide]);
+      const onMove = (event) => {
+        if (event.clientY - element.getBoundingClientRect().top < 96) setBarHidden(false);
+      };
+      element.addEventListener("mousemove", onMove, { passive: true });
+      return () => {
+        element.removeEventListener("scroll", onScroll, { capture: true });
+        element.removeEventListener("mousemove", onMove);
+      };
+    }, []);
     const filterBy = useRef(null);
     filterBy.current = (kind, item) => {
       if (kind === "marker") {

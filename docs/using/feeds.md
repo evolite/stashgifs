@@ -23,4 +23,4 @@ A Stash filter keeps its sort order from Stash. A random sort reshuffles on each
 
 ## Auto-scroll
 
-Press <kbd>A</kbd> to move on to the next post by itself. To have it on from the start: **Settings → Playback → Auto-scroll**.
+Press <kbd>A</kbd> or the auto-scroll button to move on to the next post by itself. It stays on until you turn it off.

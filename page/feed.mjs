@@ -158,12 +158,6 @@
   }
 
   const PER_SOURCE = 8;
-  const MIX_CHOICES = [[0.5, "Fewer"], [1, "Normal"], [2, "More"], [3, "Lots"]];
-  const mixWeight = (mix, type) => {
-    const value = Number(mix?.[type]);
-    return Number.isFinite(value) && value > 0 && value <= 3 ? value : 1;
-  };
-  const perSource = (mix, type) => Math.max(1, Math.round(PER_SOURCE * mixWeight(mix, type)));
   const DEFAULT_SHORT_MAX = 120;
   const DEFAULT_FILE_TYPES = [".jpg", ".png", ".gif", ".mp4", ".m4v"];
 
@@ -182,11 +176,10 @@
       withMarkers: settings.randomIncludeScenesWithMarkers === true,
       fileTypes: fileTypes.length > 0 ? fileTypes : DEFAULT_FILE_TYPES,
       galleryOnly: settings.imagesInGalleryOnly === true,
-      mix: settings.contentMix || {},
       galleryIds: (settings.galleryIds || []).map(String),
       shortTags: (settings.shortFormTags || []).map((tag) => String(tag.id)),
       shortFolder: settings.shortFormFolder || "",
-      depth: settings.includeSubtags ? -1 : 0,
+      depth: -1,
       sceneTags: settings.showSceneTags === true,
       performerTags: settings.showPerformerTags === true,
       excluded: excluded || [],
@@ -202,11 +195,8 @@
     return types.length > 0 ? types : ["marker", "image", "scene"];
   }
 
-  function mlShares(content, types) {
-    const sceneKind = content.snippets ? "random" : content.shortform ? "shortform" : "previews";
-    const weightOf = { marker: mixWeight(content.mix, "markers"), image: mixWeight(content.mix, "images"), scene: mixWeight(content.mix, sceneKind) };
-    const total = types.reduce((sum, type) => sum + weightOf[type], 0);
-    return Object.fromEntries(types.map((type) => [type, weightOf[type] / total]));
+  function mlShares(types) {
+    return Object.fromEntries(types.map((type) => [type, 1 / types.length]));
   }
 
   function pickByShare(hits, used, take, shares) {
@@ -483,7 +473,7 @@
       const status = current.sources[name] ?? (current.sources[name] = { page: 0, done: !enabled });
       if (status.done) return [];
       status.page += 1;
-      const size = perSource(content.mix, name === "snippets" ? "random" : name);
+      const size = PER_SOURCE;
       const { list, count } = await fetchPage({ page: status.page, per_page: size, sort: `random_${seed}`, direction: "ASC" });
       status.done = status.page * size >= count || list.length === 0;
       return list;
@@ -578,7 +568,7 @@
         current.fetched = 0;
         await fetchHits(current);
       }
-      const shares = mlShares(content, mlTypes(content));
+      const shares = mlShares(mlTypes(content));
       const unused = (type) => current.hits.filter((hit, i) => !current.used.has(i) && (!type || hit.type === type)).length;
       const short = () => unused() < take || Object.entries(shares).some(([type, share]) => unused(type) < Math.round(take * share));
       if (short() && more()) await fetchHits(current);
@@ -588,8 +578,8 @@
       current.pool = current.pool || [];
       const randomPage = async () => {
         if (explore === 0 || hitsDone) return [];
-        const imageWeight = content.images ? mixWeight(content.mix, "images") : 0;
-        const markerWeight = content.markers ? mixWeight(content.mix, "markers") : 0;
+        const imageWeight = content.images ? 1 : 0;
+        const markerWeight = content.markers ? 1 : 0;
         if (imageWeight + markerWeight === 0) return [];
         const images = Math.round(explore * imageWeight / (imageWeight + markerWeight));
         const page = (size) => ({ page: current.page + 1, per_page: size, sort: `random_${seed}`, direction: "ASC" });
