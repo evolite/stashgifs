@@ -1670,6 +1670,7 @@ body.sg-reel-full {
 }
 .sg-edit .react-select__multi-value__remove:hover { color: var(--sg-danger) !important; }
 .sg-tag-removable .tag-item { display: inline-flex; align-items: center; gap: 0.35rem; }
+.sg-tag-removable .tag-item::before { content: "#"; margin-right: -0.35rem; color: var(--sg-accent); }
 .sg-tag-remove {
   display: inline-flex;
   padding: 0;
