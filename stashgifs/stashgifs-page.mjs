@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"10.1.0","items":["New settings: start with sound, open full screen, and set the studio from a watermark automatically","A What's new card after updates, and performers linked to StashDB show a check","Cleaner look: one style for menus and fields, all icons from Font Awesome, and your theme's colors and corners"]};
+  const WHATS_NEW = {"version":"10.2.0","items":["A short, optional tour shows you around: feeds, search, a post's buttons and every settings page","For you mix: choose how much is your taste, not seen lately, or a surprise","Simpler settings: grouped, one switch per row, and they fit small screens","Looks right in more themes, including glassy ones like Refract"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;

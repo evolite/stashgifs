@@ -11,6 +11,35 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [10.2.0] - 2026-12-15
+
+### Highlights
+
+- A short, optional tour shows you around: feeds, search, a post's buttons and every settings page
+- For you mix: choose how much is your taste, not seen lately, or a surprise
+- Simpler settings: grouped, one switch per row, and they fit small screens
+- Looks right in more themes, including glassy ones like Refract
+
+### Features
+
+- The first time you open the GIFs page it asks "Take a quick tour?". The tour points at each part of the page, walks through every settings page (and follows you if you jump ahead), and ends with a thank-you. Take it again any time from the bottom of Settings
+- For you mix (Settings → ML): pick Familiar, Balanced or Explore, or set it yourself, with a bar that shows the whole mix
+- "New to you" is now Not seen lately: posts you've never watched first, then the ones you haven't watched in the longest time, so it never runs dry
+- With no feeds chosen yet, the two tabs fill with For you and your Stash filters, picked at random
+- Choose how the page opens: full screen, with Stash's menu, or as you left it
+- Editing a post: the + after the tags, the performer circle or E opens the editor; each search box takes the place of its row, and a click outside closes it. The pen button is gone
+- ML settings stay visible and grey out while ML is off, in groups: ML, Performers, Tags and studios, Adding and Search
+- With Suggest performers on Automatically, ML types out guesses next to the circle; When I ask shows a still "Who's this?"
+- The Feeds setting explains My searches (every type, mixed) and Stash filters (markers or images, with Stash's own criteria and order)
+- A note in Display: StashGifs follows your theme, so report anything that looks off
+- A StashGifs docs site, linked from the README
+
+### Bug Fixes
+
+- Theme colours come from whichever Stash element carries them, so translucent and gradient themes get the right accent and panels
+- Hover cards are your theme's own card, with no second frame behind them
+- Settings fields look like fields, controls line up on the right, and switches stay beside their text on narrow screens
+
 ## [10.1.0] - 2026-12-15
 
 ### Highlights
