@@ -1446,6 +1446,7 @@ body.sg-reel-full {
 
 @keyframes sg-caret { 50% { opacity: 0; } }
 
+.sg-tag-caret.sg-held { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .sg-tag-caret { animation: none; } }
 .sg-lite .sg-tag-caret { animation: none; }
 

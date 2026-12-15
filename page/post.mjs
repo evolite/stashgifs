@@ -655,7 +655,7 @@
         h("button", { type: "button", className: "sg-tag-remove", onClick: () => saveTags(tags.filter((each) => each.id !== tag.id)), title: `Remove ${tag.name}`, "aria-label": `Remove ${tag.name}` },
           h(Icon, { icon: Solid.faXmark }))));
     const suggestions = h(SuggestedTags, {
-      looking: tagsLooking, tags: newTags, renderAdded: (tag) => tagChip(tag, true), divided: shownTags.length > 0,
+      looking: tagsLooking, paused, tags: newTags, renderAdded: (tag) => tagChip(tag, true), divided: shownTags.length > 0,
       onAdd: (tag) => {
         setAdopted((was) => new Set([...was, String(tag.id)]));
         saveTags([...tags, { id: tag.id, name: tag.name }]);
@@ -733,7 +733,7 @@
               h("div", null,
                 h("span", { className: "sg-face", "aria-hidden": "true" },
                   h("span", { className: "sg-placeholder-circle" }, h("span", { className: faces && !editing ? "sg-ml-text" : "sg-placeholder-mark" }, faces && !editing ? "?" : "+"))),
-                (faces || display.placeholderText) && !editing && (people.length === 0 || suggestedName) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active: active && faces.auto, still: "Who's this?", target: suggestedName }) : "Add performer")))),
+                (faces || display.placeholderText) && !editing && (people.length === 0 || suggestedName) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active: active && faces.auto, paused, still: "Who's this?", target: suggestedName }) : "Add performer")))),
           editing && PerformerSelect && h("div", { className: "sg-edit sg-edit-inline sg-edit-people" },
             h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => savePerformers(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),
         h("div", { className: "sg-post-row" },

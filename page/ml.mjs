@@ -527,11 +527,15 @@
     .then(({ data }) => (kind === "tag" ? data.findTags.tags : data.findPerformers.performers).map((entry) => entry.name).filter((name) => name.length <= 18))
     .catch(() => []));
 
-  function typist(setText, start = "") {
+  function typist(setText, start = "", held = null) {
     let text = start;
     let timer = null;
     let live = true;
-    const wait = (ms) => new Promise((resolve) => { timer = setTimeout(resolve, ms); });
+    const sleep = (ms) => new Promise((resolve) => { timer = setTimeout(resolve, ms); });
+    const wait = async (ms) => {
+      await sleep(ms);
+      while (live && held?.current) await sleep(150);
+    };
     const show = (next) => {
       text = next;
       setText(next);
@@ -566,17 +570,19 @@
     return { live: () => live, wait, show, type, erase, guessLoop, stop };
   }
 
-  function GuessText({ kind, active, still: stillText, target }) {
+  function GuessText({ kind, active, paused = false, still: stillText, target }) {
     const client = useApolloClient();
     const [typed, setTyped] = useState("");
     const typedRef = useRef("");
+    const held = useRef(paused);
+    held.current = paused;
     const still = stillMotion();
     useEffect(() => {
       if (!active || still) return undefined;
       const writer = typist((text) => {
         typedRef.current = text;
         setTyped(text);
-      }, typedRef.current);
+      }, typedRef.current, held);
       (async () => {
         await writer.erase();
         if (target) {
@@ -592,12 +598,14 @@
     if (!active || still) return h("span", null, target || stillText);
     return h("span", { "aria-label": target || stillText },
       h("span", { "aria-hidden": "true" }, typed),
-      h("span", { className: "sg-tag-caret", "aria-hidden": "true" }),
+      h("span", { className: `sg-tag-caret${paused ? " sg-held" : ""}`, "aria-hidden": "true" }),
       kind === "performer" && typed && !typed.endsWith("?") && h("span", { "aria-hidden": "true" }, "?"));
   }
 
 
-  function SuggestedTags({ looking, tags, onAdd, renderAdded, divided }) {
+  function SuggestedTags({ looking, paused = false, tags, onAdd, renderAdded, divided }) {
+    const held = useRef(paused);
+    held.current = paused;
     const client = useApolloClient();
     const [typed, setTyped] = useState("");
     const [cursor, setCursor] = useState(looking ? "hash" : null);
@@ -613,7 +621,7 @@
       const writer = typist((text) => {
         typedRef.current = text;
         setTyped(text);
-      }, typedRef.current);
+      }, typedRef.current, held);
       const { live, wait, show, type, erase } = writer;
       (async () => {
         await erase();
@@ -655,7 +663,7 @@
       typing && wrap("typing", h("span", {
         className: "sg-tag-suggested sg-tag-guess", title: looking ? "StashNet is looking for tags in what is on screen" : undefined,
         "aria-label": looking ? "Looking for tags" : undefined,
-      }, cursor !== "caret" && h("span", { className: "sg-ml-text" }, "#"), h("span", { "aria-hidden": "true" }, still ? "…" : typed), h("span", { className: "sg-tag-caret", "aria-hidden": "true" }))));
+      }, cursor !== "caret" && h("span", { className: "sg-ml-text" }, "#"), h("span", { "aria-hidden": "true" }, still ? "…" : typed), h("span", { className: `sg-tag-caret${paused ? " sg-held" : ""}`, "aria-hidden": "true" }))));
   }
 
   const readItemOf = (post) => (post.kind === "image" ? { type: "image", id: post.image.id } : post.scene ? { type: "scene", id: post.scene.id } : null);
