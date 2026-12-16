@@ -102,11 +102,14 @@ body.sg-reel-open {
   overflow: hidden;
 }
 
+body.sg-reel-open .main.container-fluid {
+  padding-inline: 0;
+}
+
 .sg-reel {
   position: relative;
   height: calc(100dvh - 4rem);
   overflow: hidden;
-  border-radius: var(--sg-radius-small);
   background: var(--sg-black);
   color: var(--sg-on-video);
 }
