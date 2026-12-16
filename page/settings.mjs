@@ -179,7 +179,7 @@
             onCommit: (text) => onSave({ excludedTagNames: text.split(",").map((name) => name.trim()).filter(Boolean) }),
           })),
           chips("excludeAlso", "Excluded tags also checks", "",
-            [["excludeSceneTags", "The marker's scene tags", settings.showSceneTags === true], ["excludePerformerTags", "Performer tags", settings.showPerformerTags === true]],
+            [["excludeSceneTags", "The marker's scene tags", false], ["excludePerformerTags", "Performer tags", false]],
             { warn: "Turn these on only if your tags are set up for it: a tag on a scene counts for every marker in it, and a tag on a performer counts for every post they're in. Excluding one can hide far more than you expect." }),
         ]],
         ["Search", [
@@ -195,7 +195,7 @@
             [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false], ["showPerformerPlaceholderText", "\"Add performer\" text", true]]),
           chips("showPerformers", "Show performers", "Performers without a gender always show.",
             [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
-          chips("showMoreTags", "Also show tags from", "After the post's own tags.",
+          chips("showMoreTags", "Also show tags from", "Shown after the post's own tags, without repeats. Only changes what's shown: nothing is added to your Stash, and excluded tags work as set above.",
             [["showSceneTags", "The marker's scene", false], ["showPerformerTags", "Performers", false]],
             { warn: "Turn these on only if your tags are set up for it: a scene's tags show on every marker in it, and a performer's tags on every post they're in, so posts can show tags that don't fit what's on screen." }),
         ]],
