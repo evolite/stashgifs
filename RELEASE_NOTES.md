@@ -11,6 +11,33 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.4.0] - 2026-12-16
+
+### Highlights
+
+- A new tour welcomes everyone once, and ends with a thanks card however you leave it
+- Your two feeds start empty: pick a favorite, saved search or Stash filter with + Add feed
+- StashNet settings turn on by themselves once StashNet is ready, and say what's missing until then
+- Settings has a General tab, and a link to StashNet's tools
+
+### Features
+
+- The tab that mixes everything is called Feed, and it's the default for everyone
+- Video quality: "HD" is now Original, and it's the default
+- Settings that use StashNet are marked with a StashNet badge in the tab they belong to
+- Sound at start: Muted, With sound, or As I left it
+- Search only by what's in the picture replaces Search shows
+- Edit mode: the title is editable, and the studio, performer and tag boxes open upwards instead of pushing the post around
+- Also match warns that scene and performer tags count for every marker and post
+- The search box in Settings sits on the left
+
+### Bug Fixes
+
+- Auto-scroll shows when it's on, also with themes that restyle every button (like Refract)
+- Performer and tag hover cards show above the edit boxes
+- The decimal rating box lines up with the rest of the post
+- The tour's Discourse link works, and the Performers and tags step outlines only the caption
+
 ## [11.3.2] - 2026-12-16
 
 ### Highlights
