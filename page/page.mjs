@@ -368,10 +368,12 @@
     const tourSection = tourStep === null ? null : tour[tourStep]?.section ?? null;
     const showSettings = settingsOpen || Boolean(tourSection);
     const moveTour = useCallback((next) => {
-      if (next === null) finishTour();
+      const end = tour.length - 1;
+      const leaving = next === null && tourStep !== end;
+      if (next === null && !leaving) finishTour();
       setSettingsOpen(false);
-      setTourStep(next);
-    }, []);
+      setTourStep(leaving ? end : next);
+    }, [tour, tourStep]);
     useEffect(() => {
       const onKey = (event) => {
         if (showSettings || typing(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
