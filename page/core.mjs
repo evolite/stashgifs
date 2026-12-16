@@ -321,6 +321,13 @@
   }
 
   const CAPS_KEY = "stashgifs-page-caps";
+  function useRatingSystem() {
+    const options = useStashConfiguration().data?.configuration?.ui?.ratingSystemOptions;
+    const decimal = options?.type === "decimal";
+    const precision = String(options?.starPrecision || "full").toLowerCase();
+    return { options, decimal, precision, wholeStars: !decimal && precision === "full" };
+  }
+
   const PERF_LOG = localStorage.getItem("stashgifs-page-perf") === "1";
   const perf = (...parts) => { if (PERF_LOG) console.info("[StashGifs]", ...parts); };
 

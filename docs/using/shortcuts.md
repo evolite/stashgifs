@@ -26,8 +26,9 @@ Also listed in the page's settings.
 |---|---|
 | <kbd>F</kbd> | Favorite |
 | <kbd>O</kbd> | Add to o-count |
-| <kbd>1-5</kbd> | Rate in stars (with decimal ratings: <kbd>1-9, 0</kbd>, 0 = 10) |
-| <kbd>R + rating</kbd> | Rate the Stash way (R 7 5 = 7.5) |
+| <kbd>1-5</kbd> | Rate 1 to 5 stars. Always whole stars, also with half or quarter stars set in Stash |
+| <kbd>1-9, 0</kbd> | With decimal ratings: rate 1 to 10 (0 = 10) |
+| <kbd>R + rating</kbd> | Rate the Stash way: R 1-5 with stars (R 0 clears), R and two digits with decimal ratings (R 7 5 = 7.5) |
 | <kbd>R `</kbd> | Clear the rating |
 | <kbd>E</kbd> | Edit tags and performers |
 | <kbd>S</kbd> | More like this |

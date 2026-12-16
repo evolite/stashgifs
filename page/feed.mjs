@@ -870,7 +870,7 @@
     const togglePause = useCallback(() => setPausedId((id) => (id === activeRef.current ? null : activeRef.current)), []);
     const setPaused = useCallback((key, on) => setPausedId((id) => (on ? key : (id === key ? null : id))), []);
 
-    const ratingType = useStashConfiguration().data?.configuration?.ui?.ratingSystemOptions?.type ?? "stars";
+    const { decimal } = useRatingSystem();
     const sequence = useRef({ key: null, digits: "", timer: null });
     useEffect(() => {
       const seq = sequence.current;
@@ -881,7 +881,7 @@
       };
       const rateKey = (current, key) => {
         if (key === "`") return current?.rate(null) ?? true;
-        if (ratingType !== "decimal") {
+        if (!decimal) {
           const stars = Number(key);
           if (stars <= 5) current?.rate(stars === 0 ? null : stars * 20);
           return true;
@@ -926,7 +926,7 @@
         else if (event.key === "f" && current) current.toggleFavorite();
         else if (event.key === "e" && current) current.toggleEdit();
         else if (event.key === "s" && current && canSimilar) current.similar();
-        else if (/^[0-9]$/.test(event.key) && current && ratingType === "decimal") current.rate(event.key === "0" ? 100 : Number(event.key) * 10);
+        else if (/^[0-9]$/.test(event.key) && current && decimal) current.rate(event.key === "0" ? 100 : Number(event.key) * 10);
         else if (/^[1-5]$/.test(event.key) && current) current.rate(Number(event.key) * 20);
         else return;
         event.preventDefault();
@@ -936,7 +936,7 @@
         window.removeEventListener("keydown", onKey);
         finish();
       };
-    }, [active, togglePause, toggleMute, move, canSimilar, held, ratingType]);
+    }, [active, togglePause, toggleMute, move, canSimilar, held, decimal]);
 
     const activeIndex = items.findIndex((post) => post.key === active);
     const centre = activeIndex < 0 ? 0 : activeIndex;

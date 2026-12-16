@@ -9,9 +9,14 @@
   const SHORTCUTS = [
     ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"], ["P N / P P", "Next / previous post"]]],
     ["Play", [["Space / Enter", "Play / pause"], ["M", "Mute / unmute"], ["← / →", "Seek 10 seconds"], ["Shift + ← / →", "Seek 5 seconds"], ["Ctrl + ← / →", "Seek 1 minute"]]],
-    ["Post", [["F", "Favorite"], ["O", "Add to o-count"], ["1-5", "Rate in stars (decimal ratings: 1-9, 0 = 10)"], ["R + rating", "Rate the Stash way (R 7 5 = 7.5)"], ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
+    ["Post", [["F", "Favorite"], ["O", "Add to o-count"], "rating", ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
     ["Page", [["A", "Auto-scroll"], ["H", "HD"], [",", "Full screen"], ["Esc", "Leave full screen"], ["/", "Search"]]],
   ];
+
+  const ratingKeys = ({ decimal, wholeStars }) => {
+    if (decimal) return [["1-9, 0", "Rate 1 to 10 (0 = 10)"], ["R + two digits", "Rate the Stash way (R 7 5 = 7.5)"]];
+    return [["1-5", wholeStars ? "Rate 1 to 5 stars" : "Rate 1 to 5 whole stars"], ["R + 1-5", "Rate the Stash way (R 0 clears)"]];
+  };
 
   let lastSection = null;
 
@@ -78,7 +83,7 @@
           h(Link, { to: STASHNET_PATH, className: "sg-callout-action" }, "Open StashNet tools →"))));
   }
 
-  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, stashNet }) {
+  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, stashNet, rating }) {
     const on = (key, fallback) => (settings[key] ?? fallback) === true;
     const save = (key) => (value) => onSave({ [key]: value });
     const sw = (key, label, hint, fallback = false, extra = {}) => ({ key, label, hint, kind: "switch", fallback, ...extra });
@@ -207,7 +212,7 @@
             ml("any", { off: !(on("aiTagSuggestions") || on("aiPerformerSuggestions")) })),
         ]],
       ], h(ThemeNote)],
-      ["Shortcuts", SHORTCUTS.map(([group, keys]) => [group, keys.map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
+      ["Shortcuts", SHORTCUTS.map(([group, keys]) => [group, keys.flatMap((key) => (key === "rating" ? ratingKeys(rating) : [key])).map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
     ];
   }
 
@@ -290,7 +295,8 @@
   function SettingsDialog(props) {
     const { settings, onSave, onClose, section, onSection, onTour, update } = props;
     const version = usePlugins().data?.plugins?.find((plugin) => plugin.id === "stashgifs")?.version;
-    const sections = settingsSections(props);
+    const rating = useRatingSystem();
+    const sections = settingsSections({ ...props, rating });
     const [current, setCurrent] = useState(() => (sections.some(([name]) => name === lastSection) ? lastSection : sections[0][0]));
     const [search, setSearch] = useState("");
     const query = search.trim().toLowerCase();
