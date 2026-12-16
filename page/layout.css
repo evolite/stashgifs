@@ -234,6 +234,12 @@ body.sg-reel-full {
   color: var(--sg-on-video-soft);
 }
 
+.sg-panel-actions .btn.sg-icon-button:focus:not(:focus-visible) {
+  color: var(--sg-on-video-soft);
+  background: transparent;
+  border-color: transparent;
+}
+
 .sg-panel-actions .btn.sg-icon-button:hover,
 .sg-panel-actions .btn.sg-icon-button:focus-visible {
   color: var(--sg-on-video);
