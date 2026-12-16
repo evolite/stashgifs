@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.1.2","items":["Half stars work in the rating picker: click a star again to take half off, as in Stash","Bigger stars, centred on the star button and its rating"]};
+  const WHATS_NEW = {"version":"11.2.0","items":["The GIFs page opens with Stash's menu by default (full screen is still a choice in Settings → Display → Open)","The settings window keeps one height, with even text and a blurred page behind it","Shortcuts are shown in columns when there's room"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;

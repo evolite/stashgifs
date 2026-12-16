@@ -11,6 +11,25 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.2.0] - 2026-12-16
+
+### Highlights
+
+- The GIFs page opens with Stash's menu by default (full screen is still a choice in Settings → Display → Open)
+- The settings window keeps one height, with even text and a blurred page behind it
+- Shortcuts are shown in columns when there's room
+
+### Features
+
+- The GIFs page opens with Stash's menu around the feed by default. If you chose how it opens before, your choice stays.
+
+### Bug Fixes
+
+- The settings window keeps the same height on every tab instead of jumping.
+- Setting names, shortcuts and drop-downs use the same text size as the tab list and search.
+- The page behind the settings window is blurred (not in lite mode).
+- Shortcut groups flow into columns on wide screens, so the list doesn't need a scrollbar.
+
 ## [11.1.2] - 2026-12-16
 
 ### Highlights
