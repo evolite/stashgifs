@@ -39,19 +39,12 @@
   text-shadow: var(--sg-on-video-shadow);
 }
 
-.sg-reel-info .sg-performer > a,
 .sg-reel-info .sg-performer > button {
   display: inline-flex;
   align-items: center;
   padding: 0;
   border: 0;
   line-height: 1;
-}
-
-.sg-reel-info .sg-performer > a > div,
-.sg-reel-info .sg-performer > button > div {
-  display: inline-flex;
-  align-items: center;
 }
 
 .sg-reel-info .sg-people {
@@ -85,10 +78,6 @@
   display: inline-flex;
 }
 
-.sg-face-stack .sg-face {
-  margin-right: 0;
-}
-
 .sg-face-stack .sg-performer-image,
 .sg-face-stack .sg-face-initial {
   box-shadow: var(--sg-face-edge);
@@ -103,7 +92,6 @@
   flex-shrink: 0;
   width: var(--sg-face);
   height: var(--sg-face);
-  margin-right: 0.6rem;
 }
 
 .sg-performer-image {

@@ -3111,8 +3111,8 @@
   const STACK = 3;
 
   function PerformerGroup({ performers, date, showAge, tiers, onFilter, droppedId, all, onMore }) {
-    const link = (performer, child, className) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
-      h(Link, { className, to: stashPath.performer(performer.id), onClickCapture: filterOnClick(onFilter, "performers", performer), "aria-label": performer.name }, child));
+    const link = (performer, child) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
+      h(Link, { to: stashPath.performer(performer.id), onClickCapture: filterOnClick(onFilter, "performers", performer), "aria-label": performer.name }, child));
     const dropped = performers.find((performer) => performer.id === droppedId);
     const stacked = performers.slice(0, STACK);
     if (dropped && !stacked.includes(dropped)) stacked[STACK - 1] = dropped;
@@ -3124,11 +3124,7 @@
         link(performer, performer.id === droppedId ? h("span", { className: "sg-dropped-name" }, performer.name) : performer.name),
         age && h("span", { className: "sg-performer-age" }, `(${age})`));
     };
-    const parts = named.map(name);
-    const joined = parts.flatMap((part, index) => {
-      const last = index === parts.length - 1 && !hidden;
-      return index === 0 ? [part] : [h(React.Fragment, { key: `and${index}` }, last ? " and " : ", "), part];
-    });
+    const joined = named.flatMap((performer, index) => [index === 0 ? null : index === named.length - 1 && !hidden ? " and " : ", ", name(performer)]);
     return h("span", { className: "sg-people" },
       h("span", { className: "sg-face-stack" }, stacked.map((performer, index) => h("span", {
         key: performer.id, className: performer.id === droppedId ? "sg-dropped sg-drop" : undefined, style: { zIndex: STACK - index },
@@ -3719,11 +3715,11 @@
           !editing && performers.length > 0 && h(PerformerGroup, {
             performers, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, droppedId, all: allPeople, onMore: () => setAllPeople(true),
           }),
-          !editing && (faces ? people.length <= 2 : display.placeholderText && people.length === 0) && h("span", { key: `placeholder:${placeholderKey}`, className: `sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}${faces ? " sg-placeholder-ml" : ""}` },
+          !editing && (faces ? people.length <= 2 : display.placeholderText && people.length === 0) && h("span", { key: `placeholder:${placeholderKey}`, className: `sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}` },
             h("button", {
               type: "button", onClick: faces ? askFaces : toggleEdit,
               title: faces ? "Who's this?" : "Add performer (E)", "aria-label": faces ? "Who's this?" : "Add performer",
-            }, h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active: active && (checking || searchingAgain), paused, still: "Who's this?", target: suggestedName }) : "Add performer"))),
+            }, faces ? h(GuessText, { kind: "performer", active: active && (checking || searchingAgain), paused, still: "Who's this?", target: suggestedName }) : "Add performer")),
           editing && PerformerSelect && h(SelectBox, {
             Select: PerformerSelect, multi: true, people: true, values: people, onChange: (items) => addPicked(pick(items)), placeholder: "Add performers", className: "sg-edit sg-edit-inline",
           })),
