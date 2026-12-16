@@ -1808,20 +1808,22 @@
     return extra([settings.defaultFilter]);
   }
 
+  function feedTab(settings, savedFilters, favorite, key) {
+    if (key === "favorites") return favorite ? { key, name: "Favorites", search: { tags: [[favorite.id, favorite.name]] } } : null;
+    if (key.startsWith("search:")) {
+      const search = (settings.savedSearches || []).find((saved) => `search:${saved.id}` === key);
+      return search ? { key, name: search.name, search } : null;
+    }
+    if (key.startsWith("filter:")) {
+      const saved = (savedFilters || []).find((filter) => `filter:${filter.id}` === key);
+      return saved ? { key, name: saved.name, savedFilter: { id: saved.id, mode: saved.mode } } : null;
+    }
+    return null;
+  }
+
   function feedTabs(settings, forYou, savedFilters, favorite) {
-    const tabs = chosenFeeds(settings).flatMap((key) => {
-      if (key === "favorites") return favorite ? [{ key, name: "Favorites", search: { tags: [[favorite.id, favorite.name]] } }] : [];
-      if (key.startsWith("search:")) {
-        const search = (settings.savedSearches || []).find((saved) => `search:${saved.id}` === key);
-        return search ? [{ key, name: search.name, search }] : [];
-      }
-      if (key.startsWith("filter:")) {
-        const saved = (savedFilters || []).find((filter) => `filter:${filter.id}` === key);
-        return saved ? [{ key, name: saved.name, savedFilter: { id: saved.id, mode: saved.mode } }] : [];
-      }
-      return [];
-    });
-    return [...(forYou ? [{ key: "foryou", name: "For you" }] : []), ...tabs, { key: "all", name: "Everything" }];
+    const mine = chosenFeeds(settings).map((key, slot) => ({ ...feedTab(settings, savedFilters, favorite, key), slot })).filter((tab) => tab.key);
+    return [...mine, ...(forYou ? [{ key: "foryou", name: "For you" }] : []), { key: "all", name: "All" }];
   }
 
   const idsOf = (pairs) => (pairs || []).map(([id]) => String(id));
@@ -3465,7 +3467,7 @@
   function tourSteps({ similar, faces }) {
     return [
       { icon: Solid.faCompass, title: "Take a quick tour?", text: "See the feeds, search, posts and settings in about a minute.", skip: "No", next: "Yes" },
-      { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. For you (with ML) and Everything are always there; pick up to two more in Settings. Click the open tab again for a fresh shuffle." },
+      { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. Up to two are yours: change them with ▾. For you (with ML) and All are always there. Click the open tab again for a fresh shuffle." },
       { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", text: `Find tags, performers, studios and saved filters.${keyHint("Press / to jump here.")}` },
       { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", text: `Use these to interact with the post: favorite it, edit its tags and performers, add an O, rate it, or open it in Stash.${keyHint("Hover a button to see its key.")}` },
       ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", text: "The wand fills the feed with posts that look like this one. S does the same." }] : []),
@@ -3539,6 +3541,64 @@
     }
     return h(Overlay, { target: (step.anchor && document.querySelector(step.anchor)) || target, show: true, placement: step.placement, popperConfig: { modifiers: [{ name: "offset", options: { offset: [0, 14] } }, { name: "preventOverflow", options: { padding: 12, altAxis: true } }, { name: "flip", options: { padding: 12 } }] } },
       (props) => h(Popover, { ...props, id: "sg-tour", className: "sg-tour sg-tour-card sg-glass" }, h(Popover.Content, null, body)));
+  }
+
+  const { Dropdown } = api.libraries.Bootstrap;
+  const FILTER_KINDS = { SCENE_MARKERS: "markers", SCENES: "scenes", IMAGES: "images" };
+
+  function feedGroups(settings, savedFilters) {
+    return [
+      ["Favorites", [["favorites", "Favorites"]]],
+      ["My searches", (settings.savedSearches || []).map((search) => [`search:${search.id}`, search.name])],
+      ["Stash filters", (savedFilters || []).map((saved) => [`filter:${saved.id}`, `${saved.name} (${FILTER_KINDS[saved.mode]})`])],
+    ].filter(([, list]) => list.length > 0);
+  }
+
+  function withFeed(settings, index, key) {
+    const slots = Array.from({ length: EXTRA_FEEDS }, (_, slot) => chosenFeeds(settings)[slot] ?? "");
+    slots[index] = key;
+    const feeds = [...new Set(slots.filter(Boolean))];
+    return feeds.length > 0 ? feeds : ["all"];
+  }
+
+  function FeedSlot({ tab, selected, groups, taken, onOpen, onPick }) {
+    const current = tab?.key ?? null;
+    return h(Dropdown, { className: "sg-feed-slot", onSelect: (key) => onPick(key) },
+      tab && h("button", {
+        type: "button", role: "tab", className: "sg-tab", title: tab.name, "aria-selected": String(selected), onClick: () => onOpen(tab.key),
+      }, h("span", { className: "sg-tab-label" }, tab.name)),
+      tab
+        ? h(Dropdown.Toggle, { variant: "link", className: "sg-feed-toggle", title: "Change this feed", "aria-label": `Change ${tab.name}` },
+          h(Icon, { icon: Solid.faChevronDown }))
+        : h(Dropdown.Toggle, { variant: "link", className: "sg-tab sg-feed-add", title: "Add a feed" },
+          h(Icon, { icon: Solid.faPlus }), h("span", { className: "sg-tab-label" }, "Add feed")),
+      h(Dropdown.Menu, { className: "sg-feed-menu sg-glass" },
+        groups.map(([title, list], at) => h(React.Fragment, { key: title },
+          at > 0 && h(Dropdown.Divider),
+          h(Dropdown.Header, null, title),
+          list.map(([key, name]) => h(Dropdown.Item, {
+            key, eventKey: key, as: "button", className: "sg-search-item", active: key === current, disabled: key !== current && taken.includes(key),
+          }, h("span", { className: "sg-tab-label" }, name), key === current && h(Icon, { icon: Solid.faCheck, className: "sg-search-check" }))))),
+        tab && h(React.Fragment, null,
+          h(Dropdown.Divider),
+          h(Dropdown.Item, { eventKey: "", as: "button", className: "sg-search-item sg-feed-remove" }, "Remove this tab"))));
+  }
+
+  function FeedTabs({ tabs, settings, savedFilters, feedKey, onOpen, onPick }) {
+    const groups = feedGroups(settings, savedFilters);
+    const taken = chosenFeeds(settings);
+    const fixed = tabs.filter((tab) => tab.slot === undefined);
+    return h("div", { className: "sg-tabs", role: "tablist" },
+      Array.from({ length: EXTRA_FEEDS }, (_, index) => {
+        const tab = tabs.find((candidate) => candidate.slot === index) ?? null;
+        return h(FeedSlot, {
+          key: index, tab, groups, taken, selected: Boolean(tab) && feedKey === tab.key, onOpen, onPick: (key) => onPick(index, key),
+        });
+      }),
+      h("span", { className: "sg-tabs-divider", "aria-hidden": "true" }),
+      fixed.map((tab) => h("button", {
+        key: tab.key, type: "button", role: "tab", className: "sg-tab", title: tab.name, "aria-selected": String(feedKey === tab.key), onClick: () => onOpen(tab.key),
+      }, h("span", { className: "sg-tab-label" }, tab.name))));
   }
 
   const formatFileTypes = (types) => (!Array.isArray(types) ? DEFAULT_FILE_TYPES : types).includes("*") ? "all"
@@ -3625,24 +3685,19 @@
     const TagSelect = component("TagSelect");
     const GalleryIDSelect = component("GalleryIDSelect");
     const feedSlots = Array.from({ length: EXTRA_FEEDS }, (_, index) => chosenFeeds(settings)[index] ?? "");
-    const FILTER_KINDS = { SCENE_MARKERS: "markers", SCENES: "scenes", IMAGES: "images" };
     const feedChoices = (index) => [
       ["", "None"],
       ["favorites", "Favorites"],
       ["My searches (all types)", (settings.savedSearches || []).map((search) => [`search:${search.id}`, search.name])],
       ["Stash filters (one type each)", (savedFilters || []).map((saved) => [`filter:${saved.id}`, `${saved.name} (${FILTER_KINDS[saved.mode]})`])],
     ];
-    const pickFeed = (index, value) => {
-      const feeds = [...new Set(feedSlots.map((slot, slotIndex) => (slotIndex === index ? value : slot)).filter(Boolean))];
-      onSave({ feeds: feeds.length > 0 ? feeds : ["all"] });
-    };
 
     return [
       ["Content", [
         ["Feeds", [
-          row("feeds", "Your feeds", "Up to two, next to For you and Everything.",
+          row("feeds", "Your feeds", "Up to two tabs, left of For you and All. ▾ on a tab changes it too.",
             () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
-              select(value, feedChoices(index), (next) => pickFeed(index, next), `Feed ${index + 1}`))),
+              select(value, feedChoices(index), (next) => onSave({ feeds: withFeed(settings, index, next) }), `Feed ${index + 1}`))),
               (settings.savedSearches || []).length + (savedFilters || []).length === 0 && h("p", { className: "sg-settings-empty" },
                 "Nothing to pick yet: add tags or performers in the search box and click Save, or save a marker, scene or image filter in Stash."))),
         ]],
@@ -4048,7 +4103,7 @@
     return on && found.text === text.trim() ? found.titles : [];
   }
 
-  function SearchBox({ inputRef, visual, saved, hides, selected, markerTitles, onPick }) {
+  function SearchBox({ inputRef, feed, visual, saved, hides, selected, markerTitles, onPick }) {
     const client = useApolloClient();
     const [text, setText] = useState("");
     const [open, setOpen] = useState(false);
@@ -4112,10 +4167,14 @@
     let index = -1;
     const listId = "sg-search-list";
     const showMenu = open && options.length > 0;
-    return h("div", { className: `sg-search${text ? " sg-has-text" : ""}` },
+    return h("div", { className: `sg-search sg-pill${text ? " sg-has-text" : ""}${feed ? " sg-has-feed" : ""}` },
       h(Icon, { icon: Solid.faMagnifyingGlass, className: "sg-search-icon" }),
+      feed && h(Badge, { variant: feed.open ? "primary" : "secondary", className: "sg-search-feed" },
+        h("button", { type: "button", className: `sg-search-feed-name${feed.ml && !feed.open ? " sg-ml-text" : ""}`, title: feed.label, onClick: feed.onShow }, feed.label),
+        h("button", { type: "button", className: "sg-chip-remove", "aria-label": `Close ${feed.label}`, title: "Close", onClick: feed.onClose },
+          h(Icon, { icon: Solid.faXmark }))),
       h("input", {
-        ref: inputRef, type: "search", className: "form-control sg-pill sg-search-input", value: text,
+        ref: inputRef, type: "search", className: "form-control sg-search-input", value: text,
         "aria-label": visual ? "Search anything" : "Search", autoComplete: "off",
         role: "combobox", "aria-expanded": String(showMenu), "aria-controls": listId, "aria-autocomplete": "list",
         "aria-activedescendant": showMenu ? `${listId}-${highlight}` : undefined,
@@ -4445,18 +4504,18 @@
     const update = useUpdate(client, running);
     const whatsNew = useWhatsNew();
     const barReady = ready && settingsLoaded;
-    const tabsRef = useRef(null);
-    useEffect(() => {
-      const box = tabsRef.current;
-      const tab = box?.querySelector('[aria-selected="true"]');
-      if (!box || !tab || box.scrollWidth <= box.clientWidth) return;
-      const [boxAt, tabAt] = [box.getBoundingClientRect(), tab.getBoundingClientRect()];
-      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      box.scrollTo({ left: box.scrollLeft + tabAt.left - boxAt.left - (boxAt.width - tabAt.width) / 2, behavior: calm ? "auto" : "smooth" });
-    }, [feed?.key, barReady, special]);
-    const tabButton = ({ key, name }) => h("button", {
-      key, type: "button", role: "tab", className: "sg-tab", title: name, "aria-selected": String(!shownSpecial && feed?.key === key), onClick: () => openFeed(key),
-    }, h("span", { className: "sg-tab-label" }, name));
+    const pickFeed = (index, key) => {
+      saveSettings({ feeds: withFeed(feedSettings, index, key) });
+      if (!key) return;
+      setSpecialOpen(false);
+      setChosen(key);
+    };
+    const specialFeed = special && {
+      label: special.kind === "filter" ? special.name : special.kind === "find" ? special.text : "More like this",
+      ml: special.kind !== "filter", open: specialOpen,
+      onShow: () => (specialOpen ? setSeed(newSeed()) : setSpecialOpen(true)),
+      onClose: () => setSpecial(null),
+    };
 
     useEffect(() => {
       const root = document.documentElement.style;
@@ -4493,15 +4552,10 @@
       h("div", { className: `sg-reel-bar${barHidden && !showSettings && tourStep === null ? " sg-bar-hidden" : ""}` },
         barReady && h("div", { className: "sg-panel sg-panel-in" },
         h("div", { className: "sg-panel-row" },
-        h("div", { className: "sg-tabs", role: "tablist", ref: tabsRef },
-          tabs.map(tabButton),
-          special && h("button", {
-            type: "button", role: "tab", className: "sg-tab sg-tab-similar", "aria-selected": String(specialOpen),
-            title: special.kind === "filter" ? special.name : special.kind === "find" ? special.text : "More like this",
-            onClick: () => (specialOpen ? setSeed(newSeed()) : setSpecialOpen(true)),
-          },
-            h("span", { className: `sg-tab-label${special.kind === "filter" ? "" : " sg-ml-text"}` }, special.kind === "filter" ? special.name : special.kind === "find" ? special.text : "More like this"))),
-        h(SearchBox, { inputRef: searchInput, visual: Boolean(caps?.search), saved: savedOptions, hides: searchHides, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch }),
+        h(FeedTabs, {
+          tabs, settings: feedSettings, savedFilters, feedKey: shownSpecial ? null : feed?.key, onOpen: openFeed, onPick: pickFeed,
+        }),
+        h(SearchBox, { inputRef: searchInput, feed: specialFeed, visual: Boolean(caps?.search), saved: savedOptions, hides: searchHides, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch }),
         h("div", { className: "sg-panel-actions" },
             h(Button, {
               variant: "secondary", className: "sg-icon-button", onClick: toggleFull,

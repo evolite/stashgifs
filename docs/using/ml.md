@@ -12,7 +12,7 @@ A feed picked for you. It's the first tab while ML is on.
 - **What you watch here**, in any feed: a post you watch longer than most posts of a similar length (your top fifth for that length) counts as liked by how it looks, so short clips aren't favoured just for being easy to finish. Until it has seen 20 posts of a length, watching to the end or looping counts. A liked post brings a few look-alikes into the next pages. Skipping counts for nothing. The next For you page sends them to StashNet, which keeps them for everyone using this Stash.
 - **What you rate low**: your bottom tenth of ratings is a dislike. For you shows posts that look like it later, and for your bottom twentieth leaves out ones that look almost the same. A rating in between counts for nothing. A low rating wins over O's.
 - StashNet keeps how each of these looks, so they still count after you delete the post. **Forget my taste** under Visual search on **Settings → Tools → StashNet** clears them.
-- Until you've liked something, and while StashNet is still indexing, For you shows the same mix as Everything. In a small library, once it has shown every pick it carries on with that mix too.
+- Until you've liked something, and while StashNet is still indexing, For you shows the same mix as All. In a small library, once it has shown every pick it carries on with that mix too.
 
 ### What each page is made of
 

@@ -35,7 +35,7 @@
   function tourSteps({ similar, faces }) {
     return [
       { icon: Solid.faCompass, title: "Take a quick tour?", text: "See the feeds, search, posts and settings in about a minute.", skip: "No", next: "Yes" },
-      { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. For you (with ML) and Everything are always there; pick up to two more in Settings. Click the open tab again for a fresh shuffle." },
+      { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. Up to two are yours: change them with ▾. For you (with ML) and All are always there. Click the open tab again for a fresh shuffle." },
       { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", text: `Find tags, performers, studios and saved filters.${keyHint("Press / to jump here.")}` },
       { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", text: `Use these to interact with the post: favorite it, edit its tags and performers, add an O, rate it, or open it in Stash.${keyHint("Hover a button to see its key.")}` },
       ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", text: "The wand fills the feed with posts that look like this one. S does the same." }] : []),

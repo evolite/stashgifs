@@ -158,20 +158,22 @@
     return extra([settings.defaultFilter]);
   }
 
+  function feedTab(settings, savedFilters, favorite, key) {
+    if (key === "favorites") return favorite ? { key, name: "Favorites", search: { tags: [[favorite.id, favorite.name]] } } : null;
+    if (key.startsWith("search:")) {
+      const search = (settings.savedSearches || []).find((saved) => `search:${saved.id}` === key);
+      return search ? { key, name: search.name, search } : null;
+    }
+    if (key.startsWith("filter:")) {
+      const saved = (savedFilters || []).find((filter) => `filter:${filter.id}` === key);
+      return saved ? { key, name: saved.name, savedFilter: { id: saved.id, mode: saved.mode } } : null;
+    }
+    return null;
+  }
+
   function feedTabs(settings, forYou, savedFilters, favorite) {
-    const tabs = chosenFeeds(settings).flatMap((key) => {
-      if (key === "favorites") return favorite ? [{ key, name: "Favorites", search: { tags: [[favorite.id, favorite.name]] } }] : [];
-      if (key.startsWith("search:")) {
-        const search = (settings.savedSearches || []).find((saved) => `search:${saved.id}` === key);
-        return search ? [{ key, name: search.name, search }] : [];
-      }
-      if (key.startsWith("filter:")) {
-        const saved = (savedFilters || []).find((filter) => `filter:${filter.id}` === key);
-        return saved ? [{ key, name: saved.name, savedFilter: { id: saved.id, mode: saved.mode } }] : [];
-      }
-      return [];
-    });
-    return [...(forYou ? [{ key: "foryou", name: "For you" }] : []), ...tabs, { key: "all", name: "Everything" }];
+    const mine = chosenFeeds(settings).map((key, slot) => ({ ...feedTab(settings, savedFilters, favorite, key), slot })).filter((tab) => tab.key);
+    return [...mine, ...(forYou ? [{ key: "foryou", name: "For you" }] : []), { key: "all", name: "All" }];
   }
 
   const idsOf = (pairs) => (pairs || []).map(([id]) => String(id));

@@ -178,7 +178,7 @@
     return on && found.text === text.trim() ? found.titles : [];
   }
 
-  function SearchBox({ inputRef, visual, saved, hides, selected, markerTitles, onPick }) {
+  function SearchBox({ inputRef, feed, visual, saved, hides, selected, markerTitles, onPick }) {
     const client = useApolloClient();
     const [text, setText] = useState("");
     const [open, setOpen] = useState(false);
@@ -242,10 +242,14 @@
     let index = -1;
     const listId = "sg-search-list";
     const showMenu = open && options.length > 0;
-    return h("div", { className: `sg-search${text ? " sg-has-text" : ""}` },
+    return h("div", { className: `sg-search sg-pill${text ? " sg-has-text" : ""}${feed ? " sg-has-feed" : ""}` },
       h(Icon, { icon: Solid.faMagnifyingGlass, className: "sg-search-icon" }),
+      feed && h(Badge, { variant: feed.open ? "primary" : "secondary", className: "sg-search-feed" },
+        h("button", { type: "button", className: `sg-search-feed-name${feed.ml && !feed.open ? " sg-ml-text" : ""}`, title: feed.label, onClick: feed.onShow }, feed.label),
+        h("button", { type: "button", className: "sg-chip-remove", "aria-label": `Close ${feed.label}`, title: "Close", onClick: feed.onClose },
+          h(Icon, { icon: Solid.faXmark }))),
       h("input", {
-        ref: inputRef, type: "search", className: "form-control sg-pill sg-search-input", value: text,
+        ref: inputRef, type: "search", className: "form-control sg-search-input", value: text,
         "aria-label": visual ? "Search anything" : "Search", autoComplete: "off",
         role: "combobox", "aria-expanded": String(showMenu), "aria-controls": listId, "aria-autocomplete": "list",
         "aria-activedescendant": showMenu ? `${listId}-${highlight}` : undefined,
@@ -575,18 +579,18 @@
     const update = useUpdate(client, running);
     const whatsNew = useWhatsNew();
     const barReady = ready && settingsLoaded;
-    const tabsRef = useRef(null);
-    useEffect(() => {
-      const box = tabsRef.current;
-      const tab = box?.querySelector('[aria-selected="true"]');
-      if (!box || !tab || box.scrollWidth <= box.clientWidth) return;
-      const [boxAt, tabAt] = [box.getBoundingClientRect(), tab.getBoundingClientRect()];
-      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      box.scrollTo({ left: box.scrollLeft + tabAt.left - boxAt.left - (boxAt.width - tabAt.width) / 2, behavior: calm ? "auto" : "smooth" });
-    }, [feed?.key, barReady, special]);
-    const tabButton = ({ key, name }) => h("button", {
-      key, type: "button", role: "tab", className: "sg-tab", title: name, "aria-selected": String(!shownSpecial && feed?.key === key), onClick: () => openFeed(key),
-    }, h("span", { className: "sg-tab-label" }, name));
+    const pickFeed = (index, key) => {
+      saveSettings({ feeds: withFeed(feedSettings, index, key) });
+      if (!key) return;
+      setSpecialOpen(false);
+      setChosen(key);
+    };
+    const specialFeed = special && {
+      label: special.kind === "filter" ? special.name : special.kind === "find" ? special.text : "More like this",
+      ml: special.kind !== "filter", open: specialOpen,
+      onShow: () => (specialOpen ? setSeed(newSeed()) : setSpecialOpen(true)),
+      onClose: () => setSpecial(null),
+    };
 
     useEffect(() => {
       const root = document.documentElement.style;
@@ -623,15 +627,10 @@
       h("div", { className: `sg-reel-bar${barHidden && !showSettings && tourStep === null ? " sg-bar-hidden" : ""}` },
         barReady && h("div", { className: "sg-panel sg-panel-in" },
         h("div", { className: "sg-panel-row" },
-        h("div", { className: "sg-tabs", role: "tablist", ref: tabsRef },
-          tabs.map(tabButton),
-          special && h("button", {
-            type: "button", role: "tab", className: "sg-tab sg-tab-similar", "aria-selected": String(specialOpen),
-            title: special.kind === "filter" ? special.name : special.kind === "find" ? special.text : "More like this",
-            onClick: () => (specialOpen ? setSeed(newSeed()) : setSpecialOpen(true)),
-          },
-            h("span", { className: `sg-tab-label${special.kind === "filter" ? "" : " sg-ml-text"}` }, special.kind === "filter" ? special.name : special.kind === "find" ? special.text : "More like this"))),
-        h(SearchBox, { inputRef: searchInput, visual: Boolean(caps?.search), saved: savedOptions, hides: searchHides, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch }),
+        h(FeedTabs, {
+          tabs, settings: feedSettings, savedFilters, feedKey: shownSpecial ? null : feed?.key, onOpen: openFeed, onPick: pickFeed,
+        }),
+        h(SearchBox, { inputRef: searchInput, feed: specialFeed, visual: Boolean(caps?.search), saved: savedOptions, hides: searchHides, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch }),
         h("div", { className: "sg-panel-actions" },
             h(Button, {
               variant: "secondary", className: "sg-icon-button", onClick: toggleFull,

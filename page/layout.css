@@ -106,20 +106,82 @@ body.sg-reel-full {
 .sg-panel-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--sg-bar-gap);
   min-width: 0;
 }
 
 .sg-tabs {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  flex-shrink: 1;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
+  gap: var(--sg-bar-gap);
+  flex-shrink: 0;
   padding: 0.25rem 0;
 }
+
+.sg-tabs-divider {
+  flex: none;
+  width: 1px;
+  height: 1rem;
+  background: var(--sg-line);
+}
+
+.sg-feed-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sg-bar-gap-tight);
+  flex: none;
+  width: var(--sg-feed-slot);
+}
+
+.sg-feed-slot .sg-tab {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: none;
+}
+
+.sg-feed-slot .btn.sg-feed-toggle,
+.sg-feed-slot .btn.sg-feed-add {
+  display: inline-flex;
+  align-items: center;
+  height: var(--sg-search-height);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--sg-on-video-muted);
+  text-decoration: none;
+}
+
+.sg-feed-slot .btn.sg-feed-toggle {
+  flex: none;
+  font-size: 0.7rem;
+}
+
+.sg-feed-slot .btn.sg-feed-add {
+  gap: var(--sg-bar-gap-tight);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.sg-feed-slot .btn.sg-feed-toggle::after,
+.sg-feed-slot .btn.sg-feed-add::after { display: none; }
+
+.sg-feed-slot .btn.sg-feed-toggle:is(:hover, :focus-visible, [aria-expanded="true"]),
+.sg-feed-slot .btn.sg-feed-add:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--sg-on-video);
+}
+
+.sg-feed-menu.dropdown-menu {
+  min-width: 260px;
+  max-height: min(60vh, 480px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.35rem;
+  scrollbar-width: thin;
+}
+
+.sg-feed-menu .dropdown-item.disabled { color: var(--sg-on-video-faint); }
+.sg-feed-menu .sg-feed-remove.dropdown-item { color: var(--sg-danger); }
 
 .sg-tab {
   display: inline-flex;
@@ -175,6 +237,7 @@ body.sg-reel-full {
 }
 
 .sg-panel-actions .btn.sg-icon-button:focus-visible,
+.sg-feed-slot .btn:focus-visible,
 .sg-tab:focus-visible {
   outline: 2px solid var(--sg-accent);
   outline-offset: 2px;
@@ -199,6 +262,11 @@ body.sg-reel-full {
     padding: 0.4rem;
   }
 
+  .sg-reel-bar {
+    --sg-bar-gap: 0.75rem;
+    --sg-feed-slot: 6.5rem;
+  }
+
   .sg-panel-row {
     flex-wrap: wrap;
     justify-content: center;
@@ -206,17 +274,11 @@ body.sg-reel-full {
   }
 
   .sg-tabs {
-    max-width: 100%;
-    padding: 0.25rem 0.6rem;
     flex-basis: 100%;
-    -webkit-mask: linear-gradient(to right, transparent, var(--sg-black) 0.6rem, var(--sg-black) calc(100% - 0.6rem), transparent);
-    mask: linear-gradient(to right, transparent, var(--sg-black) 0.6rem, var(--sg-black) calc(100% - 0.6rem), transparent);
+    justify-content: center;
   }
 
-  .sg-tabs > :first-child { margin-left: auto; }
-  .sg-tabs > :last-child { margin-right: auto; }
-
-  .sg-reel-bar .sg-search {
+  .sg-reel-bar .sg-search.sg-pill {
     flex: 1 1 0;
     width: auto;
     min-width: 0;
@@ -500,35 +562,17 @@ body.sg-reel-full {
 }
 
 @media (min-width: 761px) and (max-width: 1000px) {
-  .sg-reel-bar .sg-search {
-    width: var(--sg-pill-height);
-    min-width: var(--sg-pill-height);
+  .sg-reel-bar .sg-search:not(:focus-within, .sg-has-text, .sg-has-feed) {
+    --sg-search-width: var(--sg-search-height);
+    justify-content: center;
+    padding: 0;
   }
 
-  .sg-reel-bar .sg-search .sg-search-icon {
-    left: 50%;
-    transform: translate(-50%, -50%);
-  }
-
-  .sg-reel-bar .sg-search .sg-search-input.form-control {
+  .sg-reel-bar .sg-search:not(:focus-within, .sg-has-text, .sg-has-feed) .sg-search-input.form-control {
+    position: absolute;
+    inset: 0;
     padding: 0;
     color: transparent;
     cursor: pointer;
-  }
-
-
-  .sg-reel-bar .sg-search:is(:focus-within, .sg-has-text) {
-    width: 260px;
-  }
-
-  .sg-reel-bar .sg-search:is(:focus-within, .sg-has-text) .sg-search-icon {
-    left: 0.85rem;
-    transform: translateY(-50%);
-  }
-
-  .sg-reel-bar .sg-search:is(:focus-within, .sg-has-text) .sg-search-input.form-control {
-    padding: 0 0.9rem 0 2.25rem;
-    color: var(--sg-on-video);
-    cursor: text;
   }
 }

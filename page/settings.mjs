@@ -82,24 +82,19 @@
     const TagSelect = component("TagSelect");
     const GalleryIDSelect = component("GalleryIDSelect");
     const feedSlots = Array.from({ length: EXTRA_FEEDS }, (_, index) => chosenFeeds(settings)[index] ?? "");
-    const FILTER_KINDS = { SCENE_MARKERS: "markers", SCENES: "scenes", IMAGES: "images" };
     const feedChoices = (index) => [
       ["", "None"],
       ["favorites", "Favorites"],
       ["My searches (all types)", (settings.savedSearches || []).map((search) => [`search:${search.id}`, search.name])],
       ["Stash filters (one type each)", (savedFilters || []).map((saved) => [`filter:${saved.id}`, `${saved.name} (${FILTER_KINDS[saved.mode]})`])],
     ];
-    const pickFeed = (index, value) => {
-      const feeds = [...new Set(feedSlots.map((slot, slotIndex) => (slotIndex === index ? value : slot)).filter(Boolean))];
-      onSave({ feeds: feeds.length > 0 ? feeds : ["all"] });
-    };
 
     return [
       ["Content", [
         ["Feeds", [
-          row("feeds", "Your feeds", "Up to two, next to For you and Everything.",
+          row("feeds", "Your feeds", "Up to two tabs, left of For you and All. ▾ on a tab changes it too.",
             () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
-              select(value, feedChoices(index), (next) => pickFeed(index, next), `Feed ${index + 1}`))),
+              select(value, feedChoices(index), (next) => onSave({ feeds: withFeed(settings, index, next) }), `Feed ${index + 1}`))),
               (settings.savedSearches || []).length + (savedFilters || []).length === 0 && h("p", { className: "sg-settings-empty" },
                 "Nothing to pick yet: add tags or performers in the search box and click Save, or save a marker, scene or image filter in Stash."))),
         ]],

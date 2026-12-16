@@ -7,7 +7,7 @@ One endless, looping feed of your library. Nothing leaves your network.
 ## What you get
 
 - **One endless feed** of markers, short videos, images and GIFs, random scenes and scene previews.
-- **Feed tabs:** up to two of your own feeds next to **Everything**.
+- **Feed tabs:** up to two of your own feeds next to **For you** and **All**.
 - **Search:** by tags, performers, studios and marker titles, and save your searches.
 - **Quick actions:** favorite, rate, O-count and edit tags on any post.
 - **Optional ML:** visual search, performer suggestions and a **For you** feed, through [StashNet](https://github.com/evolite/stashnet).
