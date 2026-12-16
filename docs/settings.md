@@ -6,7 +6,7 @@ Open them with the gear button in the top bar. They're saved in Stash. Use the s
 
 | Setting | What it does | Default |
 |---|---|---|
-| Your feeds | Up to two tabs of your own, left of For you and All; ▾ on a tab changes it too. Favorites shows everything with your StashGifs favorite tag. My searches mix every type you have on; a Stash filter shows one type in its own order ([compare](using/feeds.md#my-searches-or-stash-filters)). | Two of your Stash filters, picked at random |
+| Your feeds | Up to two tabs of your own, left of For you and Feed; ▾ on a tab changes it too. Favorites shows everything with your StashGifs favorite tag. My searches mix every type you have on; a Stash filter shows one type in its own order ([compare](using/feeds.md#my-searches-or-stash-filters)). | Two of your Stash filters, picked at random |
 | Markers | Scene marker clips. | On |
 | — Play to scene end | Keeps playing after the marker until the scene ends. | Off |
 | Shorts | Short videos, played in full. | On |

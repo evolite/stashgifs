@@ -92,7 +92,7 @@
     return [
       ["Content", [
         ["Feeds", [
-          row("feeds", "Your feeds", "Up to two tabs, left of For you and All. ▾ on a tab changes it too.",
+          row("feeds", "Your feeds", "Up to two tabs, left of For you and Feed. ▾ on a tab changes it too.",
             () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
               select(value, feedChoices(index), (next) => onSave({ feeds: withFeed(settings, index, next) }), `Feed ${index + 1}`))),
               (settings.savedSearches || []).length + (savedFilters || []).length === 0 && h("p", { className: "sg-settings-empty" },

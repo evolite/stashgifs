@@ -18,9 +18,9 @@ If you see **Nothing here yet.**, check:
 
 Install [StashNet](https://github.com/evolite/stashnet). If the ML settings are greyed out, turn on **Settings → ML → ML features**.
 
-## Why does For you look like All?
+## Why does For you look like Feed?
 
-For you picks posts that look like the ones you like, from StashNet's visual search index. Until you've liked something, while the index is still being built (**Settings → Tools → StashNet**), or once it has shown every pick in a small library, it carries on with the same mix as All. See [how For you learns](using/ml.md#how-it-learns).
+For you picks posts that look like the ones you like, from StashNet's visual search index. Until you've liked something, while the index is still being built (**Settings → Tools → StashNet**), or once it has shown every pick in a small library, it carries on with the same mix as Feed. See [how For you learns](using/ml.md#how-it-learns).
 
 ## How do I get Stash's menu back?
 

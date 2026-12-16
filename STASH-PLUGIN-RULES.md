@@ -49,11 +49,12 @@ How the GIFs page is built. It's a viewer: media first, controls floating over i
   mode drops blur and continuous animation.
 - **Don't interrupt watching**: typing in the search box doesn't pause the post; hover cards don't pause it; a click
   that closes a card doesn't also pause it.
-- **Filtering always shows All**: clicking a tag, performer or studio, or picking one in search, switches to the All
-  feed. Tabs read: the user's two feed slots, then For you and All. A visual search, More like this or a picked Stash
+- **Filtering always shows Feed**: clicking a tag, performer or studio, or picking one in search, switches to the
+  Feed tab (everything mixed). Tabs read: the user's two feed slots, then For you and Feed. A visual search, More like this or a picked Stash
   filter lives in the search box, not as a tab.
-- **The bar never jumps**: feed slots and the search box have fixed widths (`--sg-feed-slot`, `--sg-search-width`),
-  and every gap in the bar is `--sg-bar-gap`, so opening, closing or swapping a feed moves nothing.
+- **Even spacing, no jumps**: every gap in the bar is `--sg-bar-gap`; a feed slot is as wide as its name, up to
+  `--sg-feed-slot`; the search box has a fixed width (`--sg-search-width`) and holds the temporary feed, so opening
+  or closing one moves nothing. Only swapping one of your feeds can change the bar's width.
 - **Saved filters keep their own sort order.** Random sorts get a fresh shuffle per visit.
 - **Things that drop into place must share one box**: an element that replaces another (a new performer into the
   "Who's this?" circle) uses exactly the same box rules, so nothing jumps.

@@ -173,7 +173,7 @@
 
   function feedTabs(settings, forYou, savedFilters, favorite) {
     const mine = chosenFeeds(settings).map((key, slot) => ({ ...feedTab(settings, savedFilters, favorite, key), slot })).filter((tab) => tab.key);
-    return [...mine, ...(forYou ? [{ key: "foryou", name: "For you" }] : []), { key: "all", name: "All" }];
+    return [...mine, ...(forYou ? [{ key: "foryou", name: "For you" }] : []), { key: "all", name: "Feed" }];
   }
 
   const idsOf = (pairs) => (pairs || []).map(([id]) => String(id));
