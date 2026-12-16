@@ -3415,7 +3415,7 @@
         asking?.later && suggested?.image_url && h("button", {
           type: "button", className: "sg-faces-mini sg-glass", onClick: askFaces, title: `Is this ${suggested.name}? Click to answer`, "aria-label": `Is this ${suggested.name}? Click to answer`,
         }, h("img", { src: suggested.image_url, alt: "" })),
-        h("div", { className: "sg-post-title" },
+        h("div", { className: `sg-post-title${editing ? " sg-editing" : ""}` },
           !editing && display.title && shownTitle && h(Link, { to: post.link }, shownTitle),
           !editing && display.markerTitles && markerTitle && h("button", {
             type: "button", className: "sg-marker-title", onClick: () => onFilter?.("marker", { name: markerTitle }),
