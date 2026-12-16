@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.2.1","items":["Saved filters that use Organized, Orientation, Is missing and similar fields load again"]};
+  const WHATS_NEW = {"version":"11.3.0","items":["Opens with Stash's menu after this update (pick Full screen again in Settings → Display → Open)","Who's this? shows a real confidence for every suggestion, a clear \"No photo\" state and face-on photos first","Half stars: click the left half of a star","Performer pictures no longer flash empty when you scroll back"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;

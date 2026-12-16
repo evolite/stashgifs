@@ -11,6 +11,32 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.3.0] - 2026-12-16
+
+### Highlights
+
+- Opens with Stash's menu after this update (pick Full screen again in Settings → Display → Open)
+- Who's this? shows a real confidence for every suggestion, a clear "No photo" state and face-on photos first
+- Half stars: click the left half of a star
+- Performer pictures no longer flash empty when you scroll back
+
+### Features
+
+- After this update the GIFs page opens with Stash's menu once; Settings → Display → Open is reset to With Stash's menu, and a later choice sticks.
+- With half or finer star ratings, clicking the left part of a star sets that part; clicking the rating you have clears it.
+- "Set the studio automatically" also replaces a host studio like RedGifs when the watermark names a studio in Stash, and says so.
+- Auto-scroll and Settings fill with your theme's colour while on.
+
+### Bug Fixes
+
+- Who's this? keeps the real face score when a handle is read on screen (at least 90%, not 99%), and the confidence chip says how it's made up.
+- People found only by a name or @handle on screen get a confidence.
+- Who's this? shows "No photo" when there is none, shows face-on StashDB and FansDB photos first, and Let me check keeps the photo you were on.
+- Performer pictures show the first letter while loading and no longer flash empty when you scroll back; performers without a photo show their letter.
+- The editor shows the post's tags and tag search when "Add only from suggestions" is on.
+- Edit mode has no extra done buttons, and the studio, performer and tag fields line up.
+- The rating picker and volume slider are the same panel, line up with each other and stay put when you rate.
+
 ## [11.2.1] - 2026-12-16
 
 ### Highlights
