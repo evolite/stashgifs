@@ -10,7 +10,7 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 |---|---|---|
 | Open | Full screen, With Stash's menu, or As I left it. | With Stash's menu |
 | Lite mode | Turns off blur and animations so the page runs smoothly on slow devices. **Automatic** turns it on for slow devices and when your system asks for less motion; **On** and **Off** force it. Saved in each browser. | Automatic |
-| Watch history | Updates play count, play time and resume time in Stash, like Stash's own player. Follows Stash's **Track activity** and **Minimum play percent** settings. Images aren't counted. | On |
+| Watch history | Adds what you watch to Stash's play count, play time and resume point, like Stash's own player. See [Watch history](#watch-history) below. | On |
 
 ## Content
 
@@ -86,3 +86,14 @@ These need ML: see [General](#general).
 | — Set the studio automatically (StashNet) | When a post has no studio, or only its host's (like RedGifs), and its watermark names a studio in Stash, sets it without asking. | Off |
 | Add only from suggestions (StashNet) | Hides the + after the tags, so you add from the ML suggestions. The editor (E) still has search. | Off |
 
+
+
+## Watch history
+
+With **Watch history** on, StashGifs tells Stash what you watched:
+
+- **Scenes, short videos and snippets** count a play after 3 seconds of playback, or after Stash's **Minimum play percent** of the scene if that's longer. Their play time and resume point are saved every 30 seconds and when you scroll on.
+- **Markers** add play time and a resume point at the marker's spot in the scene, but no play, so they don't move scenes up in Stash's recently watched.
+- **Images and GIF images** aren't recorded.
+- Time paused, loading or in another tab doesn't count. Scrolling back to a post counts it again.
+- With **Track activity** off in Stash's Settings → Interface, nothing is recorded, whatever this switch says.

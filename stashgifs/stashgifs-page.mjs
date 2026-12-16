@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.5.2","items":["Watching a post now updates the scene's play count, play time and resume point in Stash (turn off with Watch history)"]};
+  const WHATS_NEW = {"version":"11.5.2","items":["Watching a post adds to its scene's play time and play count in Stash again"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
@@ -3973,7 +3973,13 @@
             () => select(lite, [["auto", "Automatic"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
         ["Stash", [
-          sw("trackWatchHistory", "Watch history", "Updates play count, play time and resume time in Stash, following Stash's own activity settings.", true),
+          sw("trackWatchHistory", "Watch history", "Adds what you watch to Stash's play count, play time and resume point.", true, { info: [
+            "Scenes, short videos and snippets count a play after 3 seconds, or after Stash's Minimum play percent of the scene if that's longer.",
+            "Markers add play time and a resume point at the marker's spot, but no play.",
+            "Images and GIF images aren't recorded.",
+            "Time paused, loading or in another tab doesn't count. Scrolling back to a post counts it again.",
+            "With Track activity off in Stash's settings, nothing is recorded.",
+          ] }),
         ]],
       ], h(MlNote, { net: stashNet })],
       ["Content", [
@@ -4085,7 +4091,9 @@
   function rowHint(item) {
     const warn = item.warn && h("span", { className: "sg-settings-warn" }, h(Icon, { icon: Solid.faTriangleExclamation }), " ", item.warn);
     const why = item.why && h("span", { className: "sg-settings-why" }, withStashNetLinks(item.why));
-    return why || warn ? h(React.Fragment, null, item.hint, item.hint && " ", why, warn) : item.hint;
+    const info = item.info && h("span", { className: "sg-settings-info" }, h(Icon, { icon: Solid.faCircleInfo }),
+      h("ul", null, item.info.map((line) => h("li", { key: line }, line))));
+    return why || warn || info ? h(React.Fragment, null, item.hint, item.hint && " ", why, warn, info) : item.hint;
   }
 
   function rowHeading(item) {

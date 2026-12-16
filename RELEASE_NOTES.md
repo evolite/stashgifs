@@ -15,7 +15,7 @@ A version without a section gets a one-line "maintenance release" note.
 
 ### Highlights
 
-- Watching a post now updates the scene's play count, play time and resume point in Stash (turn off with Watch history)
+- Watching a post adds to its scene's play time and play count in Stash again
 
 ### Bug Fixes
 

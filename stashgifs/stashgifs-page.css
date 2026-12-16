@@ -1018,6 +1018,9 @@ body.sg-reel-full {
 .sg-callout.sg-callout a.sg-ml-badge { text-decoration: none; }
 .sg-settings-warn { display: block; margin-top: 0.15rem; color: var(--sg-text); }
 .sg-settings-warn .svg-inline--fa { color: var(--sg-accent); }
+.sg-settings-info { display: flex; gap: 0.5rem; margin-top: 0.4rem; padding: 0.5rem 0.75rem; border-radius: var(--sg-radius-small); background: var(--sg-hover); color: var(--sg-text); }
+.sg-settings-info .svg-inline--fa { flex: 0 0 auto; margin-top: 0.2rem; color: var(--sg-accent); }
+.sg-settings-info ul { margin: 0; padding-left: 1rem; }
 .sg-settings-why { display: block; margin-top: 0.15rem; color: var(--sg-danger); }
 .sg-callout-status { margin: 0.6rem 0 0; opacity: 0.7; }
 .sg-callout-icon { flex: 0 0 auto; margin-top: 0.15rem; color: var(--sg-accent); }
