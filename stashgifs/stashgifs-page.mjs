@@ -3978,12 +3978,11 @@
             () => select(lite, [["auto", "Automatic"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
         ["Stash", [
-          sw("trackWatchHistory", "Watch history", "Adds what you watch to Stash's play count, play time and resume point.", true, { infoTitle: "What counts", info: [
-            "Scenes, short videos and snippets count a play after 3 seconds, or after Stash's Minimum play percent of the scene if that's longer.",
-            "Markers add play time and a resume point at the marker's spot, but no play.",
-            "Images and GIF images aren't recorded.",
-            "Time paused, loading or in another tab doesn't count. Scrolling back to a post counts it again.",
-            "With Track activity off in Stash's settings, nothing is recorded.",
+          sw("trackWatchHistory", "Watch history", "Saves plays, play time and resume points to Stash.", true, { infoTitle: "What counts", info: [
+            "A play counts after 3 seconds, or after Stash's Minimum play percent if that's longer.",
+            "Markers add play time and a resume point, but no play.",
+            "Paused or loading time doesn't count.",
+            "Stash's Track activity setting turns it off too.",
           ] }),
         ]],
       ], h(MlNote, { net: stashNet })],
