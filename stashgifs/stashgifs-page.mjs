@@ -3674,6 +3674,9 @@
       [Solid.faTableList, ["What shows ", bold("on each post")]],
       [Solid.faLightbulb, ["When performers, tags and studios are ", bold("suggested"), " ", h(MlBadge)]],
     ], true],
+    ["Advanced", "For tags kept apart by scene and performer:", [
+      [Solid.faTags, ["Whether ", bold("scene and performer tags"), " count for excluded tags and show on posts"]],
+    ]],
     ["Shortcuts", "Every keyboard shortcut.", [
       [Solid.faArrowPointer, ["Buttons show theirs when you ", bold("hover"), " them"]],
     ]],
@@ -4035,9 +4038,6 @@
             value: (Array.isArray(settings.excludedTagNames) ? settings.excludedTagNames : ["VR"]).join(", "), placeholder: "VR, POV",
             onCommit: (text) => onSave({ excludedTagNames: text.split(",").map((name) => name.trim()).filter(Boolean) }),
           })),
-          chips("excludeAlso", "Excluded tags also checks", "",
-            [["excludeSceneTags", "The marker's scene tags", true], ["excludePerformerTags", "Performer tags", false]],
-            { warn: keptApart("An excluded tag on a scene then hides all its markers, and one on a performer hides every post they're in. ") }),
         ]],
         ["Search", [
           sw("searchMarkersByName", "Marker title search", ""),
@@ -4052,9 +4052,6 @@
             [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false], ["showPerformerPlaceholderText", "\"Add performer\" text", true]]),
           chips("showPerformers", "Show performers", "Performers without a gender always show.",
             [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
-          chips("showMoreTags", "Also show tags from", "Added after the post's own tags, skipping ones it already has. Only on the post: nothing changes in your Stash.",
-            [["showSceneTags", "The marker's scene", false], ["showPerformerTags", "Performers", false]],
-            { warn: keptApart() }),
         ]],
         ["Suggestions", [
           row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the empty circle after the performers. Automatically: it also looks by itself while a post plays.",
@@ -4073,6 +4070,16 @@
             ml("any", { off: !(on("aiTagSuggestions") || on("aiPerformerSuggestions")) })),
         ]],
       ], h(ThemeNote)],
+      ["Advanced", [
+        ["Tags", [
+          chips("excludeAlso", "Excluded tags also checks", "",
+            [["excludeSceneTags", "The marker's scene tags", true], ["excludePerformerTags", "Performer tags", false]],
+            { warn: keptApart("An excluded tag on a scene then hides all its markers, and one on a performer hides every post they're in. ") }),
+          chips("showMoreTags", "Also show tags from", "Added after the post's own tags, skipping ones it already has. Only on the post: nothing changes in your Stash.",
+            [["showSceneTags", "The marker's scene", false], ["showPerformerTags", "Performers", false]],
+            { warn: keptApart() }),
+        ]],
+      ]],
       ["Shortcuts", SHORTCUTS.map(([group, keys]) => [group, keys.flatMap((key) => ({ rating: ratingKeys(rating), o: [["O", prefs.sfw ? "Like" : "Add to o-count"]] }[key] ?? [key])).map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
     ];
   }
