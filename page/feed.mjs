@@ -362,7 +362,6 @@
     return unrated(filter, content.unrated);
   }
 
-  const sceneLink = (scene, start) => `/scenes/${scene.id}?t=${Math.floor(start)}`;
 
   function fromMarker(marker) {
     const scene = marker.scene;
@@ -373,7 +372,7 @@
       shownTags: [marker.primary_tag, ...marker.tags.filter((tag) => tag.id !== marker.primary_tag.id)],
       ownTags: marker.tags, tagLinkType: "scene_marker",
       target: { type: "marker", id: marker.id }, similar: { type: "marker", id: marker.id },
-      performers: scene.performers || [], studio: scene.studio, link: sceneLink(scene, marker.seconds),
+      performers: scene.performers || [], studio: scene.studio, link: stashPath.scene(scene.id, marker.seconds),
       rating100: scene.rating100 ?? null, oCount: scene.o_counter ?? 0, playCount: scene.play_count ?? 0, lastPlayed: Date.parse(scene.last_played_at) || 0,
     };
   }
@@ -385,7 +384,7 @@
       scene, start, end: length ? start + length : null, clip: kind === "preview" ? scene.paths.preview : null, poster: scene.paths.screenshot,
       shownTags: scene.tags || [], ownTags: scene.tags || [], tagLinkType: "scene",
       target: { type: "scene", id: scene.id }, similar: { type: "scene", id: scene.id, at: Math.floor(start) },
-      performers: scene.performers || [], studio: scene.studio, link: sceneLink(scene, start),
+      performers: scene.performers || [], studio: scene.studio, link: stashPath.scene(scene.id, start),
       rating100: scene.rating100 ?? null, oCount: scene.o_counter ?? 0, playCount: scene.play_count ?? 0, lastPlayed: Date.parse(scene.last_played_at) || 0,
     };
   }
@@ -404,7 +403,7 @@
       scene: null, image, isVideo, media: image.paths.image, poster: image.paths.thumbnail,
       shownTags: image.tags || [], ownTags: image.tags || [], tagLinkType: "image",
       target: { type: "image", id: image.id }, similar: { type: "image", id: image.id },
-      performers: image.performers || [], studio: image.studio, link: `/images/${image.id}`,
+      performers: image.performers || [], studio: image.studio, link: stashPath.image(image.id),
       rating100: image.rating100 ?? null, oCount: image.o_counter ?? 0, playCount: null,
     };
   }

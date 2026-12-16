@@ -11,6 +11,22 @@
   const FontAwesomeIcon = api.libraries.ReactFontAwesome.FontAwesomeIcon;
 
   const PATH = "/plugins/stashgifs";
+  const REPO_URL = "https://github.com/evolite/stashgifs";
+  const ISSUES_URL = `${REPO_URL}/issues`;
+  const NEW_ISSUE_URL = `${ISSUES_URL}/new`;
+  const RELEASES_URL = `${REPO_URL}/releases`;
+  const releaseUrl = (version) => `${RELEASES_URL}/tag/v${version}`;
+  const DISCOURSE_URL = "https://discourse.stashapp.cc/t/stashgifs/4259";
+  const STASHNET_TOPIC = "https://discourse.stashapp.cc/t/stashnet/23089";
+  const STASH_PLUGINS_PATH = "/settings?tab=plugins";
+  const stashPath = {
+    scene: (id, seconds) => `/scenes/${id}?t=${Math.floor(seconds)}`,
+    image: (id) => `/images/${id}`,
+    performer: (id) => `/performers/${id}`,
+    studio: (id) => `/studios/${id}`,
+    performerImage: (id, fallback = false) => `/performer/${id}/image${fallback ? "?default=true" : ""}`,
+  };
+  const stashBoxUrl = (origin, kind, id) => `${origin}/${kind}/${encodeURIComponent(id)}`;
   const PAGE = 12;
   const RECENT_SEEN = 100;
   const RECENT_PLAY_MS = 7 * 24 * 60 * 60 * 1000;

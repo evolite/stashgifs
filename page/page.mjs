@@ -78,7 +78,6 @@
 
 
   const SEEN_VERSION_KEY = "stashgifs-last-seen-version";
-  const RELEASES_URL = "https://github.com/evolite/stashgifs/releases";
   const versionAbove = (a, b) => {
     const [pa, pb] = [a, b].map((version) => String(version).split(".").map((part) => Number.parseInt(part, 10) || 0));
     const at = [0, 1, 2].find((index) => (pa[index] ?? 0) !== (pb[index] ?? 0));
@@ -128,9 +127,9 @@
             h("div", { className: "sg-whats-new-title" }, "What's new in ", h("strong", null, notes.version)),
             h("ul", null, notes.items.map((item) => h("li", { key: item }, withStashNetLinks(item)))),
             update && h("p", { className: "sg-whats-new-update" }, "StashGifs ", h("strong", null, update), " is out too: ",
-              h(Link, { to: "/settings?tab=plugins", onClick: done }, "update it in Settings → Plugins"), "."),
+              h(Link, { to: STASH_PLUGINS_PATH, onClick: done }, "update it in Settings → Plugins"), "."),
             h("div", { className: "sg-whats-new-foot" },
-              h("a", { href: `${RELEASES_URL}/tag/v${notes.version}`, target: "_blank", rel: "noopener noreferrer" }, "All release notes"),
+              h("a", { href: releaseUrl(notes.version), target: "_blank", rel: "noopener noreferrer" }, "All release notes"),
               h("span", { className: "sg-whats-new-actions" },
                 h(Button, { variant: "link", size: "sm", onClick: () => { done(); onTour(); } }, "Take the tour"),
                 h(Button, { variant: "primary", size: "sm", onClick: done }, "Got it")))))));

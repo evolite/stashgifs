@@ -257,9 +257,9 @@
   function matchLinks(match) {
     const sites = (match.stash_ids || []).flatMap((id) => {
       const site = siteOf(id.endpoint);
-      return site ? [{ label: site.label, href: `${site.origin}/performers/${encodeURIComponent(id.stash_id)}`, icon: `${site.origin}/favicon.ico` }] : [];
+      return site ? [{ label: site.label, href: stashBoxUrl(site.origin, "performers", id.stash_id), icon: `${site.origin}/favicon.ico` }] : [];
     });
-    return match.local ? [{ label: "Stash", to: `/performers/${match.id}` }, ...sites] : sites;
+    return match.local ? [{ label: "Stash", to: stashPath.performer(match.id) }, ...sites] : sites;
   }
   const scoreHue = (score) => Math.round(Math.min(1, Math.max(0, (score - 0.25) / 0.4)) * 120);
   const scoreColor = (score) => `hsl(${scoreHue(score)}, 65%, 42%)`;
@@ -270,7 +270,7 @@
       .data.findPerformers.performers[0];
     if (match.local) {
       const known = await client.query({ query: PERFORMER_BY_ID, variables: { id: match.id } }).then(({ data }) => data.findPerformer, () => null);
-      return { performer: known ?? { id: match.id, name: match.name, image_path: `/performer/${match.id}/image` }, created: false };
+      return { performer: known ?? { id: match.id, name: match.name, image_path: stashPath.performerImage(match.id) }, created: false };
     }
     const stashIds = match.stash_ids || [];
     for (const stashId of stashIds) {
@@ -324,12 +324,12 @@
     return portraitPools.get(key);
   }
   async function defaultPortrait(client, match, genders) {
-    if (match.local) return `/performer/${match.id}/image?default=true`;
+    if (match.local) return stashPath.performerImage(match.id, true);
     let pool = await portraitPool(client, genders);
     if (pool.length === 0 && genders?.length) pool = await portraitPool(client, null);
     if (pool.length === 0) return null;
     const hash = [...String(match.name || "")].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7);
-    return `/performer/${pool[hash % pool.length]}/image?default=true`;
+    return stashPath.performerImage(pool[hash % pool.length], true);
   }
 
   function Gallery({ pictures, index, onStep, contain, score, sources, name, placeholder, empty }) {
@@ -434,7 +434,7 @@
       setLookedAll(false);
       if (!shown) return undefined;
       startRef.current = null;
-      const quick = shown.image_url || (shown.local ? `/performer/${shown.id}/image` : null);
+      const quick = shown.image_url || (shown.local ? stashPath.performerImage(shown.id) : null);
       setLooks(quick ? [quick] : []);
       setDetails({});
       setPortrait(null);

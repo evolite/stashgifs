@@ -338,11 +338,11 @@
                   : h(Card, null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave, searching: Boolean(query) })))))))))),
       h(Modal.Footer, null,
         h("span", { className: "sg-settings-hint" }, version && h("span", { className: "sg-version" }, `StashGifs ${version} (`,
-            h("a", { href: `${RELEASES_URL}/tag/v${version}`, target: "_blank", rel: "noopener noreferrer" }, "what's new"), ")"),
-          update && h(React.Fragment, null, version && " · ", h(Link, { className: "sg-update", to: "/settings?tab=plugins", onClick: onClose }, `StashGifs ${update} is available`))),
+            h("a", { href: releaseUrl(version), target: "_blank", rel: "noopener noreferrer" }, "what's new"), ")"),
+          update && h(React.Fragment, null, version && " · ", h(Link, { className: "sg-update", to: STASH_PLUGINS_PATH, onClick: onClose }, `StashGifs ${update} is available`))),
         h(StashNetLink, { className: "btn btn-link", onClick: onClose }, "StashNet"),
         h(Button, { variant: "link", onClick: onTour }, "Take the tour"),
         h("a", { className: "btn btn-link", href: DISCOURSE_URL, target: "_blank", rel: "noreferrer" }, "Discourse"),
-        h("a", { className: "btn btn-link", href: "https://github.com/evolite/stashgifs/issues/new", target: "_blank", rel: "noreferrer" }, "Report an issue"),
+        h("a", { className: "btn btn-link", href: NEW_ISSUE_URL, target: "_blank", rel: "noreferrer" }, "Report an issue"),
         h(Button, { variant: "primary", onClick: onClose }, "Done")));
   }

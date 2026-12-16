@@ -13,6 +13,22 @@
   const FontAwesomeIcon = api.libraries.ReactFontAwesome.FontAwesomeIcon;
 
   const PATH = "/plugins/stashgifs";
+  const REPO_URL = "https://github.com/evolite/stashgifs";
+  const ISSUES_URL = `${REPO_URL}/issues`;
+  const NEW_ISSUE_URL = `${ISSUES_URL}/new`;
+  const RELEASES_URL = `${REPO_URL}/releases`;
+  const releaseUrl = (version) => `${RELEASES_URL}/tag/v${version}`;
+  const DISCOURSE_URL = "https://discourse.stashapp.cc/t/stashgifs/4259";
+  const STASHNET_TOPIC = "https://discourse.stashapp.cc/t/stashnet/23089";
+  const STASH_PLUGINS_PATH = "/settings?tab=plugins";
+  const stashPath = {
+    scene: (id, seconds) => `/scenes/${id}?t=${Math.floor(seconds)}`,
+    image: (id) => `/images/${id}`,
+    performer: (id) => `/performers/${id}`,
+    studio: (id) => `/studios/${id}`,
+    performerImage: (id, fallback = false) => `/performer/${id}/image${fallback ? "?default=true" : ""}`,
+  };
+  const stashBoxUrl = (origin, kind, id) => `${origin}/${kind}/${encodeURIComponent(id)}`;
   const PAGE = 12;
   const RECENT_SEEN = 100;
   const RECENT_PLAY_MS = 7 * 24 * 60 * 60 * 1000;
@@ -628,7 +644,6 @@
   const COLD_START = new Set(["nothing_liked", "index_empty"]);
   const TAG_LIMIT = 8;
 
-  const STASHNET_TOPIC = "https://discourse.stashapp.cc/t/stashnet/23089";
   const StashNetMissing = React.createContext(false);
   const stashNetMissing = (net) => Boolean(net?.fresh && net.problems?.all === "missing");
 
@@ -1286,9 +1301,9 @@
   function matchLinks(match) {
     const sites = (match.stash_ids || []).flatMap((id) => {
       const site = siteOf(id.endpoint);
-      return site ? [{ label: site.label, href: `${site.origin}/performers/${encodeURIComponent(id.stash_id)}`, icon: `${site.origin}/favicon.ico` }] : [];
+      return site ? [{ label: site.label, href: stashBoxUrl(site.origin, "performers", id.stash_id), icon: `${site.origin}/favicon.ico` }] : [];
     });
-    return match.local ? [{ label: "Stash", to: `/performers/${match.id}` }, ...sites] : sites;
+    return match.local ? [{ label: "Stash", to: stashPath.performer(match.id) }, ...sites] : sites;
   }
   const scoreHue = (score) => Math.round(Math.min(1, Math.max(0, (score - 0.25) / 0.4)) * 120);
   const scoreColor = (score) => `hsl(${scoreHue(score)}, 65%, 42%)`;
@@ -1299,7 +1314,7 @@
       .data.findPerformers.performers[0];
     if (match.local) {
       const known = await client.query({ query: PERFORMER_BY_ID, variables: { id: match.id } }).then(({ data }) => data.findPerformer, () => null);
-      return { performer: known ?? { id: match.id, name: match.name, image_path: `/performer/${match.id}/image` }, created: false };
+      return { performer: known ?? { id: match.id, name: match.name, image_path: stashPath.performerImage(match.id) }, created: false };
     }
     const stashIds = match.stash_ids || [];
     for (const stashId of stashIds) {
@@ -1353,12 +1368,12 @@
     return portraitPools.get(key);
   }
   async function defaultPortrait(client, match, genders) {
-    if (match.local) return `/performer/${match.id}/image?default=true`;
+    if (match.local) return stashPath.performerImage(match.id, true);
     let pool = await portraitPool(client, genders);
     if (pool.length === 0 && genders?.length) pool = await portraitPool(client, null);
     if (pool.length === 0) return null;
     const hash = [...String(match.name || "")].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7);
-    return `/performer/${pool[hash % pool.length]}/image?default=true`;
+    return stashPath.performerImage(pool[hash % pool.length], true);
   }
 
   function Gallery({ pictures, index, onStep, contain, score, sources, name, placeholder, empty }) {
@@ -1463,7 +1478,7 @@
       setLookedAll(false);
       if (!shown) return undefined;
       startRef.current = null;
-      const quick = shown.image_url || (shown.local ? `/performer/${shown.id}/image` : null);
+      const quick = shown.image_url || (shown.local ? stashPath.performerImage(shown.id) : null);
       setLooks(quick ? [quick] : []);
       setDetails({});
       setPortrait(null);
@@ -2133,7 +2148,6 @@
     return unrated(filter, content.unrated);
   }
 
-  const sceneLink = (scene, start) => `/scenes/${scene.id}?t=${Math.floor(start)}`;
 
   function fromMarker(marker) {
     const scene = marker.scene;
@@ -2144,7 +2158,7 @@
       shownTags: [marker.primary_tag, ...marker.tags.filter((tag) => tag.id !== marker.primary_tag.id)],
       ownTags: marker.tags, tagLinkType: "scene_marker",
       target: { type: "marker", id: marker.id }, similar: { type: "marker", id: marker.id },
-      performers: scene.performers || [], studio: scene.studio, link: sceneLink(scene, marker.seconds),
+      performers: scene.performers || [], studio: scene.studio, link: stashPath.scene(scene.id, marker.seconds),
       rating100: scene.rating100 ?? null, oCount: scene.o_counter ?? 0, playCount: scene.play_count ?? 0, lastPlayed: Date.parse(scene.last_played_at) || 0,
     };
   }
@@ -2156,7 +2170,7 @@
       scene, start, end: length ? start + length : null, clip: kind === "preview" ? scene.paths.preview : null, poster: scene.paths.screenshot,
       shownTags: scene.tags || [], ownTags: scene.tags || [], tagLinkType: "scene",
       target: { type: "scene", id: scene.id }, similar: { type: "scene", id: scene.id, at: Math.floor(start) },
-      performers: scene.performers || [], studio: scene.studio, link: sceneLink(scene, start),
+      performers: scene.performers || [], studio: scene.studio, link: stashPath.scene(scene.id, start),
       rating100: scene.rating100 ?? null, oCount: scene.o_counter ?? 0, playCount: scene.play_count ?? 0, lastPlayed: Date.parse(scene.last_played_at) || 0,
     };
   }
@@ -2175,7 +2189,7 @@
       scene: null, image, isVideo, media: image.paths.image, poster: image.paths.thumbnail,
       shownTags: image.tags || [], ownTags: image.tags || [], tagLinkType: "image",
       target: { type: "image", id: image.id }, similar: { type: "image", id: image.id },
-      performers: image.performers || [], studio: image.studio, link: `/images/${image.id}`,
+      performers: image.performers || [], studio: image.studio, link: stashPath.image(image.id),
       rating100: image.rating100 ?? null, oCount: image.o_counter ?? 0, playCount: null,
     };
   }
@@ -2941,7 +2955,7 @@
     const rated = tiers && performer.rating100 > 0;
     const verified = (performer.stash_ids || []).length > 0;
     return h("span", { className: `sg-performer${dropped ? " sg-dropped sg-drop" : ""}`, "data-sort-name": performer.name },
-      h(Link, { to: `/performers/${performer.id}`, onClickCapture: filterOnClick(onFilter, "performers", performer) },
+      h(Link, { to: stashPath.performer(performer.id), onClickCapture: filterOnClick(onFilter, "performers", performer) },
         h("div", null,
           (rated || performer.image_path || verified || dropped) && h("span", { className: "sg-face" },
             h("span", { className: `sg-face-initial sg-drop-media${showPhoto ? "" : " sg-ready"}`, "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
@@ -3476,7 +3490,7 @@
           editing && display.title && h(TitleBox, { value: title, placeholder: post.target.type === "marker" ? "Marker title" : "Title", onSave: saveTitle }),
           !editing && h("div", { className: "sg-post-studio" },
             display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
-              className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added sg-drop" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
+              className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added sg-drop" : ""}`, to: stashPath.studio(studio.id), onClickCapture: filterOnClick(onFilter, "studios", studio),
             }, h(StudioLogo, { studio }))),
             studioGuess?.id && h("button", {
               type: "button", className: "sg-studio-suggested", onClick: takeStudio,
@@ -3491,7 +3505,7 @@
               }, `+ ${studioGuess.name}`),
               h("span", { className: "sg-studio-pitch-new" }, "New"),
               newStudioSite && h("a", {
-                className: "sg-studio-pitch-link", href: `${newStudioSite.origin}/studios/${encodeURIComponent(studioGuess.stash_id)}`, target: "_blank", rel: "noopener noreferrer",
+                className: "sg-studio-pitch-link", href: stashBoxUrl(newStudioSite.origin, "studios", studioGuess.stash_id), target: "_blank", rel: "noopener noreferrer",
                 title: `Open ${studioGuess.name} on ${newStudioSite.label}`, "aria-label": `Open ${studioGuess.name} on ${newStudioSite.label}`,
               }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt })))),
           !editing && h("div", { className: "sg-post-heading" },
@@ -3580,8 +3594,6 @@
     return [...document.querySelectorAll(selector)].reduce((top, element) => (shown(element) > (top ? shown(top) : 0) ? element : top), null);
   };
 
-  const ISSUES_URL = "https://github.com/evolite/stashgifs/issues";
-  const DISCOURSE_URL = "https://discourse.stashapp.cc/t/stashgifs/4259";
   const outLink = (href, text) => h("a", { href, target: "_blank", rel: "noopener noreferrer" }, text);
   const themeNoteText = () => h(React.Fragment, null, "StashGifs follows your Stash theme. If something looks off, report it on ",
     outLink(ISSUES_URL, "GitHub"), " or to your theme's maker.");
@@ -4133,12 +4145,12 @@
                   : h(Card, null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave, searching: Boolean(query) })))))))))),
       h(Modal.Footer, null,
         h("span", { className: "sg-settings-hint" }, version && h("span", { className: "sg-version" }, `StashGifs ${version} (`,
-            h("a", { href: `${RELEASES_URL}/tag/v${version}`, target: "_blank", rel: "noopener noreferrer" }, "what's new"), ")"),
-          update && h(React.Fragment, null, version && " · ", h(Link, { className: "sg-update", to: "/settings?tab=plugins", onClick: onClose }, `StashGifs ${update} is available`))),
+            h("a", { href: releaseUrl(version), target: "_blank", rel: "noopener noreferrer" }, "what's new"), ")"),
+          update && h(React.Fragment, null, version && " · ", h(Link, { className: "sg-update", to: STASH_PLUGINS_PATH, onClick: onClose }, `StashGifs ${update} is available`))),
         h(StashNetLink, { className: "btn btn-link", onClick: onClose }, "StashNet"),
         h(Button, { variant: "link", onClick: onTour }, "Take the tour"),
         h("a", { className: "btn btn-link", href: DISCOURSE_URL, target: "_blank", rel: "noreferrer" }, "Discourse"),
-        h("a", { className: "btn btn-link", href: "https://github.com/evolite/stashgifs/issues/new", target: "_blank", rel: "noreferrer" }, "Report an issue"),
+        h("a", { className: "btn btn-link", href: NEW_ISSUE_URL, target: "_blank", rel: "noreferrer" }, "Report an issue"),
         h(Button, { variant: "primary", onClick: onClose }, "Done")));
   }
 
@@ -4222,7 +4234,6 @@
 
 
   const SEEN_VERSION_KEY = "stashgifs-last-seen-version";
-  const RELEASES_URL = "https://github.com/evolite/stashgifs/releases";
   const versionAbove = (a, b) => {
     const [pa, pb] = [a, b].map((version) => String(version).split(".").map((part) => Number.parseInt(part, 10) || 0));
     const at = [0, 1, 2].find((index) => (pa[index] ?? 0) !== (pb[index] ?? 0));
@@ -4272,9 +4283,9 @@
             h("div", { className: "sg-whats-new-title" }, "What's new in ", h("strong", null, notes.version)),
             h("ul", null, notes.items.map((item) => h("li", { key: item }, withStashNetLinks(item)))),
             update && h("p", { className: "sg-whats-new-update" }, "StashGifs ", h("strong", null, update), " is out too: ",
-              h(Link, { to: "/settings?tab=plugins", onClick: done }, "update it in Settings → Plugins"), "."),
+              h(Link, { to: STASH_PLUGINS_PATH, onClick: done }, "update it in Settings → Plugins"), "."),
             h("div", { className: "sg-whats-new-foot" },
-              h("a", { href: `${RELEASES_URL}/tag/v${notes.version}`, target: "_blank", rel: "noopener noreferrer" }, "All release notes"),
+              h("a", { href: releaseUrl(notes.version), target: "_blank", rel: "noopener noreferrer" }, "All release notes"),
               h("span", { className: "sg-whats-new-actions" },
                 h(Button, { variant: "link", size: "sm", onClick: () => { done(); onTour(); } }, "Take the tour"),
                 h(Button, { variant: "primary", size: "sm", onClick: done }, "Got it")))))));

@@ -211,7 +211,7 @@
     const rated = tiers && performer.rating100 > 0;
     const verified = (performer.stash_ids || []).length > 0;
     return h("span", { className: `sg-performer${dropped ? " sg-dropped sg-drop" : ""}`, "data-sort-name": performer.name },
-      h(Link, { to: `/performers/${performer.id}`, onClickCapture: filterOnClick(onFilter, "performers", performer) },
+      h(Link, { to: stashPath.performer(performer.id), onClickCapture: filterOnClick(onFilter, "performers", performer) },
         h("div", null,
           (rated || performer.image_path || verified || dropped) && h("span", { className: "sg-face" },
             h("span", { className: `sg-face-initial sg-drop-media${showPhoto ? "" : " sg-ready"}`, "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
@@ -746,7 +746,7 @@
           editing && display.title && h(TitleBox, { value: title, placeholder: post.target.type === "marker" ? "Marker title" : "Title", onSave: saveTitle }),
           !editing && h("div", { className: "sg-post-studio" },
             display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
-              className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added sg-drop" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
+              className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added sg-drop" : ""}`, to: stashPath.studio(studio.id), onClickCapture: filterOnClick(onFilter, "studios", studio),
             }, h(StudioLogo, { studio }))),
             studioGuess?.id && h("button", {
               type: "button", className: "sg-studio-suggested", onClick: takeStudio,
@@ -761,7 +761,7 @@
               }, `+ ${studioGuess.name}`),
               h("span", { className: "sg-studio-pitch-new" }, "New"),
               newStudioSite && h("a", {
-                className: "sg-studio-pitch-link", href: `${newStudioSite.origin}/studios/${encodeURIComponent(studioGuess.stash_id)}`, target: "_blank", rel: "noopener noreferrer",
+                className: "sg-studio-pitch-link", href: stashBoxUrl(newStudioSite.origin, "studios", studioGuess.stash_id), target: "_blank", rel: "noopener noreferrer",
                 title: `Open ${studioGuess.name} on ${newStudioSite.label}`, "aria-label": `Open ${studioGuess.name} on ${newStudioSite.label}`,
               }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt })))),
           !editing && h("div", { className: "sg-post-heading" },

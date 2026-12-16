@@ -9,7 +9,6 @@
   const COLD_START = new Set(["nothing_liked", "index_empty"]);
   const TAG_LIMIT = 8;
 
-  const STASHNET_TOPIC = "https://discourse.stashapp.cc/t/stashnet/23089";
   const StashNetMissing = React.createContext(false);
   const stashNetMissing = (net) => Boolean(net?.fresh && net.problems?.all === "missing");
 
