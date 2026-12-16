@@ -118,7 +118,7 @@
     };
     return h(React.Fragment, null,
       h(Button, {
-        ref: target, variant: "secondary", className: "sg-icon-button sg-whats-new-button", active: open,
+        ref: target, variant: "secondary", className: "minimal sg-icon-button sg-whats-new-button", active: open,
         onClick: () => (open ? done() : setOpen(true)), title: `What's new in StashGifs ${notes.version}`, "aria-label": "What's new", "aria-expanded": String(open),
       }, h(Icon, { icon: Solid.faGift })),
       h(Overlay, { target: target.current, show: open, placement: "bottom", rootClose: true, onHide: done },
@@ -609,15 +609,15 @@
         h(SearchBox, { inputRef: searchInput, feed: specialFeed, visual: Boolean(caps?.search), saved: savedOptions, pictureOnly: settings.searchPictureOnly === true, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch }),
         h("div", { className: "sg-panel-actions" },
             h(Button, {
-              variant: "secondary", className: "sg-icon-button", onClick: toggleFull,
+              variant: "secondary", className: "minimal sg-icon-button", onClick: toggleFull,
               title: full ? "Show Stash around the feed (,)" : "Full screen (,)", "aria-label": "Full screen", "aria-pressed": String(full),
             }, h(Icon, { icon: full ? Solid.faCompress : Solid.faExpand })),
             h(Button, {
-              variant: "secondary", className: "sg-icon-button", active: autoScroll, onClick: toggleAuto,
+              variant: "secondary", className: "minimal sg-icon-button", active: autoScroll, onClick: toggleAuto,
               title: autoScroll ? "Auto-scroll on (A)" : "Auto-scroll off (A)", "aria-label": "Auto-scroll", "aria-pressed": String(autoScroll),
             }, h(Icon, { icon: Solid.faAnglesDown })),
             h(Button, {
-              variant: "secondary", className: `sg-icon-button sg-settings-button${update && !whatsNew.pending ? " sg-has-update" : ""}`, active: showSettings,
+              variant: "secondary", className: `minimal sg-icon-button sg-settings-button${update && !whatsNew.pending ? " sg-has-update" : ""}`, active: showSettings,
               title: update ? `Settings · StashGifs ${update} is available` : "Settings", "aria-label": "Settings",
               onClick: () => setSettingsOpen(true),
             }, h(Icon, { icon: Solid.faGear || Solid.faCog })),

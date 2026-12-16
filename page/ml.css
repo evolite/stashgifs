@@ -25,7 +25,7 @@
   transform: translate(0, -50%);
 }
 .sg-side-pop::after { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: var(--sg-pop-gap); }
-.sg-volume-pop input { width: 8rem; accent-color: var(--sg-accent); cursor: pointer; }
+.sg-volume-pop input { width: 8rem; cursor: pointer; }
 
 .sg-ml { position: relative; isolation: isolate; }
 .sg-ml::before,

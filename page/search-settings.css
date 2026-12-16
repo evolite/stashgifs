@@ -287,16 +287,6 @@
 .sg-settings-content .setting.sg-settings-off { opacity: 0.45; }
 .sg-settings-off .custom-control-input:disabled:checked ~ .custom-control-label::before { border-color: var(--sg-accent); background-color: var(--sg-accent); }
 .sg-settings-content .form-control { height: calc(1.5em + 0.5rem + 2px); padding: 0.25rem 0.5rem; font-size: 1rem; }
-.sg-settings .form-control.form-control {
-  border: 1px solid var(--sg-line);
-  border-radius: var(--sg-radius-small);
-  background-color: var(--sg-pill-bg);
-  color: var(--sg-text);
-}
-.sg-settings .form-control.form-control:hover { border-color: var(--sg-on-video-faint); }
-.sg-settings .form-control.form-control:focus { border-color: var(--sg-accent); box-shadow: none; outline: 0; }
-.sg-settings .form-control::placeholder { color: var(--sg-muted); opacity: 1; }
-.sg-settings select.form-control option, .sg-settings select.form-control optgroup { background-color: var(--sg-surface); color: var(--sg-text); }
 .sg-shortcuts { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.3rem 0.9rem; margin: 0 0 0.25rem; font-size: 1rem; }
 .sg-shortcuts dt { font-weight: normal; text-align: right; }
 .sg-shortcuts dd { margin: 0; align-self: center; }

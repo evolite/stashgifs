@@ -19,9 +19,6 @@
   text-shadow: var(--sg-on-video-shadow);
 }
 
-.sg-reel-info .tag-item.badge:not(.sg-performer) a {
-  padding: 0;
-}
 
 .sg-reel-info .tag-item.badge:not(.sg-performer) a > div::before {
   content: "#";

@@ -227,8 +227,6 @@ body.sg-reel-full {
 .sg-panel-actions .btn.sg-icon-button {
   position: relative;
   isolation: isolate;
-  border-color: transparent;
-  background: transparent;
   box-shadow: none;
   color: var(--sg-on-video-soft);
 }
@@ -437,7 +435,6 @@ body.sg-reel-full {
   position: relative;
   width: var(--sg-touch);
   height: var(--sg-touch);
-  border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
@@ -545,14 +542,6 @@ body.sg-reel-full {
 .sg-rate-pop .rating-stars .btn { font-size: 1.35rem; margin-right: 2px; }
 .sg-rate-pop .rating-stars .btn:last-of-type { margin-right: 0; }
 
-.sg-rate-pop .rating-stars .btn,
-.sg-rate-pop .rating-stars .btn:hover,
-.sg-rate-pop .rating-stars .btn:focus,
-.sg-rate-pop .rating-stars .btn:active {
-  background: none;
-  border-color: transparent;
-  box-shadow: none;
-}
 
 
 .sg-reel-actions .btn.sg-round.sg-edit-button.sg-on { color: var(--sg-accent); }
