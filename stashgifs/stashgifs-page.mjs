@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.5.1","items":["Without StashNet, its links go to the StashNet thread on Discourse"]};
+  const WHATS_NEW = {"version":"11.5.2","items":["Watching a post now updates the scene's play count, play time and resume point in Stash (turn off with Watch history)"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;

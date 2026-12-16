@@ -11,6 +11,18 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.5.2] - 2026-12-16
+
+### Highlights
+
+- Watching a post now updates the scene's play count, play time and resume point in Stash (turn off with Watch history)
+
+### Bug Fixes
+
+- Watch history records plays again, following Stash's Track activity and Minimum play percent settings
+- Markers add play time and a resume point to their scene, but not a play
+- Seconds spent loading don't count as watched
+
 ## [11.5.1] - 2026-12-16
 
 ### Highlights
