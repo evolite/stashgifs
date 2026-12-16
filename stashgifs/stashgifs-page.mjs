@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.1.1","items":["The rating picker is cleaner: no box behind the star you point at, and no gap beside the stars"]};
+  const WHATS_NEW = {"version":"11.1.2","items":["Half stars work in the rating picker: click a star again to take half off, as in Stash","Bigger stars, centred on the star button and its rating"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;

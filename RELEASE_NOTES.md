@@ -11,6 +11,18 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.1.2] - 2026-12-16
+
+### Highlights
+
+- Half stars work in the rating picker: click a star again to take half off, as in Stash
+- Bigger stars, centred on the star button and its rating
+
+### Bug Fixes
+
+- The rating picker stays open with half or finer stars, so clicking a star again takes off part of it; with whole stars it closes after one click.
+- The rating picker's stars are bigger, and the picker is centred on the star button and the rating under it.
+
 ## [11.1.1] - 2026-12-16
 
 ### Highlights
