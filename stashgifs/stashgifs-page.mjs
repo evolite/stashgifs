@@ -171,12 +171,26 @@
   function migrated(stored) {
     const { shortFormTag, randomLongScenesOnly, ...settings } = stored || {};
     if (settings.shortFormTags === undefined && shortFormTag !== undefined) settings.shortFormTags = shortFormTag ? [shortFormTag] : [];
+    if (!settings.originalQuality) {
+      delete settings.maxResolution;
+      settings.originalQuality = true;
+      localStorage.setItem(HD_KEY, "true");
+    }
     return settings;
+  }
+
+  function firstSettings(fromStash) {
+    if (fromStash && typeof fromStash === "object") return migrated(fromStash);
+    const local = localSettings();
+    if (local.originalQuality) return local;
+    const found = migrated(local);
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(found));
+    return found;
   }
 
   function useSettings(client) {
     const fromStash = useStashConfiguration().data?.configuration?.plugins?.stashgifs?.settings;
-    const [settings, setSettings] = useState(() => (fromStash && typeof fromStash === "object" ? migrated(fromStash) : localSettings()));
+    const [settings, setSettings] = useState(() => firstSettings(fromStash));
     const [loaded, setLoaded] = useState(false);
     const timer = useRef(null);
     useEffect(() => {
@@ -185,10 +199,12 @@
         .then((result) => {
           const stored = result.data.configuration.plugins?.stashgifs;
           if (!live || !stored?.settings || typeof stored.settings !== "object") return;
+          const reset = !stored.settings.originalQuality;
           const found = migrated(stored.settings);
           localStorage.setItem(SETTINGS_KEY, JSON.stringify(found));
-          if (typeof stored.hdMode === "boolean") localStorage.setItem(HD_KEY, String(stored.hdMode));
+          if (!reset && typeof stored.hdMode === "boolean") localStorage.setItem(HD_KEY, String(stored.hdMode));
           setSettings((old) => (sameJSON(old, found) ? old : found));
+          if (reset) save({});
         })
         .catch(() => {})
         .finally(() => { if (live) setLoaded(true); });
