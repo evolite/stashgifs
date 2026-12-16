@@ -542,32 +542,6 @@ body.sg-reel-full {
 .sg-rate-pop .star-rating-number,
 .sg-rate-pop .sr-rating-number { display: none; }
 
-.sg-rate-pop input[type="number"] {
-  box-sizing: border-box;
-  width: 4.5rem;
-  height: var(--sg-search-height);
-  margin: 0;
-  padding: 0 0.6rem;
-  border: 1px solid var(--sg-line);
-  border-radius: var(--sg-pill-radius);
-  background: var(--sg-pill-bg);
-  box-shadow: none;
-  color: var(--sg-on-video);
-  font-size: 1rem;
-  font-weight: 600;
-  text-align: center;
-  appearance: textfield;
-}
-
-.sg-rate-pop input[type="number"]:focus {
-  border-color: var(--sg-accent);
-  background: var(--sg-scrim-strong);
-  outline: none;
-}
-
-.sg-rate-pop input[type="number"]::-webkit-inner-spin-button,
-.sg-rate-pop input[type="number"]::-webkit-outer-spin-button { margin: 0; appearance: none; }
-
 .sg-rate-pop .rating-stars .btn { font-size: 1.35rem; margin-right: 2px; }
 .sg-rate-pop .rating-stars .btn:last-of-type { margin-right: 0; }
 
