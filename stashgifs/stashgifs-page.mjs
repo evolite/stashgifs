@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.6.0","items":["Video quality now limits every scene post: Preview clips plays scenes at 480p, and HD limits never fall back to the original file","Settings → Open on phones: the GIFs page opens full screen on phones by default"]};
+  const WHATS_NEW = {"version":"11.7.0","items":["Video quality now limits every scene post: Preview clips plays scenes at 480p, and HD limits never fall back to the original file","Settings → Open on phones: the GIFs page opens full screen on phones by default"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
