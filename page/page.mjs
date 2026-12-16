@@ -1,6 +1,8 @@
   const NEEDED = ["Scenes", "SceneMarkerList", "Tags", "Performers", "Studios", "TagLink", "PerformerSelect", "StudioSelect"];
 
   const fullScreenMode = (settings) => settings.fullScreenStart ?? (settings.openFullScreen === true ? "full" : "normal");
+  const onPhone = () => Boolean(window.matchMedia?.("(pointer: coarse) and (max-width: 760px), (pointer: coarse) and (max-height: 500px)").matches);
+  const phoneFullScreen = (settings) => (settings.fullScreenPhone ?? "full") === "full" && onPhone();
 
   function useFullScreen(start, onChange) {
     const [full, setFull] = useState(false);
@@ -334,7 +336,7 @@
       if (kept.feed) kept.feed.at = left;
     }, []);
     const autoScrollSetting = useMemo(() => (autoScroll ? autoScrollOf(feedSettings) : null), [autoScroll, feedSettings]);
-    const startMode = settings.openReset === 1 ? fullScreenMode(settings) : "normal";
+    const startMode = phoneFullScreen(settings) ? "full" : settings.openReset === 1 ? fullScreenMode(settings) : "normal";
     useEffect(() => { if (settingsLoaded && settings.openReset !== 1) saveSettings({ fullScreenStart: "normal", openReset: 1 }); }, [settingsLoaded]);
     const rememberFull = useCallback((next) => { if (startMode === "remember") saveSettings({ fullScreenLast: next }); }, [startMode, saveSettings]);
     const [full, toggleFull] = useFullScreen(settingsLoaded ? (startMode === "remember" ? settings.fullScreenLast !== false : startMode === "full") : null, rememberFull);

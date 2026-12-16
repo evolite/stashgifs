@@ -2006,11 +2006,16 @@ body.sg-reel-open .hover-popover-content .popover-body { padding: 0; color: inhe
 body.sg-reel-open .hover-popover-content :is(.tag-popover-card, .sg-hover-card) { text-align: left; }
 
 body.sg-reel-open .hover-popover-content .card {
+  width: 200px;
   max-width: calc(100vw - 2rem);
   margin: 0;
 }
 
+body.sg-reel-open .hover-popover-content .studio-card-image { width: 100%; }
+
 body.sg-reel-open .hover-popover-content :is(.tag-popover-card-placeholder, .sg-hover-card-loading) {
+  width: 200px;
+  min-height: 260px;
   border: 1px solid var(--sg-line);
   border-radius: var(--sg-radius);
   background: var(--sg-glass-bg);

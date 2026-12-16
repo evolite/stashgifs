@@ -124,6 +124,8 @@
         ["Page", [
           row("fullScreenStart", "Open", "Switch any time with the , key.",
             () => select(fullScreenMode(settings), [["full", "Full screen"], ["normal", "With Stash's menu"], ["remember", "As I left it"]], save("fullScreenStart"), "Open")),
+          row("fullScreenPhone", "Open on phones", "Phones have little room for Stash's menu.",
+            () => select(settings.fullScreenPhone ?? "full", [["full", "Full screen"], ["same", "Same as above"]], save("fullScreenPhone"), "Open on phones")),
           row("liteMode", "Lite mode", "Fewer effects for slow devices. Saved in this browser.",
             () => select(lite, [["auto", "Automatic"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
