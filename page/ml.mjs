@@ -265,7 +265,7 @@
     }
     const known = read?.new_studio;
     const newStudio = !guess && known && !sameName(known.name, studio?.name) ? { ...known, id: null } : null;
-    return { studio: guess ?? newStudio, replaces: guess && read.studio && !read.studio.host ? read.studio : null };
+    return { studio: guess ?? newStudio, replaces: guess && read.studio && !read.studio.host ? read.studio : null, replacesHost: Boolean(guess && read.studio?.host) };
   }
 
   async function resolveStudio(client, wanted) {

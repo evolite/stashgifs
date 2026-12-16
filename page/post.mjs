@@ -388,10 +388,12 @@
         setStudio(next);
         setStudioAdded(true);
         await saveStudio(next);
+        return next;
       } catch (e) {
         setStudioAdded(false);
         setStudio(before);
         toast.error(e);
+        return null;
       }
     };
     const pickStudio = async (next) => {
@@ -400,9 +402,9 @@
     };
     const autoStudioTried = useRef(false);
     useEffect(() => {
-      if (!display.studioAuto || !studioGuess?.id || studio || autoStudioTried.current) return;
+      if (!display.studioAuto || !studioGuess?.id || studioGuess.how !== "watermark" || (studio && !readOut.replacesHost) || autoStudioTried.current) return;
       autoStudioTried.current = true;
-      void takeStudio();
+      void takeStudio().then((next) => next && toast.success(`Studio set to ${next.name} (watermark)`));
     }, [display.studioAuto, studioGuess?.id, studio]);
     const fill = useRef(null);
     const lastTime = useRef(0);

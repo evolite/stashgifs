@@ -81,7 +81,7 @@ Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/m
 | Setting | What it does | Default |
 |---|---|---|
 | Suggest tags and studio while playing | Suggests tags from similar posts and the studio a watermark names. | Off |
-| — Set the studio automatically | Sets the studio when a post has none and its watermark names one. | Off |
+| — Set the studio automatically | When a post has no studio, or only its host's (like RedGifs), and its watermark names a studio in Stash, sets it without asking. | Off |
 
 ### Adding
 

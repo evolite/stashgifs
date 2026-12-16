@@ -777,7 +777,7 @@
     }
     const known = read?.new_studio;
     const newStudio = !guess && known && !sameName(known.name, studio?.name) ? { ...known, id: null } : null;
-    return { studio: guess ?? newStudio, replaces: guess && read.studio && !read.studio.host ? read.studio : null };
+    return { studio: guess ?? newStudio, replaces: guess && read.studio && !read.studio.host ? read.studio : null, replacesHost: Boolean(guess && read.studio?.host) };
   }
 
   async function resolveStudio(client, wanted) {
@@ -2951,10 +2951,12 @@
         setStudio(next);
         setStudioAdded(true);
         await saveStudio(next);
+        return next;
       } catch (e) {
         setStudioAdded(false);
         setStudio(before);
         toast.error(e);
+        return null;
       }
     };
     const pickStudio = async (next) => {
@@ -2963,9 +2965,9 @@
     };
     const autoStudioTried = useRef(false);
     useEffect(() => {
-      if (!display.studioAuto || !studioGuess?.id || studio || autoStudioTried.current) return;
+      if (!display.studioAuto || !studioGuess?.id || studioGuess.how !== "watermark" || (studio && !readOut.replacesHost) || autoStudioTried.current) return;
       autoStudioTried.current = true;
-      void takeStudio();
+      void takeStudio().then((next) => next && toast.success(`Studio set to ${next.name} (watermark)`));
     }, [display.studioAuto, studioGuess?.id, studio]);
     const fill = useRef(null);
     const lastTime = useRef(0);
@@ -3688,7 +3690,7 @@
         ]],
         ["Tags and studios", [
           sw("aiTagSuggestions", "Suggest tags and studios while playing", "Once per post, shows tags from similar posts under the real tags, and the studio a watermark names next to the studio; click one to add it.", false, { off: mlOff }),
-          sw("aiAutoStudio", "Set the studio automatically", "When a post has no studio and its watermark names one, set it without asking.", false, { sub: true, off: mlOff || !on("aiTagSuggestions") }),
+          sw("aiAutoStudio", "Set the studio automatically", "When a post has no studio, or only its host's (like RedGifs), and its watermark names a studio in Stash, set it without asking.", false, { sub: true, off: mlOff || !on("aiTagSuggestions") }),
         ]],
         ["Adding", [
           row("suggestionsOnly", "Add only from suggestions", "Hides the + after the tags, so you add from the ML suggestions. The editor (E) still has search.",

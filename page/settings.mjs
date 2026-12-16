@@ -191,7 +191,7 @@
         ]],
         ["Tags and studios", [
           sw("aiTagSuggestions", "Suggest tags and studios while playing", "Once per post, shows tags from similar posts under the real tags, and the studio a watermark names next to the studio; click one to add it.", false, { off: mlOff }),
-          sw("aiAutoStudio", "Set the studio automatically", "When a post has no studio and its watermark names one, set it without asking.", false, { sub: true, off: mlOff || !on("aiTagSuggestions") }),
+          sw("aiAutoStudio", "Set the studio automatically", "When a post has no studio, or only its host's (like RedGifs), and its watermark names a studio in Stash, set it without asking.", false, { sub: true, off: mlOff || !on("aiTagSuggestions") }),
         ]],
         ["Adding", [
           row("suggestionsOnly", "Add only from suggestions", "Hides the + after the tags, so you add from the ML suggestions. The editor (E) still has search.",
