@@ -822,12 +822,12 @@
       const post = activePost;
       const watch = { seconds: 0, duration: post.end ? post.end - post.start : null };
       const sceneId = post.kind === "image" ? null : post.scene?.id;
-      const history = { sent: 0, counted: false, resume: null };
+      const history = { played: 0, sent: 0, counted: false, resume: null, at: null };
       const needed = Math.max((sceneDuration(post.scene || {}) * minimumPercent) / 100, Math.min(PLAY_AFTER, (watch.duration || PLAY_AFTER * 2) / 2));
       const save = () => {
-        const played = watch.seconds - history.sent;
+        const played = history.played - history.sent;
         if (!sceneId || played <= 0) return;
-        history.sent = watch.seconds;
+        history.sent = history.played;
         client.mutate({ mutation: SAVE_ACTIVITY, variables: { id: sceneId, resume: history.resume, played } }).catch(() => {});
       };
       const timer = setInterval(() => {
@@ -836,13 +836,18 @@
         if (video?.paused) return;
         if (!post.end && Number.isFinite(video?.duration)) watch.duration = video.duration;
         watch.seconds += 1;
-        const offset = video?.dataset.sceneOffset;
+        if (!video || video.currentTime === history.at) return;
+        const moved = history.at !== null;
+        history.at = video.currentTime;
+        if (!moved) return;
+        history.played += 1;
+        const offset = video.dataset.sceneOffset;
         if (offset !== undefined) history.resume = Number(offset) + video.currentTime;
-        if (sceneId && !history.counted && watch.seconds >= needed) {
+        if (sceneId && !history.counted && history.played >= needed) {
           history.counted = true;
           client.mutate({ mutation: ADD_PLAY, variables: { id: sceneId } }).catch(() => {});
         }
-        if (watch.seconds - history.sent >= ACTIVITY_EVERY) save();
+        if (history.played - history.sent >= ACTIVITY_EVERY) save();
       }, 1000);
       return () => {
         clearInterval(timer);
