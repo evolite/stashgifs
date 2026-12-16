@@ -3915,7 +3915,8 @@
   function MlNote({ net }) {
     return h("div", { className: "sg-callout" }, h(Icon, { icon: Solid.faBrain, className: "sg-callout-icon" }),
       h("div", null,
-        h("span", null, withStashNetLinks("StashGifs uses machine learning to see who and what is in your videos. It runs on your own machine: nothing leaves your network. Settings that use it are marked "), h(MlBadge), " in each tab."),
+        h("div", null, withStashNetLinks("StashGifs uses machine learning to see who and what is in your videos. It runs on your own machine: nothing leaves your network.")),
+        h("div", null, "Settings that use it are marked ", h(MlBadge), " in each tab."),
         h("p", { className: "sg-callout-status" }, withStashNetLinks(netStatus(net)), " ",
           h(StashNetLink, { className: "sg-callout-action" }, stashNetMissing(net) ? "Get StashNet →" : "Open StashNet →"))));
   }
