@@ -104,6 +104,8 @@
 }
 .sg-add-tag:hover,
 .sg-add-tag:focus-visible { color: var(--sg-accent); border-color: var(--sg-accent); }
+.sg-edit-pen { display: inline-grid; place-items: center; flex-shrink: 0; font-size: 10px; }
+.sg-edit-pen.sg-on { border-style: solid; border-color: var(--sg-accent); color: var(--sg-accent); }
 
 .sg-hover {
   display: inline-flex;

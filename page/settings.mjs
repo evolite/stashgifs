@@ -197,7 +197,7 @@
       ["Display", [
         ["Posts", [
           chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts.",
-            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showEditButton", "Edit button", false], ["showStudioChips", "Studio", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", false], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true], ["showOpenButton", "Open in Stash", true]]),
+            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showStudioChips", "Studio", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", false], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true], ["showOpenButton", "Open in Stash", true]]),
           chips("performerExtras", "Performer extras", "Age is at the time of the scene (marked *).",
             [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false], ["showPerformerPlaceholderText", "\"Add performer\" text", true]]),
           chips("showPerformers", "Show performers", "Performers without a gender always show.",
@@ -214,10 +214,6 @@
             ml("faces", { sub: true, off: !on("aiPerformerSuggestions") })),
           sw("aiTagSuggestions", "Suggest tags and studios while playing", "Tags that fit what's on screen type out after the post's tags, and a studio a watermark names shows next to the studio. Click one to add it.", false, ml("search")),
           sw("aiAutoStudio", "Set the studio automatically", "From a watermark only. Replaces host studios like RedGifs.", false, ml(null, { sub: true, off: !on("aiTagSuggestions") })),
-          row("suggestionsOnly", "Add only from suggestions", "Hides the + after tags, so you add by clicking a suggestion. The editor (E) still has search.",
-            () => h(Form.Check, { id: "sg-setting-suggestionsOnly", type: "switch", checked: on("aiHideTagSearch") && on("aiHidePerformerSearch"),
-              onChange: (event) => onSave({ aiHideTagSearch: event.target.checked, aiHidePerformerSearch: event.target.checked }) }),
-            ml("any", { off: !(on("aiTagSuggestions") || on("aiPerformerSuggestions")) })),
         ]],
       ], h(ThemeNote)],
       ["Advanced", [

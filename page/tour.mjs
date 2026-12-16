@@ -72,12 +72,11 @@
       ] },
       { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", lead: "Interact with the post:", points: [
         [Solid.faHeart, [bold("Favorite"), " it"]],
-        ...(display.editButton ? [[Solid.faPen, [bold("Edit"), " its title, studio, performers and tags"]]] : []),
         ...(display.oCount ? [sfw ? [Solid.faThumbsUp, [bold("Like"), " it"]] : [O ? h(O) : Solid.faDroplet, ["Add an ", bold("O")]]] : []),
         [Solid.faStar, [bold("Rate"), " it"]],
         [Solid.faLocationDot, ["On a random clip, make a ", bold("marker"), " of it"]],
         ...(display.openButton ? [[Solid.faArrowUpRightFromSquare, [bold("Open"), " it in Stash"]]] : []),
-        ...(display.editButton && display.oCount && display.views ? [] : [[Solid.faSliders, ["Turn on ", bold("Edit"), ", ", bold(sfw ? "Likes" : "O-count"), " and ", bold("views"), " in Settings → Display"]]]),
+        ...(display.oCount && display.views ? [] : [[Solid.faSliders, ["Turn on ", bold(sfw ? "Likes" : "O-count"), " and ", bold("views"), " in Settings → Display"]]]),
         ...keyPoint("Hover a button to see its key"),
       ] },
       ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", lead: "The wand fills the feed with posts that look like this one.", points: keyPoint("Press ", kbd("S"), " to do the same") }] : []),

@@ -27,7 +27,6 @@
 .sg-lite .sg-ml::after { display: none; }
 .sg-lite .sg-ml-text { background: none; color: var(--sg-ml-solid); }
 .sg-lite .sg-tag-caret { animation: none; }
-.sg-lite .sg-placeholder-ml .sg-placeholder-circle { animation: none; background: var(--sg-on-video-muted); }
 .sg-lite .sg-dropped .sg-face { animation: none; }
 .sg-lite .sg-drop .sg-drop-media { animation: none; opacity: 1; }
 

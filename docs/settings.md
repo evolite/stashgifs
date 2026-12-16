@@ -60,7 +60,6 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 |---|---|---|
 | Heart | Always shown, can't be turned off: it's how you like posts. | On |
 | Title | Shows the scene or image title above the performers. | Off |
-| Edit button | A pen in the post's buttons that opens the editor for tags and performers, like the + after the tags or E. | Off |
 | Studio | Shows the studio on posts. | Off |
 | Bookmark | Shows the bookmark button (your "Stashgifs bookmark" tag). | Off |
 | O-count | Shows the O-count button on posts. | Off |
@@ -70,7 +69,7 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 | Open in Stash | Shows the button that opens the scene or image in Stash. | On |
 | Age | Shows the performer's age at production (marked *) when the date is known. | Off |
 | Rating rings | Fills rings around the performer's photo by the performer's rating. | Off |
-| "Add performer" text | Shows "Add performer" next to the empty circle after the performers. With ML performer suggestions on, "Who's this?" always shows there. | On |
+| "Add performer" text | Shows "Add performer" where the performers go when a post has none. With ML performer suggestions on, "Who's this?" shows there instead while a post has two performers or fewer. | On |
 | Male | Shows male performers. | On |
 | Female | Shows female performers. | On |
 | Other | Shows trans, intersex and non-binary performers. Performers with no gender set always show. ML performer suggestions skip performers who aren't shown. | On |
@@ -88,7 +87,6 @@ These need ML: see [General](#general).
 | — Match confidence (%) (StashNet) | How sure a face match must be to be suggested (25–95). Try 40–60. | 40 |
 | Suggest tags and studio while playing (StashNet) | Suggests tags from similar posts and the studio a watermark names. | Off |
 | — Set the studio automatically (StashNet) | When a post has no studio, or only its host's (like RedGifs), and its watermark names a studio in Stash, sets it without asking. | Off |
-| Add only from suggestions (StashNet) | Hides the + after the tags, so you add from the ML suggestions. The editor (E) still has search. | Off |
 
 
 

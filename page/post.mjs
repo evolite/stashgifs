@@ -677,7 +677,7 @@
     useEffect(() => {
       if (!editing) return undefined;
       const away = (event) => {
-        if (event.target.closest?.(".sg-edit, .sg-edit-button, .react-select__menu, .modal, .popover")) return;
+        if (event.target.closest?.(".sg-edit, .sg-edit-pen, .react-select__menu, .modal, .popover")) return;
         closedAt.current = Date.now();
         setEditing(false);
       };
@@ -768,7 +768,6 @@
       ? suggestedTags.filter((tag) => kept(tag) || (!haveTags.has(String(tag.id)) && tag.share >= TAG_MIN_SHARE)).slice(0, TAG_SHOWN)
         .map((tag) => (kept(tag) ? { ...tag, added: true } : tag)) : [];
     const suggesting = tagsLooking || Array.isArray(suggestedTags);
-    const tagSearchHidden = display.tagSuggest && display.hideTagSearch && canSimilar;
     const tagChip = (tag, added = false) => h("span", { key: tag.id, className: added ? "sg-tag sg-added" : "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag) },
       h(TagChip, { tag, linkType: post.tagLinkType }));
     const suggestions = h(SuggestedTags, {
@@ -864,19 +863,19 @@
           !editing && (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
             h(PerformerBadge, { performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, dropped: performer.id === droppedId }))),
           !editing && !allPeople && performers.length > PERFORMER_LIMIT && h(MoreToggle, { count: performers.length - PERFORMER_LIMIT, noun: "performers", onClick: () => setAllPeople(true) }),
-          !editing && h("span", { key: `placeholder:${placeholderKey}`, className: `sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}${faces ? " sg-placeholder-ml" : ""}${people.length > 0 && !suggestedName && !editing ? " sg-subtle" : ""}${editing ? " sg-on" : ""}` },
+          !editing && (faces ? people.length <= 2 : display.placeholderText && people.length === 0) && h("span", { key: `placeholder:${placeholderKey}`, className: `sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}${faces ? " sg-placeholder-ml" : ""}` },
             h("button", {
-              type: "button", onClick: faces && !editing ? askFaces : toggleEdit, "aria-pressed": String(editing),
-              title: editing ? "Done editing (E)" : faces ? "Who's this?" : "Add performer (E)", "aria-label": editing ? "Done editing" : faces ? "Who's this?" : "Add performer",
-            },
-              h("div", null,
-                h("span", { className: "sg-face", "aria-hidden": "true" },
-                  h("span", { className: "sg-placeholder-circle" }, h("span", { className: faces && !editing ? "sg-ml-text" : "sg-placeholder-mark" }, faces && !editing ? "?" : "+"))),
-                (faces || display.placeholderText) && !editing && (people.length === 0 || suggestedName || searchingAgain) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active: active && (checking || searchingAgain), paused, still: "Who's this?", target: suggestedName }) : "Add performer")))),
+              type: "button", onClick: faces ? askFaces : toggleEdit,
+              title: faces ? "Who's this?" : "Add performer (E)", "aria-label": faces ? "Who's this?" : "Add performer",
+            }, h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active: active && (checking || searchingAgain), paused, still: "Who's this?", target: suggestedName }) : "Add performer"))),
           editing && PerformerSelect && h(SelectBox, {
             Select: PerformerSelect, multi: true, people: true, values: people, onChange: (items) => addPicked(pick(items)), placeholder: "Add performers", className: "sg-edit sg-edit-inline",
           })),
         h("div", { className: "sg-post-row" },
+          h("button", {
+            type: "button", className: `sg-add-tag sg-edit-pen${editing ? " sg-on" : ""}`, onClick: toggleEdit, "aria-pressed": String(editing),
+            title: editing ? "Done editing (E)" : "Edit tags, performers and studio (E)", "aria-label": editing ? "Done editing" : "Edit tags, performers and studio",
+          }, h(Icon, { icon: editing ? Solid.faCheck : Solid.faPen })),
           !editing && (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map((tag) => tagChip(tag, addedTagIds.has(String(tag.id)))),
           !editing && !allTags && shownTags.length > TAG_LIMIT && h("button", {
             type: "button", className: "sg-show-all", onClick: () => setAllTags(true), title: `Show ${shownTags.length - TAG_LIMIT} more tags`,
@@ -884,9 +883,6 @@
           editing && TagSelect && h(SelectBox, {
             Select: TagSelect, multi: true, values: tags, onChange: (items) => addTags(pick(items)), placeholder: "Add tags", className: "sg-edit sg-edit-inline",
           }),
-          !editing && !tagSearchHidden && h("button", {
-            type: "button", className: "sg-add-tag", onClick: toggleEdit, title: "Add tags (E)", "aria-label": "Add tags",
-          }, "+"),
           suggesting && suggestions))),
       h("div", { className: "sg-reel-actions" },
         h(Button, {
@@ -897,10 +893,6 @@
           variant: "secondary", className: `minimal sg-round sg-bookmark${bookmarked ? " sg-on" : ""}`, onClick: toggleBookmark,
           title: bookmarked ? "Remove from bookmarks (B)" : "Add to bookmarks (B)", "aria-label": bookmarked ? "Remove from bookmarks" : "Add to bookmarks", "aria-pressed": String(bookmarked),
         }, h(AppIcon, { icon: bookmarked ? Solid.faBookmark : Regular.faBookmark })),
-        display.editButton && h(Button, {
-          variant: "secondary", className: `minimal sg-round sg-edit-button${editing ? " sg-on" : ""}`, onClick: toggleEdit,
-          title: editing ? "Done editing (E)" : "Edit tags and performers (E)", "aria-label": editing ? "Done editing" : "Edit tags and performers", "aria-pressed": String(editing),
-        }, h(AppIcon, { icon: Solid.faPen })),
         display.markerButton && post.kind === "snippet" && h(MarkerButton, { post }),
         canSimilar && h(Button, { variant: "secondary", className: "minimal sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)", "aria-label": "More like this" },
           h(AppIcon, { icon: Solid.faWandMagicSparkles })),

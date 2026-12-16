@@ -293,8 +293,6 @@
       studioSuggest: settings.aiTagSuggestions === true,
       studioAuto: settings.aiTagSuggestions === true && settings.aiAutoStudio === true,
       placeholderText: settings.showPerformerPlaceholderText !== false,
-      editButton: settings.showEditButton === true,
-      hideTagSearch: settings.aiHideTagSearch === true,
       bookmark: settings.showBookmarkButton === true,
       tiers: settings.showPerformerEmbellishment === true,
       sceneTags: settings.showSceneTags === true,
