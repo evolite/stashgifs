@@ -61,7 +61,7 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 | Heart | Always shown, can't be turned off: it's how you like posts. | On |
 | Title | Shows the scene or image title above the performers. | Off |
 | Edit button | A pen in the post's buttons that opens the editor for tags and performers, like the + after the tags or E. | Off |
-| Studio | Shows the studio on posts. | On |
+| Studio | Shows the studio on posts. | Off |
 | O-count | Shows the O-count button on posts. | Off |
 | View count | Shows the view count badge on posts. | Off |
 | Rating | Shows the rating button on posts. | On |

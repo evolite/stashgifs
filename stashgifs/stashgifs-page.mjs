@@ -271,7 +271,7 @@
 
   function displayOf(settings) {
     return {
-      studio: settings.showStudioChips !== false,
+      studio: settings.showStudioChips === true,
       male: settings.showMalePerformers !== false,
       female: settings.showFemalePerformers !== false,
       other: settings.showOtherGenderPerformers !== false,
@@ -4073,7 +4073,7 @@
       ["Display", [
         ["Posts", [
           chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts.",
-            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showEditButton", "Edit button", false], ["showStudioChips", "Studio", true], ["showOCountButton", "O-count", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true]]),
+            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showEditButton", "Edit button", false], ["showStudioChips", "Studio", false], ["showOCountButton", "O-count", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true]]),
           chips("performerExtras", "Performer extras", "Age is at the time of the scene (marked *).",
             [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false], ["showPerformerPlaceholderText", "\"Add performer\" text", true]]),
           chips("showPerformers", "Show performers", "Performers without a gender always show.",

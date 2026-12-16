@@ -269,7 +269,7 @@
 
   function displayOf(settings) {
     return {
-      studio: settings.showStudioChips !== false,
+      studio: settings.showStudioChips === true,
       male: settings.showMalePerformers !== false,
       female: settings.showFemalePerformers !== false,
       other: settings.showOtherGenderPerformers !== false,
