@@ -2806,7 +2806,7 @@
         variant: "secondary", className: `sg-round sg-rate${shown ? " sg-on" : ""}`,
         onClick: () => setOpen((was) => !was), title: options?.type === "decimal" ? "Rate (1–9, 0)" : "Rate (1–5)", "aria-label": "Rate", "aria-expanded": String(open),
       }, h(AppIcon, { icon: shown ? Solid.faStar : Regular.faStar }), h("span", { className: "sg-count" }, shown)),
-      open && h("div", { className: "sg-side-pop sg-rate-pop sg-glass sg-open", role: "dialog", "aria-label": "Rating" },
+      h("div", { className: `sg-side-pop sg-rate-pop sg-glass${open ? " sg-open" : ""}`, role: "dialog", "aria-label": "Rating" },
         RatingSystem && h(RatingSystem, { value: value100 ?? null, onSetRating: choose })));
   }
 

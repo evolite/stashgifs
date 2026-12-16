@@ -18,8 +18,8 @@
   transition: opacity 0.15s ease, transform 0.15s ease;
 }
 .sg-side-pop.sg-open,
-.sg-volume:hover .sg-side-pop,
-.sg-volume:has(:focus-visible) .sg-side-pop {
+.sg-side:hover .sg-side-pop,
+.sg-side:has(:focus-visible) .sg-side-pop {
   opacity: 1;
   pointer-events: auto;
   transform: translate(0, -50%);
