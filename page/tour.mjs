@@ -59,7 +59,11 @@
   function tourSteps({ similar, faces }) {
     const O = component("SweatDrops");
     return [
-      { icon: Solid.faCompass, title: "Take a quick tour?", lead: "See the feeds, search, posts and settings in about a minute.", skip: "No", next: "Yes" },
+      { intro: true, icon: Solid.faHandSparkles, title: "Welcome to the new StashGifs", lead: "StashGifs now runs inside Stash.", points: [
+        [Solid.faPuzzlePiece, ["Open it any time from ", bold("GIFs"), " in Stash's menu"]],
+        [Solid.faFlask, [bold("Still in development"), ": if anything looks weird, report it on ", outLink(DISCOURSE_URL, "Discourse"), " or ", outLink(ISSUES_URL, "GitHub")]],
+      ], next: "Next" },
+      { intro: true, icon: Solid.faCompass, title: "Take a quick tour?", lead: "See the feeds, search, posts and settings in about a minute.", skip: "No", next: "Yes" },
       { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", lead: "Switch feeds here. Click the open tab again for a fresh shuffle.", points: [
         [Solid.faChevronDown, [bold("Your two feeds"), " come first: ▾ swaps or removes one, ＋ adds one"]],
         [Solid.faWandMagicSparkles, [bold("For you"), " picks with ML, when it's on"]],
@@ -87,20 +91,23 @@
     ];
   }
 
+  const tourStart = (steps) => steps.findIndex((step) => !step.intro);
+
   function TourCard({ steps, index, onIndex }) {
     const step = steps[index];
     const last = index === steps.length - 1;
-    const count = steps.length - 2;
-    const back = index > 1 && !step.finale;
+    const first = tourStart(steps);
+    const count = steps.length - first - 1;
+    const back = index > first && !step.finale;
     return h(React.Fragment, null,
-      h("div", { className: "sg-tour-progress", "aria-hidden": "true" }, h("span", { style: { width: `${Math.min(1, index / count) * 100}%` } })),
+      h("div", { className: "sg-tour-progress", "aria-hidden": "true" }, h("span", { style: { width: `${Math.min(1, Math.max(0, index - first + 1) / count) * 100}%` } })),
       h("div", { key: index, className: `sg-tour-body${step.finale ? " sg-tour-finale" : ""}` },
         step.finale && h("div", { className: "sg-burst", "aria-hidden": "true" },
           Array.from({ length: 12 }, (_, dot) => h("span", { key: dot, style: { "--sg-burst-turn": `${dot * 30}deg` } }))),
         h("div", { className: "sg-tour-head" },
           h("span", { className: "sg-tour-icon", "aria-hidden": "true" }, h(Icon, { icon: step.icon || Solid.faCircleInfo })),
           h("strong", null, step.title),
-          index > 0 && !step.finale && h("span", { className: "sg-tour-count" }, `${index} / ${count}`)),
+          !step.intro && !step.finale && h("span", { className: "sg-tour-count" }, `${index - first + 1} / ${count}`)),
         h("div", { className: "sg-tour-text" },
           h("p", { className: "sg-tour-lead" }, step.lead),
           step.points?.length > 0 && h("ul", { className: "sg-tour-points" }, step.points.map(([icon, text], at) => h("li", { key: at },

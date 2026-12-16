@@ -645,7 +645,7 @@
               title: update ? `Settings · StashGifs ${update} is available` : "Settings", "aria-label": "Settings",
               onClick: () => setSettingsOpen(true),
             }, h(Icon, { icon: Solid.faGear || Solid.faCog })),
-            h(WhatsNew, { whatsNew, update, onTour: () => setTourStep(1) }))),
+            h(WhatsNew, { whatsNew, update, onTour: () => setTourStep(tourStart(tour)) }))),
         chips.length > 0 && h("div", { className: "sg-chips" },
           chips.map(({ item, kind, remove }) => h(Badge, { key: `${kind}:${item.id}`, variant: "secondary", className: "tag-item sg-pill sg-chip" },
             kind === "marker" && h(Icon, { icon: Solid.faPlay }), item.name,
@@ -675,7 +675,7 @@
         settings, onSave: saveSettings, hd, lite, onLite: changeLite, section: tourSection,
         onSection: (name) => setTourStep(tour.findIndex((step) => step.section === name)),
         onClose: () => (tourSection ? moveTour(null) : setSettingsOpen(false)),
-        onTour: () => { setSettingsOpen(false); setTourStep(1); }, onHd: changeHd, forYou: Boolean(stashNet?.forYou), update,
+        onTour: () => { setSettingsOpen(false); setTourStep(tourStart(tour)); }, onHd: changeHd, forYou: Boolean(stashNet?.forYou), update,
       }));
   }
 
