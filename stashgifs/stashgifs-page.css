@@ -637,6 +637,8 @@ body.sg-reel-full {
 .sg-rate-pop .star-rating-number,
 .sg-rate-pop .sr-rating-number { display: none; }
 
+.sg-rate-pop .rating-number { width: 6rem; }
+
 .sg-rate-pop .rating-stars .btn { font-size: 1.35rem; margin-right: 2px; }
 .sg-rate-pop .rating-stars .btn:last-of-type { margin-right: 0; }
 
