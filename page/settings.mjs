@@ -84,13 +84,12 @@
           h(StashNetLink, { className: "sg-callout-action" }, stashNetMissing(net) ? "Get StashNet →" : "Open StashNet →"))));
   }
 
-  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, stashNet, rating, prefs, version, update, onTour, onClose }) {
+  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, stashNet, rating, prefs }) {
     const on = (key, fallback) => (settings[key] ?? fallback) === true;
     const save = (key) => (value) => onSave({ [key]: value });
     const sw = (key, label, hint, fallback = false, extra = {}) => ({ key, label, hint, kind: "switch", fallback, ...extra });
     const row = (key, label, hint, render, extra = {}) => ({ key, label, hint, kind: "row", render, ...extra });
     const chips = (key, label, hint, items, extra = {}) => ({ key, label, hint, kind: "chips", items, ...extra });
-    const linkButton = (href, text) => h("a", { className: "btn btn-secondary", href, target: "_blank", rel: "noopener noreferrer" }, text);
     const keptApart = () => h(React.Fragment, null, "Your tags need to be kept apart for this: tags about the whole scene on scenes, tags about the person on performers. ",
       h("a", { href: "https://github.com/evolite/StashTagCleaner", target: "_blank", rel: "noopener noreferrer" }, "Stash Tag Cleaner"), " can do this for you.");
     const checking = !stashNet?.fresh;
@@ -232,21 +231,6 @@
         ]],
       ]],
       ["Shortcuts", SHORTCUTS.map(([group, keys]) => [group, keys.flatMap((key) => ({ rating: ratingKeys(rating), o: [["O", prefs.sfw ? "Like" : "Add to o-count"]] }[key] ?? [key])).map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
-      ["About", [
-        ["StashGifs", [
-          row("aboutVersion", version ? `StashGifs ${version}` : "StashGifs", update ? `StashGifs ${update} is out.` : "What changed in this version.",
-            () => (update
-              ? h(Link, { className: "btn btn-primary", to: STASH_PLUGINS_PATH, onClick: onClose }, "Update")
-              : linkButton(version ? releaseUrl(version) : RELEASES_URL, "What's new"))),
-          row("aboutTour", "Tour", "A quick walk through the page and its buttons.", () => h(Button, { variant: "secondary", onClick: onTour }, "Take the tour")),
-          row("aboutStashNet", "StashNet", "Finds who and what is in your videos, for search and suggestions.",
-            () => h(StashNetLink, { className: "btn btn-secondary", onClick: onClose }, "Open")),
-        ]],
-        ["Help", [
-          row("aboutDiscourse", "Discourse", "Questions, ideas and news on Stash's forum.", () => linkButton(DISCOURSE_URL, "Open")),
-          row("aboutIssue", "Report an issue", "Something broken or odd? Tell us on GitHub.", () => linkButton(NEW_ISSUE_URL, "Report")),
-        ]],
-      ]],
     ];
   }
 
@@ -345,7 +329,7 @@
     const { settings, onSave, onClose, section, onSection, onTour, update } = props;
     const version = usePlugins().data?.plugins?.find((plugin) => plugin.id === "stashgifs")?.version;
     const rating = useRatingSystem();
-    const sections = settingsSections({ ...props, rating, prefs: useStashPrefs(), version });
+    const sections = settingsSections({ ...props, rating, prefs: useStashPrefs() });
     const [current, setCurrent] = useState(() => (sections.some(([name]) => name === lastSection) ? lastSection : sections[0][0]));
     const [search, setSearch] = useState("");
     const query = search.trim().toLowerCase();
@@ -371,7 +355,13 @@
           type: "search", className: "sg-settings-search", placeholder: "Search settings", value: search, "aria-label": "Search settings",
           onChange: (event) => setSearch(event.target.value),
         }),
-        h("a", { className: "sg-settings-report", href: NEW_ISSUE_URL, target: "_blank", rel: "noopener noreferrer" }, h(Icon, { icon: Solid.faBug }), " Report an issue")),
+        h("nav", { className: "sg-settings-links" },
+          version && h("a", { href: releaseUrl(version), target: "_blank", rel: "noopener noreferrer", title: "What's new in this version" }, `StashGifs ${version}`),
+          update && h(Link, { className: "sg-settings-update", to: STASH_PLUGINS_PATH, onClick: onClose }, `Update to ${update}`),
+          h("button", { type: "button", onClick: onTour }, "Take the tour"),
+          h(StashNetLink, { onClick: onClose }, "StashNet"),
+          h("a", { href: DISCOURSE_URL, target: "_blank", rel: "noopener noreferrer" }, "Discourse"),
+          h("a", { href: NEW_ISSUE_URL, target: "_blank", rel: "noopener noreferrer" }, h(Icon, { icon: Solid.faBug }), " Report an issue"))),
       h(Modal.Body, null,
         h("div", { className: "sg-settings-layout" },
           h(Nav, { variant: "pills", className: "flex-column sg-settings-nav" }, sections.map(([name]) => h(Nav.Item, { key: name },

@@ -268,8 +268,12 @@
 
 .sg-settings .modal-header { align-items: center; gap: 1rem; }
 .sg-settings .modal-header .sg-settings-search { max-width: 18rem; }
-.sg-settings .modal-header .sg-settings-report { font-size: var(--sg-meta-size); color: var(--sg-muted); white-space: nowrap; }
-.sg-settings .modal-header .sg-settings-report:hover { color: var(--sg-accent); }
+.sg-settings-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; font-size: var(--sg-meta-size); }
+.sg-settings-links > a,
+.sg-settings-links > button { padding: 0; border: 0; background: none; color: var(--sg-muted); font: inherit; white-space: nowrap; cursor: pointer; }
+.sg-settings-links > a:hover,
+.sg-settings-links > button:hover,
+.sg-settings-links > .sg-settings-update { color: var(--sg-accent); }
 .sg-settings .modal-header .close { margin-left: auto; }
 .sg-settings .modal-body { padding: 0; }
 .sg-settings-layout { display: flex; min-height: 100%; }
