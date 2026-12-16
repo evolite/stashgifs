@@ -204,6 +204,12 @@
       delete settings.defaultFilter;
       settings.feedsEmptied = true;
     }
+    if (!settings.postButtonsOff) {
+      settings.showStudioChips = false;
+      settings.showViewCountBadge = false;
+      settings.showOCountButton = false;
+      settings.postButtonsOff = true;
+    }
     return settings;
   }
 
@@ -229,11 +235,12 @@
           if (!live || !stored?.settings || typeof stored.settings !== "object") return;
           const reset = !stored.settings.originalQuality;
           const emptied = !stored.settings.feedsEmptied;
+          const buttonsOff = !stored.settings.postButtonsOff;
           const found = migrated(stored.settings);
           localStorage.setItem(SETTINGS_KEY, JSON.stringify(found));
           if (!reset && typeof stored.hdMode === "boolean") localStorage.setItem(HD_KEY, String(stored.hdMode));
           setSettings((old) => (sameJSON(old, found) ? old : found));
-          if (reset || emptied) save({});
+          if (reset || emptied || buttonsOff) save({});
         })
         .catch(() => {})
         .finally(() => { if (live) setLoaded(true); });
