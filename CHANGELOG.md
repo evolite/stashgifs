@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.5.2] - 2026-12-16
+
+### Bug Fixes
+
+- Watch history records plays, play time and resume time in Stash again (lost with the standalone app), following Stash's Track activity and Minimum play percent
+- Split Also match again: Display → Posts → Also show tags from (scene, performers) shows them; Excluded tags also checks (starts as before) decides what excludes hide
+- The ML note puts "Settings that use it are marked StashNet" on its own line
+- Watch history counts only seconds the video actually plays, not while it loads or stalls
+- The rating number box is Stash's own, styled by the theme (no pill of ours)
+- The rating number box gets Stash's own width (6rem) so it doesn't collapse to the spinner
+- Hover cards are Stash's own size (whole studio logo, counts on one row); Also show tags from warns that scene and performer tags show on every marker and post
+- "Also show tags from" only changes what's shown; excluded tags no longer start checking scene and performer tags when it's turned on, and its hint says so
+- Watching a marker adds play time and resume time to its scene but not a play, so markers don't move scenes up in recently watched (as in 7.2.3)
+- Shorter, plainer help for "Also show tags from"
+- Watch history says what it records, with an info block for markers, images, pauses and Stash's own settings; docs and What's new match
+- Posts found by picture search skip excluded tags on the marker's scene or performers only when Excluded tags also checks them
+- "Also show tags from" warns that tags need to be kept apart by scene and performer
+- The "Also show tags from" warning links to Stash Tag Cleaner
+- Watch history's details fold open under "What counts"
+- Excluded tags check the marker's scene tags by default, so excluding a scene's tag like VR hides its markers; the warning says tags need to be kept apart and links to Stash Tag Cleaner
+- Shorter, clearer Watch history text
+- Terser Watch history bullets; the switch stays level with its heading when a row has a fold
+- Watch history says images aren't counted because Stash has no plays for them
+- Advanced → Tags settings say what they add: scene tags on markers, performer tags on every post, and what excluding by them hides
+- The tour's Advanced step says what the tag settings add
+- The settings tour sums up what each section is for instead of listing its settings
+
 ## [11.5.1] - 2026-12-16
 
 ### Features
