@@ -1,5 +1,5 @@
   // stashnet-client: start (kit/stashnet-client.js of the StashNet repo, copied by kit/sync.py: edit it there, not here)
-  const STASHNET_PATH = "/plugins/stashnet";
+  const STASHNET_PATH = "/plugins/stashnet";  // StashNet's page, for a link to it
   const STASHNET_DOCS = "https://evolite.github.io/stashnet/";
   const STASHNET_ASK = 'mutation StashNetAsk($args: Map) { runPluginOperation(plugin_id: "stashnet", args: $args) }';
 
@@ -41,12 +41,12 @@
     not_read: ["This was added or changed since StashNet last read text. Run Read text on the StashNet page.", "features/text-reading/"],
     too_long: ["This is longer than Text reading's longest scene or clip, so its text isn't read.", "features/text-reading/"],
     type_not_indexed: ["That kind isn't in StashNet's search index. Add it under Features → Visual search → Index.", "features/similar/"],
-    index_unreachable: ["The index couldn't be downloaded.", "developers/index-format/"],
+    index_unreachable: ["Couldn't download the index. Check the link.", "developers/index-format/"],
     not_an_index: ["That file isn't a performer index or a catalog.", "developers/index-format/"],
-    wrong_model: ["That index was made with another model.", "developers/index-format/"],
-    index_damaged: ["The download doesn't match the catalog: try again later.", "developers/index-format/"],
-    site_taken: ["Another index already has that site.", "developers/index-format/"],
-    catalog_unreachable: ["The catalog can't be downloaded, or isn't a catalog.", "developers/index-format/"],
+    wrong_model: ["That index was made with another model, so StashNet can't use it.", "developers/index-format/"],
+    index_damaged: ["The download was damaged: it doesn't match the catalog. Try again later.", "developers/index-format/"],
+    site_taken: ["Another performer index already uses that site.", "developers/index-format/"],
+    catalog_unreachable: ["That catalog can't be reached right now, or isn't a catalog. Try again later.", "developers/index-format/"],
     not_removable: ["StashNet didn't add that folder, so it leaves it alone. Remove it by hand.", "developers/index-format/"],
     not_a_url: ["That isn't a web address: it starts with http:// or https://.", null],
   };
