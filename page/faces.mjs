@@ -544,7 +544,7 @@
           ? h("button", { type: "button", className: `sg-faces-ring sg-faces-unknown sg-faces-ask${searching ? " sg-on" : ""}`, onClick: () => setSearching((was) => !was), title: "Search for them", "aria-label": "Search for them" }, "?")
           : h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?"),
         searching && canSearch ? h("div", { className: "sg-faces-who sg-faces-find" },
-          h("div", { className: "sg-select" }, h(PerformerSelect, { isMulti: false, creatable: true, values: [], onSelect: (items) => pick(items[0]), noSelectionString: "Who's this?", menuPlacement: "top", autoFocus: true })))
+          h("div", { className: "sg-select" }, h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => pick(items[0]), noSelectionString: "Who's this?", menuPlacement: "top", autoFocus: true })))
         : h("div", { className: "sg-faces-who", role: "status" },
           h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : declined.length > 0 ? "That was everyone" : tagged > 0 ? (tagged === 1 ? "The performer is already added" : "All performers are already added") : "No one recognised"),
           h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error)

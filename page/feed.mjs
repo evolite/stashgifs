@@ -201,7 +201,7 @@
   const DEFAULT_SHORT_MAX = 120;
   const DEFAULT_FILE_TYPES = [".jpg", ".png", ".gif", ".mp4", ".m4v"];
 
-  function contentOf(settings, excluded) {
+  function contentOf(settings, excluded, prefs = {}) {
     const imagesOnly = settings.imagesOnly === true;
     const fileTypes = Array.isArray(settings.enabledFileTypes) ? settings.enabledFileTypes : DEFAULT_FILE_TYPES;
     const shortMax = Number(settings.shortFormMaxDuration) > 0 ? Number(settings.shortFormMaxDuration) : DEFAULT_SHORT_MAX;
@@ -219,7 +219,8 @@
       galleryIds: (settings.galleryIds || []).map(String),
       shortTags: (settings.shortFormTags || []).map((tag) => String(tag.id)),
       shortFolder: settings.shortFormFolder || "",
-      depth: -1,
+      tagDepth: prefs.childTags ? -1 : 0,
+      studioDepth: prefs.childStudios ? -1 : 0,
       sceneTags: settings.showSceneTags === true,
       performerTags: settings.showPerformerTags === true,
       excluded: excluded || [],
@@ -285,7 +286,7 @@
 
   function tagCriterion(ids, content) {
     if (ids.length === 0 && content.excluded.length === 0) return null;
-    const criterion = { value: ids, modifier: ids.length > 0 ? "INCLUDES_ALL" : "INCLUDES", depth: content.depth };
+    const criterion = { value: ids, modifier: ids.length > 0 ? "INCLUDES_ALL" : "INCLUDES", depth: ids.length > 0 ? content.tagDepth : -1 };
     if (content.excluded.length > 0) criterion.excludes = content.excluded;
     return criterion;
   }
@@ -301,7 +302,7 @@
     if (tags) filter.tags = tags;
     if (content.performerTags && content.excluded.length > 0) filter.performer_tags = excludeOnly(content);
     if (want.performerIds.length > 0) filter.performers = { value: want.performerIds, modifier: "INCLUDES_ALL" };
-    if (want.studioIds.length > 0) filter.studios = { value: want.studioIds, modifier: "INCLUDES", depth: content.depth };
+    if (want.studioIds.length > 0) filter.studios = { value: want.studioIds, modifier: "INCLUDES", depth: content.studioDepth };
     return filter;
   }
 
@@ -312,7 +313,7 @@
     if (content.sceneTags && content.excluded.length > 0) filter.scene_tags = excludeOnly(content);
     if (want.performerIds.length > 0) filter.performers = { value: want.performerIds, modifier: "INCLUDES_ALL" };
     const scene = {};
-    if (want.studioIds.length > 0) scene.studios = { value: want.studioIds, modifier: "INCLUDES", depth: content.depth };
+    if (want.studioIds.length > 0) scene.studios = { value: want.studioIds, modifier: "INCLUDES", depth: content.studioDepth };
     if (content.performerTags && content.excluded.length > 0) scene.performer_tags = excludeOnly(content);
     const sceneOnly = unrated(scene, content.unrated);
     if (Object.keys(sceneOnly).length > 0) filter.scene_filter = sceneOnly;
@@ -356,7 +357,7 @@
     if (tags) filter.tags = tags;
     if (content.performerTags && content.excluded.length > 0) filter.performer_tags = excludeOnly(content);
     if (want.performerIds.length > 0) filter.performers = { value: want.performerIds, modifier: "INCLUDES_ALL" };
-    if (want.studioIds.length > 0) filter.studios = { value: want.studioIds, modifier: "INCLUDES", depth: content.depth };
+    if (want.studioIds.length > 0) filter.studios = { value: want.studioIds, modifier: "INCLUDES", depth: content.studioDepth };
     if (content.galleryOnly) filter.galleries = { value: content.galleryIds, modifier: content.galleryIds.length > 0 ? "INCLUDES" : "NOT_NULL" };
     return unrated(filter, content.unrated);
   }
@@ -462,7 +463,8 @@
   const keptFresh = (entry) => entry && Date.now() - entry.at < KEEP_MS;
 
   function useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded) {
-    const content = useMemo(() => contentOf(settings, excluded), [settings, excluded]);
+    const prefs = useStashPrefs();
+    const content = useMemo(() => contentOf(settings, excluded, prefs), [settings, excluded, prefs.childTags, prefs.childStudios]);
     const signature = useMemo(() => JSON.stringify([feed, idsOf(tags.map((t) => [t.id])), idsOf(performers.map((p) => [p.id])), idsOf(studios.map((s) => [s.id])), markerName, seed, content]),
       [feed, tags, performers, studios, markerName, seed, content]);
     const restored = keptFresh(kept.feed) && kept.feed.signature === signature ? kept.feed : null;

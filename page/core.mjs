@@ -328,6 +328,16 @@
     return { options, decimal, precision, wholeStars: !decimal && precision === "full" };
   }
 
+  function useStashPrefs() {
+    const config = useStashConfiguration().data?.configuration;
+    const face = config?.interface || {};
+    const ui = config?.ui || {};
+    return {
+      studioAsText: face.showStudioAsText === true, abbreviate: ui.abbreviateCounters === true, sfw: face.sfwContentMode === true,
+      childTags: ui.showChildTagContent === true, childStudios: ui.showChildStudioContent === true,
+    };
+  }
+
   const PERF_LOG = localStorage.getItem("stashgifs-page-perf") === "1";
   const perf = (...parts) => { if (PERF_LOG) console.info("[StashGifs]", ...parts); };
 

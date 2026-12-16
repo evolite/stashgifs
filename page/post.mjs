@@ -30,7 +30,8 @@
     const src = studioLogo(studio);
     const [shape, setShape] = useState(null);
     const known = shape?.src === src ? shape.kind : null;
-    if (!src || known === "broken") return h("span", { className: `sg-studio-mark sg-studio-text${pop ? " sg-studio-pop" : ""}`, title: studio.name }, h("span", { className: "sg-studio-name sg-drop-media sg-ready" }, studio.name));
+    const { studioAsText } = useStashPrefs();
+    if (!src || known === "broken" || studioAsText) return h("span", { className: `sg-studio-mark sg-studio-text${pop ? " sg-studio-pop" : ""}`, title: studio.name }, h("span", { className: "sg-studio-name sg-drop-media sg-ready" }, studio.name));
     return h("span", { className: `sg-studio-mark${known === "square" ? " sg-studio-square" : ""}${pop ? " sg-studio-pop" : ""}` }, h("img", {
       className: `sg-studio-logo sg-drop-media${known ? " sg-ready" : ""}`, src, alt: studio.name, title: studio.name,
       onLoad: (event) => setShape({ src, kind: event.currentTarget.naturalWidth >= LOGO_MIN_RATIO * event.currentTarget.naturalHeight ? "wide" : "square" }),
@@ -39,8 +40,9 @@
   }
   const AppIcon = ({ icon }) => h("span", { className: "sg-app-icon", "aria-hidden": "true" }, h(Icon, { icon }));
 
-  function OCountIcon() {
+  function OCountIcon({ sfw }) {
     const SweatDrops = component("SweatDrops");
+    if (sfw) return h(AppIcon, { icon: Solid.faThumbsUp });
     return h("span", { className: "sg-app-icon", "aria-hidden": "true" }, SweatDrops ? h(SweatDrops)
       : h("svg", { viewBox: "0 0 36 36", focusable: "false" }, h("path", { fill: "currentColor", d: SWEAT_DROPS })));
   }
@@ -104,7 +106,7 @@
             recent.length > 0 && h("div", { className: "sg-mark-recent" },
               recent.map((tag) => h(Button, { key: tag.id, variant: "secondary", size: "sm", disabled: busy, onClick: () => make(tag) }, tag.name))),
             TagSelect && h("div", { className: "sg-select" }, h(TagSelect, {
-              isMulti: false, creatable: true, values: [], isDisabled: busy, noSelectionString: "Pick its tag",
+              isMulti: false, values: [], isDisabled: busy, noSelectionString: "Pick its tag",
               onSelect: (items) => make(items[0]),
             }))))));
   }
@@ -316,7 +318,10 @@
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const intl = useIntl();
-    const number = (value) => (intl ? intl.formatNumber(value ?? 0) : Number(value ?? 0).toLocaleString());
+    const prefs = useStashPrefs();
+    const numberFormat = prefs.abbreviate ? { notation: "compact", maximumFractionDigits: 1 } : {};
+    const number = (value) => (intl ? intl.formatNumber(value ?? 0, numberFormat) : Number(value ?? 0).toLocaleString(undefined, numberFormat));
+    const oLabel = prefs.sfw ? "Like" : "Add O";
     const [rating, setRating] = useState(post.rating100);
     const [oCount, setOCount] = useState(post.oCount);
     const [tags, setTags] = useState(post.ownTags);
@@ -807,8 +812,8 @@
           h(AppIcon, { icon: Solid.faWandMagicSparkles })),
         display.views && views != null && h(Button, { variant: "secondary", className: "sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} time${views === 1 ? "" : "s"}` },
           h(AppIcon, { icon: Regular.faEye }), h(Badge, { pill: true, variant: "primary", className: "sg-count" }, views > 0 ? number(views) : "")),
-        display.oCount && h(Button, { variant: "secondary", className: "sg-round sg-o", onClick: addO, title: "Add O (O)", "aria-label": "Add O" },
-          h(OCountIcon), h(Badge, { pill: true, variant: "primary", className: "sg-count" }, oCount > 0 ? number(oCount) : "")),
+        display.oCount && h(Button, { variant: "secondary", className: "sg-round sg-o", onClick: addO, title: `${oLabel} (O)`, "aria-label": oLabel },
+          h(OCountIcon, { sfw: prefs.sfw }), h(Badge, { pill: true, variant: "primary", className: "sg-count" }, oCount > 0 ? number(oCount) : "")),
         display.rating && h(RatingButton, { value100: rating, onChange: rate }),
         playback && h("div", { className: "sg-side sg-volume" },
           h("div", { className: "sg-side-pop sg-volume-pop sg-glass" },

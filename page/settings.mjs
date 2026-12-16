@@ -9,7 +9,7 @@
   const SHORTCUTS = [
     ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"], ["P N / P P", "Next / previous post"]]],
     ["Play", [["Space / Enter", "Play / pause"], ["M", "Mute / unmute"], ["← / →", "Seek 10 seconds"], ["Shift + ← / →", "Seek 5 seconds"], ["Ctrl + ← / →", "Seek 1 minute"]]],
-    ["Post", [["F", "Favorite"], ["O", "Add to o-count"], "rating", ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
+    ["Post", [["F", "Favorite"], "o", "rating", ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
     ["Page", [["A", "Auto-scroll"], ["H", "HD"], [",", "Full screen"], ["Esc", "Leave full screen"], ["/", "Search"]]],
   ];
 
@@ -83,7 +83,7 @@
           h(Link, { to: STASHNET_PATH, className: "sg-callout-action" }, "Open StashNet tools →"))));
   }
 
-  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, stashNet, rating }) {
+  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, stashNet, rating, prefs }) {
     const on = (key, fallback) => (settings[key] ?? fallback) === true;
     const save = (key) => (value) => onSave({ [key]: value });
     const sw = (key, label, hint, fallback = false, extra = {}) => ({ key, label, hint, kind: "switch", fallback, ...extra });
@@ -212,7 +212,7 @@
             ml("any", { off: !(on("aiTagSuggestions") || on("aiPerformerSuggestions")) })),
         ]],
       ], h(ThemeNote)],
-      ["Shortcuts", SHORTCUTS.map(([group, keys]) => [group, keys.flatMap((key) => (key === "rating" ? ratingKeys(rating) : [key])).map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
+      ["Shortcuts", SHORTCUTS.map(([group, keys]) => [group, keys.flatMap((key) => ({ rating: ratingKeys(rating), o: [["O", prefs.sfw ? "Like" : "Add to o-count"]] }[key] ?? [key])).map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
     ];
   }
 
@@ -296,7 +296,7 @@
     const { settings, onSave, onClose, section, onSection, onTour, update } = props;
     const version = usePlugins().data?.plugins?.find((plugin) => plugin.id === "stashgifs")?.version;
     const rating = useRatingSystem();
-    const sections = settingsSections({ ...props, rating });
+    const sections = settingsSections({ ...props, rating, prefs: useStashPrefs() });
     const [current, setCurrent] = useState(() => (sections.some(([name]) => name === lastSection) ? lastSection : sections[0][0]));
     const [search, setSearch] = useState("");
     const query = search.trim().toLowerCase();

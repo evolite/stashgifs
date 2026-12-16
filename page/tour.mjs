@@ -58,7 +58,7 @@
     ]],
   ];
 
-  function tourSteps({ similar, search, faces }) {
+  function tourSteps({ similar, search, faces, sfw }) {
     const O = component("SweatDrops");
     return [
       { intro: true, icon: Solid.faHandSparkles, title: "Welcome to the new StashGifs", lead: "StashGifs now runs inside Stash.", points: [
@@ -78,7 +78,7 @@
       { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", lead: "Interact with the post:", points: [
         [Solid.faHeart, [bold("Favorite"), " it"]],
         [Solid.faPen, [bold("Edit"), " its title, studio, performers and tags"]],
-        [O ? h(O) : Solid.faDroplet, ["Add an ", bold("O")]],
+        sfw ? [Solid.faThumbsUp, [bold("Like"), " it"]] : [O ? h(O) : Solid.faDroplet, ["Add an ", bold("O")]],
         [Solid.faStar, [bold("Rate"), " it"]],
         [Solid.faVolumeHigh, ["Turn the ", bold("sound"), " on or off"]],
         [Solid.faLocationDot, ["On a random clip, make a ", bold("marker"), " of it"]],

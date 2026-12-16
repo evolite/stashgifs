@@ -36,7 +36,7 @@
       onFocus: multi ? () => setOpen(true) : undefined, onBlur: multi ? leave : undefined,
     },
       h(Select, {
-        isMulti: multi, creatable: multi, values: shown, noSelectionString: placeholder, menuPlacement: "top",
+        isMulti: multi, ...(!multi && { creatable: false }), values: shown, noSelectionString: placeholder, menuPlacement: "top",
         onSelect: (items) => onChange(multi ? [...items, ...hidden] : items),
       }),
       hidden.length > 0 && h("button", {

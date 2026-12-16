@@ -330,6 +330,16 @@
     return { options, decimal, precision, wholeStars: !decimal && precision === "full" };
   }
 
+  function useStashPrefs() {
+    const config = useStashConfiguration().data?.configuration;
+    const face = config?.interface || {};
+    const ui = config?.ui || {};
+    return {
+      studioAsText: face.showStudioAsText === true, abbreviate: ui.abbreviateCounters === true, sfw: face.sfwContentMode === true,
+      childTags: ui.showChildTagContent === true, childStudios: ui.showChildStudioContent === true,
+    };
+  }
+
   const PERF_LOG = localStorage.getItem("stashgifs-page-perf") === "1";
   const perf = (...parts) => { if (PERF_LOG) console.info("[StashGifs]", ...parts); };
 
@@ -502,7 +512,7 @@
       onFocus: multi ? () => setOpen(true) : undefined, onBlur: multi ? leave : undefined,
     },
       h(Select, {
-        isMulti: multi, creatable: multi, values: shown, noSelectionString: placeholder, menuPlacement: "top",
+        isMulti: multi, ...(!multi && { creatable: false }), values: shown, noSelectionString: placeholder, menuPlacement: "top",
         onSelect: (items) => onChange(multi ? [...items, ...hidden] : items),
       }),
       hidden.length > 0 && h("button", {
@@ -1553,7 +1563,7 @@
           ? h("button", { type: "button", className: `sg-faces-ring sg-faces-unknown sg-faces-ask${searching ? " sg-on" : ""}`, onClick: () => setSearching((was) => !was), title: "Search for them", "aria-label": "Search for them" }, "?")
           : h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?"),
         searching && canSearch ? h("div", { className: "sg-faces-who sg-faces-find" },
-          h("div", { className: "sg-select" }, h(PerformerSelect, { isMulti: false, creatable: true, values: [], onSelect: (items) => pick(items[0]), noSelectionString: "Who's this?", menuPlacement: "top", autoFocus: true })))
+          h("div", { className: "sg-select" }, h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => pick(items[0]), noSelectionString: "Who's this?", menuPlacement: "top", autoFocus: true })))
         : h("div", { className: "sg-faces-who", role: "status" },
           h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : declined.length > 0 ? "That was everyone" : tagged > 0 ? (tagged === 1 ? "The performer is already added" : "All performers are already added") : "No one recognised"),
           h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error)
@@ -1952,7 +1962,7 @@
   const DEFAULT_SHORT_MAX = 120;
   const DEFAULT_FILE_TYPES = [".jpg", ".png", ".gif", ".mp4", ".m4v"];
 
-  function contentOf(settings, excluded) {
+  function contentOf(settings, excluded, prefs = {}) {
     const imagesOnly = settings.imagesOnly === true;
     const fileTypes = Array.isArray(settings.enabledFileTypes) ? settings.enabledFileTypes : DEFAULT_FILE_TYPES;
     const shortMax = Number(settings.shortFormMaxDuration) > 0 ? Number(settings.shortFormMaxDuration) : DEFAULT_SHORT_MAX;
@@ -1970,7 +1980,8 @@
       galleryIds: (settings.galleryIds || []).map(String),
       shortTags: (settings.shortFormTags || []).map((tag) => String(tag.id)),
       shortFolder: settings.shortFormFolder || "",
-      depth: -1,
+      tagDepth: prefs.childTags ? -1 : 0,
+      studioDepth: prefs.childStudios ? -1 : 0,
       sceneTags: settings.showSceneTags === true,
       performerTags: settings.showPerformerTags === true,
       excluded: excluded || [],
@@ -2036,7 +2047,7 @@
 
   function tagCriterion(ids, content) {
     if (ids.length === 0 && content.excluded.length === 0) return null;
-    const criterion = { value: ids, modifier: ids.length > 0 ? "INCLUDES_ALL" : "INCLUDES", depth: content.depth };
+    const criterion = { value: ids, modifier: ids.length > 0 ? "INCLUDES_ALL" : "INCLUDES", depth: ids.length > 0 ? content.tagDepth : -1 };
     if (content.excluded.length > 0) criterion.excludes = content.excluded;
     return criterion;
   }
@@ -2052,7 +2063,7 @@
     if (tags) filter.tags = tags;
     if (content.performerTags && content.excluded.length > 0) filter.performer_tags = excludeOnly(content);
     if (want.performerIds.length > 0) filter.performers = { value: want.performerIds, modifier: "INCLUDES_ALL" };
-    if (want.studioIds.length > 0) filter.studios = { value: want.studioIds, modifier: "INCLUDES", depth: content.depth };
+    if (want.studioIds.length > 0) filter.studios = { value: want.studioIds, modifier: "INCLUDES", depth: content.studioDepth };
     return filter;
   }
 
@@ -2063,7 +2074,7 @@
     if (content.sceneTags && content.excluded.length > 0) filter.scene_tags = excludeOnly(content);
     if (want.performerIds.length > 0) filter.performers = { value: want.performerIds, modifier: "INCLUDES_ALL" };
     const scene = {};
-    if (want.studioIds.length > 0) scene.studios = { value: want.studioIds, modifier: "INCLUDES", depth: content.depth };
+    if (want.studioIds.length > 0) scene.studios = { value: want.studioIds, modifier: "INCLUDES", depth: content.studioDepth };
     if (content.performerTags && content.excluded.length > 0) scene.performer_tags = excludeOnly(content);
     const sceneOnly = unrated(scene, content.unrated);
     if (Object.keys(sceneOnly).length > 0) filter.scene_filter = sceneOnly;
@@ -2107,7 +2118,7 @@
     if (tags) filter.tags = tags;
     if (content.performerTags && content.excluded.length > 0) filter.performer_tags = excludeOnly(content);
     if (want.performerIds.length > 0) filter.performers = { value: want.performerIds, modifier: "INCLUDES_ALL" };
-    if (want.studioIds.length > 0) filter.studios = { value: want.studioIds, modifier: "INCLUDES", depth: content.depth };
+    if (want.studioIds.length > 0) filter.studios = { value: want.studioIds, modifier: "INCLUDES", depth: content.studioDepth };
     if (content.galleryOnly) filter.galleries = { value: content.galleryIds, modifier: content.galleryIds.length > 0 ? "INCLUDES" : "NOT_NULL" };
     return unrated(filter, content.unrated);
   }
@@ -2213,7 +2224,8 @@
   const keptFresh = (entry) => entry && Date.now() - entry.at < KEEP_MS;
 
   function useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded) {
-    const content = useMemo(() => contentOf(settings, excluded), [settings, excluded]);
+    const prefs = useStashPrefs();
+    const content = useMemo(() => contentOf(settings, excluded, prefs), [settings, excluded, prefs.childTags, prefs.childStudios]);
     const signature = useMemo(() => JSON.stringify([feed, idsOf(tags.map((t) => [t.id])), idsOf(performers.map((p) => [p.id])), idsOf(studios.map((s) => [s.id])), markerName, seed, content]),
       [feed, tags, performers, studios, markerName, seed, content]);
     const restored = keptFresh(kept.feed) && kept.feed.signature === signature ? kept.feed : null;
@@ -2738,7 +2750,8 @@
     const src = studioLogo(studio);
     const [shape, setShape] = useState(null);
     const known = shape?.src === src ? shape.kind : null;
-    if (!src || known === "broken") return h("span", { className: `sg-studio-mark sg-studio-text${pop ? " sg-studio-pop" : ""}`, title: studio.name }, h("span", { className: "sg-studio-name sg-drop-media sg-ready" }, studio.name));
+    const { studioAsText } = useStashPrefs();
+    if (!src || known === "broken" || studioAsText) return h("span", { className: `sg-studio-mark sg-studio-text${pop ? " sg-studio-pop" : ""}`, title: studio.name }, h("span", { className: "sg-studio-name sg-drop-media sg-ready" }, studio.name));
     return h("span", { className: `sg-studio-mark${known === "square" ? " sg-studio-square" : ""}${pop ? " sg-studio-pop" : ""}` }, h("img", {
       className: `sg-studio-logo sg-drop-media${known ? " sg-ready" : ""}`, src, alt: studio.name, title: studio.name,
       onLoad: (event) => setShape({ src, kind: event.currentTarget.naturalWidth >= LOGO_MIN_RATIO * event.currentTarget.naturalHeight ? "wide" : "square" }),
@@ -2747,8 +2760,9 @@
   }
   const AppIcon = ({ icon }) => h("span", { className: "sg-app-icon", "aria-hidden": "true" }, h(Icon, { icon }));
 
-  function OCountIcon() {
+  function OCountIcon({ sfw }) {
     const SweatDrops = component("SweatDrops");
+    if (sfw) return h(AppIcon, { icon: Solid.faThumbsUp });
     return h("span", { className: "sg-app-icon", "aria-hidden": "true" }, SweatDrops ? h(SweatDrops)
       : h("svg", { viewBox: "0 0 36 36", focusable: "false" }, h("path", { fill: "currentColor", d: SWEAT_DROPS })));
   }
@@ -2812,7 +2826,7 @@
             recent.length > 0 && h("div", { className: "sg-mark-recent" },
               recent.map((tag) => h(Button, { key: tag.id, variant: "secondary", size: "sm", disabled: busy, onClick: () => make(tag) }, tag.name))),
             TagSelect && h("div", { className: "sg-select" }, h(TagSelect, {
-              isMulti: false, creatable: true, values: [], isDisabled: busy, noSelectionString: "Pick its tag",
+              isMulti: false, values: [], isDisabled: busy, noSelectionString: "Pick its tag",
               onSelect: (items) => make(items[0]),
             }))))));
   }
@@ -3024,7 +3038,10 @@
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const intl = useIntl();
-    const number = (value) => (intl ? intl.formatNumber(value ?? 0) : Number(value ?? 0).toLocaleString());
+    const prefs = useStashPrefs();
+    const numberFormat = prefs.abbreviate ? { notation: "compact", maximumFractionDigits: 1 } : {};
+    const number = (value) => (intl ? intl.formatNumber(value ?? 0, numberFormat) : Number(value ?? 0).toLocaleString(undefined, numberFormat));
+    const oLabel = prefs.sfw ? "Like" : "Add O";
     const [rating, setRating] = useState(post.rating100);
     const [oCount, setOCount] = useState(post.oCount);
     const [tags, setTags] = useState(post.ownTags);
@@ -3515,8 +3532,8 @@
           h(AppIcon, { icon: Solid.faWandMagicSparkles })),
         display.views && views != null && h(Button, { variant: "secondary", className: "sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} time${views === 1 ? "" : "s"}` },
           h(AppIcon, { icon: Regular.faEye }), h(Badge, { pill: true, variant: "primary", className: "sg-count" }, views > 0 ? number(views) : "")),
-        display.oCount && h(Button, { variant: "secondary", className: "sg-round sg-o", onClick: addO, title: "Add O (O)", "aria-label": "Add O" },
-          h(OCountIcon), h(Badge, { pill: true, variant: "primary", className: "sg-count" }, oCount > 0 ? number(oCount) : "")),
+        display.oCount && h(Button, { variant: "secondary", className: "sg-round sg-o", onClick: addO, title: `${oLabel} (O)`, "aria-label": oLabel },
+          h(OCountIcon, { sfw: prefs.sfw }), h(Badge, { pill: true, variant: "primary", className: "sg-count" }, oCount > 0 ? number(oCount) : "")),
         display.rating && h(RatingButton, { value100: rating, onChange: rate }),
         playback && h("div", { className: "sg-side sg-volume" },
           h("div", { className: "sg-side-pop sg-volume-pop sg-glass" },
@@ -3597,7 +3614,7 @@
     ]],
   ];
 
-  function tourSteps({ similar, search, faces }) {
+  function tourSteps({ similar, search, faces, sfw }) {
     const O = component("SweatDrops");
     return [
       { intro: true, icon: Solid.faHandSparkles, title: "Welcome to the new StashGifs", lead: "StashGifs now runs inside Stash.", points: [
@@ -3617,7 +3634,7 @@
       { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", lead: "Interact with the post:", points: [
         [Solid.faHeart, [bold("Favorite"), " it"]],
         [Solid.faPen, [bold("Edit"), " its title, studio, performers and tags"]],
-        [O ? h(O) : Solid.faDroplet, ["Add an ", bold("O")]],
+        sfw ? [Solid.faThumbsUp, [bold("Like"), " it"]] : [O ? h(O) : Solid.faDroplet, ["Add an ", bold("O")]],
         [Solid.faStar, [bold("Rate"), " it"]],
         [Solid.faVolumeHigh, ["Turn the ", bold("sound"), " on or off"]],
         [Solid.faLocationDot, ["On a random clip, make a ", bold("marker"), " of it"]],
@@ -3777,7 +3794,7 @@
   const SHORTCUTS = [
     ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"], ["P N / P P", "Next / previous post"]]],
     ["Play", [["Space / Enter", "Play / pause"], ["M", "Mute / unmute"], ["← / →", "Seek 10 seconds"], ["Shift + ← / →", "Seek 5 seconds"], ["Ctrl + ← / →", "Seek 1 minute"]]],
-    ["Post", [["F", "Favorite"], ["O", "Add to o-count"], "rating", ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
+    ["Post", [["F", "Favorite"], "o", "rating", ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
     ["Page", [["A", "Auto-scroll"], ["H", "HD"], [",", "Full screen"], ["Esc", "Leave full screen"], ["/", "Search"]]],
   ];
 
@@ -3851,7 +3868,7 @@
           h(Link, { to: STASHNET_PATH, className: "sg-callout-action" }, "Open StashNet tools →"))));
   }
 
-  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, stashNet, rating }) {
+  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, stashNet, rating, prefs }) {
     const on = (key, fallback) => (settings[key] ?? fallback) === true;
     const save = (key) => (value) => onSave({ [key]: value });
     const sw = (key, label, hint, fallback = false, extra = {}) => ({ key, label, hint, kind: "switch", fallback, ...extra });
@@ -3980,7 +3997,7 @@
             ml("any", { off: !(on("aiTagSuggestions") || on("aiPerformerSuggestions")) })),
         ]],
       ], h(ThemeNote)],
-      ["Shortcuts", SHORTCUTS.map(([group, keys]) => [group, keys.flatMap((key) => (key === "rating" ? ratingKeys(rating) : [key])).map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
+      ["Shortcuts", SHORTCUTS.map(([group, keys]) => [group, keys.flatMap((key) => ({ rating: ratingKeys(rating), o: [["O", prefs.sfw ? "Like" : "Add to o-count"]] }[key] ?? [key])).map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
     ];
   }
 
@@ -4064,7 +4081,7 @@
     const { settings, onSave, onClose, section, onSection, onTour, update } = props;
     const version = usePlugins().data?.plugins?.find((plugin) => plugin.id === "stashgifs")?.version;
     const rating = useRatingSystem();
-    const sections = settingsSections({ ...props, rating });
+    const sections = settingsSections({ ...props, rating, prefs: useStashPrefs() });
     const [current, setCurrent] = useState(() => (sections.some(([name]) => name === lastSection) ? lastSection : sections[0][0]));
     const [search, setSearch] = useState("");
     const query = search.trim().toLowerCase();
@@ -4480,7 +4497,8 @@
     const savedFilters = useSavedFilters();
     const caps = stashNet;
     const faces = useMemo(() => facesOf(settings, caps), [settings, caps]);
-    const tour = useMemo(() => tourSteps({ similar: Boolean(caps?.similar), search: Boolean(caps?.search), faces: Boolean(faces) }), [caps, faces]);
+    const { sfw } = useStashPrefs();
+    const tour = useMemo(() => tourSteps({ similar: Boolean(caps?.similar), search: Boolean(caps?.search), faces: Boolean(faces), sfw }), [caps, faces, sfw]);
     const tourSection = tourStep === null ? null : tour[tourStep]?.section ?? null;
     const showSettings = settingsOpen || Boolean(tourSection);
     const moveTour = useCallback((next) => {
