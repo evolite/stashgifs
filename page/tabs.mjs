@@ -28,6 +28,8 @@
         : h(Dropdown.Toggle, { variant: "link", className: "sg-tab sg-feed-add", title: "Add a feed" },
           h(Icon, { icon: Solid.faPlus }), h("span", { className: "sg-tab-label" }, "Add feed")),
       h(Dropdown.Menu, { className: "sg-feed-menu sg-glass" },
+        groups.length === 1 && h(Dropdown.ItemText, { className: "sg-feed-hint" },
+          "Save a search here, or a marker, scene or image filter in Stash, to pick it as a feed."),
         groups.map(([title, list], at) => h(React.Fragment, { key: title },
           at > 0 && h(Dropdown.Divider),
           h(Dropdown.Header, null, title),

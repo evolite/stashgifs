@@ -275,6 +275,7 @@ body.sg-reel-full {
 }
 
 .sg-feed-menu .dropdown-item.disabled { color: var(--sg-on-video-faint); }
+.sg-feed-menu .sg-feed-hint { max-width: 16rem; padding: 0.4rem 0.65rem; color: var(--sg-muted); font-size: 0.8rem; }
 .sg-feed-menu .sg-feed-remove.dropdown-item { color: var(--sg-danger); }
 
 .sg-tab {

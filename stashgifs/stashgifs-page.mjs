@@ -3453,7 +3453,7 @@
   const ThemeNote = () => h("div", { className: "sg-callout" }, h(Icon, { icon: Solid.faPalette, className: "sg-callout-icon" }), h("span", null, themeNoteText()));
 
   const SETTINGS_TOUR = [
-    ["Content", "Your feed tabs, and what the feed plays: markers, shorts, images, random clips and scene previews."],
+    ["Content", "What the feeds play: markers, shorts, images, random clips and scene previews."],
     ["Playback", "Video quality, starting with sound, and whether watching updates Stash's play count."],
     ["Filters & search", "Tags you never want to see, unrated only, and what search matches."],
     ["Display", "How the page opens, Lite mode for slow devices, and what shows on each post.", true],
@@ -3467,8 +3467,8 @@
   function tourSteps({ similar, faces }) {
     return [
       { icon: Solid.faCompass, title: "Take a quick tour?", text: "See the feeds, search, posts and settings in about a minute.", skip: "No", next: "Yes" },
-      { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. Up to two are yours: change them with ▾. For you (with ML) and Feed are always there. Click the open tab again for a fresh shuffle." },
-      { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", text: `Find tags, performers, studios and saved filters.${keyHint("Press / to jump here.")}` },
+      { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. The first two are yours: click ▾ to swap or remove one, or + to add one. For you (with ML) and Feed are always there. Click the open tab again for a fresh shuffle." },
+      { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", text: `Find tags, performers, studios and saved filters. A visual search, More like this or a Stash filter you open shows here too: click it to go back, × to close it.${keyHint("Press / to jump here.")}` },
       { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", text: `Use these to interact with the post: favorite it, edit its tags and performers, add an O, rate it, or open it in Stash.${keyHint("Hover a button to see its key.")}` },
       ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", text: "The wand fills the feed with posts that look like this one. S does the same." }] : []),
       { icon: Solid.faTags, target: ".sg-reel-info", placement: "top", title: "Performers and tags", text: faces
@@ -3573,6 +3573,8 @@
         : h(Dropdown.Toggle, { variant: "link", className: "sg-tab sg-feed-add", title: "Add a feed" },
           h(Icon, { icon: Solid.faPlus }), h("span", { className: "sg-tab-label" }, "Add feed")),
       h(Dropdown.Menu, { className: "sg-feed-menu sg-glass" },
+        groups.length === 1 && h(Dropdown.ItemText, { className: "sg-feed-hint" },
+          "Save a search here, or a marker, scene or image filter in Stash, to pick it as a feed."),
         groups.map(([title, list], at) => h(React.Fragment, { key: title },
           at > 0 && h(Dropdown.Divider),
           h(Dropdown.Header, null, title),
@@ -3667,7 +3669,7 @@
           h("span", null, label), h(NumberInput, { value, min: 0, max: 50, label, onCommit: (next) => onSave({ [key]: next }) })))));
   }
 
-  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, forYou, savedFilters }) {
+  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, forYou }) {
     const on = (key, fallback) => (settings[key] ?? fallback) === true;
     const save = (key) => (value) => onSave({ [key]: value });
     const sw = (key, label, hint, fallback = false, extra = {}) => ({ key, label, hint, kind: "switch", fallback, ...extra });
@@ -3684,23 +3686,9 @@
 
     const TagSelect = component("TagSelect");
     const GalleryIDSelect = component("GalleryIDSelect");
-    const feedSlots = Array.from({ length: EXTRA_FEEDS }, (_, index) => chosenFeeds(settings)[index] ?? "");
-    const feedChoices = (index) => [
-      ["", "None"],
-      ["favorites", "Favorites"],
-      ["My searches (all types)", (settings.savedSearches || []).map((search) => [`search:${search.id}`, search.name])],
-      ["Stash filters (one type each)", (savedFilters || []).map((saved) => [`filter:${saved.id}`, `${saved.name} (${FILTER_KINDS[saved.mode]})`])],
-    ];
 
     return [
       ["Content", [
-        ["Feeds", [
-          row("feeds", "Your feeds", "Up to two tabs, left of For you and Feed. ▾ on a tab changes it too.",
-            () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
-              select(value, feedChoices(index), (next) => onSave({ feeds: withFeed(settings, index, next) }), `Feed ${index + 1}`))),
-              (settings.savedSearches || []).length + (savedFilters || []).length === 0 && h("p", { className: "sg-settings-empty" },
-                "Nothing to pick yet: add tags or performers in the search box and click Save, or save a marker, scene or image filter in Stash."))),
-        ]],
         ["Types", [
           sw("includeMarkersInFeed", "Markers", "", true),
           sw("playMarkersToEnd", "Play to scene end", "", false, { sub: true, when: on("includeMarkersInFeed", true) }),
@@ -4600,7 +4588,7 @@
         settings, onSave: saveSettings, hd, lite, onLite: changeLite, section: tourSection,
         onSection: (name) => setTourStep(tour.findIndex((step) => step.section === name)),
         onClose: () => (tourSection ? moveTour(null) : setSettingsOpen(false)),
-        onTour: () => { setSettingsOpen(false); setTourStep(1); }, onHd: changeHd, forYou: Boolean(stashNet?.forYou), savedFilters: savedFilters || [], update,
+        onTour: () => { setSettingsOpen(false); setTourStep(1); }, onHd: changeHd, forYou: Boolean(stashNet?.forYou), update,
       }));
   }
 

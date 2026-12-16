@@ -64,7 +64,7 @@
           h("span", null, label), h(NumberInput, { value, min: 0, max: 50, label, onCommit: (next) => onSave({ [key]: next }) })))));
   }
 
-  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, forYou, savedFilters }) {
+  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, forYou }) {
     const on = (key, fallback) => (settings[key] ?? fallback) === true;
     const save = (key) => (value) => onSave({ [key]: value });
     const sw = (key, label, hint, fallback = false, extra = {}) => ({ key, label, hint, kind: "switch", fallback, ...extra });
@@ -81,23 +81,9 @@
 
     const TagSelect = component("TagSelect");
     const GalleryIDSelect = component("GalleryIDSelect");
-    const feedSlots = Array.from({ length: EXTRA_FEEDS }, (_, index) => chosenFeeds(settings)[index] ?? "");
-    const feedChoices = (index) => [
-      ["", "None"],
-      ["favorites", "Favorites"],
-      ["My searches (all types)", (settings.savedSearches || []).map((search) => [`search:${search.id}`, search.name])],
-      ["Stash filters (one type each)", (savedFilters || []).map((saved) => [`filter:${saved.id}`, `${saved.name} (${FILTER_KINDS[saved.mode]})`])],
-    ];
 
     return [
       ["Content", [
-        ["Feeds", [
-          row("feeds", "Your feeds", "Up to two tabs, left of For you and Feed. ▾ on a tab changes it too.",
-            () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
-              select(value, feedChoices(index), (next) => onSave({ feeds: withFeed(settings, index, next) }), `Feed ${index + 1}`))),
-              (settings.savedSearches || []).length + (savedFilters || []).length === 0 && h("p", { className: "sg-settings-empty" },
-                "Nothing to pick yet: add tags or performers in the search box and click Save, or save a marker, scene or image filter in Stash."))),
-        ]],
         ["Types", [
           sw("includeMarkersInFeed", "Markers", "", true),
           sw("playMarkersToEnd", "Play to scene end", "", false, { sub: true, when: on("includeMarkersInFeed", true) }),
