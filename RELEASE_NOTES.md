@@ -11,7 +11,7 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
-## [11.3.1] - 2026-12-16
+## [11.3.2] - 2026-12-16
 
 ### Highlights
 

@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.3.1","items":["Search's dropdown shows suggestions first, then your favorites and saved searches","Settings: Your feeds comes first, with shorter notes and every row lined up","Edit mode closes when you click anywhere outside it"]};
+  const WHATS_NEW = {"version":"11.3.2","items":["Search's dropdown shows suggestions first, then your favorites and saved searches","Settings: Your feeds comes first, with shorter notes and every row lined up","Edit mode closes when you click anywhere outside it"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
