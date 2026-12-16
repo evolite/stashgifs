@@ -843,7 +843,7 @@
         history.played += 1;
         const offset = video.dataset.sceneOffset;
         if (offset !== undefined) history.resume = Number(offset) + video.currentTime;
-        if (sceneId && !history.counted && history.played >= needed) {
+        if (sceneId && post.kind !== "marker" && !history.counted && history.played >= needed) {
           history.counted = true;
           client.mutate({ mutation: ADD_PLAY, variables: { id: sceneId } }).catch(() => {});
         }
