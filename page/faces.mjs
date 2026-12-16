@@ -158,6 +158,9 @@
   const withSeen = (matches, seen, cam) => Object.assign(matches, { seen: seen || [], cam: cam === true });
 
 
+  const NAME_SCORES = { handle: 0.6, name: 0.5, alias: 0.45 };
+  const nameScore = (person) => NAME_SCORES[person.via] - (person.shared ? 0.1 : 0);
+
   async function writtenPerformers(client, item) {
     if (item?.type !== "scene" && item?.type !== "image") return NOTHING_WRITTEN;
     const asked = { type: item.type, id: item.id };
@@ -168,19 +171,25 @@
     const read = answer?.problem ? null : answer?.items?.[0];
     const links = [...(read?.links || []), ...(studios?.problem ? [] : studios?.items?.[0]?.links || [])];
     if (!read) return NOTHING_WRITTEN;
-    const people = new Map();
     const found = (read.found || []).filter((entry) => entry.kind === "performer");
     const fullName = (entry) => entry.key === textKey(entry.name);
     const insideLonger = (entry) => found.some((other) => other !== entry && other.key.length > entry.key.length && other.key.includes(entry.key));
-    for (const entry of found) {
-      if (fullName(entry) || (entry.key.length >= 8 && !insideLonger(entry))) people.set(String(entry.id), entry.name);
+    const hits = [
+      ...found.filter((entry) => fullName(entry) || (entry.key.length >= 8 && !insideLonger(entry)))
+        .map((entry) => ({ id: String(entry.id), name: entry.name, via: fullName(entry) ? "name" : "alias", key: entry.key })),
+      ...(read.handles || []).filter((handle) => handle.performer)
+        .map((handle) => ({ id: String(handle.performer.id), name: handle.performer.name, via: "handle", handle: handle.handle, key: textKey(handle.handle) })),
+    ];
+    const owners = (key) => new Set(hits.filter((hit) => hit.key === key).map((hit) => hit.id)).size;
+    const people = new Map();
+    for (const hit of hits.map((hit) => ({ ...hit, shared: owners(hit.key) > 1 }))) {
+      if (!people.has(hit.id) || nameScore(hit) > nameScore(people.get(hit.id))) people.set(hit.id, hit);
     }
-    for (const handle of read.handles || []) if (handle.performer) people.set(String(handle.performer.id), handle.performer.name);
     const profiles = (read.handles || []).filter((handle) => handle.url).map((handle) => ({
       handle: handle.handle, host: handle.host, url: handle.url, id: handle.performer ? String(handle.performer.id) : null,
       stashIds: (handle.new_performer?.stash_ids || []).map((id) => id.stash_id),
     }));
-    return { people: [...people].map(([id, name]) => ({ id, name })), text: textKey((read.text || []).join(" ")), seen: seenOn(read, links), profiles, cam: read.cam === true };
+    return { people: [...people.values()], text: textKey((read.text || []).join(" ")), seen: seenOn(read, links), profiles, cam: read.cam === true };
   }
 
   const profilesOf = (match, profiles) => {
@@ -198,8 +207,9 @@
     const sure = flagged.some((match) => match.score >= sureScore);
     const skip = new Set([...exclude.map(String), ...flagged.filter((match) => match.local).map((match) => String(match.id))]);
     const extra = sure ? [] : written.people.filter((person) => !skip.has(person.id) && !onPost({ ...person, stash_ids: [] }, people))
-      .map((person) => ({ ...person, local: true, score: null, written: true, frames: [smallFrame(frame)] }));
-    const lifted = flagged.map((match) => (match.written && match.score != null ? { ...match, face: match.score, score: onScreenScore(match.score) } : match));
+      .map((person) => ({ id: person.id, name: person.name, ...(person.handle && { handle: person.handle }), local: true, score: nameScore(person), nameOnly: true, written: true, frames: [smallFrame(frame)] }))
+      .sort((a, b) => b.score - a.score);
+    const lifted = flagged.map((match) => (match.written && match.score != null ? { ...match, face: match.face ?? match.score, score: onScreenScore(match.face ?? match.score) } : match));
     const ordered = [...lifted.filter((match) => match.written), ...extra, ...lifted.filter((match) => !match.written)].slice(0, FACE_LIMIT);
     return withSeen(ordered.map((match) => profilesOf(match, written.profiles)), written.seen, written.cam);
   }
@@ -285,16 +295,18 @@
     const own = match.local
       ? client.query({ query: PERFORMER_LOOKS, variables: { id: match.id, performer: [match.id] } }).then(({ data }) => ({
         person: data.findPerformer,
-        pictures: [data.findPerformer?.image_path, ...data.findImages.images.map((image) => image.paths.thumbnail), ...data.findScenes.scenes.map((scene) => scene.paths.screenshot)],
+        pictures: [data.findPerformer?.image_path],
+        extra: [...data.findImages.images.map((image) => image.paths.thumbnail), ...data.findScenes.scenes.map((scene) => scene.paths.screenshot)],
       }))
-      : Promise.resolve({ person: null, pictures: [match.image_url] });
+      : Promise.resolve({ person: null, pictures: [match.image_url], extra: [] });
     const sites = (match.stash_ids || []).map((id) => client.query({ query: SCRAPE_PERFORMER, variables: { endpoint: id.endpoint, id: id.stash_id }, fetchPolicy: "no-cache" })
       .then(({ data }) => {
         const found = data.scrapeSinglePerformer.find((candidate) => candidate.remote_site_id === id.stash_id);
-        return { person: found, pictures: found?.images ?? [] };
+        return { person: found, pictures: found?.images ?? [], extra: [] };
       }));
     const gather = (results) => ({
-      pictures: [...new Set(results.flatMap((result) => result.pictures).filter(Boolean))].slice(0, 12),
+      pictures: [...new Set([...results.flatMap((result) => result.pictures), ...results.flatMap((result) => result.extra)]
+        .filter((url) => url && !url.includes("default=true")))].slice(0, 12),
       details: performerDetails(results.map((result) => result.person).filter(Boolean)),
     });
     const all = Promise.allSettled([own, ...sites]).then((settled) => gather(settled.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []))));
@@ -320,7 +332,7 @@
     return `/performer/${pool[hash % pool.length]}/image?default=true`;
   }
 
-  function Gallery({ pictures, index, onStep, contain, score, sources, name, placeholder }) {
+  function Gallery({ pictures, index, onStep, contain, score, sources, name, placeholder, empty }) {
     const swipe = useRef(null);
     const [loaded, setLoaded] = useState(null);
     const many = pictures.length > 1;
@@ -347,7 +359,8 @@
             }),
           ]
           : placeholder ? h("img", { src: placeholder, alt: "", className: "sg-gallery-placeholder", draggable: false })
-            : h("span", { className: "sg-gallery-letter" }, (name || "?").charAt(0).toUpperCase())),
+            : h("span", { className: `sg-gallery-letter${empty ? " sg-empty" : ""}` }, (name || "?").charAt(0).toUpperCase(),
+              empty && h("span", { className: "sg-gallery-none" }, "No photo"))),
       (many || sources) && h("div", { className: "sg-gallery-shade" }),
       many && h("span", { className: "sg-gallery-count" }, `${index + 1} / ${pictures.length}`),
       sources && h("div", { className: "sg-gallery-sources" }, sources),
@@ -374,12 +387,15 @@
     return failed ? label : h("img", { src, alt: label, onError: () => setFailed(true) });
   }
 
-  function FaceDialog({ load, preview, genders, onAdd, onReject, onUnreject, onNo, onClose, onLater, tagged = 0, onShown, declinedBefore = [] }) {
+  function FaceDialog({ load, preview, genders, onAdd, onReject, onUnreject, onNo, onClose, onLater, tagged = 0, onShown, declinedBefore = [], startAt = null }) {
     const client = useApolloClient();
     const [state, setState] = useState({ matches: null, error: null });
     const [frameAt, setFrameAt] = useState(0);
-    const [lookAt, setLookAt] = useState(0);
+    const [lookUrl, setLookUrl] = useState(null);
     const [looks, setLooks] = useState([]);
+    const [lookedAll, setLookedAll] = useState(false);
+    const startRef = useRef(startAt);
+    const lookAt = Math.max(0, looks.indexOf(lookUrl));
     const [details, setDetails] = useState({});
     const [portrait, setPortrait] = useState(null);
     const [info, setInfo] = useState(false);
@@ -413,8 +429,11 @@
     }, [client, state.matches]);
 
     useEffect(() => {
-      setLookAt(0);
+      const start = startRef.current;
+      setLookUrl(start && shown && start.id === shown.id ? start.url : null);
+      setLookedAll(false);
       if (!shown) return undefined;
+      startRef.current = null;
       const quick = shown.image_url || (shown.local ? `/performer/${shown.id}/image` : null);
       setLooks(quick ? [quick] : []);
       setDetails({});
@@ -428,11 +447,16 @@
       };
       const looking = matchLooks(client, shown);
       looking.first.then(show, () => {});
-      looking.all.then(show, () => {});
+      looking.all.then((found) => {
+        if (!live) return;
+        show(found);
+        if (found.pictures.length === 0) setLooks([]);
+        setLookedAll(true);
+      }, () => live && setLookedAll(true));
       return () => { live = false; };
     }, [client, shown]);
     useEffect(() => setFrameAt(0), [shown?.frames]);
-    useEffect(() => { onShown?.(shown ? { ...shown, image_url: shown.image_url || looks[0] } : null); }, [shown, looks]);
+    useEffect(() => { onShown?.(shown ? { ...shown, image_url: lookUrl || shown.image_url || looks[0], lookUrl } : null); }, [shown, looks, lookUrl]);
 
     const yes = () => shown && onAdd(shown);
     const pick = (performer) => {
@@ -458,7 +482,7 @@
     };
     const away = () => (shown && onLater ? onLater() : onClose());
     const actions = useRef({});
-    actions.current = { yes, no, undo, maybe: onLater || onClose, close: () => (info ? setInfo(false) : away()), info: () => Object.keys(details).length > 0 && setInfo((was) => (was === "info" ? false : "info")), look: (step) => setLookAt(wrapStep(looks.length, step)), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
+    actions.current = { yes, no, undo, maybe: onLater || onClose, close: () => (info ? setInfo(false) : away()), info: () => Object.keys(details).length > 0 && setInfo((was) => (was === "info" ? false : "info")), look: (step) => setLookUrl(looks[wrapStep(looks.length, step)(lookAt)] ?? null), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
 
     useEffect(() => {
       const onKey = (event) => {
@@ -534,7 +558,11 @@
       const ring = scored ? scoreColor(shown.score) : "var(--sg-accent, var(--primary, #137cbd))";
       const onScreen = shown.written && (shown.handle ? `@${shown.handle} on screen` : "Name on screen");
       const why = [scored && `${score}% confidence`, onScreen].filter(Boolean).join(" · ");
-      body = card(h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, placeholder: portrait, sources: h(MatchSources, { match: shown }) }), [
+      const noPhoto = lookedAll && looks.length === 0;
+      const chipTitle = shown.nameOnly ? `${shown.handle ? `@${shown.handle}` : "Name"} on screen, no face match = ${score}%`
+        : shown.written ? `Face match ${Math.round(shown.face * 100)}% + ${shown.handle ? `@${shown.handle}` : "name"} on screen = ${score}%`
+          : `Face match ${score}%, name not read on screen`;
+      body = card(h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, placeholder: noPhoto ? null : portrait, empty: noPhoto, sources: h(MatchSources, { match: shown }) }), [
         !shown.picked && linkRow,
         h("div", { key: "caption", className: "sg-faces-caption" },
           frame && h("div", {
@@ -551,9 +579,7 @@
               shown.disambiguation && h("span", { className: "sg-faces-disambiguation" }, `(${shown.disambiguation})`)),
             h("div", { className: "sg-faces-chips" }, !shown.picked && scored && h("span", {
                 className: "sg-faces-chip", style: { color: scoreText(shown.score) }, tabIndex: 0,
-                title: shown.face != null && shown.face !== shown.score
-                  ? `Face match ${Math.round(shown.face * 100)}% + ${shown.handle ? `@${shown.handle}` : "name"} on screen = ${score}%`
-                  : `Face match ${score}%${shown.written ? "" : ", name not read on screen"}`,
+                title: `${chipTitle}${noPhoto ? ", no photo found" : ""}`,
               }, `${score}% confidence`),
               h(Button, { variant: "link", className: "sg-faces-check", onClick: onLater || onClose, title: "Let me check (M)" }, "Let me check"),
               undoButton)),

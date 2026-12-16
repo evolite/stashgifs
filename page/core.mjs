@@ -140,8 +140,8 @@
   }`);
   const PERFORMER_LOOKS = gql(`query StashGifsPerformerLooks($id: ID!, $performer: [ID!]) {
     findPerformer(id: $id) { id image_path tattoos piercings hair_color eye_color ethnicity fake_tits birthdate country career_start career_end alias_list height_cm measurements }
-    findImages(image_filter: { performers: { value: $performer, modifier: INCLUDES } }, filter: { per_page: 6, sort: "random" }) { images { id paths { thumbnail } } }
-    findScenes(scene_filter: { performers: { value: $performer, modifier: INCLUDES } }, filter: { per_page: 2, sort: "random" }) { scenes { id paths { screenshot } } }
+    findImages(image_filter: { performers: { value: $performer, modifier: INCLUDES } }, filter: { per_page: 3, sort: "random" }) { images { id paths { thumbnail } } }
+    findScenes(scene_filter: { performers: { value: $performer, modifier: INCLUDES } }, filter: { per_page: 1, sort: "random" }) { scenes { id paths { screenshot } } }
   }`);
   const SCRAPE_PERFORMER = gql(`query StashGifsScrapePerformer($endpoint: String!, $id: String!) {
     scrapeSinglePerformer(source: { stash_box_endpoint: $endpoint }, input: { query: $id }) {
