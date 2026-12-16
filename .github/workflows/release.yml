@@ -29,7 +29,7 @@ jobs:
         env:
           BUMP: ${{ inputs.bump }}
         run: |
-          # "Run workflow" raises the last version by the part chosen and tags it; a pushed tag is used as it is
+          # "Run workflow" raises the last version by the part chosen (tagged only once the checks pass); a pushed tag is used as it is
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             last=$(git tag --list 'v*.*.*' --sort=-v:refname | head -1)
             IFS=. read -r major minor patch <<< "${last:-v0.0.0}"
@@ -40,7 +40,6 @@ jobs:
               *) patch=$((patch + 1)) ;;
             esac
             tag="v$major.$minor.$patch"
-            git tag "$tag" && git push origin "$tag"
           else
             tag="$GITHUB_REF_NAME"
           fi
@@ -115,6 +114,9 @@ jobs:
           git add -f stashgifs/manifest stashgifs/stashgifs.yml package.json CHANGELOG.md
           git diff --staged --quiet || git commit -m "chore(release): bump version to ${{ steps.ver.outputs.version }}"
           git push origin HEAD:master
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            git tag "$RELEASE_TAG" && git push origin "$RELEASE_TAG"
+          fi
 
       - name: Create zip
         run: |

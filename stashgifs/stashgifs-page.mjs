@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.8.0","items":["Performers show as a stack of faces, ending in a ? that asks Who's this?","One pen before the tags edits a post's performers and tags","On desktop the buttons sit beside the video, and the sound button is in the top bar","Version, tour, StashNet and Report an issue sit in the settings top bar"]};
+  const WHATS_NEW = {"version":"11.9.0","items":["Performers show as a stack of faces, ending in a ? that asks Who's this?","One pen before the tags edits a post's performers and tags","On desktop the buttons sit beside the video, and the sound button is in the top bar","Version, tour, StashNet and Report an issue sit in the settings top bar"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
