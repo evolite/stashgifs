@@ -774,6 +774,11 @@ body.sg-reel-full {
   text-indent: 0;
 }
 
+.sg-search.sg-search.sg-search.sg-search .sg-search-input.sg-search-input.sg-search-input:focus-visible,
+.sg-select.sg-select.sg-select.sg-select.sg-select.sg-select.sg-select input:focus-visible {
+  outline: none !important;
+}
+
 .sg-search-feed.badge {
   display: inline-flex;
   align-items: center;
