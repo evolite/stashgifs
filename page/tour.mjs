@@ -26,32 +26,31 @@
   const keyPoint = (...text) => (hasKeys() ? [[Solid.faKeyboard, text]] : []);
 
   const SETTINGS_TOUR = [
+    ["General", "The everyday basics:", [
+      [Solid.faPowerOff, ["Turn ", bold("Machine Learning Features"), " on or off; settings that use it are marked ", h(MlBadge), " in each tab"]],
+      [Solid.faDoorOpen, ["How the page ", bold("opens")]],
+      [Solid.faFeather, [bold("Lite mode"), " for slow devices"]],
+      [Solid.faClockRotateLeft, [bold("Watch history"), ": play count in Stash"]],
+    ]],
     ["Content", "What the feeds play:", [
       [Solid.faPlay, [bold("Markers"), " and ", bold("Shorts")]],
       [Solid.faImage, [bold("Images")]],
       [Solid.faShuffle, [bold("Random clips"), " and ", bold("Scene previews")]],
-      [Solid.faStar, ["The ", bold("For you"), " mix (ML)"]],
+      [Solid.faStar, ["The ", bold("For you"), " mix ", h(MlBadge)]],
     ]],
     ["Playback", "How videos play:", [
       [Solid.faSliders, [bold("Video quality")]],
       [Solid.faVolumeHigh, ["Starting ", bold("with sound")]],
-      [Solid.faClockRotateLeft, [bold("Watch history"), ": play count in Stash"]],
     ]],
     ["Filters & search", "What you see and find:", [
       [Solid.faBan, ["Tags you ", bold("never"), " want to see"]],
       [Solid.faStar, [bold("Unrated only")]],
-      [Solid.faMagnifyingGlass, ["What ", bold("search"), " matches and suggests"]],
+      [Solid.faMagnifyingGlass, ["What ", bold("search"), " matches and suggests ", h(MlBadge)]],
     ]],
     ["Display", "How the page looks:", [
-      [Solid.faDoorOpen, ["How the page ", bold("opens")]],
-      [Solid.faFeather, [bold("Lite mode"), " for slow devices"]],
       [Solid.faTableList, ["What shows ", bold("on each post")]],
-      [Solid.faLightbulb, ["When performers, tags and studios are ", bold("suggested"), " (ML)"]],
+      [Solid.faLightbulb, ["When performers, tags and studios are ", bold("suggested"), " ", h(MlBadge)]],
     ], true],
-    ["ML", "What ML is, and one switch for all of it:", [
-      [Solid.faPowerOff, ["Turn ", bold("ML"), " on or off"]],
-      [Solid.faWandMagicSparkles, ["Settings that use it are marked ", bold("ML"), " in each tab"]],
-    ]],
     ["Shortcuts", "Every keyboard shortcut.", [
       [Solid.faArrowPointer, ["Buttons show theirs when you ", bold("hover"), " them"]],
     ]],

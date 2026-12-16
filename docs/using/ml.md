@@ -1,6 +1,6 @@
 # ML features
 
-They need [StashNet](https://github.com/evolite/stashnet). Once it's installed they're on; turn them all off with **Settings → ML → ML features**. Their settings sit in the tab they belong to, marked **ML**; while ML is off they stay visible but greyed out.
+They need [StashNet](https://github.com/evolite/stashnet). Once it's installed they're on; turn them all off with **Settings → General → Machine Learning Features**. Their settings sit in the tab they belong to, marked **ML**; while ML is off they stay visible but greyed out.
 
 ## For you
 

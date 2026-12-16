@@ -9,6 +9,8 @@
   const COLD_START = new Set(["nothing_liked", "index_empty"]);
   const TAG_LIMIT = 8;
 
+  const MlBadge = () => h("span", { className: "sg-ml-badge", title: "Uses ML (needs StashNet)" }, h("span", { className: "sg-ml-text" }, "ML"));
+
   function withStashNetLinks(text) {
     return text.split(/(StashNet)/).map((part, index) => (part === "StashNet"
       ? h(Link, { key: index, to: STASHNET_PATH, className: "sg-stashnet-link" }, part)

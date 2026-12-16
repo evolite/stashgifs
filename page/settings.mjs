@@ -64,8 +64,6 @@
           h("span", null, label), h(NumberInput, { value, min: 0, max: 50, label, onCommit: (next) => onSave({ [key]: next }) })))));
   }
 
-  const MlBadge = () => h("span", { className: "sg-ml-badge", title: "Uses ML (needs StashNet)" }, h("span", { className: "sg-ml-text" }, "ML"));
-
   function MlNote({ installed }) {
     return h("div", { className: "sg-callout" }, h(Icon, { icon: Solid.faBrain, className: "sg-callout-icon" }),
       h("div", null,
@@ -92,6 +90,23 @@
     const GalleryIDSelect = component("GalleryIDSelect");
 
     return [
+      ["General", [
+        ["ML", [
+          sw("mlEnabled", "Machine Learning Features", "Turns on For you, visual search, More like this (S) and every setting marked ML in the other tabs. Off greys them out; your choices stay.", true, {
+            heading: h(React.Fragment, null, "Machine Learning Features ", h("span", { className: "sg-requires" }, "(requires ",
+              h(Link, { to: STASHNET_PATH, onClick: (event) => event.stopPropagation() }, "StashNet"), ")")),
+          }),
+        ]],
+        ["Page", [
+          row("fullScreenStart", "Open", "Switch any time with the , key.",
+            () => select(fullScreenMode(settings), [["full", "Full screen"], ["normal", "With Stash's menu"], ["remember", "As I left it"]], save("fullScreenStart"), "Open")),
+          row("liteMode", "Lite mode", "Fewer effects for slow devices. Saved in this browser.",
+            () => select(lite, [["auto", "Automatic"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
+        ]],
+        ["Stash", [
+          sw("trackWatchHistory", "Watch history", "Updates play count and resume time in Stash.", true),
+        ]],
+      ], h(MlNote, { installed: forYou })],
       ["Content", [
         ["Types", [
           sw("includeMarkersInFeed", "Markers", "", true),
@@ -131,7 +146,6 @@
             [["preview", "Preview clips"], ["0", "Original"], ["2160", "HD up to 4K"], ["1080", "HD up to 1080p"], ["720", "HD up to 720p"], ["480", "HD up to 480p"]],
             (value) => { onHd(value !== "preview"); if (value !== "preview") onSave({ maxResolution: Number(value) }); }, "Video quality")),
           sw("startWithSound", "Start with sound", "Browsers may start muted until you click the page.", false),
-          sw("trackWatchHistory", "Watch history", "Updates play count and resume time in Stash.", true),
         ]],
       ]],
       ["Filters & search", [
@@ -152,12 +166,6 @@
         ]],
       ]],
       ["Display", [
-        ["Page", [
-          row("fullScreenStart", "Open", "Switch any time with the , key.",
-            () => select(fullScreenMode(settings), [["full", "Full screen"], ["normal", "With Stash's menu"], ["remember", "As I left it"]], save("fullScreenStart"), "Open")),
-          row("liteMode", "Lite mode", "Fewer effects for slow devices. Saved in this browser.",
-            () => select(lite, [["auto", "Automatic"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
-        ]],
         ["Posts", [
           chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts.",
             [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showEditButton", "Edit button", true], ["showStudioChips", "Studio", true], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
@@ -183,14 +191,6 @@
             { ml: true, off: mlOff || !(on("aiTagSuggestions") || on("aiPerformerSuggestions")) }),
         ]],
       ], h(ThemeNote)],
-      ["ML", [
-        ["Features", [
-          sw("mlEnabled", "ML features", "Turns on For you, visual search, More like this (S) and every setting marked ML in the other tabs. Off greys them out; your choices stay.", true, {
-            heading: h(React.Fragment, null, "ML features ", h("span", { className: "sg-requires" }, "(requires ",
-              h(Link, { to: STASHNET_PATH, onClick: (event) => event.stopPropagation() }, "StashNet"), ")")),
-          }),
-        ]],
-      ], h(MlNote, { installed: forYou })],
       ["Shortcuts", SHORTCUTS.map(([group, keys]) => [group, keys.map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
     ];
   }

@@ -2,6 +2,17 @@
 
 Open them with the gear button in the top bar. They're saved in Stash. Use the search box at the top to find one. A row with a chevron opens to show its sub-settings. **Take the tour** at the bottom starts the [tour](getting-started/installation.md#take-the-tour) again.
 
+## General
+
+Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see [ML features](using/ml.md). Settings that use it sit in the tab they belong to, marked **ML**. While ML is off or StashNet isn't installed, they're greyed out.
+
+| Setting | What it does | Default |
+|---|---|---|
+| Machine Learning Features | Turns all ML features on or off: For you, visual search, More like this and every setting marked ML. | On |
+| Open | Full screen, With Stash's menu, or As I left it. | With Stash's menu |
+| Lite mode | Turns off blur and animations so the page runs smoothly on slow devices. **Automatic** turns it on for slow devices and when your system asks for less motion; **On** and **Off** force it. Saved in each browser. | Automatic |
+| Watch history | Updates play count and resume time in Stash. | On |
+
 ## Content
 
 | Setting | What it does | Default |
@@ -32,7 +43,6 @@ Open them with the gear button in the top bar. They're saved in Stash. Use the s
 |---|---|---|
 | Video quality | Original plays full scenes from Stash at their own resolution. Preview clips load fastest. Choose Preview clips, Original, or HD up to 4K, 1080p, 720p or 480p (Stash converts larger videos, so they take a few seconds to start). | Original |
 | Start with sound | Posts play with sound when the page opens. If the browser blocks sound, they start muted. | Off |
-| Watch history | Updates play count and resume time in Stash. | On |
 
 ## Filters & search
 
@@ -46,11 +56,8 @@ Open them with the gear button in the top bar. They're saved in Stash. Use the s
 
 ## Display
 
-
 | Setting | What it does | Default |
 |---|---|---|
-| Open | Full screen, With Stash's menu, or As I left it. | With Stash's menu |
-| Lite mode | Turns off blur and animations so the page runs smoothly on slow devices. **Automatic** turns it on for slow devices and when your system asks for less motion; **On** and **Off** force it. Saved in each browser. | Automatic |
 | Heart | Always shown, can't be turned off: it's how you like posts. | On |
 | Title | Shows the scene or image title above the performers. | Off |
 | Edit button | A pen in the post's buttons that opens the editor for tags and performers, like the + after the tags or E. | On |
@@ -67,7 +74,7 @@ Open them with the gear button in the top bar. They're saved in Stash. Use the s
 
 ### Suggestions
 
-These need ML: see [ML](#ml).
+These need ML: see [General](#general).
 
 | Setting | What it does | Default |
 |---|---|---|
@@ -78,10 +85,3 @@ These need ML: see [ML](#ml).
 | — Set the studio automatically (ML) | When a post has no studio, or only its host's (like RedGifs), and its watermark names a studio in Stash, sets it without asking. | Off |
 | Add only from suggestions (ML) | Hides the + after the tags, so you add from the ML suggestions. The editor (E) still has search. | Off |
 
-## ML
-
-Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/ml.md). Settings that use ML sit in the tab they belong to, marked **ML**. While ML is off or StashNet isn't installed, they're greyed out.
-
-| Setting | What it does | Default |
-|---|---|---|
-| ML features | Turns all ML features on or off: For you, visual search, More like this and every setting marked ML. | On |

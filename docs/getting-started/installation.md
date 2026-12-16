@@ -21,6 +21,6 @@ To take it later, open the settings (gear button) and click **Take the tour** at
 
 ## Turn on ML
 
-ML features need [StashNet](https://github.com/evolite/stashnet) installed in Stash. Once it is, they're on: there's nothing else to set up. To turn them off, open the gear button → **ML** and turn off **ML features**.
+ML features need [StashNet](https://github.com/evolite/stashnet) installed in Stash. Once it is, they're on: there's nothing else to set up. To turn them off, open the gear button → **General** and turn off **Machine Learning Features**.
 
 See [ML features](../using/ml.md).
