@@ -343,7 +343,7 @@
   }
 
   function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
-    onFilter, held, faces, onTogglePause, onSetPaused, onToggleMute, onSoundBlocked, onVolume, onSimilar, onDone, register, actions }) {
+    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onToggleMute, onSoundBlocked, onVolume, onSimilar, onDone, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const intl = useIntl();
@@ -354,14 +354,15 @@
     const [rating, setRating] = useState(post.rating100);
     const [oCount, setOCount] = useState(post.oCount);
     const [tags, setTags] = useState(post.ownTags);
+    const [sceneTags, setSceneTags] = useState(post.scene?.tags || []);
     const [allTags, setAllTags] = useState(false);
     const [adopted, setAdopted] = useState(() => new Set());
     const [allPeople, setAllPeople] = useState(false);
     const [people, setPeople] = useState(post.performers);
     useEffect(() => {
       Object.assign(post, { rating100: rating, oCount, ownTags: tags, performers: people });
-      if (post.scene && post.target.type === "scene") post.scene.tags = tags;
-    }, [post, rating, oCount, tags, people]);
+      if (post.scene) post.scene.tags = post.target.type === "scene" ? tags : sceneTags;
+    }, [post, rating, oCount, tags, sceneTags, people]);
     const [editing, setEditing] = useState(false);
     useEffect(() => { if (!active) setEditing(false); }, [active]);
     const [broken, setBroken] = useState(false);
@@ -687,6 +688,33 @@
         toast.error(e);
       }
     };
+    const bookmarkable = display.bookmark && Boolean(post.scene);
+    const bookmarkTags = post.target.type === "scene" ? tags : sceneTags;
+    const bookmarked = Boolean(bookmarkId) && bookmarkTags.some((tag) => tag.id === bookmarkId);
+    const toggleBookmark = async () => {
+      if (!post.scene) return;
+      try {
+        const tagId = await ensureBookmark();
+        const next = bookmarkTags.some((tag) => tag.id === tagId)
+          ? bookmarkTags.filter((tag) => tag.id !== tagId)
+          : [...bookmarkTags, { id: tagId, name: BOOKMARK_TAG }];
+        if (post.target.type === "scene") {
+          await saveTags(next);
+          return;
+        }
+        const before = sceneTags;
+        setSceneTags(next);
+        try {
+          const variables = { id: post.scene.id, tags: next.map((tag) => tag.id) };
+          setSceneTags((await client.mutate({ mutation: SCENE_TAGS, variables })).data.sceneUpdate.tags);
+        } catch (e) {
+          setSceneTags(before);
+          throw e;
+        }
+      } catch (e) {
+        toast.error(e);
+      }
+    };
     const toggleEdit = () => setEditing((was) => !was);
     const similar = () => canSimilar && onSimilar(post);
 
@@ -695,7 +723,7 @@
       if (!element || !Number.isFinite(element.duration)) return;
       element.currentTime = Math.min(element.duration, Math.max(0, element.currentTime + seconds));
     };
-    actions.current.set(post.key, { addO, toggleFavorite, similar, rate, toggleEdit, seekBy });
+    actions.current.set(post.key, { addO, toggleFavorite, similar, rate, toggleEdit, seekBy, toggleBookmark: bookmarkable ? toggleBookmark : null });
     useEffect(() => () => actions.current.delete(post.key), [actions, post.key]);
 
     const ownTagIds = new Set(tags.map((tag) => String(tag.id)));
@@ -833,6 +861,10 @@
           variant: "secondary", className: `minimal sg-round sg-favorite${favorite ? " sg-on" : ""}`, onClick: toggleFavorite,
           title: favorite ? "Remove from favorites (F)" : "Add to favorites (F)", "aria-label": favorite ? "Remove from favorites" : "Add to favorites", "aria-pressed": String(favorite),
         }, h(AppIcon, { icon: favorite ? Solid.faHeart : Regular.faHeart })),
+        bookmarkable && h(Button, {
+          variant: "secondary", className: `minimal sg-round sg-bookmark${bookmarked ? " sg-on" : ""}`, onClick: toggleBookmark,
+          title: bookmarked ? "Remove from bookmarks (B)" : "Add to bookmarks (B)", "aria-label": bookmarked ? "Remove from bookmarks" : "Add to bookmarks", "aria-pressed": String(bookmarked),
+        }, h(AppIcon, { icon: bookmarked ? Solid.faBookmark : Regular.faBookmark })),
         display.editButton && h(Button, {
           variant: "secondary", className: `minimal sg-round sg-edit-button${editing ? " sg-on" : ""}`, onClick: toggleEdit,
           title: editing ? "Done editing (E)" : "Edit tags and performers (E)", "aria-label": editing ? "Done editing" : "Edit tags and performers", "aria-pressed": String(editing),

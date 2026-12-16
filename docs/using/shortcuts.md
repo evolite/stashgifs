@@ -25,6 +25,7 @@ Also listed in the page's settings.
 | Key | Action |
 |---|---|
 | <kbd>F</kbd> | Favorite |
+| <kbd>B</kbd> | Bookmark |
 | <kbd>O</kbd> | Add to o-count |
 | <kbd>1-5</kbd> | Rate 1 to 5 stars. Always whole stars, also with half or quarter stars set in Stash |
 | <kbd>1-9, 0</kbd> | With decimal ratings: rate 1 to 10 (0 = 10) |

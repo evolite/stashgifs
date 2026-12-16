@@ -9,7 +9,7 @@
   const SHORTCUTS = [
     ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"], ["P N / P P", "Next / previous post"]]],
     ["Play", [["Space / Enter", "Play / pause"], ["M", "Mute / unmute"], ["← / →", "Seek 10 seconds"], ["Shift + ← / →", "Seek 5 seconds"], ["Ctrl + ← / →", "Seek 1 minute"]]],
-    ["Post", [["F", "Favorite"], "o", "rating", ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
+    ["Post", [["F", "Favorite"], ["B", "Bookmark"], "o", "rating", ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
     ["Page", [["A", "Auto-scroll"], ["H", "HD"], [",", "Full screen"], ["Esc", "Leave full screen"], ["/", "Search"]]],
   ];
 
@@ -197,7 +197,7 @@
       ["Display", [
         ["Posts", [
           chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts.",
-            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showEditButton", "Edit button", false], ["showStudioChips", "Studio", false], ["showOCountButton", "O-count", false], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true]]),
+            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showEditButton", "Edit button", false], ["showStudioChips", "Studio", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", false], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true]]),
           chips("performerExtras", "Performer extras", "Age is at the time of the scene (marked *).",
             [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false], ["showPerformerPlaceholderText", "\"Add performer\" text", true]]),
           chips("showPerformers", "Show performers", "Performers without a gender always show.",

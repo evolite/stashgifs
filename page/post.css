@@ -143,6 +143,12 @@
 }
 @media (prefers-reduced-motion: reduce) { .sg-rating-full { animation: none; } }
 
+.sg-reel-actions .btn.sg-bookmark.sg-on,
+.sg-reel-actions .btn.sg-bookmark.sg-on:hover,
+.sg-reel-actions .btn.sg-bookmark.sg-on:focus {
+  color: var(--sg-accent);
+}
+
 .sg-reel-info .btn.sg-more,
 .sg-show-all {
   align-self: center;

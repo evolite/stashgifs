@@ -52,6 +52,7 @@
   const SEEN_KEY = "stashgifs-seen-ids";
   const SEEN_MAX = 500;
   const FAVORITE_TAG = "StashGifs Favorite";
+  const BOOKMARK_TAG = "Stashgifs bookmark";
   const MARKER_TAG = "StashGifs Marker";
   const RECENT_MARKER_TAGS_KEY = "stashgifs-recent-marker-tags";
   const RECENT_MARKER_TAGS = 6;
@@ -273,7 +274,7 @@
   }
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
-    "showOCountButton", "showMarkerButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle",
+    "showOCountButton", "showMarkerButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
     "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
 
   function displayOf(settings) {
@@ -295,6 +296,7 @@
       placeholderText: settings.showPerformerPlaceholderText !== false,
       editButton: settings.showEditButton === true,
       hideTagSearch: settings.aiHideTagSearch === true,
+      bookmark: settings.showBookmarkButton === true,
       tiers: settings.showPerformerEmbellishment === true,
       sceneTags: settings.showSceneTags === true,
       performerTags: settings.showPerformerTags === true,
@@ -2601,6 +2603,7 @@
     const client = useApolloClient();
     const { items, loading, done, error, retry, loadMore, liked, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
+    const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
     const scroller = useRef(null);
     const { active, register } = useActivePost(scroller);
     const sound = soundMode(settings);
@@ -2763,6 +2766,7 @@
         else if (event.key === "o" && current) current.addO();
         else if (event.key === "f" && current) current.toggleFavorite();
         else if (event.key === "e" && current) current.toggleEdit();
+        else if (event.key === "b" && current?.toggleBookmark) current.toggleBookmark();
         else if (event.key === "s" && current && canSimilar) current.similar();
         else if (/^[0-9]$/.test(event.key) && current && decimal) current.rate(event.key === "0" ? 100 : Number(event.key) * 10);
         else if (/^[1-5]$/.test(event.key) && current) current.rate(Number(event.key) * 20);
@@ -2783,7 +2787,7 @@
       items.map((post, index) => h(MemoPost, {
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
         hd, maxRes: hd ? Number(settings.maxResolution) || 0 : 480, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
-        favoriteId, ensureFavorite, canSimilar, canRead, onFilter, held, faces,
+        favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
         onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onSoundBlocked: soundBlocked, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
@@ -3138,7 +3142,7 @@
   }
 
   function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
-    onFilter, held, faces, onTogglePause, onSetPaused, onToggleMute, onSoundBlocked, onVolume, onSimilar, onDone, register, actions }) {
+    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onToggleMute, onSoundBlocked, onVolume, onSimilar, onDone, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const intl = useIntl();
@@ -3149,14 +3153,15 @@
     const [rating, setRating] = useState(post.rating100);
     const [oCount, setOCount] = useState(post.oCount);
     const [tags, setTags] = useState(post.ownTags);
+    const [sceneTags, setSceneTags] = useState(post.scene?.tags || []);
     const [allTags, setAllTags] = useState(false);
     const [adopted, setAdopted] = useState(() => new Set());
     const [allPeople, setAllPeople] = useState(false);
     const [people, setPeople] = useState(post.performers);
     useEffect(() => {
       Object.assign(post, { rating100: rating, oCount, ownTags: tags, performers: people });
-      if (post.scene && post.target.type === "scene") post.scene.tags = tags;
-    }, [post, rating, oCount, tags, people]);
+      if (post.scene) post.scene.tags = post.target.type === "scene" ? tags : sceneTags;
+    }, [post, rating, oCount, tags, sceneTags, people]);
     const [editing, setEditing] = useState(false);
     useEffect(() => { if (!active) setEditing(false); }, [active]);
     const [broken, setBroken] = useState(false);
@@ -3482,6 +3487,33 @@
         toast.error(e);
       }
     };
+    const bookmarkable = display.bookmark && Boolean(post.scene);
+    const bookmarkTags = post.target.type === "scene" ? tags : sceneTags;
+    const bookmarked = Boolean(bookmarkId) && bookmarkTags.some((tag) => tag.id === bookmarkId);
+    const toggleBookmark = async () => {
+      if (!post.scene) return;
+      try {
+        const tagId = await ensureBookmark();
+        const next = bookmarkTags.some((tag) => tag.id === tagId)
+          ? bookmarkTags.filter((tag) => tag.id !== tagId)
+          : [...bookmarkTags, { id: tagId, name: BOOKMARK_TAG }];
+        if (post.target.type === "scene") {
+          await saveTags(next);
+          return;
+        }
+        const before = sceneTags;
+        setSceneTags(next);
+        try {
+          const variables = { id: post.scene.id, tags: next.map((tag) => tag.id) };
+          setSceneTags((await client.mutate({ mutation: SCENE_TAGS, variables })).data.sceneUpdate.tags);
+        } catch (e) {
+          setSceneTags(before);
+          throw e;
+        }
+      } catch (e) {
+        toast.error(e);
+      }
+    };
     const toggleEdit = () => setEditing((was) => !was);
     const similar = () => canSimilar && onSimilar(post);
 
@@ -3490,7 +3522,7 @@
       if (!element || !Number.isFinite(element.duration)) return;
       element.currentTime = Math.min(element.duration, Math.max(0, element.currentTime + seconds));
     };
-    actions.current.set(post.key, { addO, toggleFavorite, similar, rate, toggleEdit, seekBy });
+    actions.current.set(post.key, { addO, toggleFavorite, similar, rate, toggleEdit, seekBy, toggleBookmark: bookmarkable ? toggleBookmark : null });
     useEffect(() => () => actions.current.delete(post.key), [actions, post.key]);
 
     const ownTagIds = new Set(tags.map((tag) => String(tag.id)));
@@ -3628,6 +3660,10 @@
           variant: "secondary", className: `minimal sg-round sg-favorite${favorite ? " sg-on" : ""}`, onClick: toggleFavorite,
           title: favorite ? "Remove from favorites (F)" : "Add to favorites (F)", "aria-label": favorite ? "Remove from favorites" : "Add to favorites", "aria-pressed": String(favorite),
         }, h(AppIcon, { icon: favorite ? Solid.faHeart : Regular.faHeart })),
+        bookmarkable && h(Button, {
+          variant: "secondary", className: `minimal sg-round sg-bookmark${bookmarked ? " sg-on" : ""}`, onClick: toggleBookmark,
+          title: bookmarked ? "Remove from bookmarks (B)" : "Add to bookmarks (B)", "aria-label": bookmarked ? "Remove from bookmarks" : "Add to bookmarks", "aria-pressed": String(bookmarked),
+        }, h(AppIcon, { icon: bookmarked ? Solid.faBookmark : Regular.faBookmark })),
         display.editButton && h(Button, {
           variant: "secondary", className: `minimal sg-round sg-edit-button${editing ? " sg-on" : ""}`, onClick: toggleEdit,
           title: editing ? "Done editing (E)" : "Edit tags and performers (E)", "aria-label": editing ? "Done editing" : "Edit tags and performers", "aria-pressed": String(editing),
@@ -3894,7 +3930,7 @@
   const SHORTCUTS = [
     ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"], ["P N / P P", "Next / previous post"]]],
     ["Play", [["Space / Enter", "Play / pause"], ["M", "Mute / unmute"], ["← / →", "Seek 10 seconds"], ["Shift + ← / →", "Seek 5 seconds"], ["Ctrl + ← / →", "Seek 1 minute"]]],
-    ["Post", [["F", "Favorite"], "o", "rating", ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
+    ["Post", [["F", "Favorite"], ["B", "Bookmark"], "o", "rating", ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
     ["Page", [["A", "Auto-scroll"], ["H", "HD"], [",", "Full screen"], ["Esc", "Leave full screen"], ["/", "Search"]]],
   ];
 
@@ -4082,7 +4118,7 @@
       ["Display", [
         ["Posts", [
           chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts.",
-            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showEditButton", "Edit button", false], ["showStudioChips", "Studio", false], ["showOCountButton", "O-count", false], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true]]),
+            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showEditButton", "Edit button", false], ["showStudioChips", "Studio", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", false], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true]]),
           chips("performerExtras", "Performer extras", "Age is at the time of the scene (marked *).",
             [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false], ["showPerformerPlaceholderText", "\"Add performer\" text", true]]),
           chips("showPerformers", "Show performers", "Performers without a gender always show.",

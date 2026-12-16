@@ -7,6 +7,7 @@ Each post has buttons on the right and info at the bottom.
 | Button | What it does | Key |
 |---|---|---|
 | Favorite (heart) | Adds or removes your Favorite tag. | <kbd>F</kbd> |
+| Bookmark | Adds or removes your "Stashgifs bookmark" tag. Turn it on in **Settings → Display**. | <kbd>B</kbd> |
 | Edit (pen) | Opens the editor for tags and performers. Hide it in **Settings → Display**. | <kbd>E</kbd> |
 | Make a marker (pin) | On random clips: pick a tag (your recent ones are listed first) and the clip becomes a scene marker in Stash, tagged "StashGifs Marker". | |
 | More like this (wand) | Fills the feed with posts that look like this one. Needs [ML](ml.md). | <kbd>S</kbd> |

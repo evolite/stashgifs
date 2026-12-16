@@ -50,6 +50,7 @@
   const SEEN_KEY = "stashgifs-seen-ids";
   const SEEN_MAX = 500;
   const FAVORITE_TAG = "StashGifs Favorite";
+  const BOOKMARK_TAG = "Stashgifs bookmark";
   const MARKER_TAG = "StashGifs Marker";
   const RECENT_MARKER_TAGS_KEY = "stashgifs-recent-marker-tags";
   const RECENT_MARKER_TAGS = 6;
@@ -271,7 +272,7 @@
   }
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
-    "showOCountButton", "showMarkerButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle",
+    "showOCountButton", "showMarkerButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
     "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
 
   function displayOf(settings) {
@@ -293,6 +294,7 @@
       placeholderText: settings.showPerformerPlaceholderText !== false,
       editButton: settings.showEditButton === true,
       hideTagSearch: settings.aiHideTagSearch === true,
+      bookmark: settings.showBookmarkButton === true,
       tiers: settings.showPerformerEmbellishment === true,
       sceneTags: settings.showSceneTags === true,
       performerTags: settings.showPerformerTags === true,
