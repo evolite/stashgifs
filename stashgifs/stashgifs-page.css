@@ -1225,13 +1225,24 @@ body.sg-reel-full {
   place-items: center;
   width: var(--sg-face);
   height: var(--sg-face);
+  padding: 0;
+  border: 2px dashed var(--sg-on-video-muted);
+  border-radius: 50%;
+  background: none;
+  color: var(--sg-on-video-soft);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sg-ask-face:hover,
+.sg-ask-face:focus-visible { border-color: var(--sg-accent); color: var(--sg-accent); }
+
+.sg-ask-face.sg-ml-ring {
   padding: 2px;
   border: 0;
-  border-radius: 50%;
   background: conic-gradient(from var(--sg-ring-turn, 0deg), var(--sg-ml-stops));
   box-shadow: var(--sg-face-edge);
   animation: sg-ring-turn 6s linear infinite;
-  cursor: pointer;
 }
 
 .sg-ask-face > span {
@@ -1240,12 +1251,14 @@ body.sg-reel-full {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: var(--sg-surface);
+  background: var(--sg-scrim);
   font-size: calc(var(--sg-face) * 0.45);
   line-height: 1;
 }
 
-@media (prefers-reduced-motion: reduce) { .sg-ask-face { animation: none; } }
+.sg-ask-face.sg-ml-ring > span { background: var(--sg-surface); }
+
+@media (prefers-reduced-motion: reduce) { .sg-ask-face.sg-ml-ring { animation: none; } }
 
 .sg-people-names .btn.sg-more {
   vertical-align: baseline;

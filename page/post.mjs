@@ -278,7 +278,7 @@
 
   const STACK = 3;
 
-  function PerformerGroup({ performers, date, showAge, tiers, onFilter, droppedId, all, onMore, onAsk }) {
+  function PerformerGroup({ performers, date, showAge, tiers, onFilter, droppedId, all, onMore, onAsk, ml }) {
     const link = (performer, child) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
       h(Link, { to: stashPath.performer(performer.id), onClickCapture: filterOnClick(onFilter, "performers", performer), "aria-label": performer.name }, child));
     const dropped = performers.find((performer) => performer.id === droppedId);
@@ -297,8 +297,9 @@
       h("span", { className: "sg-face-stack" }, stacked.map((performer, index) => h("span", {
         key: performer.id, className: performer.id === droppedId ? "sg-dropped sg-drop" : undefined, style: { zIndex: STACK - index },
       }, link(performer, h(PerformerFace, { performer, tiers, dropped: performer.id === droppedId })))),
-        onAsk && h("span", { key: "ask" }, h("button", { type: "button", className: "sg-ask-face", onClick: onAsk, title: "Who's this?", "aria-label": "Who's this?" },
-          h("span", { className: "sg-ml-text" }, "?")))),
+        h("span", { key: "ask" }, h("button", {
+          type: "button", className: `sg-ask-face${ml ? " sg-ml-ring" : ""}`, onClick: onAsk, title: ml ? "Who's this?" : "Add performer (E)", "aria-label": ml ? "Who's this?" : "Add performer",
+        }, h("span", { className: ml ? "sg-ml-text" : undefined }, "?")))),
       h("span", { className: "sg-people-names" },
         joined,
         hidden > 0 && h(React.Fragment, null, " and ", h(MoreToggle, { count: hidden, noun: "performers", onClick: onMore }))));
@@ -882,8 +883,9 @@
               title: `Show markers named ${markerTitle}`,
             }, h(Icon, { icon: Solid.faPlay }), markerTitle))),
         h("div", { className: "sg-post-row" },
-          !editing && (performers.length > 0 || faces) && h(PerformerGroup, {
-            performers, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, droppedId, all: allPeople, onMore: () => setAllPeople(true), onAsk: faces ? askFaces : null,
+          !editing && h(PerformerGroup, {
+            performers, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, droppedId, all: allPeople, onMore: () => setAllPeople(true),
+            onAsk: faces ? askFaces : toggleEdit, ml: Boolean(faces),
           }),
           !editing && (faces ? people.length === 0 || suggestedName || searchingAgain || checking : display.placeholderText && people.length === 0) && h("span", { key: `placeholder:${placeholderKey}`, className: `sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}` },
             h("button", {
