@@ -941,7 +941,8 @@ body.sg-reel-full {
 .sg-settings .modal-body { container: sg-settings / inline-size; }
 .sg-settings.modal { backdrop-filter: var(--sg-modal-blur); }
 .sg-settings .modal-dialog-scrollable .modal-content { height: min(46rem, calc(100vh - 3.5rem)); }
-.sg-settings-shortcuts { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0 2rem; align-content: start; }
+.sg-settings-shortcuts { columns: 19rem; column-gap: 2rem; }
+.sg-settings-shortcuts .setting-section { break-inside: avoid; }
 .sg-settings-content { container-type: inline-size; }
 
 @media (max-width: 640px) {
