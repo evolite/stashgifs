@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.1.1] - 2026-12-16
+
+### Bug Fixes
+
+- Rating picker has no hover box behind a star and no number beside the stars, so it doesn't jump in width or leave a gap
+
 ## [11.1.0] - 2026-12-16
 
 ### Bug Fixes
