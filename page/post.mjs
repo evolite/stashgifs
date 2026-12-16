@@ -822,7 +822,7 @@
           h(OCountIcon), h("span", { className: "sg-count" }, number(oCount))),
         display.rating && h(RatingButton, { value100: rating, onChange: rate }),
         playback && h("div", { className: "sg-volume" },
-          h("div", { className: "sg-volume-pop" },
+          h("div", { className: "sg-volume-pop sg-glass" },
             h("input", {
               type: "range", min: 0, max: 1, step: 0.05, value: muted ? 0 : volume, "aria-label": "Volume",
               onChange: (event) => onVolume(Number(event.target.value)),

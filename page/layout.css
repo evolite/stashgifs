@@ -447,7 +447,7 @@ body.sg-reel-full {
 .sg-rating-popover {
   max-width: none;
   z-index: var(--sg-z-popover);
-  margin-right: 8px;
+  margin-right: var(--sg-pop-gap);
 }
 
 .sg-rating-popover > .arrow { display: none; }
