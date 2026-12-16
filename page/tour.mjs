@@ -21,10 +21,10 @@
   const ThemeNote = () => h("div", { className: "sg-callout" }, h(Icon, { icon: Solid.faPalette, className: "sg-callout-icon" }), h("span", null, themeNoteText()));
 
   const SETTINGS_TOUR = [
-    ["Content", "Your feed tabs, and what the feed plays: markers, shorts, images, random scenes and scene previews."],
+    ["Content", "Your feed tabs, and what the feed plays: markers, shorts, images, random clips and scene previews."],
     ["Playback", "Video quality, starting with sound, and whether watching updates Stash's play count."],
     ["Filters & search", "Tags you never want to see, unrated only, and what search matches."],
-    ["Display", "How the page opens and what shows on each post.", true],
+    ["Display", "How the page opens, Lite mode for slow devices, and what shows on each post.", true],
     ["ML", "Turn ML on or off, tune For you, and choose when performers, tags and studios are suggested."],
     ["Shortcuts", "Every keyboard shortcut. Buttons show theirs when you hover them."],
   ];
@@ -37,11 +37,11 @@
       { icon: Solid.faCompass, title: "Take a quick tour?", text: "See the feeds, search, posts and settings in about a minute.", skip: "No", next: "Yes" },
       { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. For you (with ML) and Everything are always there; pick up to two more in Settings. Click the open tab again for a fresh shuffle." },
       { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", text: `Find tags, performers, studios and saved filters.${keyHint("Press / to jump here.")}` },
-      { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", text: `Use these to interact with the post: like it, bookmark it, edit its tags and performers, add an O, rate it, or open it in Stash.${keyHint("Hover a button to see its key.")}` },
+      { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", text: `Use these to interact with the post: favorite it, edit its tags and performers, add an O, rate it, or open it in Stash.${keyHint("Hover a button to see its key.")}` },
       ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", text: "The wand fills the feed with posts that look like this one. S does the same." }] : []),
       { icon: Solid.faTags, target: ".sg-reel-info", placement: "top", title: "Performers and tags", text: faces
-        ? "Click a performer, tag or studio to filter the feed. Click the ? circle and ML suggests who's in the post; + adds a tag."
-        : "Click a performer, tag or studio to filter the feed. The circle adds a performer; + adds a tag." },
+        ? "Click any to add or remove tags, performers or studios. Click the ? circle and ML suggests who's in the post."
+        : "Click any to add or remove tags, performers or studios." },
       { icon: Solid.faGear, target: ".sg-settings-button", placement: "bottom", title: "Settings", text: "Everything else lives in Settings. Click the gear.", click: true },
       ...SETTINGS_TOUR.map(([section, text, theme]) => ({ icon: Solid.faSliders, section, target: ".sg-settings-content", anchor: ".sg-settings .modal-content", placement: "left", title: section, text: theme ? h(React.Fragment, null, text, h(ThemeNote)) : text })),
       { icon: Solid.faCheck, finale: true, title: "Thanks for using StashGifs!", skip: null, next: "Enjoy!",
@@ -53,6 +53,7 @@
     const step = steps[index];
     const last = index === steps.length - 1;
     const count = steps.length - 2;
+    const back = index > 1 && !step.finale;
     return h(React.Fragment, null,
       h("div", { className: "sg-tour-progress", "aria-hidden": "true" }, h("span", { style: { width: `${Math.min(1, index / count) * 100}%` } })),
       h("div", { key: index, className: `sg-tour-body${step.finale ? " sg-tour-finale" : ""}` },
@@ -65,7 +66,9 @@
         h("div", { className: "sg-tour-text" }, step.text),
         h("div", { className: "sg-tour-foot" },
           step.skip === null ? h("span") : h(Button, { variant: "link", size: "sm", onClick: () => onIndex(null) }, step.skip ?? "Skip tour"),
-          h(Button, { variant: "primary", size: "sm", onClick: () => onIndex(last ? null : index + 1) }, step.next ?? (last ? "Done" : "Next")))));
+          h("span", { className: "d-flex" },
+            back && h(Button, { variant: "secondary", size: "sm", className: "mr-2", onClick: () => onIndex(index - 1) }, "Back"),
+            h(Button, { variant: "primary", size: "sm", onClick: () => onIndex(last ? null : index + 1) }, step.next ?? (last ? "Done" : "Next"))))));
   }
 
   function Tour({ steps, index, onIndex }) {
