@@ -535,6 +535,8 @@ body.sg-reel-full {
 
 .sg-rating-popover > .arrow { display: none; }
 
+.sg-rating-popover .star-rating-number:empty { display: none; }
+
 .sg-rating-popover .popover-body {
   padding: 0.45rem 0.7rem;
   color: inherit;
