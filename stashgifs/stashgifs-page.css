@@ -1050,8 +1050,10 @@ body.sg-reel-full {
 .sg-settings .modal-footer .sg-settings-hint { margin: 0 auto 0 0; }
 
 @media (max-width: 640px) {
-  .sg-settings .modal-footer { justify-content: center; }
-  .sg-settings .modal-footer .sg-settings-hint { flex-basis: 100%; margin: 0 0 0.25rem; text-align: center; }
+  .sg-settings .modal-footer { justify-content: center; gap: 0.15rem 0.25rem; padding: 0.35rem 0.5rem; }
+  .sg-settings .modal-footer > * { margin: 0; }
+  .sg-settings .modal-footer .btn { padding: 0.2rem 0.45rem; font-size: 0.8rem; }
+  .sg-settings .modal-footer .sg-settings-hint { flex-basis: 100%; margin: 0; text-align: center; }
 }
 .sg-kbd { padding: 0.05rem 0.4rem; border-radius: var(--sg-radius-tiny); background: var(--sg-hover); color: inherit; font-family: inherit; font-size: 0.85rem; }
 
@@ -2227,15 +2229,16 @@ body.sg-reel-open .hover-popover-content .grid-card .card-section-title .Truncat
 
 /* Rounded Yellow and Slashdir: on phones every dialog is a square full-width sheet ending 46px above the bottom
    (room for Stash's bottom bar, which the full screen GIFs page doesn't have). Who's this? is a card in the middle
-   of the screen, so it keeps its own width, margins and corners. */
+   of the screen, and so are the tour's welcome and thanks cards: they keep their own width, margins and corners. */
 @media (max-width: 575.98px) {
-  .sg-faces .modal-dialog {
+  .sg-faces .modal-dialog, .sg-tour-modal .modal-dialog {
     width: auto !important;
     max-width: min(380px, calc(100vw - 2rem)) !important;
     height: auto;
     margin: 0.5rem auto !important;
   }
-  .sg-faces .modal-content { border-radius: var(--sg-radius) !important; }
+  .sg-tour-modal .modal-dialog { max-width: min(320px, calc(100vw - 2rem)) !important; }
+  .sg-faces .modal-content, .sg-tour-modal .modal-content { border-radius: var(--sg-radius) !important; }
 }
 
 /* Not a theme: the settings nav uses Bootstrap's .flex-column, which is !important. On narrow screens the tabs go

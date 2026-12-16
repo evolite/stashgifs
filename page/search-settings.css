@@ -360,8 +360,10 @@
 .sg-settings .modal-footer .sg-settings-hint { margin: 0 auto 0 0; }
 
 @media (max-width: 640px) {
-  .sg-settings .modal-footer { justify-content: center; }
-  .sg-settings .modal-footer .sg-settings-hint { flex-basis: 100%; margin: 0 0 0.25rem; text-align: center; }
+  .sg-settings .modal-footer { justify-content: center; gap: 0.15rem 0.25rem; padding: 0.35rem 0.5rem; }
+  .sg-settings .modal-footer > * { margin: 0; }
+  .sg-settings .modal-footer .btn { padding: 0.2rem 0.45rem; font-size: 0.8rem; }
+  .sg-settings .modal-footer .sg-settings-hint { flex-basis: 100%; margin: 0; text-align: center; }
 }
 .sg-kbd { padding: 0.05rem 0.4rem; border-radius: var(--sg-radius-tiny); background: var(--sg-hover); color: inherit; font-family: inherit; font-size: 0.85rem; }
 
