@@ -274,7 +274,7 @@
   }
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
-    "showOCountButton", "showMarkerButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
+    "showOCountButton", "showMarkerButton", "showOpenButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
     "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
 
   function displayOf(settings) {
@@ -285,6 +285,7 @@
       other: settings.showOtherGenderPerformers !== false,
       oCount: settings.showOCountButton === true,
       markerButton: settings.showMarkerButton === true,
+      openButton: settings.showOpenButton !== false,
       rating: settings.showRatingButton !== false,
       views: settings.showViewCountBadge === true,
       age: settings.showProductionAge === true,
@@ -3618,9 +3619,7 @@
               newStudioSite && h("a", {
                 className: "sg-studio-pitch-link", href: stashBoxUrl(newStudioSite.origin, "studios", studioGuess.stash_id), target: "_blank", rel: "noopener noreferrer",
                 title: `Open ${studioGuess.name} on ${newStudioSite.label}`, "aria-label": `Open ${studioGuess.name} on ${newStudioSite.label}`,
-              }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }))),
-            h(Link, { className: "sg-open-link", to: post.link, title: isImage ? "Open the image in Stash" : "Open the scene in Stash" },
-              "Open in Stash ", h(Icon, { icon: Solid.faArrowUpRightFromSquare }))),
+              }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt })))),
           !editing && h("div", { className: "sg-post-heading" },
             display.title && shownTitle && h(Link, { to: post.link }, shownTitle),
             display.markerTitles && markerTitle && h("button", {
@@ -3684,7 +3683,8 @@
             })),
           h(Button, { variant: "secondary", className: "minimal sg-round sg-mute", onClick: onToggleMute, title: muted ? "Sound on (M)" : "Sound off (M)", "aria-label": muted ? "Sound on" : "Sound off" },
             h(AppIcon, { icon: muted ? Solid.faVolumeXmark : Solid.faVolumeHigh }))),
-        ),
+        display.openButton && h(Link, { className: "btn btn-secondary minimal sg-round sg-open", to: post.link, title: isImage ? "Open the image in Stash" : "Open the scene in Stash", "aria-label": isImage ? "Open the image in Stash" : "Open the scene in Stash" },
+          h(AppIcon, { icon: Solid.faUpRightFromSquare }))),
       playback && h("div", { className: "sg-progress", onClick: seek, onPointerDown: grab, onPointerMove: drag, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
         h("div", { className: "sg-progress-fill", ref: fill })),
       asking && !asking.later && h(FaceDialog, {
@@ -3773,13 +3773,13 @@
         [Solid.faStar, [bold("Rate"), " it"]],
         [Solid.faVolumeHigh, ["Turn the ", bold("sound"), " on or off"]],
         [Solid.faLocationDot, ["On a random clip, make a ", bold("marker"), " of it"]],
+        ...(display.openButton ? [[Solid.faArrowUpRightFromSquare, [bold("Open"), " it in Stash"]]] : []),
         ...(display.editButton && display.oCount && display.views ? [] : [[Solid.faSliders, ["Turn on ", bold("Edit"), ", ", bold(sfw ? "Likes" : "O-count"), " and ", bold("views"), " in Settings → Display"]]]),
         ...keyPoint("Hover a button to see its key"),
       ] },
       ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", lead: "The wand fills the feed with posts that look like this one.", points: keyPoint("Press ", kbd("S"), " to do the same") }] : []),
       { icon: Solid.faTags, target: ".sg-reel-meta", placement: "top", title: "Performers and tags", lead: "Click a performer, tag or studio to fill the feed with it.", points: [
         [Solid.faPlus, ["The ", bold("+"), " after them adds more", ...(hasKeys() ? [" (or press ", kbd("E"), ")"] : [])]],
-        [Solid.faArrowUpRightFromSquare, [bold("Open in Stash"), " next to the studio opens the scene or image"]],
         ...(faces ? [[Solid.faCircleQuestion, ["Click the ", bold("?"), " circle and StashNet suggests who's in the post ", h(MlBadge)]]] : []),
       ] },
       { icon: Solid.faGear, target: ".sg-settings-button", placement: "bottom", title: "Settings", lead: "Everything else lives in Settings.", points: [[Solid.faHandPointer, ["Click the ", bold("gear"), " to go on"]]], click: true },
@@ -4118,7 +4118,7 @@
       ["Display", [
         ["Posts", [
           chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts.",
-            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showEditButton", "Edit button", false], ["showStudioChips", "Studio", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", false], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true]]),
+            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showEditButton", "Edit button", false], ["showStudioChips", "Studio", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", false], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true], ["showOpenButton", "Open in Stash", true]]),
           chips("performerExtras", "Performer extras", "Age is at the time of the scene (marked *).",
             [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false], ["showPerformerPlaceholderText", "\"Add performer\" text", true]]),
           chips("showPerformers", "Show performers", "Performers without a gender always show.",

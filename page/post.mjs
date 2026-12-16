@@ -819,9 +819,7 @@
               newStudioSite && h("a", {
                 className: "sg-studio-pitch-link", href: stashBoxUrl(newStudioSite.origin, "studios", studioGuess.stash_id), target: "_blank", rel: "noopener noreferrer",
                 title: `Open ${studioGuess.name} on ${newStudioSite.label}`, "aria-label": `Open ${studioGuess.name} on ${newStudioSite.label}`,
-              }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }))),
-            h(Link, { className: "sg-open-link", to: post.link, title: isImage ? "Open the image in Stash" : "Open the scene in Stash" },
-              "Open in Stash ", h(Icon, { icon: Solid.faArrowUpRightFromSquare }))),
+              }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt })))),
           !editing && h("div", { className: "sg-post-heading" },
             display.title && shownTitle && h(Link, { to: post.link }, shownTitle),
             display.markerTitles && markerTitle && h("button", {
@@ -885,7 +883,8 @@
             })),
           h(Button, { variant: "secondary", className: "minimal sg-round sg-mute", onClick: onToggleMute, title: muted ? "Sound on (M)" : "Sound off (M)", "aria-label": muted ? "Sound on" : "Sound off" },
             h(AppIcon, { icon: muted ? Solid.faVolumeXmark : Solid.faVolumeHigh }))),
-        ),
+        display.openButton && h(Link, { className: "btn btn-secondary minimal sg-round sg-open", to: post.link, title: isImage ? "Open the image in Stash" : "Open the scene in Stash", "aria-label": isImage ? "Open the image in Stash" : "Open the scene in Stash" },
+          h(AppIcon, { icon: Solid.faUpRightFromSquare }))),
       playback && h("div", { className: "sg-progress", onClick: seek, onPointerDown: grab, onPointerMove: drag, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
         h("div", { className: "sg-progress-fill", ref: fill })),
       asking && !asking.later && h(FaceDialog, {

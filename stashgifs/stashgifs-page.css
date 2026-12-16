@@ -459,18 +459,6 @@ body.sg-reel-full {
 
 .sg-reel-info a.sg-studio { color: var(--sg-on-video-soft); }
 
-.sg-reel-info a.sg-open-link {
-  font-weight: normal;
-  font-size: var(--sg-meta-size);
-  color: var(--sg-on-video-soft);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.sg-reel-info a.sg-open-link .svg-inline--fa { font-size: 0.8em; }
-.sg-post-studio > * + a.sg-open-link::before { content: "· "; }
-.sg-reel-info a.sg-open-link:hover,
-.sg-reel-info a.sg-open-link:focus-visible { color: var(--sg-accent); }
-
 .sg-reel-info .sg-studio-mark {
   display: inline-flex;
   align-items: center;
