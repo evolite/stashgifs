@@ -248,7 +248,7 @@
         h("button", { type: "button", className: "sg-chip-remove", "aria-label": `Close ${feed.label}`, title: "Close", onClick: feed.onClose },
           h(Icon, { icon: Solid.faXmark }))),
       h("input", {
-        ref: inputRef, type: "search", className: "form-control sg-search-input", value: text,
+        ref: inputRef, type: "search", className: "sg-search-input", value: text,
         "aria-label": visual ? "Search anything" : "Search", autoComplete: "off",
         role: "combobox", "aria-expanded": String(showMenu), "aria-controls": listId, "aria-autocomplete": "list",
         "aria-activedescendant": showMenu ? `${listId}-${highlight}` : undefined,

@@ -720,7 +720,7 @@ body.sg-reel-full {
     padding: 0;
   }
 
-  .sg-reel-bar .sg-search:not(:focus-within, .sg-has-text, .sg-has-feed) .sg-search-input.form-control {
+  .sg-reel-bar .sg-search:not(:focus-within, .sg-has-text, .sg-has-feed) .sg-search-input {
     position: absolute;
     inset: 0;
     padding: 0;
@@ -753,8 +753,12 @@ body.sg-reel-full {
   pointer-events: none;
 }
 
-.sg-search-input.form-control,
-.sg-search-input.form-control:focus {
+.sg-search .sg-search-input,
+.sg-search .sg-search-input:focus {
+  appearance: none;
+  outline: none;
+  border-radius: var(--sg-pill-radius);
+  font-family: inherit;
   flex: 1 1 0;
   min-width: 0;
   height: 100%;

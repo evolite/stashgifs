@@ -622,7 +622,7 @@ body.sg-reel-full {
     padding: 0;
   }
 
-  .sg-reel-bar .sg-search:not(:focus-within, .sg-has-text, .sg-has-feed) .sg-search-input.form-control {
+  .sg-reel-bar .sg-search:not(:focus-within, .sg-has-text, .sg-has-feed) .sg-search-input {
     position: absolute;
     inset: 0;
     padding: 0;
