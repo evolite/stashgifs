@@ -3452,32 +3452,70 @@
     outLink(ISSUES_URL, "GitHub"), " or to your theme's maker.");
   const ThemeNote = () => h("div", { className: "sg-callout" }, h(Icon, { icon: Solid.faPalette, className: "sg-callout-icon" }), h("span", null, themeNoteText()));
 
+  const bold = (text) => h("strong", null, text);
+  const kbd = (text) => h("kbd", { className: "sg-kbd" }, text);
+  const hasKeys = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const keyPoint = (...text) => (hasKeys() ? [[Solid.faKeyboard, text]] : []);
+
   const SETTINGS_TOUR = [
-    ["Content", "What the feeds play: markers, shorts, images, random clips and scene previews."],
-    ["Playback", "Video quality, starting with sound, and whether watching updates Stash's play count."],
-    ["Filters & search", "Tags you never want to see, unrated only, and what search matches."],
-    ["Display", "How the page opens, Lite mode for slow devices, and what shows on each post.", true],
-    ["ML", "Turn ML on or off, tune For you, and choose when performers, tags and studios are suggested."],
-    ["Shortcuts", "Every keyboard shortcut. Buttons show theirs when you hover them."],
+    ["Content", "What the feeds play:", [
+      [Solid.faPlay, [bold("Markers"), " and ", bold("Shorts")]],
+      [Solid.faImage, [bold("Images")]],
+      [Solid.faShuffle, [bold("Random clips"), " and ", bold("Scene previews")]],
+    ]],
+    ["Playback", "How videos play:", [
+      [Solid.faSliders, [bold("Video quality")]],
+      [Solid.faVolumeHigh, ["Starting ", bold("with sound")]],
+      [Solid.faClockRotateLeft, [bold("Watch history"), ": play count in Stash"]],
+    ]],
+    ["Filters & search", "What you see and find:", [
+      [Solid.faBan, ["Tags you ", bold("never"), " want to see"]],
+      [Solid.faStar, [bold("Unrated only")]],
+      [Solid.faMagnifyingGlass, ["What ", bold("search"), " matches"]],
+    ]],
+    ["Display", "How the page looks:", [
+      [Solid.faDoorOpen, ["How the page ", bold("opens")]],
+      [Solid.faFeather, [bold("Lite mode"), " for slow devices"]],
+      [Solid.faTableList, ["What shows ", bold("on each post")]],
+    ], true],
+    ["ML", "What ML does for you:", [
+      [Solid.faPowerOff, ["Turn ", bold("ML"), " on or off"]],
+      [Solid.faWandMagicSparkles, ["Tune ", bold("For you")]],
+      [Solid.faLightbulb, ["When performers, tags and studios are ", bold("suggested")]],
+    ]],
+    ["Shortcuts", "Every keyboard shortcut.", [
+      [Solid.faArrowPointer, ["Buttons show theirs when you ", bold("hover"), " them"]],
+    ]],
   ];
 
-  const hasKeys = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-  const keyHint = (text) => (hasKeys() ? ` ${text}` : "");
-
   function tourSteps({ similar, faces }) {
+    const O = component("SweatDrops");
     return [
-      { icon: Solid.faCompass, title: "Take a quick tour?", text: "See the feeds, search, posts and settings in about a minute.", skip: "No", next: "Yes" },
-      { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", text: "Switch feeds here. The first two are yours: click ▾ to swap or remove one, or + to add one. For you (with ML) and Feed are always there. Click the open tab again for a fresh shuffle." },
-      { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", text: `Find tags, performers, studios and saved filters. A visual search, More like this or a Stash filter you open shows here too: click it to go back, × to close it.${keyHint("Press / to jump here.")}` },
-      { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", text: `Use these to interact with the post: favorite it, edit its tags and performers, add an O, rate it, or open it in Stash.${keyHint("Hover a button to see its key.")}` },
-      ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", text: "The wand fills the feed with posts that look like this one. S does the same." }] : []),
-      { icon: Solid.faTags, target: ".sg-reel-info", placement: "top", title: "Performers and tags", text: faces
-        ? "Click any to add or remove tags, performers or studios. Click the ? circle and ML suggests who's in the post."
-        : "Click any to add or remove tags, performers or studios." },
-      { icon: Solid.faGear, target: ".sg-settings-button", placement: "bottom", title: "Settings", text: "Everything else lives in Settings. Click the gear.", click: true },
-      ...SETTINGS_TOUR.map(([section, text, theme]) => ({ icon: Solid.faSliders, section, target: ".sg-settings-content", anchor: ".sg-settings .modal-content", placement: "left", title: section, text: theme ? h(React.Fragment, null, text, h(ThemeNote)) : text })),
+      { icon: Solid.faCompass, title: "Take a quick tour?", lead: "See the feeds, search, posts and settings in about a minute.", skip: "No", next: "Yes" },
+      { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", lead: "Switch feeds here. Click the open tab again for a fresh shuffle.", points: [
+        [Solid.faChevronDown, [bold("Your two feeds"), " come first: ▾ swaps or removes one, ＋ adds one"]],
+        [Solid.faWandMagicSparkles, [bold("For you"), " picks with ML, when it's on"]],
+        [Solid.faLayerGroup, [bold("Feed"), " mixes everything"]],
+      ] },
+      { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", lead: "Find tags, performers, studios and saved filters.", points: [
+        [Solid.faFilter, ["A ", bold("visual search"), ", ", bold("More like this"), " or a ", bold("Stash filter"), " shows here: click it to go back, × to close it"]],
+        ...keyPoint("Press ", kbd("/"), " to jump here"),
+      ] },
+      { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", lead: "Interact with the post:", points: [
+        [Solid.faHeart, [bold("Favorite"), " it"]],
+        [Solid.faPen, [bold("Edit"), " its tags and performers"]],
+        [O ? h(O) : Solid.faDroplet, ["Add an ", bold("O")]],
+        [Solid.faStar, [bold("Rate"), " it"]],
+        [Solid.faArrowUpRightFromSquare, [bold("Open"), " it in Stash"]],
+        ...keyPoint("Hover a button to see its key"),
+      ] },
+      ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", lead: "The wand fills the feed with posts that look like this one.", points: keyPoint("Press ", kbd("S"), " to do the same") }] : []),
+      { icon: Solid.faTags, target: ".sg-reel-info", placement: "top", title: "Performers and tags", lead: "Click any to add or remove tags, performers or studios.", points: faces
+        ? [[Solid.faCircleQuestion, ["Click the ", bold("?"), " circle and ML suggests who's in the post"]]] : [] },
+      { icon: Solid.faGear, target: ".sg-settings-button", placement: "bottom", title: "Settings", lead: "Everything else lives in Settings.", points: [[Solid.faHandPointer, ["Click the ", bold("gear"), " to go on"]]], click: true },
+      ...SETTINGS_TOUR.map(([section, lead, points, theme]) => ({ icon: Solid.faSliders, section, target: ".sg-settings-content", anchor: ".sg-settings .modal-content", placement: "left", title: section, lead, points, note: theme ? h(ThemeNote) : null })),
       { icon: Solid.faCheck, finale: true, title: "Thanks for using StashGifs!", skip: null, next: "Enjoy!",
-        text: h(React.Fragment, null, "Suggestions, praise or complaints? Tell us on ", outLink(DISCOURSE_URL, "Discourse"), " or ", outLink(ISSUES_URL, "GitHub"), ".") },
+        lead: h(React.Fragment, null, "Suggestions, praise or complaints? Tell us on ", outLink(DISCOURSE_URL, "Discourse"), " or ", outLink(ISSUES_URL, "GitHub"), ".") },
     ];
   }
 
@@ -3495,7 +3533,12 @@
           h("span", { className: "sg-tour-icon", "aria-hidden": "true" }, h(Icon, { icon: step.icon || Solid.faCircleInfo })),
           h("strong", null, step.title),
           index > 0 && !step.finale && h("span", { className: "sg-tour-count" }, `${index} / ${count}`)),
-        h("div", { className: "sg-tour-text" }, step.text),
+        h("div", { className: "sg-tour-text" },
+          h("p", { className: "sg-tour-lead" }, step.lead),
+          step.points?.length > 0 && h("ul", { className: "sg-tour-points" }, step.points.map(([icon, text], at) => h("li", { key: at },
+            h("span", { className: "sg-tour-point-icon", "aria-hidden": "true" }, React.isValidElement(icon) ? icon : h(Icon, { icon })),
+            h("span", null, ...text)))),
+          step.note),
         h("div", { className: "sg-tour-foot" },
           step.skip === null ? h("span") : h(Button, { variant: "link", size: "sm", onClick: () => onIndex(null) }, step.skip ?? "Skip tour"),
           h("span", { className: "d-flex" },

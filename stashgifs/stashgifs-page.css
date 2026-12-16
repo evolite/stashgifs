@@ -2008,6 +2008,14 @@ body.sg-reel-open .hover-popover-content .sg-hover-card-loading { width: 182px; 
 }
 .sg-tour-count { color: var(--sg-muted); font-size: 0.8rem; }
 .sg-tour-text { margin: 0 0 0.85rem; font-size: 0.875rem; line-height: 1.45; }
+.sg-tour-lead { margin: 0; }
+.sg-tour-text strong { color: var(--sg-text); font-weight: 600; }
+.sg-tour-points { display: grid; gap: 0.4rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
+.sg-tour-points > li { display: flex; align-items: baseline; gap: 0.6rem; }
+.sg-tour-point-icon { flex: none; width: 1rem; color: var(--sg-accent); font-size: 0.8rem; text-align: center; }
+.sg-tour-points .sg-kbd { font-size: 0.8rem; }
+.sg-tour-text .sg-callout { margin-top: 0.75rem; }
+.sg-tour-finale .sg-tour-lead { text-align: center; }
 .sg-tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .sg-tour-foot .btn-link { padding-left: 0; color: var(--sg-muted); }
 .sg-tour-target.sg-tour-target { outline: 2px solid var(--sg-accent); outline-offset: 3px; animation: sg-tour-pulse 1.6s ease-in-out infinite; }
