@@ -818,7 +818,7 @@
     const { muted, volume, changeVolume, toggleMute } = sound;
     return h("div", { className: "sg-side sg-volume" },
       h("div", { className: "sg-side-pop sg-volume-pop sg-glass" },
-        h("input", {
+        h(Form.Control, {
           type: "range", min: 0, max: 1, step: 0.05, value: muted ? 0 : volume, "aria-label": "Volume",
           onChange: (event) => changeVolume(Number(event.target.value)),
         })),
