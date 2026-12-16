@@ -43,3 +43,7 @@ A Stash filter keeps its sort order from Stash. A random sort reshuffles on each
 ## Auto-scroll
 
 Press <kbd>A</kbd> or the auto-scroll button to move on to the next post by itself. It stays on until you turn it off.
+
+## Sound
+
+The speaker in the top bar turns sound on or off for every post. Hover it for the volume, or press <kbd>M</kbd>. **Settings → Playback → Sound at start** sets how the page starts.

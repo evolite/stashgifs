@@ -2598,20 +2598,12 @@
   }
 
   const MemoPost = React.memo(Post);
-  const MemoFeed = React.memo(Feed);
-
-  function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, settings, display, excluded, canSimilar, canRead, onSimilar, onFilter, held, faces }) {
-    const client = useApolloClient();
-    const { items, loading, done, error, retry, loadMore, liked, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
-    const { favoriteId, ensureFavorite } = useFavoriteTag(client);
-    const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
-    const scroller = useRef(null);
-    const { active, register } = useActivePost(scroller);
-    const sound = soundMode(settings);
-    const [muted, setMuted] = useState(() => startsMuted(sound));
-    useEffect(() => setMuted(startsMuted(sound)), [sound]);
-    const soundBlocked = useCallback(() => setMuted(true), []);
+  function useSound(settings) {
+    const mode = soundMode(settings);
+    const [muted, setMuted] = useState(() => startsMuted(mode));
+    useEffect(() => setMuted(startsMuted(mode)), [mode]);
     const [volume, setVolume] = useState(storedVolume);
+    const soundBlocked = useCallback(() => setMuted(true), []);
     const changeVolume = useCallback((value) => {
       setMuted(value === 0);
       rememberMuted(value === 0);
@@ -2619,6 +2611,37 @@
       setVolume(value);
       localStorage.setItem(VOLUME_KEY, String(value));
     }, []);
+    const toggleMute = useCallback(() => setMuted((value) => {
+      rememberMuted(!value);
+      return !value;
+    }), []);
+    return useMemo(() => ({ muted, volume, soundBlocked, changeVolume, toggleMute }), [muted, volume, soundBlocked, changeVolume, toggleMute]);
+  }
+
+  function SoundButton({ sound }) {
+    const { muted, volume, changeVolume, toggleMute } = sound;
+    return h("div", { className: "sg-side sg-volume" },
+      h("div", { className: "sg-side-pop sg-volume-pop sg-glass" },
+        h("input", {
+          type: "range", min: 0, max: 1, step: 0.05, value: muted ? 0 : volume, "aria-label": "Volume",
+          onChange: (event) => changeVolume(Number(event.target.value)),
+        })),
+      h(Button, {
+        variant: "secondary", className: "minimal sg-icon-button", onClick: toggleMute,
+        title: muted ? "Sound on (M)" : "Sound off (M)", "aria-label": "Sound", "aria-pressed": String(!muted),
+      }, h(Icon, { icon: muted ? Solid.faVolumeXmark : Solid.faVolumeHigh })));
+  }
+
+  const MemoFeed = React.memo(Feed);
+
+  function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, sound, settings, display, excluded, canSimilar, canRead, onSimilar, onFilter, held, faces }) {
+    const client = useApolloClient();
+    const { items, loading, done, error, retry, loadMore, liked, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
+    const { favoriteId, ensureFavorite } = useFavoriteTag(client);
+    const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
+    const scroller = useRef(null);
+    const { active, register } = useActivePost(scroller);
+    const { muted, volume, soundBlocked, toggleMute } = sound;
     const [pausedId, setPausedId] = useState(null);
     const sentinel = useRef(null);
     const actions = useRef(new Map());
@@ -2703,10 +2726,6 @@
       scroller.current?.scrollBy({ top: direction * page, behavior: isLiteDevice() ? "instant" : "smooth" });
     }, []);
     const goNext = useCallback(() => move(1), [move]);
-    const toggleMute = useCallback(() => setMuted((value) => {
-      rememberMuted(!value);
-      return !value;
-    }), []);
     const activeRef = useRef(active);
     activeRef.current = active;
     const togglePause = useCallback(() => setPausedId((id) => (id === activeRef.current ? null : activeRef.current)), []);
@@ -2789,7 +2808,7 @@
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
         hd, maxRes: hd ? Number(settings.maxResolution) || 0 : 480, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
         favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
-        onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onSoundBlocked: soundBlocked, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
+        onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onSimilar, onDone: goNext, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
         error ? h(React.Fragment, null, h("span", { className: "text-danger" }, withStashNetLinks(error)), " ", h(Button, { variant: "link", size: "sm", onClick: retry }, "Try again"))
@@ -3167,7 +3186,7 @@
   }
 
   function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
-    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onToggleMute, onSoundBlocked, onVolume, onSimilar, onDone, register, actions }) {
+    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onSoundBlocked, onSimilar, onDone, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const intl = useIntl();
@@ -3700,14 +3719,6 @@
         display.oCount && h(Button, { variant: "secondary", className: "minimal sg-round sg-o", onClick: addO, title: `${oLabel} (O)`, "aria-label": oLabel },
           h(OCountIcon, { sfw: prefs.sfw }), h(Badge, { pill: true, variant: "primary", className: "sg-count" }, oCount > 0 ? number(oCount) : "")),
         display.rating && h(RatingButton, { value100: rating, onChange: rate }),
-        playback && h("div", { className: "sg-side sg-volume" },
-          h("div", { className: "sg-side-pop sg-volume-pop sg-glass" },
-            h("input", {
-              type: "range", min: 0, max: 1, step: 0.05, value: muted ? 0 : volume, "aria-label": "Volume",
-              onChange: (event) => onVolume(Number(event.target.value)),
-            })),
-          h(Button, { variant: "secondary", className: "minimal sg-round sg-mute", onClick: onToggleMute, title: muted ? "Sound on (M)" : "Sound off (M)", "aria-label": muted ? "Sound on" : "Sound off" },
-            h(AppIcon, { icon: muted ? Solid.faVolumeXmark : Solid.faVolumeHigh }))),
         display.openButton && h(Link, { className: "btn btn-secondary minimal sg-round sg-open", to: post.link, title: isImage ? "Open the image in Stash" : "Open the scene in Stash", "aria-label": isImage ? "Open the image in Stash" : "Open the scene in Stash" },
           h(AppIcon, { icon: Solid.faUpRightFromSquare }))),
       playback && h("div", { className: "sg-progress", onClick: seek, onPointerDown: grab, onPointerMove: drag, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
@@ -3796,7 +3807,6 @@
         ...(display.editButton ? [[Solid.faPen, [bold("Edit"), " its title, studio, performers and tags"]]] : []),
         ...(display.oCount ? [sfw ? [Solid.faThumbsUp, [bold("Like"), " it"]] : [O ? h(O) : Solid.faDroplet, ["Add an ", bold("O")]]] : []),
         [Solid.faStar, [bold("Rate"), " it"]],
-        [Solid.faVolumeHigh, ["Turn the ", bold("sound"), " on or off"]],
         [Solid.faLocationDot, ["On a random clip, make a ", bold("marker"), " of it"]],
         ...(display.openButton ? [[Solid.faArrowUpRightFromSquare, [bold("Open"), " it in Stash"]]] : []),
         ...(display.editButton && display.oCount && display.views ? [] : [[Solid.faSliders, ["Turn on ", bold("Edit"), ", ", bold(sfw ? "Likes" : "O-count"), " and ", bold("views"), " in Settings → Display"]]]),
@@ -4606,6 +4616,7 @@
     const stashNet = useStashNet(client);
     const [settings, saveSettings, settingsLoaded] = useSettings(client);
     const feedSettings = useFeedSettings(settings);
+    const sound = useSound(feedSettings);
     const display = useMemo(() => displayOf(settings), [settings]);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [tourStep, setTourStep] = useState(() => (newToStashGifs() ? 0 : null));
@@ -4926,6 +4937,7 @@
         }),
         h(SearchBox, { inputRef: searchInput, feed: specialFeed, visual: Boolean(caps?.search), saved: savedOptions, pictureOnly: settings.searchPictureOnly === true, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch }),
         h("div", { className: "sg-panel-actions" },
+            h(SoundButton, { sound }),
             h(Button, {
               variant: "secondary", className: "minimal sg-icon-button", onClick: toggleFull,
               title: full ? "Show Stash around the feed (,)" : "Full screen (,)", "aria-label": "Full screen", "aria-pressed": String(full),
@@ -4961,7 +4973,7 @@
             : h("button", { type: "button", className: "badge badge-secondary sg-pill sg-chip sg-save-search", onClick: () => setNaming(true), title: "Save this search" },
               h(Icon, { icon: Solid.faBookmark }), "Save")))),
       ready ? h(MemoFeed, {
-        feed, tags, performers, studios, markerName, seed, hd, settings: feedSettings, display, excluded,
+        feed, tags, performers, studios, markerName, seed, hd, sound, settings: feedSettings, display, excluded,
         autoScroll: autoScrollSetting,
         canSimilar: Boolean(caps?.similar), canRead: Boolean(caps?.studio || caps?.text), onSimilar: showSimilar, onFilter, held: showSettings || interacting, faces,
       })

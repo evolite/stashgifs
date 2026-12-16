@@ -794,20 +794,12 @@
   }
 
   const MemoPost = React.memo(Post);
-  const MemoFeed = React.memo(Feed);
-
-  function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, settings, display, excluded, canSimilar, canRead, onSimilar, onFilter, held, faces }) {
-    const client = useApolloClient();
-    const { items, loading, done, error, retry, loadMore, liked, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
-    const { favoriteId, ensureFavorite } = useFavoriteTag(client);
-    const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
-    const scroller = useRef(null);
-    const { active, register } = useActivePost(scroller);
-    const sound = soundMode(settings);
-    const [muted, setMuted] = useState(() => startsMuted(sound));
-    useEffect(() => setMuted(startsMuted(sound)), [sound]);
-    const soundBlocked = useCallback(() => setMuted(true), []);
+  function useSound(settings) {
+    const mode = soundMode(settings);
+    const [muted, setMuted] = useState(() => startsMuted(mode));
+    useEffect(() => setMuted(startsMuted(mode)), [mode]);
     const [volume, setVolume] = useState(storedVolume);
+    const soundBlocked = useCallback(() => setMuted(true), []);
     const changeVolume = useCallback((value) => {
       setMuted(value === 0);
       rememberMuted(value === 0);
@@ -815,6 +807,37 @@
       setVolume(value);
       localStorage.setItem(VOLUME_KEY, String(value));
     }, []);
+    const toggleMute = useCallback(() => setMuted((value) => {
+      rememberMuted(!value);
+      return !value;
+    }), []);
+    return useMemo(() => ({ muted, volume, soundBlocked, changeVolume, toggleMute }), [muted, volume, soundBlocked, changeVolume, toggleMute]);
+  }
+
+  function SoundButton({ sound }) {
+    const { muted, volume, changeVolume, toggleMute } = sound;
+    return h("div", { className: "sg-side sg-volume" },
+      h("div", { className: "sg-side-pop sg-volume-pop sg-glass" },
+        h("input", {
+          type: "range", min: 0, max: 1, step: 0.05, value: muted ? 0 : volume, "aria-label": "Volume",
+          onChange: (event) => changeVolume(Number(event.target.value)),
+        })),
+      h(Button, {
+        variant: "secondary", className: "minimal sg-icon-button", onClick: toggleMute,
+        title: muted ? "Sound on (M)" : "Sound off (M)", "aria-label": "Sound", "aria-pressed": String(!muted),
+      }, h(Icon, { icon: muted ? Solid.faVolumeXmark : Solid.faVolumeHigh })));
+  }
+
+  const MemoFeed = React.memo(Feed);
+
+  function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, sound, settings, display, excluded, canSimilar, canRead, onSimilar, onFilter, held, faces }) {
+    const client = useApolloClient();
+    const { items, loading, done, error, retry, loadMore, liked, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
+    const { favoriteId, ensureFavorite } = useFavoriteTag(client);
+    const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
+    const scroller = useRef(null);
+    const { active, register } = useActivePost(scroller);
+    const { muted, volume, soundBlocked, toggleMute } = sound;
     const [pausedId, setPausedId] = useState(null);
     const sentinel = useRef(null);
     const actions = useRef(new Map());
@@ -899,10 +922,6 @@
       scroller.current?.scrollBy({ top: direction * page, behavior: isLiteDevice() ? "instant" : "smooth" });
     }, []);
     const goNext = useCallback(() => move(1), [move]);
-    const toggleMute = useCallback(() => setMuted((value) => {
-      rememberMuted(!value);
-      return !value;
-    }), []);
     const activeRef = useRef(active);
     activeRef.current = active;
     const togglePause = useCallback(() => setPausedId((id) => (id === activeRef.current ? null : activeRef.current)), []);
@@ -985,7 +1004,7 @@
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
         hd, maxRes: hd ? Number(settings.maxResolution) || 0 : 480, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
         favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
-        onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onSoundBlocked: soundBlocked, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
+        onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onSimilar, onDone: goNext, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
         error ? h(React.Fragment, null, h("span", { className: "text-danger" }, withStashNetLinks(error)), " ", h(Button, { variant: "link", size: "sm", onClick: retry }, "Try again"))

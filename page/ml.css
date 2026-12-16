@@ -299,3 +299,8 @@
 .sg-placeholder-mark { display: inline-block; transition: transform 0.15s ease; }
 .sg-placeholder.sg-on .sg-placeholder-mark { transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) { .sg-placeholder-mark { transition: none; } }
+.sg-panel-actions .sg-side-pop { right: 50%; top: calc(100% + var(--sg-pop-gap)); transform: translate(50%, -0.5rem); }
+.sg-panel-actions .sg-side-pop.sg-open,
+.sg-panel-actions .sg-side:hover .sg-side-pop,
+.sg-panel-actions .sg-side:has(:focus-visible) .sg-side-pop { transform: translate(50%, 0); }
+.sg-panel-actions .sg-side-pop::after { left: 0; right: 0; top: auto; bottom: 100%; width: auto; height: var(--sg-pop-gap); }

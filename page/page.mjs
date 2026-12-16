@@ -290,6 +290,7 @@
     const stashNet = useStashNet(client);
     const [settings, saveSettings, settingsLoaded] = useSettings(client);
     const feedSettings = useFeedSettings(settings);
+    const sound = useSound(feedSettings);
     const display = useMemo(() => displayOf(settings), [settings]);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [tourStep, setTourStep] = useState(() => (newToStashGifs() ? 0 : null));
@@ -610,6 +611,7 @@
         }),
         h(SearchBox, { inputRef: searchInput, feed: specialFeed, visual: Boolean(caps?.search), saved: savedOptions, pictureOnly: settings.searchPictureOnly === true, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch }),
         h("div", { className: "sg-panel-actions" },
+            h(SoundButton, { sound }),
             h(Button, {
               variant: "secondary", className: "minimal sg-icon-button", onClick: toggleFull,
               title: full ? "Show Stash around the feed (,)" : "Full screen (,)", "aria-label": "Full screen", "aria-pressed": String(full),
@@ -645,7 +647,7 @@
             : h("button", { type: "button", className: "badge badge-secondary sg-pill sg-chip sg-save-search", onClick: () => setNaming(true), title: "Save this search" },
               h(Icon, { icon: Solid.faBookmark }), "Save")))),
       ready ? h(MemoFeed, {
-        feed, tags, performers, studios, markerName, seed, hd, settings: feedSettings, display, excluded,
+        feed, tags, performers, studios, markerName, seed, hd, sound, settings: feedSettings, display, excluded,
         autoScroll: autoScrollSetting,
         canSimilar: Boolean(caps?.similar), canRead: Boolean(caps?.studio || caps?.text), onSimilar: showSimilar, onFilter, held: showSettings || interacting, faces,
       })
