@@ -9,11 +9,21 @@
   const COLD_START = new Set(["nothing_liked", "index_empty"]);
   const TAG_LIMIT = 8;
 
-  const MlBadge = () => h(Link, { to: STASHNET_PATH, className: "sg-ml-badge", onClick: (event) => event.stopPropagation() }, h("span", { className: "sg-ml-text" }, "StashNet"));
+  const STASHNET_TOPIC = "https://discourse.stashapp.cc/t/stashnet/23089";
+  const StashNetMissing = React.createContext(false);
+  const stashNetMissing = (net) => Boolean(net?.fresh && net.problems?.all === "missing");
+
+  function StashNetLink({ className, onClick, children }) {
+    return React.useContext(StashNetMissing)
+      ? h("a", { href: STASHNET_TOPIC, target: "_blank", rel: "noopener noreferrer", className, onClick }, children)
+      : h(Link, { to: STASHNET_PATH, className, onClick }, children);
+  }
+
+  const MlBadge = () => h(StashNetLink, { className: "sg-ml-badge", onClick: (event) => event.stopPropagation() }, h("span", { className: "sg-ml-text" }, "StashNet"));
 
   function withStashNetLinks(text) {
     return text.split(/(StashNet)/).map((part, index) => (part === "StashNet"
-      ? h(Link, { key: index, to: STASHNET_PATH, className: "sg-stashnet-link" }, part)
+      ? h(StashNetLink, { key: index, className: "sg-stashnet-link" }, part)
       : part));
   }
 

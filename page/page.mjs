@@ -600,7 +600,7 @@
       document.documentElement.classList.add("sg-lite");
       return () => document.documentElement.classList.remove("sg-lite");
     }, [lite]);
-    return h("div", { className: `sg-reel${full ? " sg-reel--full" : ""}`, ref: root },
+    return h(StashNetMissing.Provider, { value: stashNetMissing(stashNet) }, h("div", { className: `sg-reel${full ? " sg-reel--full" : ""}`, ref: root },
       h("div", { className: `sg-reel-bar${barHidden && !showSettings && tourStep === null ? " sg-bar-hidden" : ""}` },
         barReady && h("div", { className: "sg-panel sg-panel-in" },
         h("div", { className: "sg-panel-row" },
@@ -655,7 +655,7 @@
         onSection: (name) => setTourStep(tour.findIndex((step) => step.section === name)),
         onClose: () => (tourSection ? moveTour(null) : setSettingsOpen(false)),
         onTour: () => { setSettingsOpen(false); setTourStep(0); }, onHd: changeHd, stashNet, update,
-      }));
+      })));
   }
 
   const useFindSavedFilters = api.utils?.StashService?.useFindSavedFilters ?? (() => ({ data: { findSavedFilters: [] } }));
