@@ -539,6 +539,8 @@ body.sg-reel-full {
   left: calc(50% + var(--sg-action-icon) / 2 - 0.55rem);
   min-width: 1.1rem;
   font-size: 0.6rem;
+  background: var(--sg-accent);
+  color: var(--sg-on-accent);
 }
 .sg-reel-actions .btn.sg-round .sg-count:empty { display: none; }
 
