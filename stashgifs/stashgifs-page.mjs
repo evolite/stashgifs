@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.3.2","items":["Search's dropdown shows suggestions first, then your favorites and saved searches","Settings: Your feeds comes first, with shorter notes and every row lined up","Edit mode closes when you click anywhere outside it"]};
+  const WHATS_NEW = {"version":"11.4.0","items":["A new tour welcomes everyone once, and ends with a thanks card however you leave it","Your two feeds start empty: pick a favorite, saved search or Stash filter with + Add feed","StashNet settings turn on by themselves once StashNet is ready, and say what's missing until then","Settings has a General tab, and a link to StashNet's tools"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
