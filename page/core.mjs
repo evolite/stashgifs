@@ -24,6 +24,7 @@
     image: (id) => `/images/${id}`,
     performer: (id) => `/performers/${id}`,
     studio: (id) => `/studios/${id}`,
+    tag: (id) => `/tags/${id}`,
     performerImage: (id, fallback = false) => `/performer/${id}/image${fallback ? "?default=true" : ""}`,
   };
   const stashBoxUrl = (origin, kind, id) => `${origin}/${kind}/${encodeURIComponent(id)}`;

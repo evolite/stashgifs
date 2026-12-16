@@ -16,8 +16,9 @@ How the GIFs page is built. It's a viewer: media first, controls floating over i
 - **Icons come from Font Awesome**, the set Stash ships, through Stash's `Icon`: regular for an outline/off state,
   solid for on. Stash's only icon of its own is the O-counter's `SweatDrops`; use that component for O-counts. No
   hand-drawn SVG icons.
-- **Hover cards are Stash's**: tags use TagLink's card; performers and studios use HoverPopover with PerformerCard
-  and StudioCard.
+- **Hover cards use Stash's HoverPopover**: performers and studios show Stash's PerformerCard and StudioCard. Tags
+  show our own small card (picture strip, name, counts), because theme snippets restyle Stash's tag cards into
+  shapes that don't fit a hover card; the tag chip copies TagLink's markup without its popover.
 - **Numbers follow Stash's language** through react-intl (`useIntl().formatNumber`).
 - **Follow Stash's settings** where they apply: hidden genders, rating system (stars or decimal), language, and the
   user's plugin settings.
