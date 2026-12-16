@@ -61,7 +61,6 @@
   const SCENE_FIELDS = `id title date rating100 o_counter play_count last_played_at paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name image_path } performers { ${PERFORMER_PARTS} } tags { id name }`;
   const MARKERS = gql(`query StashGifsMarkers($filter: FindFilterType, $markerFilter: SceneMarkerFilterType, $ids: [ID!]) {
     findSceneMarkers(filter: $filter, scene_marker_filter: $markerFilter, ids: $ids) {
-      count
       scene_markers {
         id title seconds end_seconds stream screenshot
         primary_tag { id name }
@@ -71,11 +70,10 @@
     }
   }`);
   const SCENES = gql(`query StashGifsScenes($filter: FindFilterType, $sceneFilter: SceneFilterType, $ids: [ID!]) {
-    findScenes(filter: $filter, scene_filter: $sceneFilter, ids: $ids) { count scenes { ${SCENE_FIELDS} } }
+    findScenes(filter: $filter, scene_filter: $sceneFilter, ids: $ids) { scenes { ${SCENE_FIELDS} } }
   }`);
   const IMAGES = gql(`query StashGifsImages($filter: FindFilterType, $imageFilter: ImageFilterType, $ids: [ID!]) {
     findImages(filter: $filter, image_filter: $imageFilter, ids: $ids) {
-      count
       images {
         id title date rating100 o_counter
         paths { image thumbnail preview }
@@ -1992,6 +1990,7 @@
   }
 
   const PER_SOURCE = 8;
+  const FETCH_SIZE = 200;
   const DEFAULT_SHORT_MAX = 120;
   const DEFAULT_FILE_TYPES = [".jpg", ".png", ".gif", ".mp4", ".m4v"];
 
@@ -2307,13 +2306,19 @@
     }, [query, content]);
 
     const source = useCallback(async (current, name, enabled, fetchPage) => {
-      const status = current.sources[name] ?? (current.sources[name] = { page: 0, done: !enabled });
-      if (status.done) return [];
-      status.page += 1;
-      const size = PER_SOURCE;
-      const { list, count } = await fetchPage({ page: status.page, per_page: size, sort: `random_${seed}`, direction: "ASC" });
-      status.done = status.page * size >= count || list.length === 0;
-      return list;
+      const status = current.sources[name] ?? (current.sources[name] = { page: 0, more: enabled, held: [], shown: null });
+      if (status.held.length === 0 && status.more) {
+        const first = status.shown === null;
+        if (!first) status.page += 1;
+        const size = first ? PER_SOURCE : FETCH_SIZE;
+        const { list, got } = await fetchPage({ page: first ? 1 : status.page, per_page: size, sort: `random_${seed}`, direction: "ASC" });
+        status.more = got === size;
+        status.held = status.page === 1 ? list.filter((post) => !status.shown.has(post.key)) : list;
+        if (first) status.shown = new Set(list.map((post) => post.key));
+      }
+      const next = status.held.splice(0, PER_SOURCE);
+      status.done = !status.more && status.held.length === 0;
+      return next;
     }, [content, seed]);
 
     const loadSaved = useCallback(async (current) => {
@@ -2334,13 +2339,13 @@
         ? await source(current, "scenes", true, (page) => query(SCENES, { filter: sorted(page), sceneFilter: unrated(objectFilterInput, content.unrated) })
           .then((data) => ({
             list: data.findScenes.scenes.filter((scene) => sceneDuration(scene) > 0).map((scene) => fromScene(scene, "snippet", randomStart(scene), content.snippetLength)),
-            count: data.findScenes.count,
+            got: data.findScenes.scenes.length,
           })))
         : await source(current, isImages ? "images" : "markers", true, (page) => isImages
         ? query(IMAGES, { filter: sorted(page), imageFilter: unrated(withFileTypes(objectFilterInput, content), content.unrated) })
-          .then((data) => ({ list: data.findImages.images.map(fromImage), count: data.findImages.count }))
+          .then((data) => ({ list: data.findImages.images.map(fromImage), got: data.findImages.images.length }))
         : query(MARKERS, { filter: sorted(page), markerFilter: content.unrated ? { ...objectFilterInput, scene_filter: unrated(objectFilterInput.scene_filter || {}, true) } : objectFilterInput })
-          .then((data) => ({ list: data.findSceneMarkers.scene_markers.map(fromMarker), count: data.findSceneMarkers.count })));
+          .then((data) => ({ list: data.findSceneMarkers.scene_markers.map(fromMarker), got: data.findSceneMarkers.scene_markers.length })));
       return { next: list, finished: Object.values(current.sources).every((status) => status.done) };
     }, [source, query, content, feed]);
 
@@ -2352,25 +2357,25 @@
         source(current, "markers", content.markers || !others, (page) => query(MARKERS, { filter: titled ? { ...page, q: want.markerName } : page, markerFilter: markerFilter(want, content) })
           .then((data) => ({
             list: data.findSceneMarkers.scene_markers.filter((marker) => !titled || (marker.title || "").trim().toLowerCase() === titled).map(fromMarker),
-            count: data.findSceneMarkers.count,
+            got: data.findSceneMarkers.scene_markers.length,
           }))),
         source(current, "shortform", content.shortform && others, (page) => query(SCENES, { filter: page, sceneFilter: shortFormFilter(want, content) })
           .then((data) => ({
             list: data.findScenes.scenes.filter((scene) => sceneDuration(scene) > 0).map((scene) => fromScene(scene, "shortform", 0, 0)),
-            count: data.findScenes.count,
+            got: data.findScenes.scenes.length,
           }))),
         source(current, "snippets", content.snippets && others, (page) => query(SCENES, { filter: page, sceneFilter: longSceneFilter(want, content, true) })
           .then((data) => ({
             list: data.findScenes.scenes.map((scene) => fromScene(scene, "snippet", randomStart(scene), content.snippetLength)),
-            count: data.findScenes.count,
+            got: data.findScenes.scenes.length,
           }))),
         source(current, "previews", content.previews && others, (page) => query(SCENES, { filter: page, sceneFilter: longSceneFilter(want, content, false) })
           .then((data) => ({
             list: data.findScenes.scenes.filter((scene) => scene.paths.preview).map((scene) => fromScene(scene, "preview", 0, 0)),
-            count: data.findScenes.count,
+            got: data.findScenes.scenes.length,
           }))),
         source(current, "images", content.images && others, (page) => query(IMAGES, { filter: page, imageFilter: imageFilter(want, content) })
-          .then((data) => ({ list: data.findImages.images.map(fromImage), count: data.findImages.count }))),
+          .then((data) => ({ list: data.findImages.images.map(fromImage), got: data.findImages.images.length }))),
       ]);
       const next = mixContent(shuffled([...markers, ...shortform, ...snippets]), previews, images);
       const finished = Object.values(current.sources).every((status) => status.done);
@@ -4037,9 +4042,9 @@
             [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false], ["showPerformerPlaceholderText", "\"Add performer\" text", true]]),
           chips("showPerformers", "Show performers", "Performers without a gender always show.",
             [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
-          chips("showMoreTags", "Also show tags from", "Shown after the post's own tags, without repeats. Only changes what's shown: nothing is added to your Stash, and excluded tags work as set above.",
+          chips("showMoreTags", "Also show tags from", "Added after the post's own tags, skipping ones it already has. Only on the post: nothing changes in your Stash.",
             [["showSceneTags", "The marker's scene", false], ["showPerformerTags", "Performers", false]],
-            { warn: "Turn these on only if your tags are set up for it: a scene's tags show on every marker in it, and a performer's tags on every post they're in, so posts can show tags that don't fit what's on screen." }),
+            { warn: "Scene tags describe the whole scene and performer tags describe the person, so they may not fit what a post shows." }),
         ]],
         ["Suggestions", [
           row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the empty circle after the performers. Automatically: it also looks by itself while a post plays.",

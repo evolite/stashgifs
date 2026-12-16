@@ -198,6 +198,7 @@
   }
 
   const PER_SOURCE = 8;
+  const FETCH_SIZE = 200;
   const DEFAULT_SHORT_MAX = 120;
   const DEFAULT_FILE_TYPES = [".jpg", ".png", ".gif", ".mp4", ".m4v"];
 
@@ -513,13 +514,19 @@
     }, [query, content]);
 
     const source = useCallback(async (current, name, enabled, fetchPage) => {
-      const status = current.sources[name] ?? (current.sources[name] = { page: 0, done: !enabled });
-      if (status.done) return [];
-      status.page += 1;
-      const size = PER_SOURCE;
-      const { list, count } = await fetchPage({ page: status.page, per_page: size, sort: `random_${seed}`, direction: "ASC" });
-      status.done = status.page * size >= count || list.length === 0;
-      return list;
+      const status = current.sources[name] ?? (current.sources[name] = { page: 0, more: enabled, held: [], shown: null });
+      if (status.held.length === 0 && status.more) {
+        const first = status.shown === null;
+        if (!first) status.page += 1;
+        const size = first ? PER_SOURCE : FETCH_SIZE;
+        const { list, got } = await fetchPage({ page: first ? 1 : status.page, per_page: size, sort: `random_${seed}`, direction: "ASC" });
+        status.more = got === size;
+        status.held = status.page === 1 ? list.filter((post) => !status.shown.has(post.key)) : list;
+        if (first) status.shown = new Set(list.map((post) => post.key));
+      }
+      const next = status.held.splice(0, PER_SOURCE);
+      status.done = !status.more && status.held.length === 0;
+      return next;
     }, [content, seed]);
 
     const loadSaved = useCallback(async (current) => {
@@ -540,13 +547,13 @@
         ? await source(current, "scenes", true, (page) => query(SCENES, { filter: sorted(page), sceneFilter: unrated(objectFilterInput, content.unrated) })
           .then((data) => ({
             list: data.findScenes.scenes.filter((scene) => sceneDuration(scene) > 0).map((scene) => fromScene(scene, "snippet", randomStart(scene), content.snippetLength)),
-            count: data.findScenes.count,
+            got: data.findScenes.scenes.length,
           })))
         : await source(current, isImages ? "images" : "markers", true, (page) => isImages
         ? query(IMAGES, { filter: sorted(page), imageFilter: unrated(withFileTypes(objectFilterInput, content), content.unrated) })
-          .then((data) => ({ list: data.findImages.images.map(fromImage), count: data.findImages.count }))
+          .then((data) => ({ list: data.findImages.images.map(fromImage), got: data.findImages.images.length }))
         : query(MARKERS, { filter: sorted(page), markerFilter: content.unrated ? { ...objectFilterInput, scene_filter: unrated(objectFilterInput.scene_filter || {}, true) } : objectFilterInput })
-          .then((data) => ({ list: data.findSceneMarkers.scene_markers.map(fromMarker), count: data.findSceneMarkers.count })));
+          .then((data) => ({ list: data.findSceneMarkers.scene_markers.map(fromMarker), got: data.findSceneMarkers.scene_markers.length })));
       return { next: list, finished: Object.values(current.sources).every((status) => status.done) };
     }, [source, query, content, feed]);
 
@@ -558,25 +565,25 @@
         source(current, "markers", content.markers || !others, (page) => query(MARKERS, { filter: titled ? { ...page, q: want.markerName } : page, markerFilter: markerFilter(want, content) })
           .then((data) => ({
             list: data.findSceneMarkers.scene_markers.filter((marker) => !titled || (marker.title || "").trim().toLowerCase() === titled).map(fromMarker),
-            count: data.findSceneMarkers.count,
+            got: data.findSceneMarkers.scene_markers.length,
           }))),
         source(current, "shortform", content.shortform && others, (page) => query(SCENES, { filter: page, sceneFilter: shortFormFilter(want, content) })
           .then((data) => ({
             list: data.findScenes.scenes.filter((scene) => sceneDuration(scene) > 0).map((scene) => fromScene(scene, "shortform", 0, 0)),
-            count: data.findScenes.count,
+            got: data.findScenes.scenes.length,
           }))),
         source(current, "snippets", content.snippets && others, (page) => query(SCENES, { filter: page, sceneFilter: longSceneFilter(want, content, true) })
           .then((data) => ({
             list: data.findScenes.scenes.map((scene) => fromScene(scene, "snippet", randomStart(scene), content.snippetLength)),
-            count: data.findScenes.count,
+            got: data.findScenes.scenes.length,
           }))),
         source(current, "previews", content.previews && others, (page) => query(SCENES, { filter: page, sceneFilter: longSceneFilter(want, content, false) })
           .then((data) => ({
             list: data.findScenes.scenes.filter((scene) => scene.paths.preview).map((scene) => fromScene(scene, "preview", 0, 0)),
-            count: data.findScenes.count,
+            got: data.findScenes.scenes.length,
           }))),
         source(current, "images", content.images && others, (page) => query(IMAGES, { filter: page, imageFilter: imageFilter(want, content) })
-          .then((data) => ({ list: data.findImages.images.map(fromImage), count: data.findImages.count }))),
+          .then((data) => ({ list: data.findImages.images.map(fromImage), got: data.findImages.images.length }))),
       ]);
       const next = mixContent(shuffled([...markers, ...shortform, ...snippets]), previews, images);
       const finished = Object.values(current.sources).every((status) => status.done);

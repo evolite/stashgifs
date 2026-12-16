@@ -59,7 +59,6 @@
   const SCENE_FIELDS = `id title date rating100 o_counter play_count last_played_at paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name image_path } performers { ${PERFORMER_PARTS} } tags { id name }`;
   const MARKERS = gql(`query StashGifsMarkers($filter: FindFilterType, $markerFilter: SceneMarkerFilterType, $ids: [ID!]) {
     findSceneMarkers(filter: $filter, scene_marker_filter: $markerFilter, ids: $ids) {
-      count
       scene_markers {
         id title seconds end_seconds stream screenshot
         primary_tag { id name }
@@ -69,11 +68,10 @@
     }
   }`);
   const SCENES = gql(`query StashGifsScenes($filter: FindFilterType, $sceneFilter: SceneFilterType, $ids: [ID!]) {
-    findScenes(filter: $filter, scene_filter: $sceneFilter, ids: $ids) { count scenes { ${SCENE_FIELDS} } }
+    findScenes(filter: $filter, scene_filter: $sceneFilter, ids: $ids) { scenes { ${SCENE_FIELDS} } }
   }`);
   const IMAGES = gql(`query StashGifsImages($filter: FindFilterType, $imageFilter: ImageFilterType, $ids: [ID!]) {
     findImages(filter: $filter, image_filter: $imageFilter, ids: $ids) {
-      count
       images {
         id title date rating100 o_counter
         paths { image thumbnail preview }

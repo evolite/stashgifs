@@ -195,9 +195,9 @@
             [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false], ["showPerformerPlaceholderText", "\"Add performer\" text", true]]),
           chips("showPerformers", "Show performers", "Performers without a gender always show.",
             [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
-          chips("showMoreTags", "Also show tags from", "Shown after the post's own tags, without repeats. Only changes what's shown: nothing is added to your Stash, and excluded tags work as set above.",
+          chips("showMoreTags", "Also show tags from", "Added after the post's own tags, skipping ones it already has. Only on the post: nothing changes in your Stash.",
             [["showSceneTags", "The marker's scene", false], ["showPerformerTags", "Performers", false]],
-            { warn: "Turn these on only if your tags are set up for it: a scene's tags show on every marker in it, and a performer's tags on every post they're in, so posts can show tags that don't fit what's on screen." }),
+            { warn: "Scene tags describe the whole scene and performer tags describe the person, so they may not fit what a post shows." }),
         ]],
         ["Suggestions", [
           row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the empty circle after the performers. Automatically: it also looks by itself while a post plays.",
