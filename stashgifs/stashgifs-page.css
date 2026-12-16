@@ -1011,6 +1011,20 @@ body.sg-reel-full {
   line-height: 1.4;
 }
 .sg-settings-note .sg-callout { margin: 0; }
+.sg-ml-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.35rem;
+  padding: 0 0.4rem;
+  border: 1px solid transparent;
+  border-radius: var(--sg-pill-radius);
+  background: linear-gradient(var(--sg-surface), var(--sg-surface)) padding-box, var(--sg-ml-colours) border-box;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.4;
+  vertical-align: middle;
+}
 .sg-callout-status { margin: 0.6rem 0 0; opacity: 0.7; }
 .sg-callout-icon { flex: 0 0 auto; margin-top: 0.15rem; color: var(--sg-accent); }
 .sg-callout.sg-callout a { color: var(--sg-accent); text-decoration: underline; }

@@ -30,6 +30,7 @@
       [Solid.faPlay, [bold("Markers"), " and ", bold("Shorts")]],
       [Solid.faImage, [bold("Images")]],
       [Solid.faShuffle, [bold("Random clips"), " and ", bold("Scene previews")]],
+      [Solid.faStar, ["The ", bold("For you"), " mix (ML)"]],
     ]],
     ["Playback", "How videos play:", [
       [Solid.faSliders, [bold("Video quality")]],
@@ -39,17 +40,17 @@
     ["Filters & search", "What you see and find:", [
       [Solid.faBan, ["Tags you ", bold("never"), " want to see"]],
       [Solid.faStar, [bold("Unrated only")]],
-      [Solid.faMagnifyingGlass, ["What ", bold("search"), " matches"]],
+      [Solid.faMagnifyingGlass, ["What ", bold("search"), " matches and suggests"]],
     ]],
     ["Display", "How the page looks:", [
       [Solid.faDoorOpen, ["How the page ", bold("opens")]],
       [Solid.faFeather, [bold("Lite mode"), " for slow devices"]],
       [Solid.faTableList, ["What shows ", bold("on each post")]],
+      [Solid.faLightbulb, ["When performers, tags and studios are ", bold("suggested"), " (ML)"]],
     ], true],
-    ["ML", "What ML does for you:", [
+    ["ML", "What ML is, and one switch for all of it:", [
       [Solid.faPowerOff, ["Turn ", bold("ML"), " on or off"]],
-      [Solid.faWandMagicSparkles, ["Tune ", bold("For you")]],
-      [Solid.faLightbulb, ["When performers, tags and studios are ", bold("suggested")]],
+      [Solid.faWandMagicSparkles, ["Settings that use it are marked ", bold("ML"), " in each tab"]],
     ]],
     ["Shortcuts", "Every keyboard shortcut.", [
       [Solid.faArrowPointer, ["Buttons show theirs when you ", bold("hover"), " them"]],

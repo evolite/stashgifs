@@ -8,6 +8,6 @@
 
 **Docs:** [evolite.github.io/stashgifs](https://evolite.github.io/stashgifs/): feeds, search, posts, ML features, settings and shortcuts.
 
-Optional ML features come from [StashNet](https://github.com/evolite/stashnet): turn them on in StashGifs' **Settings → ML**.
+Optional ML features come from [StashNet](https://github.com/evolite/stashnet): turn them on in StashGifs' **Settings → ML**; the settings that use them are marked ML in each tab.
 
 StashGifs is [MIT licensed](LICENSE).

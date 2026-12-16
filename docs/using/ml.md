@@ -1,6 +1,6 @@
 # ML features
 
-They need [StashNet](https://github.com/evolite/stashnet). Once it's installed they're on; turn them all off with **Settings → ML → ML features**. While they're off, their settings stay visible but greyed out.
+They need [StashNet](https://github.com/evolite/stashnet). Once it's installed they're on; turn them all off with **Settings → ML → ML features**. Their settings sit in the tab they belong to, marked **ML**; while ML is off they stay visible but greyed out.
 
 ## For you
 
@@ -16,7 +16,7 @@ A feed picked for you. It's the first tab while ML is on.
 
 ### What each page is made of
 
-**Settings → ML → For you mix** sets the parts:
+**Settings → Content → For you mix** sets the parts:
 
 - **Your taste**: posts like the ones you watch and like.
 - **Not seen lately**: also your taste, but posts you've never watched, then the ones you haven't watched in the longest time. Scenes played in Stash in the last week don't count.
@@ -34,7 +34,7 @@ Click the wand on a post, or press <kbd>S</kbd>, for posts that look like it.
 
 ## Who's this?
 
-Turn it on with **Settings → ML → Suggest performers**.
+Turn it on with **Settings → Display → Suggest performers**.
 
 - Click the empty circle after the performers to ask who is in the frame.
 - With **Suggest performers** set to **Automatically**, it types out guesses next to the circle and asks by itself when it recognizes someone new. It looks as soon as a post plays, then again after 2, 4 and 8 more seconds, and stops after 30 seconds on a post.
@@ -48,7 +48,7 @@ Turn it on with **Settings → ML → Suggest performers**.
 
 ## Suggested tags and studio
 
-Turn it on with **Settings → ML → Suggest tags and studio while playing**.
+Turn it on with **Settings → Display → Suggest tags and studios while playing**.
 
 - While a post plays, suggested tags type out after its tags, and a studio a watermark names shows next to the studio. Click one to add it.
 - A watermark of a studio you don't have yet (one StashNet knows from StashDB) is suggested too: clicking it adds the studio to Stash, with its StashDB link and websites, and sets it. It shows as one pill, **+ name** with a **NEW** mark; the round ↗ in it opens the studio on StashDB first, so you can check it before adding. **Set the studio automatically** never adds a new studio on its own.
