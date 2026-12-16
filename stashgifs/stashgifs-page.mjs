@@ -2804,9 +2804,10 @@
     const step = options?.type === "decimal" ? 1 : STAR_STEPS[String(options?.starPrecision || "full").toLowerCase()] ?? 1;
     const pickPart = (event) => {
       const star = event.target.closest?.(".rating-stars button");
-      if (!star || step === 1) return;
+      const stars = [...(star?.parentElement.querySelectorAll(":scope > button") ?? [])];
+      if (!star || step === 1 || !stars.every((button) => button.checkVisibility())) return;
       const box = star.getBoundingClientRect();
-      const index = [...star.parentElement.querySelectorAll("button")].indexOf(star);
+      const index = stars.indexOf(star);
       const part = Math.min(1, Math.max(step, Math.ceil(((event.clientX - box.left) / box.width) / step - 1e-9) * step));
       const next = Math.round((index + part) * 20);
       event.preventDefault();
