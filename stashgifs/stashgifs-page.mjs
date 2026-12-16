@@ -165,6 +165,9 @@
   const CREATE_PERFORMER = gql(`mutation StashGifsCreatePerformer($input: PerformerCreateInput!) {
     performerCreate(input: $input) { ${PERSON_FIELDS} }
   }`);
+  const PERFORMER_PICTURE = gql(`mutation StashGifsPerformerPicture($id: ID!, $image: String) {
+    performerUpdate(input: { id: $id, image: $image }) { id image_path }
+  }`);
   const PERFORMER_LOOKS = gql(`query StashGifsPerformerLooks($id: ID!, $performer: [ID!]) {
     findPerformer(id: $id) { id image_path tattoos piercings hair_color eye_color ethnicity fake_tits birthdate country career_start career_end alias_list height_cm measurements }
     findImages(image_filter: { performers: { value: $performer, modifier: INCLUDES } }, filter: { per_page: 3, sort: "random" }) { images { id paths { thumbnail } } }
@@ -1105,6 +1108,17 @@
     out.height = 256;
     out.getContext("2d")?.drawImage(frame, left, top, side, side, 0, 0, 256, 256);
     return { src: out.toDataURL("image/jpeg", 0.9), whole: false };
+  }
+
+  async function faceFromFrame(client, root, people) {
+    const frame = captureFrame(root);
+    if (!frame) return null;
+    const result = await askStashNet(client, { mode: "identify", image: jpegOf(frame, 0.9), exclude_ids: [], limit: 1 });
+    const area = ([x1, y1, x2, y2]) => (x2 - x1) * (y2 - y1);
+    const face = (result?.faces || [])
+      .filter((found) => (found.box || []).length >= 4 && !(found.matches || []).some((match) => onPost(match, people)))
+      .sort((a, b) => area(b.box) - area(a.box))[0];
+    return face ? cropFace(frame, face.box)?.src ?? null : null;
   }
 
   function smallFrame(frame) {
@@ -3544,7 +3558,19 @@
       const had = new Set(peopleRef.current.map((person) => person.id));
       const added = next.filter((person) => !had.has(person.id)).at(-1);
       if (added) setDroppedId(added.id);
+      if (faces) next.filter((person) => !had.has(person.id) && !realImage(person.image_path)).forEach(pictureFromFrame);
       return savePerformers(next);
+    };
+    const pictureFromFrame = async (person) => {
+      try {
+        const image = await faceFromFrame(client, box.current, peopleRef.current);
+        if (!image) return;
+        const { image_path } = (await client.mutate({ mutation: PERFORMER_PICTURE, variables: { id: person.id, image } })).data.performerUpdate;
+        setPeople((list) => list.map((one) => (one.id === person.id ? { ...one, image_path } : one)));
+        toast.success(`Set ${person.name}'s picture from the video`);
+      } catch (error) {
+        console.debug("Performer picture from the video failed", error);
+      }
     };
     const addMatch = async (match) => {
       setSuggested(match);

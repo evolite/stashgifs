@@ -163,6 +163,9 @@
   const CREATE_PERFORMER = gql(`mutation StashGifsCreatePerformer($input: PerformerCreateInput!) {
     performerCreate(input: $input) { ${PERSON_FIELDS} }
   }`);
+  const PERFORMER_PICTURE = gql(`mutation StashGifsPerformerPicture($id: ID!, $image: String) {
+    performerUpdate(input: { id: $id, image: $image }) { id image_path }
+  }`);
   const PERFORMER_LOOKS = gql(`query StashGifsPerformerLooks($id: ID!, $performer: [ID!]) {
     findPerformer(id: $id) { id image_path tattoos piercings hair_color eye_color ethnicity fake_tits birthdate country career_start career_end alias_list height_cm measurements }
     findImages(image_filter: { performers: { value: $performer, modifier: INCLUDES } }, filter: { per_page: 3, sort: "random" }) { images { id paths { thumbnail } } }

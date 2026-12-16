@@ -711,7 +711,19 @@
       const had = new Set(peopleRef.current.map((person) => person.id));
       const added = next.filter((person) => !had.has(person.id)).at(-1);
       if (added) setDroppedId(added.id);
+      if (faces) next.filter((person) => !had.has(person.id) && !realImage(person.image_path)).forEach(pictureFromFrame);
       return savePerformers(next);
+    };
+    const pictureFromFrame = async (person) => {
+      try {
+        const image = await faceFromFrame(client, box.current, peopleRef.current);
+        if (!image) return;
+        const { image_path } = (await client.mutate({ mutation: PERFORMER_PICTURE, variables: { id: person.id, image } })).data.performerUpdate;
+        setPeople((list) => list.map((one) => (one.id === person.id ? { ...one, image_path } : one)));
+        toast.success(`Set ${person.name}'s picture from the video`);
+      } catch (error) {
+        console.debug("Performer picture from the video failed", error);
+      }
     };
     const addMatch = async (match) => {
       setSuggested(match);

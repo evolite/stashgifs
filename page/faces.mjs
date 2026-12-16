@@ -47,6 +47,17 @@
     return { src: out.toDataURL("image/jpeg", 0.9), whole: false };
   }
 
+  async function faceFromFrame(client, root, people) {
+    const frame = captureFrame(root);
+    if (!frame) return null;
+    const result = await askStashNet(client, { mode: "identify", image: jpegOf(frame, 0.9), exclude_ids: [], limit: 1 });
+    const area = ([x1, y1, x2, y2]) => (x2 - x1) * (y2 - y1);
+    const face = (result?.faces || [])
+      .filter((found) => (found.box || []).length >= 4 && !(found.matches || []).some((match) => onPost(match, people)))
+      .sort((a, b) => area(b.box) - area(a.box))[0];
+    return face ? cropFace(frame, face.box)?.src ?? null : null;
+  }
+
   function smallFrame(frame) {
     const out = document.createElement("canvas");
     out.width = 320;
