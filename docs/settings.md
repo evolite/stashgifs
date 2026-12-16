@@ -43,7 +43,7 @@ Open them with the gear button in the top bar. They're saved in Stash. Use the s
 
 | Setting | What it does | Default |
 |---|---|---|
-| Open | Full screen, With Stash's menu, or As I left it. | Full screen |
+| Open | Full screen, With Stash's menu, or As I left it. | With Stash's menu |
 | Lite mode | Turns off blur and animations so the page runs smoothly on slow devices. **Automatic** turns it on for slow devices and when your system asks for less motion; **On** and **Off** force it. Saved in each browser. | Automatic |
 | Title | Shows the scene or image title above the performers. | Off |
 | Edit button | A pen in the post's buttons that opens the editor for tags and performers, like the + after the tags or E. | On |

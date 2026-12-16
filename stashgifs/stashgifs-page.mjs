@@ -3806,7 +3806,7 @@
 
   const NEEDED = ["Scenes", "SceneMarkerList", "Tags", "Performers", "Studios", "TagLink", "PerformerSelect", "StudioSelect"];
 
-  const fullScreenMode = (settings) => settings.fullScreenStart ?? (settings.openFullScreen === false ? "normal" : "full");
+  const fullScreenMode = (settings) => settings.fullScreenStart ?? (settings.openFullScreen === true ? "full" : "normal");
 
   function useFullScreen(start, onChange) {
     const [full, setFull] = useState(false);
