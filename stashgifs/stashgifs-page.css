@@ -55,6 +55,7 @@
   --sg-touch: 44px;
   --sg-seek-hit: 1.25rem;
   --sg-action-icon: 1.9rem;
+  --sg-action-size: 1.35rem;
   --sg-pop-gap: 8px;
   --sg-face: 40px;
   --sg-face-large: 88px;
@@ -542,7 +543,7 @@ body.sg-reel-full {
   background: transparent;
   box-shadow: none;
   color: var(--sg-on-video);
-  font-size: 1.35rem;
+  font-size: var(--sg-action-size);
   filter: var(--sg-icon-shadow);
 }
 .sg-reel-actions .btn.sg-round > * { transition: transform 0.2s ease; }
@@ -1178,8 +1179,8 @@ body.sg-reel-full {
 .sg-face {
   position: relative;
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
+  width: var(--sg-face);
+  height: var(--sg-face);
   margin-right: 0.6rem;
 }
 
@@ -1187,8 +1188,8 @@ body.sg-reel-full {
   position: absolute;
   inset: 0;
   display: block;
-  width: 40px;
-  height: 40px;
+  width: var(--sg-face);
+  height: var(--sg-face);
   border-radius: 50%;
   object-fit: cover;
   object-position: top;
@@ -1232,11 +1233,11 @@ body.sg-reel-full {
 .sg-face-initial {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: var(--sg-face);
+  height: var(--sg-face);
   border-radius: 50%;
   background: var(--sg-track);
-  font-size: 16px;
+  font-size: calc(var(--sg-face) * 0.4);
   font-weight: 600;
 }
 
@@ -1244,8 +1245,8 @@ body.sg-reel-full {
   position: absolute;
   left: -6px;
   top: -6px;
-  width: 52px;
-  height: 52px;
+  width: calc(var(--sg-face) + 12px);
+  height: calc(var(--sg-face) + 12px);
   pointer-events: none;
   overflow: visible;
 }
@@ -1254,8 +1255,8 @@ body.sg-reel-full {
 .sg-rating-full {
   left: -5px;
   top: -5px;
-  width: 50px;
-  height: 50px;
+  width: calc(var(--sg-face) + 10px);
+  height: calc(var(--sg-face) + 10px);
   border-radius: 50%;
   background: conic-gradient(from var(--sg-ring-turn, 0deg), var(--sg-ml-stops));
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), var(--sg-black) calc(100% - 2.5px));
@@ -1309,6 +1310,20 @@ body.sg-reel-full {
 }
 
 
+
+@media (max-width: 760px) {
+  .sg-reel-info {
+    --sg-face: 32px;
+    --sg-performer-size: 14px;
+    --sg-meta-size: 13px;
+  }
+
+  .sg-reel-actions {
+    --sg-action-icon: 1.6rem;
+    --sg-action-size: 1.15rem;
+    gap: 0.1rem;
+  }
+}
 
 .sg-stashnet-link { color: inherit; text-decoration: underline; }
 .sg-requires { font-size: 0.85em; font-weight: normal; opacity: 0.75; }

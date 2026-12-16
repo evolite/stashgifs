@@ -442,7 +442,7 @@ body.sg-reel-full {
   background: transparent;
   box-shadow: none;
   color: var(--sg-on-video);
-  font-size: 1.35rem;
+  font-size: var(--sg-action-size);
   filter: var(--sg-icon-shadow);
 }
 .sg-reel-actions .btn.sg-round > * { transition: transform 0.2s ease; }
