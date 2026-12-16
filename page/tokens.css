@@ -59,6 +59,7 @@
   --sg-pill-bg: rgba(255, 255, 255, 0.08);
   --sg-pill-blur: blur(10px);
   --sg-backdrop-filter: blur(28px) brightness(0.5) saturate(1.4);
+  --sg-modal-blur: blur(6px);
 
   --sg-favorite: #ff4d6d;
   --sg-rating: #ffd700;

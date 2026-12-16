@@ -8,6 +8,8 @@
   backdrop-filter: none !important;
 }
 
+.sg-lite .sg-settings.modal { backdrop-filter: none; }
+
 .sg-lite .sg-glass,
 .sg-lite.sg-glass {
   backdrop-filter: none;

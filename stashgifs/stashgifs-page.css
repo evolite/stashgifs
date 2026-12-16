@@ -59,6 +59,7 @@
   --sg-pill-bg: rgba(255, 255, 255, 0.08);
   --sg-pill-blur: blur(10px);
   --sg-backdrop-filter: blur(28px) brightness(0.5) saturate(1.4);
+  --sg-modal-blur: blur(6px);
 
   --sg-favorite: #ff4d6d;
   --sg-rating: #ffd700;
@@ -844,7 +845,7 @@ body.sg-reel-full {
 .sg-settings .modal-header .sg-settings-search { max-width: 18rem; margin-left: auto; }
 .sg-settings .modal-header .close { margin-left: 0; }
 .sg-settings .modal-body { padding: 0; }
-.sg-settings-layout { display: flex; min-height: 60vh; }
+.sg-settings-layout { display: flex; min-height: 100%; }
 .sg-settings-nav { flex: 0 0 10rem; padding: 0.75rem 0.5rem; border-right: 1px solid var(--sg-pill-bg); }
 .sg-settings-nav .nav-link { cursor: pointer; }
 .sg-settings-content { flex: 1 1 auto; min-width: 0; padding: 0.75rem 1.25rem; }
@@ -853,8 +854,8 @@ body.sg-reel-full {
 .sg-settings-content .setting-section .card { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .sg-settings-content .setting { min-height: 0; margin: 0; padding: 0.45rem 0.75rem; border: 0; border-top: 1px solid var(--sg-pill-bg); background: none; }
 .sg-settings-content .setting:first-child { border-top: 0; }
-.sg-settings-content .setting h3 { font-size: 0.95rem; margin: 0; }
-.sg-settings-content .setting .sub-heading { font-size: 0.78rem; margin: 0.1rem 0 0; opacity: 0.7; }
+.sg-settings-content .setting h3 { font-size: 1rem; margin: 0; }
+.sg-settings-content .setting .sub-heading { font-size: 0.875rem; margin: 0.1rem 0 0; opacity: 0.7; }
 .sg-settings-content .setting.sg-settings-sub { padding-left: 2.25rem; }
 .sg-settings-content .setting.sg-settings-sub2 { padding-left: 3.75rem; }
 .sg-settings-content .sg-settings-group { border-top: 1px solid var(--sg-pill-bg); }
@@ -870,7 +871,7 @@ body.sg-reel-full {
 .sg-settings-control { display: flex; justify-content: flex-end; min-width: 0; margin: 0; padding: 0; border: 0; }
 .sg-settings-content .setting.sg-settings-off { opacity: 0.45; }
 .sg-settings-off .custom-control-input:disabled:checked ~ .custom-control-label::before { border-color: var(--sg-accent); background-color: var(--sg-accent); }
-.sg-settings-content .form-control { height: calc(1.5em + 0.5rem + 2px); padding: 0.25rem 0.5rem; font-size: 0.875rem; }
+.sg-settings-content .form-control { height: calc(1.5em + 0.5rem + 2px); padding: 0.25rem 0.5rem; font-size: 1rem; }
 .sg-settings .form-control.form-control {
   border: 1px solid var(--sg-line);
   border-radius: var(--sg-radius-small);
@@ -881,7 +882,7 @@ body.sg-reel-full {
 .sg-settings .form-control.form-control:focus { border-color: var(--sg-accent); box-shadow: none; outline: 0; }
 .sg-settings .form-control::placeholder { color: var(--sg-muted); opacity: 1; }
 .sg-settings select.form-control option, .sg-settings select.form-control optgroup { background-color: var(--sg-surface); color: var(--sg-text); }
-.sg-shortcuts { display: grid; grid-template-columns: 5.5rem 1fr; gap: 0.3rem 0.9rem; margin: 0 0 0.25rem; font-size: 0.875rem; }
+.sg-shortcuts { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.3rem 0.9rem; margin: 0 0 0.25rem; font-size: 1rem; }
 .sg-shortcuts dt { font-weight: normal; text-align: right; }
 .sg-shortcuts dd { margin: 0; align-self: center; }
 .sg-settings-content .setting { flex-wrap: wrap; gap: 0.4rem 1rem; }
@@ -931,13 +932,16 @@ body.sg-reel-full {
   .sg-settings .modal-footer { justify-content: center; }
   .sg-settings .modal-footer .sg-settings-hint { flex-basis: 100%; margin: 0 0 0.25rem; text-align: center; }
 }
-.sg-kbd { padding: 0.05rem 0.4rem; border-radius: var(--sg-radius-tiny); background: var(--sg-hover); color: inherit; font-family: inherit; font-size: 0.75rem; }
+.sg-kbd { padding: 0.05rem 0.4rem; border-radius: var(--sg-radius-tiny); background: var(--sg-hover); color: inherit; font-family: inherit; font-size: 0.85rem; }
 
 @media (min-width: 576px) {
   .sg-settings .modal-dialog { max-width: min(1140px, calc(100vw - 2rem)); }
 }
 .sg-settings .modal-title { white-space: nowrap; }
 .sg-settings .modal-body { container: sg-settings / inline-size; }
+.sg-settings.modal { backdrop-filter: var(--sg-modal-blur); }
+.sg-settings .modal-dialog-scrollable .modal-content { height: min(46rem, calc(100vh - 3.5rem)); }
+.sg-settings-shortcuts { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0 2rem; align-content: start; }
 .sg-settings-content { container-type: inline-size; }
 
 @media (max-width: 640px) {
@@ -1963,6 +1967,8 @@ body.sg-reel-open .hover-popover-content .sg-hover-card-loading { width: 182px; 
   transition: none !important;
   backdrop-filter: none !important;
 }
+
+.sg-lite .sg-settings.modal { backdrop-filter: none; }
 
 .sg-lite .sg-glass,
 .sg-lite.sg-glass {

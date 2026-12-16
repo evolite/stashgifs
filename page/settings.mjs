@@ -309,7 +309,7 @@
         h("div", { className: "sg-settings-layout" },
           h(Nav, { variant: "pills", className: "flex-column sg-settings-nav" }, sections.map(([name]) => h(Nav.Item, { key: name },
             h(Nav.Link, { "data-section": name, active: !query && name === current, onClick: () => open(name) }, name)))),
-          h("div", { className: "sg-settings-content" },
+          h("div", { className: !query && current === "Shortcuts" ? "sg-settings-content sg-settings-shortcuts" : "sg-settings-content" },
             shown.length === 0 && h("p", { className: "sg-settings-empty" }, `No settings match “${search.trim()}”`),
             shown.map(([name, groups, note]) => h(React.Fragment, { key: name },
               query && h("h4", { className: "sg-settings-section" }, name),
