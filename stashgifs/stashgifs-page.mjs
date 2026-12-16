@@ -3101,10 +3101,11 @@
     };
     const [title, setTitle] = useState(() => (post.target.type === "marker" ? post.markerTitle : (post.scene ?? post.image)?.title) || "");
     const markerTitle = post.target.type === "marker" ? title : null;
-    const shownTitle = title || (post.target.type === "marker" ? post.scene.title || post.shownTags[0]?.name : post.target.type === "image" ? "" : "Untitled");
+    const fallbackTitle = { marker: post.scene?.title || post.shownTags[0]?.name, image: "" }[post.target.type] ?? "Untitled";
+    const shownTitle = title || fallbackTitle;
     const saveTitle = (next) => {
       const clean = next.trim();
-      if (clean !== title) optimistic(setTitle, title, clean, () => client.mutate({ mutation: TITLE_UPDATES[post.target.type], variables: { id: post.target.id, title: clean } }));
+      if (clean !== title) void optimistic(setTitle, title, clean, () => client.mutate({ mutation: TITLE_UPDATES[post.target.type], variables: { id: post.target.id, title: clean } }));
     };
     const saveStudio = async (next) => {
       const isImage = readItem.type === "image";
@@ -3444,7 +3445,7 @@
             display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
               className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added sg-drop" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
             }, h(StudioLogo, { studio }))),
-            studioGuess && studioGuess.id && h("button", {
+            studioGuess?.id && h("button", {
               type: "button", className: "sg-studio-suggested", onClick: takeStudio,
               title: `The watermark says ${studioGuess.name}. Click to ${studio ? `make it the studio instead of ${studio.name}` : "set it as the studio"}.`,
               "aria-label": `Set studio to ${studioGuess.name}`,
@@ -3853,11 +3854,13 @@
       if (gone) return gone;
       if (!need) return null;
       const problems = stashNet.problems || {};
-      return need === "any" ? (problems.search && problems.faces ? problems.search : null) : problems[need] ?? null;
+      if (need !== "any") return problems[need] ?? null;
+      return problems.search && problems.faces ? problems.search : null;
     };
     const ml = (need, extra = {}) => {
       const problem = problemFor(need);
-      return { ...extra, ml: true, off: Boolean(extra.off) || mlOff || Boolean(problem), why: checking ? "Checking StashNet…" : problem ? readyProblem(problem) : null };
+      const why = problem ? readyProblem(problem) : null;
+      return { ...extra, ml: true, off: Boolean(extra.off) || mlOff || Boolean(problem), why: checking ? "Checking StashNet…" : why };
     };
     const number = (key, label, hint, fallback, min, max, extra = {}) => row(key, label, hint,
       () => h(NumberInput, { value: Number(settings[key] ?? fallback), min, max, label, onCommit: save(key) }), extra);
@@ -3985,12 +3988,21 @@
       h(Collapse, { in: open }, h("div", null, children)));
   }
 
-  function SettingsRow({ item, settings, onSave, searching }) {
-    const Setting = component("Setting");
+  function rowHint(item) {
     const warn = item.warn && h("span", { className: "sg-settings-warn" }, h(Icon, { icon: Solid.faTriangleExclamation }), " ", item.warn);
     const why = item.why && h("span", { className: "sg-settings-why" }, withStashNetLinks(item.why));
-    const hint = why || warn ? h(React.Fragment, null, item.hint, item.hint && " ", why, warn) : item.hint;
-    const heading = item.ml ? h(React.Fragment, null, item.heading ?? item.label, " ", h(MlBadge)) : item.heading ?? item.label;
+    return why || warn ? h(React.Fragment, null, item.hint, item.hint && " ", why, warn) : item.hint;
+  }
+
+  function rowHeading(item) {
+    const title = item.heading ?? item.label;
+    return item.ml ? h(React.Fragment, null, title, " ", h(MlBadge)) : title;
+  }
+
+  function SettingsRow({ item, settings, onSave, searching }) {
+    const Setting = component("Setting");
+    const hint = rowHint(item);
+    const heading = rowHeading(item);
     const className = [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off"].filter(Boolean).join(" ");
     const checked = item.locked || ((settings[item.key] ?? item.fallback) === true) !== Boolean(item.inverted);
     const flip = (value) => onSave({ [item.key]: value !== Boolean(item.inverted) });
@@ -4271,6 +4283,34 @@
     return on && found.text === text.trim() ? found.titles : [];
   }
 
+  function searchSections({ q, found, titles, saved, visual, lookups, selected }) {
+    const needle = q.toLowerCase();
+    const entities = (kind, list, icon) => (lookups ? list : []).map((item) => ({
+      kind, item, label: item.name, icon, image: item.image_path, on: selected[kind].has(String(item.id)),
+    }));
+    const sections = [];
+    const add = (name, list) => { if (list.length > 0) sections.push([name, list]); };
+    const savedOptions = (lookups ? saved : [])
+      .filter((entry) => !q || entry.name.toLowerCase().includes(needle))
+      .map((entry) => ({ kind: "saved", key: entry.key, label: entry.name, icon: entry.icon }));
+    if (found.text === q) {
+      const tags = entities("tag", found.tags, Solid.faTag);
+      const performers = entities("performer", found.performers);
+      if (q) {
+        add("Tags", tags);
+        add("Performers", performers);
+        add("Studios", entities("studio", found.studios, Solid.faVideo));
+      } else add("Suggested", [...tags, ...performers]);
+    }
+    if (!q && lookups) sections.push(["Favorites and saved", [{ kind: "favorites", label: "Favorites", icon: Solid.faHeart, on: selected.favorites }, ...savedOptions]]);
+    if (q) add("Saved", savedOptions);
+    if (q && visual) add("Visual search", [{ kind: "find", text: q, label: `Find “${q}”`, icon: Solid.faWandMagicSparkles }]);
+    add("Marker titles", titles.map((title) => ({
+      kind: "marker", key: title, label: title, icon: Solid.faPlay, on: selected.marker === title.toLowerCase(),
+    })));
+    return sections;
+  }
+
   function SearchBox({ inputRef, feed, visual, saved, pictureOnly, selected, markerTitles, onPick }) {
     const client = useApolloClient();
     const [text, setText] = useState("");
@@ -4279,36 +4319,7 @@
     const found = useSuggestions(client, text);
     const titles = useMarkerTitles(client, text, markerTitles);
     const q = text.trim();
-    const needle = q.toLowerCase();
-    const lookups = !(visual && pictureOnly);
-    const entities = (kind, list, icon) => list.map((item) => ({
-      kind, item, label: item.name, icon, image: item.image_path, on: selected[kind].has(String(item.id)),
-    }));
-
-    const sections = [];
-    const savedOptions = lookups ? saved
-      .filter((entry) => !q || entry.name.toLowerCase().includes(needle))
-      .map((entry) => ({ kind: "saved", key: entry.key, label: entry.name, icon: entry.icon })) : [];
-    if (found.text === q) {
-      const tags = lookups ? entities("tag", found.tags, Solid.faTag) : [];
-      const performers = lookups ? entities("performer", found.performers) : [];
-      const studios = lookups ? entities("studio", found.studios, Solid.faVideo) : [];
-      if (!q && tags.length + performers.length > 0) sections.push(["Suggested", [...tags, ...performers]]);
-      if (q && tags.length > 0) sections.push(["Tags", tags]);
-      if (q && performers.length > 0) sections.push(["Performers", performers]);
-      if (q && studios.length > 0) sections.push(["Studios", studios]);
-    }
-    if (!q) {
-      if (lookups) sections.push(["Favorites and saved", [{ kind: "favorites", label: "Favorites", icon: Solid.faHeart, on: selected.favorites }, ...savedOptions]]);
-    } else {
-      if (savedOptions.length > 0) sections.push(["Saved", savedOptions]);
-      if (visual) sections.push(["Visual search", [{ kind: "find", text: q, label: `Find “${q}”`, icon: Solid.faWandMagicSparkles }]]);
-    }
-    if (titles.length > 0) {
-      sections.push(["Marker titles", titles.map((title) => ({
-        kind: "marker", key: title, label: title, icon: Solid.faPlay, on: selected.marker === title.toLowerCase(),
-      }))]);
-    }
+    const sections = searchSections({ q, found, titles, saved, visual, lookups: !(visual && pictureOnly), selected });
     const options = sections.flatMap(([, list]) => list);
     useEffect(() => setHighlight(0), [q, options.length]);
 
@@ -4654,7 +4665,7 @@
       setChosen(key);
     };
     const specialFeed = special && {
-      label: special.kind === "filter" ? special.name : special.kind === "find" ? special.text : "More like this",
+      label: { filter: special.name, find: special.text }[special.kind] ?? "More like this",
       ml: special.kind !== "filter", open: specialOpen,
       onShow: () => (specialOpen ? setSeed(newSeed()) : setSpecialOpen(true)),
       onClose: () => setSpecial(null),

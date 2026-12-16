@@ -323,6 +323,8 @@ body.sg-reel-full {
 }
 
 .sg-panel-actions .btn.sg-icon-button {
+  position: relative;
+  isolation: isolate;
   border-color: transparent;
   background: transparent;
   box-shadow: none;
@@ -354,11 +356,6 @@ body.sg-reel-full {
   background: var(--sg-accent);
   border-color: transparent;
   box-shadow: none;
-}
-
-.sg-panel-actions .btn.sg-icon-button {
-  position: relative;
-  isolation: isolate;
 }
 
 .sg-panel-actions .btn.sg-icon-button.active::before {

@@ -400,10 +400,11 @@
     };
     const [title, setTitle] = useState(() => (post.target.type === "marker" ? post.markerTitle : (post.scene ?? post.image)?.title) || "");
     const markerTitle = post.target.type === "marker" ? title : null;
-    const shownTitle = title || (post.target.type === "marker" ? post.scene.title || post.shownTags[0]?.name : post.target.type === "image" ? "" : "Untitled");
+    const fallbackTitle = { marker: post.scene?.title || post.shownTags[0]?.name, image: "" }[post.target.type] ?? "Untitled";
+    const shownTitle = title || fallbackTitle;
     const saveTitle = (next) => {
       const clean = next.trim();
-      if (clean !== title) optimistic(setTitle, title, clean, () => client.mutate({ mutation: TITLE_UPDATES[post.target.type], variables: { id: post.target.id, title: clean } }));
+      if (clean !== title) void optimistic(setTitle, title, clean, () => client.mutate({ mutation: TITLE_UPDATES[post.target.type], variables: { id: post.target.id, title: clean } }));
     };
     const saveStudio = async (next) => {
       const isImage = readItem.type === "image";
@@ -743,7 +744,7 @@
             display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
               className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added sg-drop" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
             }, h(StudioLogo, { studio }))),
-            studioGuess && studioGuess.id && h("button", {
+            studioGuess?.id && h("button", {
               type: "button", className: "sg-studio-suggested", onClick: takeStudio,
               title: `The watermark says ${studioGuess.name}. Click to ${studio ? `make it the studio instead of ${studio.name}` : "set it as the studio"}.`,
               "aria-label": `Set studio to ${studioGuess.name}`,

@@ -178,6 +178,34 @@
     return on && found.text === text.trim() ? found.titles : [];
   }
 
+  function searchSections({ q, found, titles, saved, visual, lookups, selected }) {
+    const needle = q.toLowerCase();
+    const entities = (kind, list, icon) => (lookups ? list : []).map((item) => ({
+      kind, item, label: item.name, icon, image: item.image_path, on: selected[kind].has(String(item.id)),
+    }));
+    const sections = [];
+    const add = (name, list) => { if (list.length > 0) sections.push([name, list]); };
+    const savedOptions = (lookups ? saved : [])
+      .filter((entry) => !q || entry.name.toLowerCase().includes(needle))
+      .map((entry) => ({ kind: "saved", key: entry.key, label: entry.name, icon: entry.icon }));
+    if (found.text === q) {
+      const tags = entities("tag", found.tags, Solid.faTag);
+      const performers = entities("performer", found.performers);
+      if (q) {
+        add("Tags", tags);
+        add("Performers", performers);
+        add("Studios", entities("studio", found.studios, Solid.faVideo));
+      } else add("Suggested", [...tags, ...performers]);
+    }
+    if (!q && lookups) sections.push(["Favorites and saved", [{ kind: "favorites", label: "Favorites", icon: Solid.faHeart, on: selected.favorites }, ...savedOptions]]);
+    if (q) add("Saved", savedOptions);
+    if (q && visual) add("Visual search", [{ kind: "find", text: q, label: `Find “${q}”`, icon: Solid.faWandMagicSparkles }]);
+    add("Marker titles", titles.map((title) => ({
+      kind: "marker", key: title, label: title, icon: Solid.faPlay, on: selected.marker === title.toLowerCase(),
+    })));
+    return sections;
+  }
+
   function SearchBox({ inputRef, feed, visual, saved, pictureOnly, selected, markerTitles, onPick }) {
     const client = useApolloClient();
     const [text, setText] = useState("");
@@ -186,36 +214,7 @@
     const found = useSuggestions(client, text);
     const titles = useMarkerTitles(client, text, markerTitles);
     const q = text.trim();
-    const needle = q.toLowerCase();
-    const lookups = !(visual && pictureOnly);
-    const entities = (kind, list, icon) => list.map((item) => ({
-      kind, item, label: item.name, icon, image: item.image_path, on: selected[kind].has(String(item.id)),
-    }));
-
-    const sections = [];
-    const savedOptions = lookups ? saved
-      .filter((entry) => !q || entry.name.toLowerCase().includes(needle))
-      .map((entry) => ({ kind: "saved", key: entry.key, label: entry.name, icon: entry.icon })) : [];
-    if (found.text === q) {
-      const tags = lookups ? entities("tag", found.tags, Solid.faTag) : [];
-      const performers = lookups ? entities("performer", found.performers) : [];
-      const studios = lookups ? entities("studio", found.studios, Solid.faVideo) : [];
-      if (!q && tags.length + performers.length > 0) sections.push(["Suggested", [...tags, ...performers]]);
-      if (q && tags.length > 0) sections.push(["Tags", tags]);
-      if (q && performers.length > 0) sections.push(["Performers", performers]);
-      if (q && studios.length > 0) sections.push(["Studios", studios]);
-    }
-    if (!q) {
-      if (lookups) sections.push(["Favorites and saved", [{ kind: "favorites", label: "Favorites", icon: Solid.faHeart, on: selected.favorites }, ...savedOptions]]);
-    } else {
-      if (savedOptions.length > 0) sections.push(["Saved", savedOptions]);
-      if (visual) sections.push(["Visual search", [{ kind: "find", text: q, label: `Find “${q}”`, icon: Solid.faWandMagicSparkles }]]);
-    }
-    if (titles.length > 0) {
-      sections.push(["Marker titles", titles.map((title) => ({
-        kind: "marker", key: title, label: title, icon: Solid.faPlay, on: selected.marker === title.toLowerCase(),
-      }))]);
-    }
+    const sections = searchSections({ q, found, titles, saved, visual, lookups: !(visual && pictureOnly), selected });
     const options = sections.flatMap(([, list]) => list);
     useEffect(() => setHighlight(0), [q, options.length]);
 
@@ -561,7 +560,7 @@
       setChosen(key);
     };
     const specialFeed = special && {
-      label: special.kind === "filter" ? special.name : special.kind === "find" ? special.text : "More like this",
+      label: { filter: special.name, find: special.text }[special.kind] ?? "More like this",
       ml: special.kind !== "filter", open: specialOpen,
       onShow: () => (specialOpen ? setSeed(newSeed()) : setSpecialOpen(true)),
       onClose: () => setSpecial(null),

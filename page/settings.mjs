@@ -92,11 +92,13 @@
       if (gone) return gone;
       if (!need) return null;
       const problems = stashNet.problems || {};
-      return need === "any" ? (problems.search && problems.faces ? problems.search : null) : problems[need] ?? null;
+      if (need !== "any") return problems[need] ?? null;
+      return problems.search && problems.faces ? problems.search : null;
     };
     const ml = (need, extra = {}) => {
       const problem = problemFor(need);
-      return { ...extra, ml: true, off: Boolean(extra.off) || mlOff || Boolean(problem), why: checking ? "Checking StashNet…" : problem ? readyProblem(problem) : null };
+      const why = problem ? readyProblem(problem) : null;
+      return { ...extra, ml: true, off: Boolean(extra.off) || mlOff || Boolean(problem), why: checking ? "Checking StashNet…" : why };
     };
     const number = (key, label, hint, fallback, min, max, extra = {}) => row(key, label, hint,
       () => h(NumberInput, { value: Number(settings[key] ?? fallback), min, max, label, onCommit: save(key) }), extra);
@@ -224,12 +226,21 @@
       h(Collapse, { in: open }, h("div", null, children)));
   }
 
-  function SettingsRow({ item, settings, onSave, searching }) {
-    const Setting = component("Setting");
+  function rowHint(item) {
     const warn = item.warn && h("span", { className: "sg-settings-warn" }, h(Icon, { icon: Solid.faTriangleExclamation }), " ", item.warn);
     const why = item.why && h("span", { className: "sg-settings-why" }, withStashNetLinks(item.why));
-    const hint = why || warn ? h(React.Fragment, null, item.hint, item.hint && " ", why, warn) : item.hint;
-    const heading = item.ml ? h(React.Fragment, null, item.heading ?? item.label, " ", h(MlBadge)) : item.heading ?? item.label;
+    return why || warn ? h(React.Fragment, null, item.hint, item.hint && " ", why, warn) : item.hint;
+  }
+
+  function rowHeading(item) {
+    const title = item.heading ?? item.label;
+    return item.ml ? h(React.Fragment, null, title, " ", h(MlBadge)) : title;
+  }
+
+  function SettingsRow({ item, settings, onSave, searching }) {
+    const Setting = component("Setting");
+    const hint = rowHint(item);
+    const heading = rowHeading(item);
     const className = [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off"].filter(Boolean).join(" ");
     const checked = item.locked || ((settings[item.key] ?? item.fallback) === true) !== Boolean(item.inverted);
     const flip = (value) => onSave({ [item.key]: value !== Boolean(item.inverted) });
