@@ -9,7 +9,7 @@
   const SHORTCUTS = [
     ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"], ["P N / P P", "Next / previous post"]]],
     ["Play", [["Space / Enter", "Play / pause"], ["M", "Mute / unmute"], ["← / →", "Seek 10 seconds"], ["Shift + ← / →", "Seek 5 seconds"], ["Ctrl + ← / →", "Seek 1 minute"]]],
-    ["Post", [["F", "Favorite"], ["B", "Bookmark"], ["O", "Add to o-count"], ["1-5", "Rate in stars (decimal ratings: 1-9, 0 = 10)"], ["R + rating", "Rate the Stash way (R 7 5 = 7.5)"], ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
+    ["Post", [["F", "Favorite"], ["O", "Add to o-count"], ["1-5", "Rate in stars (decimal ratings: 1-9, 0 = 10)"], ["R + rating", "Rate the Stash way (R 7 5 = 7.5)"], ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
     ["Page", [["A", "Auto-scroll"], ["H", "HD"], [",", "Full screen"], ["Esc", "Leave full screen"], ["/", "Search"]]],
   ];
 
@@ -162,8 +162,8 @@
             () => select(lite, [["auto", "Automatic"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
         ["Posts", [
-          chips("showOnPosts", "Show on posts", "Bookmark adds the “Stashgifs bookmark” tag in Stash.",
-            [["showSceneTitle", "Title", false], ["showEditButton", "Edit button", true], ["showStudioChips", "Studio", true], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
+          chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts.",
+            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showEditButton", "Edit button", true], ["showStudioChips", "Studio", true], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
           chips("performerExtras", "Performer extras", "Age is at the time of the scene (marked *).",
             [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false], ["showPerformerPlaceholderText", "\"Add performer\" text", true]]),
           chips("showPerformers", "Show performers", "Performers without a gender always show.",
@@ -227,13 +227,13 @@
   function SettingsRow({ item, settings, onSave, searching }) {
     const Setting = component("Setting");
     const className = [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off"].filter(Boolean).join(" ");
-    const checked = ((settings[item.key] ?? item.fallback) === true) !== Boolean(item.inverted);
+    const checked = item.locked || ((settings[item.key] ?? item.fallback) === true) !== Boolean(item.inverted);
     const flip = (value) => onSave({ [item.key]: value !== Boolean(item.inverted) });
-    const control = () => h("fieldset", { className: "sg-settings-control", disabled: item.off, onClick: (event) => event.stopPropagation() }, item.kind === "switch"
+    const control = () => h("fieldset", { className: "sg-settings-control", disabled: item.off || item.locked, onClick: (event) => event.stopPropagation() }, item.kind === "switch"
       ? h(Form.Check, { id: `sg-setting-${item.key}`, type: "switch", checked, onChange: (event) => flip(event.target.checked) })
       : item.render());
     const children = item.kind === "chips"
-      ? item.items.map(([key, label, fallback, inverted = false]) => ({ key, label, kind: "switch", fallback, inverted, sub: item.sub ? 2 : true, off: item.off }))
+      ? item.items.map(([key, label, fallback, inverted = false, locked = false]) => ({ key, label, kind: "switch", fallback, inverted, locked, sub: item.sub ? 2 : true, off: item.off }))
       : item.children;
     if (children?.length) {
       const rows = children.map((child) => h(SettingsRow, { key: child.key, item: child, settings, onSave, searching }));

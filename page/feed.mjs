@@ -785,7 +785,6 @@
     const client = useApolloClient();
     const { items, loading, done, error, retry, loadMore, liked, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
-    const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
     const scroller = useRef(null);
     const { active, register } = useActivePost(scroller);
     const startWithSound = settings?.startWithSound === true;
@@ -920,7 +919,6 @@
         else if (event.key === "o" && current) current.addO();
         else if (event.key === "f" && current) current.toggleFavorite();
         else if (event.key === "e" && current) current.toggleEdit();
-        else if (event.key === "b" && current?.toggleBookmark) current.toggleBookmark();
         else if (event.key === "s" && current && canSimilar) current.similar();
         else if (/^[0-9]$/.test(event.key) && current && ratingType === "decimal") current.rate(event.key === "0" ? 100 : Number(event.key) * 10);
         else if (/^[1-5]$/.test(event.key) && current) current.rate(Number(event.key) * 20);
@@ -941,7 +939,7 @@
       items.map((post, index) => h(MemoPost, {
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
         hd, maxRes: Number(settings.maxResolution) || 0, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
-        favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
+        favoriteId, ensureFavorite, canSimilar, canRead, onFilter, held, faces,
         onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onSoundBlocked: soundBlocked, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },

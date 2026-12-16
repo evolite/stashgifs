@@ -45,10 +45,10 @@ Open them with the gear button in the top bar. They're saved in Stash. Use the s
 |---|---|---|
 | Open | Full screen, With Stash's menu, or As I left it. | With Stash's menu |
 | Lite mode | Turns off blur and animations so the page runs smoothly on slow devices. **Automatic** turns it on for slow devices and when your system asks for less motion; **On** and **Off** force it. Saved in each browser. | Automatic |
+| Heart | Always shown, can't be turned off: it's how you like posts. | On |
 | Title | Shows the scene or image title above the performers. | Off |
 | Edit button | A pen in the post's buttons that opens the editor for tags and performers, like the + after the tags or E. | On |
 | Studio | Shows the studio on posts. | On |
-| Bookmark | Shows the bookmark button (your "Stashgifs bookmark" tag). | Off |
 | O-count | Shows the O-count button on posts. | On |
 | View count | Shows the view count badge on posts. | On |
 | Rating | Shows the rating button on posts. | On |

@@ -32,7 +32,6 @@
   const SEEN_KEY = "stashgifs-seen-ids";
   const SEEN_MAX = 500;
   const FAVORITE_TAG = "StashGifs Favorite";
-  const BOOKMARK_TAG = "Stashgifs bookmark";
   const MARKER_TAG = "StashGifs Marker";
   const RECENT_MARKER_TAGS_KEY = "stashgifs-recent-marker-tags";
   const RECENT_MARKER_TAGS = 6;
@@ -235,7 +234,7 @@
   }
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
-    "showOCountButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
+    "showOCountButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle",
     "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
 
   function displayOf(settings) {
@@ -256,7 +255,6 @@
       placeholderText: settings.showPerformerPlaceholderText !== false,
       editButton: settings.showEditButton !== false,
       hideTagSearch: settings.aiHideTagSearch === true,
-      bookmark: settings.showBookmarkButton === true,
       tiers: settings.showPerformerEmbellishment === true,
       sceneTags: settings.showSceneTags === true,
       performerTags: settings.showPerformerTags === true,
@@ -2437,7 +2435,6 @@
     const client = useApolloClient();
     const { items, loading, done, error, retry, loadMore, liked, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
-    const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
     const scroller = useRef(null);
     const { active, register } = useActivePost(scroller);
     const startWithSound = settings?.startWithSound === true;
@@ -2572,7 +2569,6 @@
         else if (event.key === "o" && current) current.addO();
         else if (event.key === "f" && current) current.toggleFavorite();
         else if (event.key === "e" && current) current.toggleEdit();
-        else if (event.key === "b" && current?.toggleBookmark) current.toggleBookmark();
         else if (event.key === "s" && current && canSimilar) current.similar();
         else if (/^[0-9]$/.test(event.key) && current && ratingType === "decimal") current.rate(event.key === "0" ? 100 : Number(event.key) * 10);
         else if (/^[1-5]$/.test(event.key) && current) current.rate(Number(event.key) * 20);
@@ -2593,7 +2589,7 @@
       items.map((post, index) => h(MemoPost, {
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
         hd, maxRes: Number(settings.maxResolution) || 0, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
-        favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
+        favoriteId, ensureFavorite, canSimilar, canRead, onFilter, held, faces,
         onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onSoundBlocked: soundBlocked, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
@@ -2930,7 +2926,7 @@
   }
 
   function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
-    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onToggleMute, onSoundBlocked, onVolume, onSimilar, onDone, register, actions }) {
+    onFilter, held, faces, onTogglePause, onSetPaused, onToggleMute, onSoundBlocked, onVolume, onSimilar, onDone, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const intl = useIntl();
@@ -2938,15 +2934,14 @@
     const [rating, setRating] = useState(post.rating100);
     const [oCount, setOCount] = useState(post.oCount);
     const [tags, setTags] = useState(post.ownTags);
-    const [sceneTags, setSceneTags] = useState(post.scene?.tags || []);
     const [allTags, setAllTags] = useState(false);
     const [adopted, setAdopted] = useState(() => new Set());
     const [allPeople, setAllPeople] = useState(false);
     const [people, setPeople] = useState(post.performers);
     useEffect(() => {
       Object.assign(post, { rating100: rating, oCount, ownTags: tags, performers: people });
-      if (post.scene) post.scene.tags = post.target.type === "scene" ? tags : sceneTags;
-    }, [post, rating, oCount, tags, sceneTags, people]);
+      if (post.scene && post.target.type === "scene") post.scene.tags = tags;
+    }, [post, rating, oCount, tags, people]);
     const [editing, setEditing] = useState(false);
     useEffect(() => { if (!active) setEditing(false); }, [active]);
     const [broken, setBroken] = useState(false);
@@ -3264,33 +3259,6 @@
         toast.error(e);
       }
     };
-    const bookmarkable = display.bookmark && Boolean(post.scene);
-    const bookmarkTags = post.target.type === "scene" ? tags : sceneTags;
-    const bookmarked = Boolean(bookmarkId) && bookmarkTags.some((tag) => tag.id === bookmarkId);
-    const toggleBookmark = async () => {
-      if (!post.scene) return;
-      try {
-        const tagId = await ensureBookmark();
-        const next = bookmarkTags.some((tag) => tag.id === tagId)
-          ? bookmarkTags.filter((tag) => tag.id !== tagId)
-          : [...bookmarkTags, { id: tagId, name: BOOKMARK_TAG }];
-        if (post.target.type === "scene") {
-          await saveTags(next);
-          return;
-        }
-        const before = sceneTags;
-        setSceneTags(next);
-        try {
-          const variables = { id: post.scene.id, tags: next.map((tag) => tag.id) };
-          setSceneTags((await client.mutate({ mutation: SCENE_TAGS, variables })).data.sceneUpdate.tags);
-        } catch (e) {
-          setSceneTags(before);
-          throw e;
-        }
-      } catch (e) {
-        toast.error(e);
-      }
-    };
     const toggleEdit = () => setEditing((was) => !was);
     const similar = () => canSimilar && onSimilar(post);
 
@@ -3299,7 +3267,7 @@
       if (!element || !Number.isFinite(element.duration)) return;
       element.currentTime = Math.min(element.duration, Math.max(0, element.currentTime + seconds));
     };
-    actions.current.set(post.key, { addO, toggleFavorite, similar, rate, toggleEdit, seekBy, toggleBookmark: bookmarkable ? toggleBookmark : null });
+    actions.current.set(post.key, { addO, toggleFavorite, similar, rate, toggleEdit, seekBy });
     useEffect(() => () => actions.current.delete(post.key), [actions, post.key]);
 
     const TagLink = component("TagLink");
@@ -3429,10 +3397,6 @@
           variant: "secondary", className: `sg-round sg-favorite${favorite ? " sg-on" : ""}`, onClick: toggleFavorite,
           title: favorite ? "Remove from favorites (F)" : "Add to favorites (F)", "aria-label": favorite ? "Remove from favorites" : "Add to favorites", "aria-pressed": String(favorite),
         }, h(AppIcon, { icon: favorite ? Solid.faHeart : Regular.faHeart })),
-        bookmarkable && h(Button, {
-          variant: "secondary", className: `sg-round sg-bookmark${bookmarked ? " sg-on" : ""}`, onClick: toggleBookmark,
-          title: bookmarked ? "Remove from bookmarks (B)" : "Add to bookmarks (B)", "aria-label": bookmarked ? "Remove from bookmarks" : "Add to bookmarks", "aria-pressed": String(bookmarked),
-        }, h(AppIcon, { icon: bookmarked ? Solid.faBookmark : Regular.faBookmark })),
         display.editButton && h(Button, {
           variant: "secondary", className: `sg-round sg-edit-button${editing ? " sg-on" : ""}`, onClick: toggleEdit,
           title: editing ? "Done editing (E)" : "Edit tags and performers (E)", "aria-label": editing ? "Done editing" : "Edit tags and performers", "aria-pressed": String(editing),
@@ -3585,7 +3549,7 @@
   const SHORTCUTS = [
     ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"], ["P N / P P", "Next / previous post"]]],
     ["Play", [["Space / Enter", "Play / pause"], ["M", "Mute / unmute"], ["← / →", "Seek 10 seconds"], ["Shift + ← / →", "Seek 5 seconds"], ["Ctrl + ← / →", "Seek 1 minute"]]],
-    ["Post", [["F", "Favorite"], ["B", "Bookmark"], ["O", "Add to o-count"], ["1-5", "Rate in stars (decimal ratings: 1-9, 0 = 10)"], ["R + rating", "Rate the Stash way (R 7 5 = 7.5)"], ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
+    ["Post", [["F", "Favorite"], ["O", "Add to o-count"], ["1-5", "Rate in stars (decimal ratings: 1-9, 0 = 10)"], ["R + rating", "Rate the Stash way (R 7 5 = 7.5)"], ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
     ["Page", [["A", "Auto-scroll"], ["H", "HD"], [",", "Full screen"], ["Esc", "Leave full screen"], ["/", "Search"]]],
   ];
 
@@ -3738,8 +3702,8 @@
             () => select(lite, [["auto", "Automatic"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
         ["Posts", [
-          chips("showOnPosts", "Show on posts", "Bookmark adds the “Stashgifs bookmark” tag in Stash.",
-            [["showSceneTitle", "Title", false], ["showEditButton", "Edit button", true], ["showStudioChips", "Studio", true], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
+          chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts.",
+            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showEditButton", "Edit button", true], ["showStudioChips", "Studio", true], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
           chips("performerExtras", "Performer extras", "Age is at the time of the scene (marked *).",
             [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false], ["showPerformerPlaceholderText", "\"Add performer\" text", true]]),
           chips("showPerformers", "Show performers", "Performers without a gender always show.",
@@ -3803,13 +3767,13 @@
   function SettingsRow({ item, settings, onSave, searching }) {
     const Setting = component("Setting");
     const className = [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off"].filter(Boolean).join(" ");
-    const checked = ((settings[item.key] ?? item.fallback) === true) !== Boolean(item.inverted);
+    const checked = item.locked || ((settings[item.key] ?? item.fallback) === true) !== Boolean(item.inverted);
     const flip = (value) => onSave({ [item.key]: value !== Boolean(item.inverted) });
-    const control = () => h("fieldset", { className: "sg-settings-control", disabled: item.off, onClick: (event) => event.stopPropagation() }, item.kind === "switch"
+    const control = () => h("fieldset", { className: "sg-settings-control", disabled: item.off || item.locked, onClick: (event) => event.stopPropagation() }, item.kind === "switch"
       ? h(Form.Check, { id: `sg-setting-${item.key}`, type: "switch", checked, onChange: (event) => flip(event.target.checked) })
       : item.render());
     const children = item.kind === "chips"
-      ? item.items.map(([key, label, fallback, inverted = false]) => ({ key, label, kind: "switch", fallback, inverted, sub: item.sub ? 2 : true, off: item.off }))
+      ? item.items.map(([key, label, fallback, inverted = false, locked = false]) => ({ key, label, kind: "switch", fallback, inverted, locked, sub: item.sub ? 2 : true, off: item.off }))
       : item.children;
     if (children?.length) {
       const rows = children.map((child) => h(SettingsRow, { key: child.key, item: child, settings, onSave, searching }));
