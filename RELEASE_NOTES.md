@@ -11,6 +11,33 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.1.0] - 2026-12-16
+
+### Highlights
+
+- Ratings follow Stash's rating system: stars at your precision, or decimal
+- Who's this? is redesigned: the photo fills the card, with confidence, links and what was read on screen
+- For you learns from every feed by how posts look, and keeps learning after you delete something
+- Suggested studios that aren't in Stash yet link to their StashDB page
+
+### Features
+
+- Ratings use Stash's own rating picker and follow Settings → Interface → Rating system (stars at your precision, or decimal). Number keys rate 1-5 stars, or 1-9 and 0 with decimal ratings.
+- Who's this? shows the photo across the whole card, the name, a confidence chip (hover it to see how the score is made up) and No, Yes and Let me check in one row.
+- Who's this? puts links read on screen (handles, profiles, studio sites) in one row above the name, and the lines read on screen behind a captions button next to (i).
+- Who's this? details (i) show where tattoos and piercings are, next to a short list of stats.
+- While photos load, Who's this? shows the post's own frame blurred behind the card and one of Stash's default performer pictures; a Stash performer's own photos show right away.
+- Who's this? types guesses only while it's looking, and a new How often it checks setting.
+- For you learns from every feed by how posts look: posts watched longer than most of a similar length count as liked, and your ratings are judged against how you usually rate.
+- A suggested studio that isn't in Stash yet is one pill with a NEW mark and a link to its StashDB page.
+- Performers, studios and tags added by hand drop in and glow like accepted suggestions.
+- Settings: every setting with sub-settings is a collapsible group, and the Display tab is tidier.
+
+### Bug Fixes
+
+- Studio logos and text studios line up with the performers and tags under them.
+- The feed no longer replaces Stash's cached settings and saved filters (Apollo cache warnings in the console), and logs the reason when posts can't load.
+
 ## [11.0.0] - 2026-12-15
 
 The same changes as 10.4.0, released as a major version because the standalone app is gone.

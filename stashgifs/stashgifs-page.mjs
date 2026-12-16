@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.0.0","items":["The standalone app is gone: the GIFs page is all of StashGifs","Who's this? links each @handle read on screen to its profile, even when no performer matches yet","Lite mode is a setting: Automatic, On or Off","The seek bar is easier to grab and can be dragged"]};
+  const WHATS_NEW = {"version":"11.1.0","items":["Ratings follow Stash's rating system: stars at your precision, or decimal","Who's this? is redesigned: the photo fills the card, with confidence, links and what was read on screen","For you learns from every feed by how posts look, and keeps learning after you delete something","Suggested studios that aren't in Stash yet link to their StashDB page"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
