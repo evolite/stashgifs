@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.5.0] - 2026-12-16
+
+### Bug Fixes
+
+- The search field inside the pill stays round and see-through under themes that restyle every text field
+- No theme focus ring around the text fields inside the search pill and edit boxes; the box around them shows focus
+- Performers are plain chips, not Stash tag badges, so themes don't box them
+
+### Features
+
+- Search chips read as a sentence again: with/and between performers, by/or before and between studios
+- Shortcuts shows the rating keys for your Stash rating system; one shared reader of it
+- Follow Stash's show studio as text, abbreviate counters, SFW mode, disable dropdown create and child tag/studio content
+
 ## [11.4.0] - 2026-12-16
 
 ### Bug Fixes
