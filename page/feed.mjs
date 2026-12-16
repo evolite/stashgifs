@@ -324,7 +324,11 @@
   function isExcluded(post, content) {
     if (content.excluded.length === 0) return false;
     const banned = new Set(content.excluded);
-    const tags = [...post.ownTags, ...post.shownTags, ...(post.scene?.tags || [])];
+    const tags = [
+      ...post.ownTags, ...post.shownTags,
+      ...(post.kind === "marker" && !content.sceneTags ? [] : post.scene?.tags || []),
+      ...(content.performerTags ? post.performers.flatMap((performer) => performer.tags || []) : []),
+    ];
     return tags.some((tag) => banned.has(tag.id));
   }
 
