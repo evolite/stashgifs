@@ -87,7 +87,7 @@ Needs [StashNet](https://github.com/evolite/stashnet). See [ML features](using/m
 
 | Setting | What it does | Default |
 |---|---|---|
-| Add only from suggestions | Hides the search when you add tags or performers; pick from the ML suggestions instead. | Off |
+| Add only from suggestions | Hides the + after the tags, so you add from the ML suggestions. The editor (E) still has search. | Off |
 
 ### Search box
 

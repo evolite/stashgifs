@@ -3338,7 +3338,7 @@
           !editing && !allTags && shownTags.length > TAG_LIMIT && h("button", {
             type: "button", className: "sg-show-all", onClick: () => setAllTags(true), title: `Show ${shownTags.length - TAG_LIMIT} more tags`,
           }, `${shownTags.length - TAG_LIMIT} more`),
-          editing && TagSelect && !tagSearchHidden && h("div", { className: "sg-edit sg-edit-inline" },
+          editing && TagSelect && h("div", { className: "sg-edit sg-edit-inline" },
             h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => addTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" })),
           !tagSearchHidden && h("button", {
             type: "button", className: `sg-add-tag${editing ? " sg-on" : ""}`, onClick: toggleEdit,
@@ -3691,7 +3691,7 @@
           sw("aiAutoStudio", "Set the studio automatically", "When a post has no studio and its watermark names one, set it without asking.", false, { sub: true, off: mlOff || !on("aiTagSuggestions") }),
         ]],
         ["Adding", [
-          row("suggestionsOnly", "Add only from suggestions", "Hides the search when you add tags or performers; pick from the ML suggestions instead.",
+          row("suggestionsOnly", "Add only from suggestions", "Hides the + after the tags, so you add from the ML suggestions. The editor (E) still has search.",
             () => h(Form.Check, { id: "sg-setting-suggestionsOnly", type: "switch", checked: on("aiHideTagSearch") && on("aiHidePerformerSearch"),
               onChange: (event) => onSave({ aiHideTagSearch: event.target.checked, aiHidePerformerSearch: event.target.checked }) }),
             { off: mlOff || !(on("aiTagSuggestions") || on("aiPerformerSuggestions")) }),
