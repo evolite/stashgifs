@@ -2645,9 +2645,10 @@
     const options = useStashConfiguration().data?.configuration?.ui?.ratingSystemOptions;
     const RatingSystem = component("RatingSystem");
     const shown = ratingShown(value100, options);
+    const wholeStars = options?.type !== "decimal" && String(options?.starPrecision || "full").toLowerCase() === "full";
     const choose = (next) => {
       onChange(next);
-      setOpen(false);
+      if (wholeStars) setOpen(false);
     };
     return h(React.Fragment, null,
       h(Button, {
