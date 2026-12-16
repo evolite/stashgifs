@@ -143,7 +143,7 @@
       event.stopPropagation();
       choose(value100 != null && next === Math.round(value100) ? null : next);
     };
-    return h("div", { ref: side, className: `sg-side sg-rate-side${shown ? " sg-rated" : ""}` },
+    return h("div", { ref: side, className: "sg-side sg-rate-side" },
       h(Button, {
         variant: "secondary", className: `sg-round sg-rate${shown ? " sg-on" : ""}`,
         onClick: () => setOpen((was) => !was), title: options?.type === "decimal" ? "Rate (1–9, 0)" : "Rate (1–5)", "aria-label": "Rate", "aria-expanded": String(open),

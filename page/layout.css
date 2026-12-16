@@ -471,7 +471,6 @@ body.sg-reel-full {
   box-shadow: none;
 }
 
-.sg-rate-side.sg-rated .sg-side-pop { top: calc(50% + 0.75rem / 2); }
 
 .sg-reel-actions .btn.sg-round.sg-edit-button.sg-on { color: var(--sg-accent); }
 
