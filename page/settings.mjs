@@ -74,7 +74,8 @@
     return h("div", { className: "sg-callout" }, h(Icon, { icon: Solid.faBrain, className: "sg-callout-icon" }),
       h("div", null,
         h("span", null, withStashNetLinks("StashGifs uses machine learning to see who and what is in your videos. It runs on your own machine: nothing leaves your network. Settings that use it are marked "), h(MlBadge), " in each tab."),
-        h("p", { className: "sg-callout-status" }, withStashNetLinks(netStatus(net)))));
+        h("p", { className: "sg-callout-status" }, withStashNetLinks(netStatus(net)), " ",
+          h(Link, { to: STASHNET_PATH, className: "sg-callout-action" }, "Open StashNet tools →"))));
   }
 
   function settingsSections({ settings, onSave, hd, onHd, lite, onLite, stashNet }) {
@@ -226,7 +227,7 @@
 
   function SettingsRow({ item, settings, onSave, searching }) {
     const Setting = component("Setting");
-    const hint = item.why ? h(React.Fragment, null, item.hint, item.hint && " ", h("span", { className: "sg-settings-why" }, item.why)) : item.hint;
+    const hint = item.why ? h(React.Fragment, null, item.hint, item.hint && " ", h("span", { className: "sg-settings-why" }, withStashNetLinks(item.why))) : item.hint;
     const heading = item.ml ? h(React.Fragment, null, item.heading ?? item.label, " ", h(MlBadge)) : item.heading ?? item.label;
     const className = [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off"].filter(Boolean).join(" ");
     const checked = item.locked || ((settings[item.key] ?? item.fallback) === true) !== Boolean(item.inverted);
@@ -321,6 +322,7 @@
         h("span", { className: "sg-settings-hint" }, version && h("span", { className: "sg-version" }, `StashGifs ${version} (`,
             h("a", { href: `${RELEASES_URL}/tag/v${version}`, target: "_blank", rel: "noopener noreferrer" }, "what's new"), ")"),
           update && h(React.Fragment, null, version && " · ", h(Link, { className: "sg-update", to: "/settings?tab=plugins", onClick: onClose }, `StashGifs ${update} is available`))),
+        h(Link, { className: "btn btn-link", to: STASHNET_PATH, onClick: onClose }, "StashNet tools"),
         h(Button, { variant: "link", onClick: onTour }, "Take the tour"),
         h("a", { className: "btn btn-link", href: DISCOURSE_URL, target: "_blank", rel: "noreferrer" }, "Discourse"),
         h("a", { className: "btn btn-link", href: "https://github.com/evolite/stashgifs/issues/new", target: "_blank", rel: "noreferrer" }, "Report an issue"),
