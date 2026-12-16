@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.4.0","items":["A new tour welcomes everyone once, and ends with a thanks card however you leave it","Your two feeds start empty: pick a favorite, saved search or Stash filter with + Add feed","StashNet settings turn on by themselves once StashNet is ready, and say what's missing until then","Settings has a General tab, and a link to StashNet's tools"]};
+  const WHATS_NEW = {"version":"11.5.0","items":["Follows more of your Stash settings, like SFW mode and studio as text","Settings → Shortcuts shows the rating keys for your rating system","Looks right with more themes, like Refract and Pulsar"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;

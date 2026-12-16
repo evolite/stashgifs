@@ -11,6 +11,26 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.5.0] - 2026-12-16
+
+### Highlights
+
+- Follows more of your Stash settings, like SFW mode and studio as text
+- Settings → Shortcuts shows the rating keys for your rating system
+- Looks right with more themes, like Refract and Pulsar
+
+### Features
+
+- SFW content mode turns the O button into a thumbs-up Like, as on Stash's own pages
+- Show child tag content and Show child studio content decide whether filtering by a tag or studio includes its children (excluded tags always hide their children)
+- Search chips read as a sentence: "with" and "and" between performers, "by" and "or" for studios
+
+### Bug Fixes
+
+- The search box is one round pill under themes that restyle every text field (Pulsar, Pulsar Light, BlackHole)
+- No extra focus ring inside the search box and edit boxes with Refract
+- Performers aren't boxed in with Refract
+
 ## [11.4.0] - 2026-12-16
 
 ### Highlights
