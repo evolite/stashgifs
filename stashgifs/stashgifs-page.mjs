@@ -3832,13 +3832,15 @@
     const gone = checking ? null : stashNet.problems?.all ?? null;
     const mlOff = checking || Boolean(gone);
     const problemFor = (need) => {
-      if (checking || gone || !need) return null;
+      if (checking) return null;
+      if (gone) return gone;
+      if (!need) return null;
       const problems = stashNet.problems || {};
       return need === "any" ? (problems.search && problems.faces ? problems.search : null) : problems[need] ?? null;
     };
     const ml = (need, extra = {}) => {
       const problem = problemFor(need);
-      return { ...extra, ml: true, off: Boolean(extra.off) || mlOff || Boolean(problem), why: problem ? readyProblem(problem) : null };
+      return { ...extra, ml: true, off: Boolean(extra.off) || mlOff || Boolean(problem), why: checking ? "Checking StashNet…" : problem ? readyProblem(problem) : null };
     };
     const number = (key, label, hint, fallback, min, max, extra = {}) => row(key, label, hint,
       () => h(NumberInput, { value: Number(settings[key] ?? fallback), min, max, label, onCommit: save(key) }), extra);
