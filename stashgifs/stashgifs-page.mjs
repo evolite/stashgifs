@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.5.2","items":["Watching a post adds to its scene's play time and play count in Stash again"]};
+  const WHATS_NEW = {"version":"11.5.2","items":["Watching a post adds to its scene's play time and play count in Stash again","Settings → Advanced: show scene and performer tags on posts, and hide posts by them"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;

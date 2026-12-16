@@ -16,12 +16,17 @@ A version without a section gets a one-line "maintenance release" note.
 ### Highlights
 
 - Watching a post adds to its scene's play time and play count in Stash again
+- Settings → Advanced: show scene and performer tags on posts, and hide posts by them
 
 ### Bug Fixes
 
 - Watch history records plays again, following Stash's Track activity and Minimum play percent settings
 - Markers add play time and a resume point to their scene, but not a play
 - Seconds spent loading don't count as watched
+- Excluded tags check the marker's scene tags by default, so excluding a scene's tag like VR hides its markers
+- Turning on Also show tags from no longer changes what excluded tags hide
+- The tag settings say what they add, and that your tags need to be kept apart by scene and performer
+- The settings tour sums up what each section is for
 
 ## [11.5.1] - 2026-12-16
 
