@@ -1881,7 +1881,7 @@ body.sg-reel-full {
 .sg-select .sg-field:focus { border-color: var(--sg-accent); box-shadow: none; }
 .sg-select .sg-field { width: 100%; padding-left: 0.75rem; outline: none; color: var(--sg-on-video); font-size: 0.95rem; font-weight: 600; }
 .sg-select .sg-field::placeholder { color: var(--sg-on-video-muted); font-weight: 400; }
-.sg-post-title.sg-editing { flex-direction: column; align-items: stretch; }
+.sg-post-title.sg-editing { display: grid; grid-template-columns: minmax(0, 36rem); }
 .sg-select .react-select__value-container { gap: 2px 0.6rem; padding: 0.1rem 0.25rem; }
 .sg-select .react-select__placeholder { color: var(--sg-on-video-muted); }
 .sg-select .react-select__input-container,
