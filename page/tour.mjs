@@ -45,7 +45,8 @@
     ["Filters & search", "What you see and find:", [
       [Solid.faBan, ["Tags you ", bold("never"), " want to see"]],
       [Solid.faStar, [bold("Unrated only")]],
-      [Solid.faMagnifyingGlass, ["What ", bold("search"), " matches and suggests ", h(MlBadge)]],
+      [Solid.faMagnifyingGlass, ["What ", bold("search"), " matches and suggests"]],
+      [Solid.faWandMagicSparkles, ["Searching only by ", bold("what's in the picture"), " ", h(MlBadge)]],
     ]],
     ["Display", "How the page looks:", [
       [Solid.faTableList, ["What shows ", bold("on each post")]],
@@ -56,7 +57,7 @@
     ]],
   ];
 
-  function tourSteps({ similar, faces }) {
+  function tourSteps({ similar, search, faces }) {
     const O = component("SweatDrops");
     return [
       { intro: true, icon: Solid.faHandSparkles, title: "Welcome to the new StashGifs", lead: "StashGifs now runs inside Stash.", points: [
@@ -64,25 +65,30 @@
         [Solid.faFlask, [bold("Still in development"), ": if anything looks weird, report it on ", outLink(DISCOURSE_URL, "Discourse"), " or ", outLink(ISSUES_URL, "GitHub")]],
       ], note: h("p", { className: "sg-tour-ask" }, "Take a quick tour of the feeds, search, posts and settings? It takes about a minute."), skip: "No thanks", next: "Show me" },
       { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", lead: "Switch feeds here. Click the open tab again for a fresh shuffle.", points: [
-        [Solid.faChevronDown, [bold("Your two feeds"), " come first: ▾ swaps or removes one, ＋ adds one"]],
-        [Solid.faWandMagicSparkles, [bold("For you"), " picks with StashNet, when it's on"]],
+        [Solid.faPlus, [bold("Your two feeds"), " come first: ", bold("＋ Add feed"), " picks a favorite, saved search or Stash filter; ▾ swaps or removes it"]],
+        [Solid.faWandMagicSparkles, [bold("For you"), " learns what you like, once StashNet is set up ", h(MlBadge)]],
         [Solid.faLayerGroup, [bold("Feed"), " mixes everything"]],
       ] },
       { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", lead: "Find tags, performers, studios and saved filters.", points: [
+        ...(search ? [[Solid.faWandMagicSparkles, ["Type what you're looking for, like ", bold("red dress"), ", and pick ", bold("Find"), " to search by what's in the picture ", h(MlBadge)]]] : []),
         [Solid.faFilter, ["A ", bold("visual search"), ", ", bold("More like this"), " or a ", bold("Stash filter"), " shows here: click it to go back, × to close it"]],
         ...keyPoint("Press ", kbd("/"), " to jump here"),
       ] },
       { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", lead: "Interact with the post:", points: [
         [Solid.faHeart, [bold("Favorite"), " it"]],
-        [Solid.faPen, [bold("Edit"), " its tags and performers"]],
+        [Solid.faPen, [bold("Edit"), " its title, studio, performers and tags"]],
         [O ? h(O) : Solid.faDroplet, ["Add an ", bold("O")]],
         [Solid.faStar, [bold("Rate"), " it"]],
+        [Solid.faVolumeHigh, ["Turn the ", bold("sound"), " on or off"]],
+        [Solid.faLocationDot, ["On a random clip, make a ", bold("marker"), " of it"]],
         [Solid.faArrowUpRightFromSquare, [bold("Open"), " it in Stash"]],
         ...keyPoint("Hover a button to see its key"),
       ] },
       ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", lead: "The wand fills the feed with posts that look like this one.", points: keyPoint("Press ", kbd("S"), " to do the same") }] : []),
-      { icon: Solid.faTags, target: ".sg-reel-info", placement: "top", title: "Performers and tags", lead: "Click any to add or remove tags, performers or studios.", points: faces
-        ? [[Solid.faCircleQuestion, ["Click the ", bold("?"), " circle and StashNet suggests who's in the post"]]] : [] },
+      { icon: Solid.faTags, target: ".sg-reel-info", placement: "top", title: "Performers and tags", lead: "Click a performer, tag or studio to fill the feed with it.", points: [
+        [Solid.faPlus, ["The ", bold("+"), " after them adds more", ...(hasKeys() ? [" (or press ", kbd("E"), ")"] : [])]],
+        ...(faces ? [[Solid.faCircleQuestion, ["Click the ", bold("?"), " circle and StashNet suggests who's in the post ", h(MlBadge)]]] : []),
+      ] },
       { icon: Solid.faGear, target: ".sg-settings-button", placement: "bottom", title: "Settings", lead: "Everything else lives in Settings.", points: [[Solid.faHandPointer, ["Click the ", bold("gear"), " to go on"]]], click: true },
       ...SETTINGS_TOUR.map(([section, lead, points, theme]) => ({ icon: Solid.faSliders, section, target: ".sg-settings-content", anchor: ".sg-settings .modal-content", placement: "left", title: section, lead, points, note: theme ? h(ThemeNote) : null })),
       { icon: Solid.faCheck, finale: true, title: "Thanks for using StashGifs!", skip: null, next: "Enjoy!",

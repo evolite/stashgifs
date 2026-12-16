@@ -364,7 +364,7 @@
     const savedFilters = useSavedFilters();
     const caps = stashNet;
     const faces = useMemo(() => facesOf(settings, caps), [settings, caps]);
-    const tour = useMemo(() => tourSteps({ similar: Boolean(caps?.similar), faces: Boolean(faces) }), [caps, faces]);
+    const tour = useMemo(() => tourSteps({ similar: Boolean(caps?.similar), search: Boolean(caps?.search), faces: Boolean(faces) }), [caps, faces]);
     const tourSection = tourStep === null ? null : tour[tourStep]?.section ?? null;
     const showSettings = settingsOpen || Boolean(tourSection);
     const moveTour = useCallback((next) => {
