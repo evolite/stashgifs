@@ -5,6 +5,50 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.1.0] - 2026-12-16
+
+### Bug Fixes
+
+- Who's this? automatic check looks at once, then backs off (2, 4, 8 s more) and stops after 30 s of play on a post, instead of every 20 s for as long as it plays
+- Show performers hint says ML performer suggestions don't suggest performers who aren't shown
+- Settings groups draw their own chevron, so themes that hide Stash's collapse button (Refract) still show it
+- Read on screen highlights the suggested name's words even when the name is split across lines
+- A studio shown as text (no logo), suggested or set, sits in the same box as a logo with its name centred, so text and logos line up
+- An added studio's flare starts as soon as it is set, not after the save returns
+- Studio logos and text studios line up with the left edge of the performers and tags under them
+- Who's this? link pills are frosted with white text and the site in grey, not the theme's link colour; long handles end in an ellipsis
+- Who's this? links use Stash's own tag pill (tag-item badge), like tags and performers, so the theme styles them
+- Who's this? crashed opening a suggestion (loadMatchLooks returned a promise, not its first/all pair)
+- Drop the Cam chip from the Who's this? card for now
+- The confidence chip's hover works (the card bottom ignored the mouse) and says what the score is made of, face match alone included
+- An added performer or studio drops in once, smoothly: the drop starts with the first frame and when its picture has loaded, the saved copy keeps the picture already shown, and both use the same drop-in and glow timing
+- When the guesses stop, the last guess is erased and Who's this? types back in, instead of the text jumping
+- A performer or studio added by hand drops in and glows like one added from a suggestion, with the same code
+- A tag added by hand flashes like an accepted suggestion; tags, performers and a picked studio save through one optimistic helper
+- Ratings follow Stash's rating system: the picker is Stash's own (stars at your precision, or decimal), the post shows the rating the same way, and number keys rate 1-5 stars (1-9, 0 with decimal ratings). The feed logs why posts couldn't load, and no longer replaces Stash's cached configuration and saved-filter sort (Apollo cache warnings)
+- No empty gap after the stars in the rating picker
+
+### Features
+
+- Display settings get Performer size, Tag size and Button size sliders, and Studio logo size goes up to 300%
+- Settings switch groups expand and collapse with Stash's SettingGroup; Edit button moves under Show on posts
+- Every setting with sub-settings is a collapsible group; settings window drops its title
+- Settings tidy-up: ML tab moves after Display, Studio joins Show on posts, "Add performer" text joins Performer extras, Short video cutoff sits under Shorts, clearer names
+- Who's this? shows the photo across the whole card, the name without "Is this ... ?", confidence as a chip, and Read on screen as a fold with every line
+- A suggested studio that isn't in Stash yet gets a New · StashDB link to its stash-box page, so it can be checked before clicking to add it
+- An added studio's logo drops in and glows twice in the accent colour, like an added performer (not in lite mode or with reduced motion)
+- Read on screen links a line that is a studio's website (REALITYKINGS.COM) to that site, and shows StashNet's other links (profiles, subreddits) as pills
+- Who's this? links read on screen sit in one row above the name (+N for more), the lines read open from a text button next to i, and hovering the confidence shows face + name on screen
+- Who's this? shows the post's own frame, blurred and slowly drifting, behind the card while photos load (not in lite mode)
+- The Read on screen button uses the captions icon (outline off, solid on)
+- A suggested studio that isn't in Stash yet is one accent pill: + name, a NEW mark and a round link to its StashDB page
+- Who's this? suggestion fits in one row (J2): smaller ring, name, confidence and Let me check, with No and Yes as icon buttons on the right; less of the photo covered
+- Who's this? types guesses only while a look is coming up (2 s before) or running, and stops when it stops looking; new How often it checks setting: Once, Relaxed or Aggressive
+- Who's this? details (i) show a figure with where tattoos and piercings are, beside a short stat list (age, flag and country, height, body), with hair and eye colour swatches and the marks as chips (H2c); new page part sheet.mjs
+- While a suggested performer's photos load, Who's this? shows one of Stash's own default performer pictures (for the genders you show), then fades the photo in
+- For you learns from every feed by how posts look: a post watched to the end or looped is sent to StashNet with the next For you page (no extra calls), and one-star ratings are learned by StashNet; tag and performer scores no longer reorder For you, and skips count for nothing
+- A post counts as liked for For you when watched longer than most posts of a similar length (top fifth per length group, kept in the browser), not just finished, so short clips aren't favoured; until 20 of a length, finishing or looping counts. Docs: ratings judged against how you rate
+
 ## [10.4.0] - 2026-12-15
 
 ### Bug Fixes
