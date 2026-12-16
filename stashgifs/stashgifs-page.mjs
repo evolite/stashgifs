@@ -3716,7 +3716,7 @@
           !editing && performers.length > 0 && h(PerformerGroup, {
             performers, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, droppedId, all: allPeople, onMore: () => setAllPeople(true),
           }),
-          !editing && (faces ? people.length <= 2 : display.placeholderText && people.length === 0) && h("span", { key: `placeholder:${placeholderKey}`, className: `sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}` },
+          !editing && (faces ? people.length <= 2 || suggestedName || searchingAgain || checking : display.placeholderText && people.length === 0) && h("span", { key: `placeholder:${placeholderKey}`, className: `sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}` },
             h("button", {
               type: "button", onClick: faces ? askFaces : toggleEdit,
               title: faces ? "Who's this?" : "Add performer (E)", "aria-label": faces ? "Who's this?" : "Add performer",
@@ -3848,8 +3848,8 @@
       ] },
       ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", lead: "The wand fills the feed with posts that look like this one.", points: keyPoint("Press ", kbd("S"), " to do the same") }] : []),
       { icon: Solid.faTags, target: ".sg-reel-meta", placement: "top", title: "Performers and tags", lead: "Click a performer, tag or studio to fill the feed with it.", points: [
-        [Solid.faPlus, ["The ", bold("+"), " after them adds more", ...(hasKeys() ? [" (or press ", kbd("E"), ")"] : [])]],
-        ...(faces ? [[Solid.faCircleQuestion, ["Click the ", bold("?"), " circle and StashNet suggests who's in the post ", h(MlBadge)]]] : []),
+        [Solid.faPen, ["The ", bold("pen"), " before the tags edits tags, performers and studio", ...(hasKeys() ? [" (or press ", kbd("E"), ")"] : [])]],
+        ...(faces ? [[Solid.faCircleQuestion, ["Click ", bold("Who's this?"), " after the performers and StashNet suggests who's in the post ", h(MlBadge)]]] : []),
       ] },
       { icon: Solid.faGear, target: ".sg-settings-button", placement: "bottom", title: "Settings", lead: "Everything else lives in Settings.", points: [[Solid.faHandPointer, ["Click the ", bold("gear"), " to go on"]]], click: true },
       ...SETTINGS_TOUR.map(([section, lead, points, theme]) => ({ icon: Solid.faSliders, section, target: ".sg-settings-content", anchor: ".sg-settings .modal-content", placement: "left", title: section, lead, points, note: theme ? h(ThemeNote) : null })),

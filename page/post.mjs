@@ -883,7 +883,7 @@
           !editing && performers.length > 0 && h(PerformerGroup, {
             performers, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, droppedId, all: allPeople, onMore: () => setAllPeople(true),
           }),
-          !editing && (faces ? people.length <= 2 : display.placeholderText && people.length === 0) && h("span", { key: `placeholder:${placeholderKey}`, className: `sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}` },
+          !editing && (faces ? people.length <= 2 || suggestedName || searchingAgain || checking : display.placeholderText && people.length === 0) && h("span", { key: `placeholder:${placeholderKey}`, className: `sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}` },
             h("button", {
               type: "button", onClick: faces ? askFaces : toggleEdit,
               title: faces ? "Who's this?" : "Add performer (E)", "aria-label": faces ? "Who's this?" : "Add performer",
