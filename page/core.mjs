@@ -27,6 +27,9 @@
   const HD_KEY = "stashgifs-useHDMode";
   const LAST_FEED_KEY = "stashgifs-page-last-feed";
   const MUTE_KEY = "stashgifs-globalMuteState";
+  const soundMode = (settings) => settings?.startSound ?? (settings?.startWithSound === true ? "sound" : "muted");
+  const startsMuted = (mode) => (mode === "remember" ? localStorage.getItem(MUTE_KEY) !== "false" : mode !== "sound");
+  const rememberMuted = (muted) => localStorage.setItem(MUTE_KEY, String(muted));
   const SEEN_KEY = "stashgifs-seen-ids";
   const SEEN_MAX = 500;
   const FAVORITE_TAG = "StashGifs Favorite";

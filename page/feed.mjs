@@ -789,13 +789,14 @@
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
     const scroller = useRef(null);
     const { active, register } = useActivePost(scroller);
-    const startWithSound = settings?.startWithSound === true;
-    const [muted, setMuted] = useState(!startWithSound);
-    useEffect(() => setMuted(!startWithSound), [startWithSound]);
+    const sound = soundMode(settings);
+    const [muted, setMuted] = useState(() => startsMuted(sound));
+    useEffect(() => setMuted(startsMuted(sound)), [sound]);
     const soundBlocked = useCallback(() => setMuted(true), []);
     const [volume, setVolume] = useState(storedVolume);
     const changeVolume = useCallback((value) => {
       setMuted(value === 0);
+      rememberMuted(value === 0);
       if (value === 0) return;
       setVolume(value);
       localStorage.setItem(VOLUME_KEY, String(value));
@@ -860,7 +861,10 @@
       scroller.current?.scrollBy({ top: direction * page, behavior: isLiteDevice() ? "instant" : "smooth" });
     }, []);
     const goNext = useCallback(() => move(1), [move]);
-    const toggleMute = useCallback(() => setMuted((value) => !value), []);
+    const toggleMute = useCallback(() => setMuted((value) => {
+      rememberMuted(!value);
+      return !value;
+    }), []);
     const activeRef = useRef(active);
     activeRef.current = active;
     const togglePause = useCallback(() => setPausedId((id) => (id === activeRef.current ? null : activeRef.current)), []);

@@ -145,7 +145,8 @@
           row("videoQuality", "Video quality", "", () => select(hd ? String(Number(settings.maxResolution) || 0) : "preview",
             [["preview", "Preview clips"], ["0", "Original"], ["2160", "HD up to 4K"], ["1080", "HD up to 1080p"], ["720", "HD up to 720p"], ["480", "HD up to 480p"]],
             (value) => { onHd(value !== "preview"); if (value !== "preview") onSave({ maxResolution: Number(value) }); }, "Video quality")),
-          sw("startWithSound", "Start with sound", "Browsers may start muted until you click the page.", false),
+          row("startSound", "Sound at start", "Browsers may start muted until you click the page.",
+            () => select(soundMode(settings), [["muted", "Muted"], ["sound", "With sound"], ["remember", "As I left it"]], save("startSound"), "Sound at start")),
         ]],
       ]],
       ["Filters & search", [

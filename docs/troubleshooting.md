@@ -4,7 +4,7 @@ Quick fixes for common problems.
 
 ## Why is there no sound when the page opens?
 
-Posts start muted. Press <kbd>M</kbd> to turn sound on, or turn on **Settings → Playback → Start with sound**.
+Posts start muted. Press <kbd>M</kbd> to turn sound on, or set **Settings → Playback → Sound at start** to **With sound** or **As I left it**.
 
 ## Why is the feed empty?
 

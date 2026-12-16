@@ -40,7 +40,7 @@
     ]],
     ["Playback", "How videos play:", [
       [Solid.faSliders, [bold("Video quality")]],
-      [Solid.faVolumeHigh, ["Starting ", bold("with sound")]],
+      [Solid.faVolumeHigh, [bold("Sound"), " at start: muted, on, or as you left it"]],
     ]],
     ["Filters & search", "What you see and find:", [
       [Solid.faBan, ["Tags you ", bold("never"), " want to see"]],

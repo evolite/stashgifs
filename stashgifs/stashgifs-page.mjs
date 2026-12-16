@@ -29,6 +29,9 @@
   const HD_KEY = "stashgifs-useHDMode";
   const LAST_FEED_KEY = "stashgifs-page-last-feed";
   const MUTE_KEY = "stashgifs-globalMuteState";
+  const soundMode = (settings) => settings?.startSound ?? (settings?.startWithSound === true ? "sound" : "muted");
+  const startsMuted = (mode) => (mode === "remember" ? localStorage.getItem(MUTE_KEY) !== "false" : mode !== "sound");
+  const rememberMuted = (muted) => localStorage.setItem(MUTE_KEY, String(muted));
   const SEEN_KEY = "stashgifs-seen-ids";
   const SEEN_MAX = 500;
   const FAVORITE_TAG = "StashGifs Favorite";
@@ -2508,13 +2511,14 @@
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
     const scroller = useRef(null);
     const { active, register } = useActivePost(scroller);
-    const startWithSound = settings?.startWithSound === true;
-    const [muted, setMuted] = useState(!startWithSound);
-    useEffect(() => setMuted(!startWithSound), [startWithSound]);
+    const sound = soundMode(settings);
+    const [muted, setMuted] = useState(() => startsMuted(sound));
+    useEffect(() => setMuted(startsMuted(sound)), [sound]);
     const soundBlocked = useCallback(() => setMuted(true), []);
     const [volume, setVolume] = useState(storedVolume);
     const changeVolume = useCallback((value) => {
       setMuted(value === 0);
+      rememberMuted(value === 0);
       if (value === 0) return;
       setVolume(value);
       localStorage.setItem(VOLUME_KEY, String(value));
@@ -2579,7 +2583,10 @@
       scroller.current?.scrollBy({ top: direction * page, behavior: isLiteDevice() ? "instant" : "smooth" });
     }, []);
     const goNext = useCallback(() => move(1), [move]);
-    const toggleMute = useCallback(() => setMuted((value) => !value), []);
+    const toggleMute = useCallback(() => setMuted((value) => {
+      rememberMuted(!value);
+      return !value;
+    }), []);
     const activeRef = useRef(active);
     activeRef.current = active;
     const togglePause = useCallback(() => setPausedId((id) => (id === activeRef.current ? null : activeRef.current)), []);
@@ -3540,7 +3547,7 @@
     ]],
     ["Playback", "How videos play:", [
       [Solid.faSliders, [bold("Video quality")]],
-      [Solid.faVolumeHigh, ["Starting ", bold("with sound")]],
+      [Solid.faVolumeHigh, [bold("Sound"), " at start: muted, on, or as you left it"]],
     ]],
     ["Filters & search", "What you see and find:", [
       [Solid.faBan, ["Tags you ", bold("never"), " want to see"]],
@@ -3867,7 +3874,8 @@
           row("videoQuality", "Video quality", "", () => select(hd ? String(Number(settings.maxResolution) || 0) : "preview",
             [["preview", "Preview clips"], ["0", "Original"], ["2160", "HD up to 4K"], ["1080", "HD up to 1080p"], ["720", "HD up to 720p"], ["480", "HD up to 480p"]],
             (value) => { onHd(value !== "preview"); if (value !== "preview") onSave({ maxResolution: Number(value) }); }, "Video quality")),
-          sw("startWithSound", "Start with sound", "Browsers may start muted until you click the page.", false),
+          row("startSound", "Sound at start", "Browsers may start muted until you click the page.",
+            () => select(soundMode(settings), [["muted", "Muted"], ["sound", "With sound"], ["remember", "As I left it"]], save("startSound"), "Sound at start")),
         ]],
       ]],
       ["Filters & search", [

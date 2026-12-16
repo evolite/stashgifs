@@ -42,7 +42,7 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 | Setting | What it does | Default |
 |---|---|---|
 | Video quality | Original plays full scenes from Stash at their own resolution. Preview clips load fastest. Choose Preview clips, Original, or HD up to 4K, 1080p, 720p or 480p (Stash converts larger videos, so they take a few seconds to start). | Original |
-| Start with sound | Posts play with sound when the page opens. If the browser blocks sound, they start muted. | Off |
+| Sound at start | Muted, With sound, or As I left it (muted or not, the way it was when you last left; saved in each browser). If the browser blocks sound, posts start muted. | Muted |
 
 ## Filters & search
 
