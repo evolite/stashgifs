@@ -17,37 +17,31 @@
 .sg-select .react-select__value-container { gap: 2px 0.6rem; padding: 0.1rem 0.25rem; }
 .sg-select .react-select__placeholder { color: var(--sg-on-video-muted); }
 .sg-select .react-select__input-container,
-.sg-select .react-select__input { color: var(--sg-on-video) !important; }
+.sg-select .react-select__input { color: var(--sg-on-video); }
 .sg-select .react-select__multi-value {
   display: inline-flex;
   align-items: center;
   margin: 0;
   border-radius: 0;
-  background: none !important;
   box-shadow: none;
 }
 .sg-select .react-select__multi-value__label {
   display: inline-flex;
   align-items: center;
   padding: 0;
-  background: none !important;
-  color: var(--sg-on-video) !important;
   font-size: 14px;
   font-weight: 500;
   line-height: 22px;
   white-space: nowrap;
 }
-.sg-select .react-select__multi-value__label * { display: inline; background: none !important; color: inherit !important; }
+.sg-select .react-select__multi-value__label * { display: inline; }
 .sg-select .react-select__multi-value__label::before { content: "#"; color: var(--sg-accent); }
 .sg-select.sg-select-people .react-select__multi-value__label::before { content: none; }
 .sg-select .react-select__multi-value__remove {
   padding: 0 0 0 2px;
   border-radius: 50%;
-  background: none !important;
-  color: var(--sg-on-video-faint) !important;
   cursor: pointer;
 }
-.sg-select .react-select__multi-value__remove:hover { color: var(--sg-on-video) !important; }
 .sg-select .react-select__indicator-separator { display: none; }
 .sg-select .react-select__indicator { box-sizing: border-box; width: var(--sg-select-indicator); padding: 6px; justify-content: center; color: var(--sg-on-video-muted); }
 .sg-select-multi { height: var(--sg-select-height); }
@@ -132,7 +126,6 @@ body.sg-reel-open .hover-popover-content .popover-body { padding: 0; color: inhe
 body.sg-reel-open .hover-popover-content :is(.tag-popover-card, .sg-hover-card) { text-align: left; }
 
 body.sg-reel-open .hover-popover-content .card {
-  background-color: var(--sg-surface);
   width: 170px;
   max-width: calc(100vw - 2rem);
   margin: 0;

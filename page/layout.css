@@ -260,14 +260,6 @@ body.sg-reel-full {
   box-shadow: none;
 }
 
-.sg-panel-actions .btn.sg-icon-button.active::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: var(--sg-accent);
-}
 
 @media (max-width: 760px) {
   .sg-panel {

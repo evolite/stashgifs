@@ -1,0 +1,39 @@
+/* Fixes for other people's Stash themes. Every rule here exists because a theme restyles something of ours,
+   usually with !important. Each block names the theme and what it did. Keep them all in this file, and list them in
+   STASH-PLUGIN-RULES.md ("Fixes for other themes"). Some fixes are in the markup instead and are listed there too. */
+
+/* Refract: forces a glass background on every .btn-secondary (!important), hiding the "on" colour of the bar's
+   icon buttons (auto-scroll, settings). The on colour is drawn as a layer inside the button instead. */
+.sg-panel-actions .btn.sg-icon-button.active::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--sg-accent);
+}
+
+/* Refract: draws a 2px accent outline on every focused input (!important). The search pill and the edit boxes
+   already show focus, so their inner text fields get none. */
+.sg-search.sg-search.sg-search.sg-search .sg-search-input.sg-search-input.sg-search-input:focus-visible,
+.sg-select.sg-select.sg-select.sg-select.sg-select.sg-select.sg-select input:focus-visible {
+  outline: none !important;
+}
+
+/* Themes that style Stash's select boxes (react-select) give the typed text and the chosen values their own
+   background and colour. Inside our edit boxes, values are plain text over the video. */
+.sg-select .react-select__input { color: var(--sg-on-video) !important; }
+.sg-select .react-select__multi-value { background: none !important; }
+.sg-select .react-select__multi-value__label { background: none !important; color: var(--sg-on-video) !important; }
+.sg-select .react-select__multi-value__label * { background: none !important; color: inherit !important; }
+.sg-select .react-select__multi-value__remove { background: none !important; color: var(--sg-on-video-faint) !important; }
+.sg-select .react-select__multi-value__remove:hover { color: var(--sg-on-video) !important; }
+
+/* Themes with see-through cards: hover cards over the video need a solid surface to be readable. */
+body.sg-reel-open .hover-popover-content .card { background-color: var(--sg-surface); }
+
+/* Not a theme: the settings nav uses Bootstrap's .flex-column, which is !important. On narrow screens the tabs go
+   in a row instead. */
+@container sg-settings (max-width: 640px) {
+  .sg-settings-nav { flex-direction: row !important; }
+}
