@@ -3446,7 +3446,7 @@
   };
 
   const ISSUES_URL = "https://github.com/evolite/stashgifs/issues";
-  const DISCOURSE_URL = "https://discourse.stashapp.cc/t/stashgifs-social-media-style-browsing-experience";
+  const DISCOURSE_URL = "https://discourse.stashapp.cc/t/stashgifs/4259";
   const outLink = (href, text) => h("a", { href, target: "_blank", rel: "noopener noreferrer" }, text);
   const themeNoteText = () => h(React.Fragment, null, "StashGifs follows your Stash theme. If something looks off, report it on ",
     outLink(ISSUES_URL, "GitHub"), " or to your theme's maker.");
