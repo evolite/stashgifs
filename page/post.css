@@ -101,27 +101,33 @@
 .sg-ask-face:focus-visible { border-color: var(--sg-accent); color: var(--sg-accent); }
 
 .sg-ask-face.sg-ml-ring {
-  padding: 2px;
+  position: relative;
   border: 0;
+}
+
+.sg-ask-face.sg-ml-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
   background: conic-gradient(from var(--sg-ring-turn, 0deg), var(--sg-ml-stops));
-  box-shadow: var(--sg-face-edge);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), var(--sg-black) calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), var(--sg-black) calc(100% - 2px));
   animation: sg-ring-turn 6s linear infinite;
 }
 
 .sg-ask-face > span {
+  position: relative;
   display: grid;
   place-items: center;
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: var(--sg-scrim);
   font-size: calc(var(--sg-face) * 0.45);
   line-height: 1;
 }
 
-.sg-ask-face.sg-ml-ring > span { background: var(--sg-surface); }
-
-@media (prefers-reduced-motion: reduce) { .sg-ask-face.sg-ml-ring { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sg-ask-face.sg-ml-ring::before { animation: none; } }
 
 .sg-people-names .btn.sg-more {
   vertical-align: baseline;
