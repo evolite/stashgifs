@@ -1093,6 +1093,7 @@ body.sg-reel-full {
 
 @media (max-width: 640px) {
   .sg-settings .modal-header { flex-wrap: wrap; }
+  .sg-settings-links { flex: 1 1 0; min-width: 0; gap: 0.2rem 0.75rem; }
   .sg-settings .modal-header .sg-settings-search { order: 3; flex: 1 0 100%; max-width: none; margin-left: 0; }
   .sg-settings .modal-header .close { margin-left: auto; }
 }
