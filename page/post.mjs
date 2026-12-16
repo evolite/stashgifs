@@ -795,9 +795,8 @@
           }, `${shownTags.length - TAG_LIMIT} more`),
           editing && TagSelect && h("div", { className: "sg-edit sg-edit-inline" },
             h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => addTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" })),
-          (editing || !tagSearchHidden) && h("button", {
-            type: "button", className: `sg-add-tag${editing ? " sg-on" : ""}`, onClick: toggleEdit,
-            title: editing ? "Done editing (E)" : "Add tags (E)", "aria-label": editing ? "Done editing" : "Add tags", "aria-pressed": String(editing),
+          !editing && !tagSearchHidden && h("button", {
+            type: "button", className: "sg-add-tag", onClick: toggleEdit, title: "Add tags (E)", "aria-label": "Add tags",
           }, "+"),
           suggesting && suggestions)),
       h("div", { className: "sg-reel-actions" },
