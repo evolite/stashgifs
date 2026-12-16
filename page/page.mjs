@@ -329,7 +329,8 @@
       if (kept.feed) kept.feed.at = left;
     }, []);
     const autoScrollSetting = useMemo(() => (autoScroll ? autoScrollOf(feedSettings) : null), [autoScroll, feedSettings]);
-    const startMode = fullScreenMode(settings);
+    const startMode = settings.openReset === 1 ? fullScreenMode(settings) : "normal";
+    useEffect(() => { if (settingsLoaded && settings.openReset !== 1) saveSettings({ fullScreenStart: "normal", openReset: 1 }); }, [settingsLoaded]);
     const rememberFull = useCallback((next) => { if (startMode === "remember") saveSettings({ fullScreenLast: next }); }, [startMode, saveSettings]);
     const [full, toggleFull] = useFullScreen(settingsLoaded ? (startMode === "remember" ? settings.fullScreenLast !== false : startMode === "full") : null, rememberFull);
     const root = useRef(null);
