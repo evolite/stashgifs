@@ -3529,11 +3529,12 @@
   }
 
   const TOUR_KEY = "stashgifs-tour-done";
+  const TOUR_VERSION = "2";
   const finishTour = () => {
-    try { localStorage.setItem(TOUR_KEY, "1"); } catch { }
+    try { localStorage.setItem(TOUR_KEY, TOUR_VERSION); } catch { }
   };
   const newToStashGifs = () => {
-    try { return !localStorage.getItem(TOUR_KEY); } catch { return false; }
+    try { return localStorage.getItem(TOUR_KEY) !== TOUR_VERSION; } catch { return false; }
   };
   const onScreen = (selector) => {
     const shown = (element) => {
