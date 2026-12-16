@@ -1220,6 +1220,33 @@ body.sg-reel-full {
   box-shadow: var(--sg-face-edge);
 }
 
+.sg-ask-face {
+  display: grid;
+  place-items: center;
+  width: var(--sg-face);
+  height: var(--sg-face);
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: conic-gradient(from var(--sg-ring-turn, 0deg), var(--sg-ml-stops));
+  box-shadow: var(--sg-face-edge);
+  animation: sg-ring-turn 6s linear infinite;
+  cursor: pointer;
+}
+
+.sg-ask-face > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--sg-surface);
+  font-size: calc(var(--sg-face) * 0.45);
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) { .sg-ask-face { animation: none; } }
+
 .sg-people-names .btn.sg-more {
   vertical-align: baseline;
 }
@@ -2301,7 +2328,8 @@ body.sg-reel-open .hover-popover-content .grid-card .card-section-title .Truncat
 .sg-lite .sg-ml::after { display: none; }
 .sg-lite .sg-ml-text { background: none; color: var(--sg-ml-solid); }
 .sg-lite .sg-tag-caret { animation: none; }
-.sg-lite .sg-dropped .sg-face { animation: none; }
+.sg-lite .sg-dropped .sg-face,
+.sg-lite .sg-ask-face { animation: none; }
 .sg-lite .sg-drop .sg-drop-media { animation: none; opacity: 1; }
 
 .sg-lite .sg-faces-sweep { display: none; }
