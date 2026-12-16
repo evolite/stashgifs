@@ -46,7 +46,9 @@
 .sg-select .react-select__multi-value__remove:hover { color: var(--sg-on-video) !important; }
 .sg-select .react-select__indicator-separator { display: none; }
 .sg-select .react-select__indicator { box-sizing: border-box; width: var(--sg-select-indicator); padding: 6px; justify-content: center; color: var(--sg-on-video-muted); }
-.sg-select-multi .react-select__value-container { flex-wrap: nowrap; overflow: hidden; }
+.sg-select > div,
+.sg-select .react-select__control { max-width: 100%; }
+.sg-select-multi .react-select__value-container { flex-wrap: nowrap; min-width: 0; overflow: hidden; }
 .sg-select-multi .react-select__multi-value { flex: none; }
 .sg-select-multi .react-select__clear-indicator { display: none; }
 .sg-select-more {
