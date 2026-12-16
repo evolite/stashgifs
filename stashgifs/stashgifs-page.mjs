@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.1.0","items":["Ratings follow Stash's rating system: stars at your precision, or decimal","Who's this? is redesigned: the photo fills the card, with confidence, links and what was read on screen","For you learns from every feed by how posts look, and keeps learning after you delete something","Suggested studios that aren't in Stash yet link to their StashDB page"]};
+  const WHATS_NEW = {"version":"11.1.1","items":["The rating picker is cleaner: no box behind the star you point at, and no gap beside the stars"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
