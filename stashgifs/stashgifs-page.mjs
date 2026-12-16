@@ -3675,7 +3675,8 @@
       [Solid.faLightbulb, ["When performers, tags and studios are ", bold("suggested"), " ", h(MlBadge)]],
     ], true],
     ["Advanced", "For tags kept apart by scene and performer:", [
-      [Solid.faTags, ["Whether ", bold("scene and performer tags"), " count for excluded tags and show on posts"]],
+      [Solid.faTags, ["Show a marker's ", bold("scene tags"), " and every post's ", bold("performer tags")]],
+      [Solid.faBan, [bold("Excluded tags"), " on a scene or performer hide their posts too"]],
     ]],
     ["Shortcuts", "Every keyboard shortcut.", [
       [Solid.faArrowPointer, ["Buttons show theirs when you ", bold("hover"), " them"]],
