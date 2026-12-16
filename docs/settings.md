@@ -4,11 +4,11 @@ Open them with the gear button in the top bar. They're saved in Stash. Use the s
 
 ## General
 
-Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see [ML features](using/ml.md). Settings that use it sit in the tab they belong to, marked **ML**. While ML is off or StashNet isn't installed, they're greyed out.
+Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see [ML features](using/ml.md). Settings that use it sit in the tab they belong to, marked **StashNet**. While ML is off or StashNet isn't installed, they're greyed out.
 
 | Setting | What it does | Default |
 |---|---|---|
-| Machine Learning Features | Turns all ML features on or off: For you, visual search, More like this and every setting marked ML. | On |
+| Machine Learning Features | Turns all ML features on or off: For you, visual search, More like this and every setting marked StashNet. | On |
 | Open | Full screen, With Stash's menu, or As I left it. | With Stash's menu |
 | Lite mode | Turns off blur and animations so the page runs smoothly on slow devices. **Automatic** turns it on for slow devices and when your system asks for less motion; **On** and **Off** force it. Saved in each browser. | Automatic |
 | Watch history | Updates play count and resume time in Stash. | On |
@@ -35,7 +35,7 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 
 | Setting | What it does | Default |
 |---|---|---|
-| For you mix (ML) | What each page of For you is made of: **Your taste**, **Not seen lately** (your taste, never watched or not in a while) and **Surprise** (anything from your library). Pick Familiar (80 / 10 / 10), Balanced (60 / 20 / 20) or Explore (40 / 30 / 30), or Custom to set Not seen lately and Surprise yourself (0–50 each). | Balanced |
+| For you mix (StashNet) | What each page of For you is made of: **Your taste**, **Not seen lately** (your taste, never watched or not in a while) and **Surprise** (anything from your library). Pick Familiar (80 / 10 / 10), Balanced (60 / 20 / 20) or Explore (40 / 30 / 30), or Custom to set Not seen lately and Surprise yourself (0–50 each). | Balanced |
 
 ## Playback
 
@@ -53,7 +53,7 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 | Marker title search | Finds markers by title, and shows the title on marker posts. | Off |
 | Also match | Scene / image tags and performer tags, which also show on posts. Excluded tags checks them too. | Off |
 | Search shows | What the search box lists as you type: Tags, Performers, Studios and Saved filters. | All |
-| Search only by what's in the picture (ML) | Skips the tag, performer, studio and saved filter lookups, so what you type (like `red dress`) finds posts that look like it. | Off |
+| Search only by what's in the picture (StashNet) | Skips the tag, performer, studio and saved filter lookups, so what you type (like `red dress`) finds posts that look like it. | Off |
 
 ## Display
 
@@ -79,10 +79,10 @@ These need ML: see [General](#general).
 
 | Setting | What it does | Default |
 |---|---|---|
-| Suggest performers (ML) | Off, When I ask (click the circle), or Automatically (also types out guesses next to the circle and asks by itself when it recognizes someone new). | Off |
-| — How often it checks (ML) | With Automatically: Once (one look when a post starts), Relaxed (again after 2, 4 and 8 seconds, then stops) or Aggressive (every 2 seconds for a minute). Guesses type out only just before a look. | Relaxed |
-| — Match confidence (%) (ML) | How sure a face match must be to be suggested (25–95). Try 40–60. | 40 |
-| Suggest tags and studio while playing (ML) | Suggests tags from similar posts and the studio a watermark names. | Off |
-| — Set the studio automatically (ML) | When a post has no studio, or only its host's (like RedGifs), and its watermark names a studio in Stash, sets it without asking. | Off |
-| Add only from suggestions (ML) | Hides the + after the tags, so you add from the ML suggestions. The editor (E) still has search. | Off |
+| Suggest performers (StashNet) | Off, When I ask (click the circle), or Automatically (also types out guesses next to the circle and asks by itself when it recognizes someone new). | Off |
+| — How often it checks (StashNet) | With Automatically: Once (one look when a post starts), Relaxed (again after 2, 4 and 8 seconds, then stops) or Aggressive (every 2 seconds for a minute). Guesses type out only just before a look. | Relaxed |
+| — Match confidence (%) (StashNet) | How sure a face match must be to be suggested (25–95). Try 40–60. | 40 |
+| Suggest tags and studio while playing (StashNet) | Suggests tags from similar posts and the studio a watermark names. | Off |
+| — Set the studio automatically (StashNet) | When a post has no studio, or only its host's (like RedGifs), and its watermark names a studio in Stash, sets it without asking. | Off |
+| Add only from suggestions (StashNet) | Hides the + after the tags, so you add from the ML suggestions. The editor (E) still has search. | Off |
 

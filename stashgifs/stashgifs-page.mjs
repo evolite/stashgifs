@@ -605,7 +605,7 @@
   const COLD_START = new Set(["nothing_liked", "index_empty"]);
   const TAG_LIMIT = 8;
 
-  const MlBadge = () => h("span", { className: "sg-ml-badge", title: "Uses ML (needs StashNet)" }, h("span", { className: "sg-ml-text" }, "ML"));
+  const MlBadge = () => h(Link, { to: STASHNET_PATH, className: "sg-ml-badge", onClick: (event) => event.stopPropagation() }, h("span", { className: "sg-ml-text" }, "StashNet"));
 
   function withStashNetLinks(text) {
     return text.split(/(StashNet)/).map((part, index) => (part === "StashNet"
@@ -3572,7 +3572,7 @@
       ], note: h("p", { className: "sg-tour-ask" }, "Take a quick tour of the feeds, search, posts and settings? It takes about a minute."), skip: "No thanks", next: "Show me" },
       { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", lead: "Switch feeds here. Click the open tab again for a fresh shuffle.", points: [
         [Solid.faChevronDown, [bold("Your two feeds"), " come first: ▾ swaps or removes one, ＋ adds one"]],
-        [Solid.faWandMagicSparkles, [bold("For you"), " picks with ML, when it's on"]],
+        [Solid.faWandMagicSparkles, [bold("For you"), " picks with StashNet, when it's on"]],
         [Solid.faLayerGroup, [bold("Feed"), " mixes everything"]],
       ] },
       { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", lead: "Find tags, performers, studios and saved filters.", points: [
@@ -3589,7 +3589,7 @@
       ] },
       ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", lead: "The wand fills the feed with posts that look like this one.", points: keyPoint("Press ", kbd("S"), " to do the same") }] : []),
       { icon: Solid.faTags, target: ".sg-reel-info", placement: "top", title: "Performers and tags", lead: "Click any to add or remove tags, performers or studios.", points: faces
-        ? [[Solid.faCircleQuestion, ["Click the ", bold("?"), " circle and ML suggests who's in the post"]]] : [] },
+        ? [[Solid.faCircleQuestion, ["Click the ", bold("?"), " circle and StashNet suggests who's in the post"]]] : [] },
       { icon: Solid.faGear, target: ".sg-settings-button", placement: "bottom", title: "Settings", lead: "Everything else lives in Settings.", points: [[Solid.faHandPointer, ["Click the ", bold("gear"), " to go on"]]], click: true },
       ...SETTINGS_TOUR.map(([section, lead, points, theme]) => ({ icon: Solid.faSliders, section, target: ".sg-settings-content", anchor: ".sg-settings .modal-content", placement: "left", title: section, lead, points, note: theme ? h(ThemeNote) : null })),
       { icon: Solid.faCheck, finale: true, title: "Thanks for using StashGifs!", skip: null, next: "Enjoy!",
@@ -3796,7 +3796,7 @@
   function MlNote({ installed }) {
     return h("div", { className: "sg-callout" }, h(Icon, { icon: Solid.faBrain, className: "sg-callout-icon" }),
       h("div", null,
-        h("span", null, "ML (machine learning) lets StashNet look at your videos and see who and what is in them. It runs on your own machine: nothing leaves your network. Settings that use it are marked ", h(MlBadge), " in each tab."),
+        h("span", null, withStashNetLinks("StashNet uses machine learning to see who and what is in your videos. It runs on your own machine: nothing leaves your network. Settings that use it are marked "), h(MlBadge), " in each tab."),
         h("p", { className: "sg-callout-status" }, withStashNetLinks(installed ? "StashNet is installed, so they're ready." : "Install StashNet to use them."))));
   }
 
@@ -3820,8 +3820,8 @@
 
     return [
       ["General", [
-        ["ML", [
-          sw("mlEnabled", "Machine Learning Features", "Turns on For you, visual search, More like this (S) and every setting marked ML in the other tabs. Off greys them out; your choices stay.", true, {
+        ["StashNet", [
+          sw("mlEnabled", "Machine Learning Features", "Turns on For you, visual search, More like this (S) and every setting marked StashNet in the other tabs. Off greys them out; your choices stay.", true, {
             heading: h(React.Fragment, null, "Machine Learning Features ", h("span", { className: "sg-requires" }, "(requires ",
               h(Link, { to: STASHNET_PATH, onClick: (event) => event.stopPropagation() }, "StashNet"), ")")),
           }),

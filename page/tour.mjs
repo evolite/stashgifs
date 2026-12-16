@@ -65,7 +65,7 @@
       ], note: h("p", { className: "sg-tour-ask" }, "Take a quick tour of the feeds, search, posts and settings? It takes about a minute."), skip: "No thanks", next: "Show me" },
       { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", lead: "Switch feeds here. Click the open tab again for a fresh shuffle.", points: [
         [Solid.faChevronDown, [bold("Your two feeds"), " come first: ▾ swaps or removes one, ＋ adds one"]],
-        [Solid.faWandMagicSparkles, [bold("For you"), " picks with ML, when it's on"]],
+        [Solid.faWandMagicSparkles, [bold("For you"), " picks with StashNet, when it's on"]],
         [Solid.faLayerGroup, [bold("Feed"), " mixes everything"]],
       ] },
       { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", lead: "Find tags, performers, studios and saved filters.", points: [
@@ -82,7 +82,7 @@
       ] },
       ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", lead: "The wand fills the feed with posts that look like this one.", points: keyPoint("Press ", kbd("S"), " to do the same") }] : []),
       { icon: Solid.faTags, target: ".sg-reel-info", placement: "top", title: "Performers and tags", lead: "Click any to add or remove tags, performers or studios.", points: faces
-        ? [[Solid.faCircleQuestion, ["Click the ", bold("?"), " circle and ML suggests who's in the post"]]] : [] },
+        ? [[Solid.faCircleQuestion, ["Click the ", bold("?"), " circle and StashNet suggests who's in the post"]]] : [] },
       { icon: Solid.faGear, target: ".sg-settings-button", placement: "bottom", title: "Settings", lead: "Everything else lives in Settings.", points: [[Solid.faHandPointer, ["Click the ", bold("gear"), " to go on"]]], click: true },
       ...SETTINGS_TOUR.map(([section, lead, points, theme]) => ({ icon: Solid.faSliders, section, target: ".sg-settings-content", anchor: ".sg-settings .modal-content", placement: "left", title: section, lead, points, note: theme ? h(ThemeNote) : null })),
       { icon: Solid.faCheck, finale: true, title: "Thanks for using StashGifs!", skip: null, next: "Enjoy!",

@@ -67,7 +67,7 @@
   function MlNote({ installed }) {
     return h("div", { className: "sg-callout" }, h(Icon, { icon: Solid.faBrain, className: "sg-callout-icon" }),
       h("div", null,
-        h("span", null, "ML (machine learning) lets StashNet look at your videos and see who and what is in them. It runs on your own machine: nothing leaves your network. Settings that use it are marked ", h(MlBadge), " in each tab."),
+        h("span", null, withStashNetLinks("StashNet uses machine learning to see who and what is in your videos. It runs on your own machine: nothing leaves your network. Settings that use it are marked "), h(MlBadge), " in each tab."),
         h("p", { className: "sg-callout-status" }, withStashNetLinks(installed ? "StashNet is installed, so they're ready." : "Install StashNet to use them."))));
   }
 
@@ -91,8 +91,8 @@
 
     return [
       ["General", [
-        ["ML", [
-          sw("mlEnabled", "Machine Learning Features", "Turns on For you, visual search, More like this (S) and every setting marked ML in the other tabs. Off greys them out; your choices stay.", true, {
+        ["StashNet", [
+          sw("mlEnabled", "Machine Learning Features", "Turns on For you, visual search, More like this (S) and every setting marked StashNet in the other tabs. Off greys them out; your choices stay.", true, {
             heading: h(React.Fragment, null, "Machine Learning Features ", h("span", { className: "sg-requires" }, "(requires ",
               h(Link, { to: STASHNET_PATH, onClick: (event) => event.stopPropagation() }, "StashNet"), ")")),
           }),
