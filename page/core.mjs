@@ -54,7 +54,6 @@
   const MARKER_TAG = "StashGifs Marker";
   const RECENT_MARKER_TAGS_KEY = "stashgifs-recent-marker-tags";
   const RECENT_MARKER_TAGS = 6;
-  const PERFORMER_LIMIT = 3;
   const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
   const PERFORMER_PARTS = "id name gender image_path birthdate rating100 stash_ids { stash_id } tags { id name }";

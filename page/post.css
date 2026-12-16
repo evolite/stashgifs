@@ -54,6 +54,50 @@
   align-items: center;
 }
 
+.sg-reel-info .sg-people {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  margin-bottom: 0.3rem;
+  font-size: var(--sg-performer-size);
+  font-weight: 500;
+  line-height: 1.3;
+  text-shadow: var(--sg-on-video-shadow);
+}
+
+.sg-face-stack {
+  display: inline-flex;
+  flex-shrink: 0;
+  isolation: isolate;
+}
+
+.sg-face-stack > span {
+  position: relative;
+  display: inline-flex;
+}
+
+.sg-face-stack > span + span {
+  margin-left: calc(var(--sg-face) * -0.3);
+}
+
+.sg-face-stack a {
+  display: inline-flex;
+}
+
+.sg-face-stack .sg-face {
+  margin-right: 0;
+}
+
+.sg-face-stack .sg-performer-image,
+.sg-face-stack .sg-face-initial {
+  box-shadow: var(--sg-face-edge);
+}
+
+.sg-people-names .btn.sg-more {
+  vertical-align: baseline;
+}
+
 .sg-face {
   position: relative;
   flex-shrink: 0;

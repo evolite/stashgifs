@@ -20,7 +20,7 @@ Choose which show in **Settings → Display → Show on posts**. The heart is al
 ## Info
 
 - **Studio**: click to filter, hover for Stash's card.
-- **Performers**: click to filter, <kbd>Ctrl</kbd>+click to open in Stash, hover for Stash's card.
+- **Performers**: up to three faces in a stack, then the names; with four or more, two names and **N more**, which shows the rest. Click a face or name to filter, <kbd>Ctrl</kbd>+click to open in Stash, hover for Stash's card.
   - **Rating rings** (optional): a ring around the photo fills by their rating.
   - **Check**: the performer is linked to a stash-box such as StashDB.
   - **Age** (optional): their age when it was made.

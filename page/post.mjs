@@ -255,31 +255,55 @@
       h(Link, { to }, h(HoverCard, { kind: "tag", id: tag.id, className: null }, tag.name)));
   }
 
-  function PerformerBadge({ performer, date, showAge, tiers, onFilter, dropped = false }) {
+  function PerformerFace({ performer, tiers, dropped }) {
     const photo = realImage(performer.image_path);
     const [done, setDone] = useState(null);
     const status = keptFaces.has(photo) ? "ready" : done?.src === photo ? done.kind : null;
     const showPhoto = photo && status !== "broken";
-    const age = showAge ? ageOf(performer.birthdate, date) : null;
     const rated = tiers && performer.rating100 > 0;
     const verified = (performer.stash_ids || []).length > 0;
-    return h("span", { className: `sg-performer${dropped ? " sg-dropped sg-drop" : ""}`, "data-sort-name": performer.name },
-      h(Link, { to: stashPath.performer(performer.id), onClickCapture: filterOnClick(onFilter, "performers", performer) },
-        h("div", null,
-          (rated || performer.image_path || verified || dropped) && h("span", { className: "sg-face" },
-            h("span", { className: `sg-face-initial sg-drop-media${showPhoto ? "" : " sg-ready"}`, "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
-            showPhoto && h("img", {
-              className: `sg-performer-image sg-drop-media${status ? " sg-ready" : ""}`, src: photo, alt: "", fetchpriority: dropped ? "auto" : "low",
-              onLoad: () => {
-                keepFace(photo);
-                setDone({ src: photo, kind: "ready" });
-              },
-              onError: () => setDone({ src: photo, kind: "broken" }),
-            }),
-            rated && h(RatingRing, { rating100: performer.rating100 }),
-            verified && h("span", { className: "sg-verified", title: "Verified", "aria-label": "Verified" }, h(Icon, { icon: Solid.faCheck }))),
-          dropped ? h("span", { className: "sg-dropped-name" }, performer.name) : performer.name,
-          age && h("span", { className: "sg-performer-age" }, `(${age})`))));
+    return h("span", { className: "sg-face" },
+      h("span", { className: `sg-face-initial sg-drop-media${showPhoto ? "" : " sg-ready"}`, "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
+      showPhoto && h("img", {
+        className: `sg-performer-image sg-drop-media${status ? " sg-ready" : ""}`, src: photo, alt: "", fetchpriority: dropped ? "auto" : "low",
+        onLoad: () => {
+          keepFace(photo);
+          setDone({ src: photo, kind: "ready" });
+        },
+        onError: () => setDone({ src: photo, kind: "broken" }),
+      }),
+      rated && h(RatingRing, { rating100: performer.rating100 }),
+      verified && h("span", { className: "sg-verified", title: "Verified", "aria-label": "Verified" }, h(Icon, { icon: Solid.faCheck })));
+  }
+
+  const STACK = 3;
+
+  function PerformerGroup({ performers, date, showAge, tiers, onFilter, droppedId, all, onMore }) {
+    const link = (performer, child, className) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
+      h(Link, { className, to: stashPath.performer(performer.id), onClickCapture: filterOnClick(onFilter, "performers", performer), "aria-label": performer.name }, child));
+    const dropped = performers.find((performer) => performer.id === droppedId);
+    const stacked = performers.slice(0, STACK);
+    if (dropped && !stacked.includes(dropped)) stacked[STACK - 1] = dropped;
+    const named = all || performers.length <= STACK ? performers : performers.slice(0, STACK - 1);
+    const hidden = performers.length - named.length;
+    const name = (performer) => {
+      const age = showAge ? ageOf(performer.birthdate, date) : null;
+      return h(React.Fragment, { key: performer.id },
+        link(performer, performer.id === droppedId ? h("span", { className: "sg-dropped-name" }, performer.name) : performer.name),
+        age && h("span", { className: "sg-performer-age" }, `(${age})`));
+    };
+    const parts = named.map(name);
+    const joined = parts.flatMap((part, index) => {
+      const last = index === parts.length - 1 && !hidden;
+      return index === 0 ? [part] : [h(React.Fragment, { key: `and${index}` }, last ? " and " : ", "), part];
+    });
+    return h("span", { className: "sg-people" },
+      h("span", { className: "sg-face-stack" }, stacked.map((performer, index) => h("span", {
+        key: performer.id, className: performer.id === droppedId ? "sg-dropped sg-drop" : undefined, style: { zIndex: STACK - index },
+      }, link(performer, h(PerformerFace, { performer, tiers, dropped: performer.id === droppedId }))))),
+      h("span", { className: "sg-people-names" },
+        joined,
+        hidden > 0 && h(React.Fragment, null, " and ", h(MoreToggle, { count: hidden, noun: "performers", onClick: onMore }))));
   }
 
   const canPlay = (mime) => {
@@ -860,9 +884,9 @@
               title: `Show markers named ${markerTitle}`,
             }, h(Icon, { icon: Solid.faPlay }), markerTitle))),
         h("div", { className: "sg-post-row" },
-          !editing && (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
-            h(PerformerBadge, { performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, dropped: performer.id === droppedId }))),
-          !editing && !allPeople && performers.length > PERFORMER_LIMIT && h(MoreToggle, { count: performers.length - PERFORMER_LIMIT, noun: "performers", onClick: () => setAllPeople(true) }),
+          !editing && performers.length > 0 && h(PerformerGroup, {
+            performers, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, droppedId, all: allPeople, onMore: () => setAllPeople(true),
+          }),
           !editing && (faces ? people.length <= 2 : display.placeholderText && people.length === 0) && h("span", { key: `placeholder:${placeholderKey}`, className: `sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}${faces ? " sg-placeholder-ml" : ""}` },
             h("button", {
               type: "button", onClick: faces ? askFaces : toggleEdit,

@@ -29,6 +29,7 @@
   --sg-fade-bottom: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
   --sg-fade-card: linear-gradient(transparent, rgba(0, 0, 0, 0.8) 40%, rgba(0, 0, 0, 0.92));
   --sg-soft-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  --sg-face-edge: 0 0 0 2px var(--sg-black);
   --sg-success-glow: 0 0 0 0 color-mix(in srgb, var(--sg-accent) 75%, transparent);
   --sg-success-glow-out: 0 0 0 14px transparent;
   --sg-added-glow: 0 0 10px color-mix(in srgb, var(--sg-accent) 85%, transparent);
