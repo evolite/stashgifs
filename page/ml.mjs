@@ -12,10 +12,10 @@
   const StashNetMissing = React.createContext(false);
   const stashNetMissing = (net) => Boolean(net?.fresh && net.problems?.all === "missing");
 
-  function StashNetLink({ className, onClick, children }) {
+  function StashNetLink({ className, onClick, children, ...rest }) {
     return React.useContext(StashNetMissing)
-      ? h("a", { href: STASHNET_TOPIC, target: "_blank", rel: "noopener noreferrer", className, onClick }, children)
-      : h(Link, { to: STASHNET_PATH, className, onClick }, children);
+      ? h("a", { href: STASHNET_TOPIC, target: "_blank", rel: "noopener noreferrer", className, onClick, ...rest }, children)
+      : h(Link, { to: STASHNET_PATH, className, onClick, ...rest }, children);
   }
 
   const MlBadge = () => h(StashNetLink, { className: "sg-ml-badge", onClick: (event) => event.stopPropagation() }, h("span", { className: "sg-ml-text" }, "StashNet"));

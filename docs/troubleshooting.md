@@ -32,7 +32,7 @@ Press <kbd>,</kbd> or click the full screen button. To change how the page opens
 
 ## How do I see the tour again?
 
-Open the settings (gear button) and click **Take the tour** at the top.
+Open the settings (gear button) and click the route icon (Take the tour) at the top.
 
 ## Something looks off in my theme
 

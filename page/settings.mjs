@@ -325,6 +325,8 @@
 
   const usePlugins = api.GQL?.usePluginsQuery ?? (() => ({}));
 
+  const ICON_LINK = "btn btn-secondary minimal sg-icon-button";
+
   function SettingsDialog(props) {
     const { settings, onSave, onClose, section, onSection, onTour, update } = props;
     const version = usePlugins().data?.plugins?.find((plugin) => plugin.id === "stashgifs")?.version;
@@ -356,12 +358,12 @@
           onChange: (event) => setSearch(event.target.value),
         }),
         h("nav", { className: "sg-settings-links" },
-          version && h("a", { href: releaseUrl(version), target: "_blank", rel: "noopener noreferrer", title: "What's new in this version" }, `StashGifs ${version}`),
-          update && h(Link, { className: "sg-settings-update", to: STASH_PLUGINS_PATH, onClick: onClose }, `Update to ${update}`),
-          h("button", { type: "button", onClick: onTour }, "Take the tour"),
-          h(StashNetLink, { onClick: onClose }, "StashNet"),
-          h("a", { href: DISCOURSE_URL, target: "_blank", rel: "noopener noreferrer" }, "Discourse"),
-          h("a", { href: NEW_ISSUE_URL, target: "_blank", rel: "noopener noreferrer" }, h(Icon, { icon: Solid.faBug }), " Report an issue"))),
+          version && h("a", { className: "sg-settings-version", href: releaseUrl(version), target: "_blank", rel: "noopener noreferrer", title: "What's new in this version" }, `v${version}`),
+          update && h(Link, { className: `${ICON_LINK} sg-settings-update`, to: STASH_PLUGINS_PATH, onClick: onClose, title: `Update to ${update}`, "aria-label": `Update to ${update}` }, h(Icon, { icon: Solid.faCircleArrowUp })),
+          h(Button, { variant: "secondary", className: "minimal sg-icon-button", onClick: onTour, title: "Take the tour", "aria-label": "Take the tour" }, h(Icon, { icon: Solid.faRoute })),
+          h(StashNetLink, { className: ICON_LINK, onClick: onClose, title: "StashNet", "aria-label": "StashNet" }, h(Icon, { icon: Solid.faWandMagicSparkles })),
+          h("a", { className: ICON_LINK, href: DISCOURSE_URL, target: "_blank", rel: "noopener noreferrer", title: "Discourse forum", "aria-label": "Discourse forum" }, h(Icon, { icon: Solid.faComments })),
+          h("a", { className: ICON_LINK, href: NEW_ISSUE_URL, target: "_blank", rel: "noopener noreferrer", title: "Report an issue", "aria-label": "Report an issue" }, h(Icon, { icon: Solid.faBug })))),
       h(Modal.Body, null,
         h("div", { className: "sg-settings-layout" },
           h(Nav, { variant: "pills", className: "flex-column sg-settings-nav" }, sections.map(([name]) => h(Nav.Item, { key: name },
