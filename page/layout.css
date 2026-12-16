@@ -351,13 +351,18 @@ body.sg-reel-full {
 
 .sg-post-title {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
   font-weight: 600;
   font-size: 1.05rem;
   margin-bottom: 0.4rem;
 }
+
+.sg-post-studio:empty,
+.sg-post-heading:empty { display: none; }
+.sg-post-studio,
+.sg-post-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; max-width: 100%; }
 
 .sg-studio {
   font-weight: normal;
