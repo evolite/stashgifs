@@ -4054,7 +4054,7 @@
             [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
           chips("showMoreTags", "Also show tags from", "Added after the post's own tags, skipping ones it already has. Only on the post: nothing changes in your Stash.",
             [["showSceneTags", "The marker's scene", false], ["showPerformerTags", "Performers", false]],
-            { warn: "Scene tags describe the whole scene and performer tags describe the person, so they may not fit what a post shows." }),
+            { warn: "Your tags need to be kept apart for this: tags about the whole scene on scenes, tags about the person on performers." }),
         ]],
         ["Suggestions", [
           row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the empty circle after the performers. Automatically: it also looks by itself while a post plays.",
