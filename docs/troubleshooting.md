@@ -18,6 +18,10 @@ If you see **Nothing here yet.**, check:
 
 Install [StashNet](https://github.com/evolite/stashnet). A setting marked StashNet is greyed out until StashNet has what it needs (for example its search index or performer gallery); the line under it says what to do.
 
+## Why are some scenes missing from the feed?
+
+A scene that can't play is skipped instead of shown with an error: usually Stash couldn't transcode it to your HD limit. Pick another **Video quality** in Settings → Playback to see it again.
+
 ## Why does For you look like Feed?
 
 For you picks posts that look like the ones you like, from StashNet's visual search index. Until you've liked something, while the index is still being built (**Settings → Tools → StashNet**), or once it has shown every pick in a small library, it carries on with the same mix as Feed. See [how For you learns](using/ml.md#how-it-learns).

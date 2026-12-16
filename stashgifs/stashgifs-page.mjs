@@ -2726,6 +2726,16 @@
       scroller.current?.scrollBy({ top: direction * page, behavior: isLiteDevice() ? "instant" : "smooth" });
     }, []);
     const goNext = useCallback(() => move(1), [move]);
+    const [unplayable, setUnplayable] = useState(() => new Set());
+    const itemsRef = useRef(items);
+    itemsRef.current = items;
+    const skipUnplayable = useCallback((key) => {
+      const list = itemsRef.current;
+      const passed = list.findIndex((post) => post.key === key) < list.findIndex((post) => post.key === activeRef.current);
+      if (!passed) setUnplayable((was) => (was.has(key) ? was : new Set(was).add(key)));
+    }, []);
+    const limit = hd ? Number(settings.maxResolution) || 0 : 480;
+    useEffect(() => setUnplayable(new Set()), [limit]);
     const activeRef = useRef(active);
     activeRef.current = active;
     const togglePause = useCallback(() => setPausedId((id) => (id === activeRef.current ? null : activeRef.current)), []);
@@ -2800,15 +2810,16 @@
       };
     }, [active, togglePause, toggleMute, move, canSimilar, held, decimal]);
 
-    const activeIndex = items.findIndex((post) => post.key === active);
-    const centre = activeIndex < 0 ? 0 : activeIndex;
+    const at = Math.max(0, items.findIndex((post) => post.key === active));
+    const shown = unplayable.size ? items.filter((post) => !unplayable.has(post.key)) : items;
+    const centre = Math.max(0, shown.findIndex((post) => items.indexOf(post) >= at));
 
     return h("div", { className: "sg-reel-scroller", ref: scroller },
-      items.map((post, index) => h(MemoPost, {
+      shown.map((post, index) => h(MemoPost, {
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
-        hd, maxRes: hd ? Number(settings.maxResolution) || 0 : 480, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
+        hd, maxRes: limit, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
         favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
-        onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onSimilar, onDone: goNext, register, actions,
+        onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onSimilar, onDone: goNext, onUnplayable: skipUnplayable, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
         error ? h(React.Fragment, null, h("span", { className: "text-danger" }, withStashNetLinks(error)), " ", h(Button, { variant: "link", size: "sm", onClick: retry }, "Try again"))
@@ -3186,7 +3197,7 @@
   }
 
   function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
-    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onSoundBlocked, onSimilar, onDone, register, actions }) {
+    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onSoundBlocked, onSimilar, onDone, onUnplayable, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const intl = useIntl();
@@ -3209,6 +3220,7 @@
     const [editing, setEditing] = useState(false);
     useEffect(() => { if (!active) setEditing(false); }, [active]);
     const [broken, setBroken] = useState(false);
+    const [dead, setDead] = useState(false);
     const [sourceIndex, setSourceIndex] = useState(0);
     const video = useRef(null);
     const shownAt = useRef(0);
@@ -3321,7 +3333,7 @@
     const [frozen, setFrozen] = useState(null);
     useEffect(() => { if (!active) setFrozen(null); }, [active]);
     const resolved = playbackOf(post, hd || broken, toEnd, sourceIndex, maxRes, frozen?.at);
-    const failed = Boolean(resolved?.failed);
+    const failed = dead || Boolean(resolved?.failed);
     const playback = failed ? null : resolved;
     const playbackRef = useRef(playback);
     playbackRef.current = playback;
@@ -3329,7 +3341,12 @@
     const favorite = Boolean(favoriteId) && tags.some((tag) => tag.id === favoriteId);
 
     useEffect(() => register(box.current), [register]);
-    useEffect(() => setSourceIndex(0), [hd]);
+    useEffect(() => { setSourceIndex(0); setDead(false); }, [hd]);
+    useEffect(() => {
+      if (!failed) return;
+      console.debug("StashGifs skipped a post that can't play", post.key);
+      onUnplayable?.(post.key);
+    }, [failed]);
 
     useEffect(() => {
       const element = video.current;
@@ -3615,7 +3632,8 @@
         onPlaying,
         onError: () => {
           if (playback.clip) setBroken(true);
-          else if (post.kind !== "image" && post.kind !== "preview") setSourceIndex((index) => index + 1);
+          else if (post.kind === "image" || post.kind === "preview") setDead(true);
+          else setSourceIndex((index) => index + 1);
         },
       }));
     } else if (failed) {

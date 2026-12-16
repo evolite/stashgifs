@@ -922,6 +922,16 @@
       scroller.current?.scrollBy({ top: direction * page, behavior: isLiteDevice() ? "instant" : "smooth" });
     }, []);
     const goNext = useCallback(() => move(1), [move]);
+    const [unplayable, setUnplayable] = useState(() => new Set());
+    const itemsRef = useRef(items);
+    itemsRef.current = items;
+    const skipUnplayable = useCallback((key) => {
+      const list = itemsRef.current;
+      const passed = list.findIndex((post) => post.key === key) < list.findIndex((post) => post.key === activeRef.current);
+      if (!passed) setUnplayable((was) => (was.has(key) ? was : new Set(was).add(key)));
+    }, []);
+    const limit = hd ? Number(settings.maxResolution) || 0 : 480;
+    useEffect(() => setUnplayable(new Set()), [limit]);
     const activeRef = useRef(active);
     activeRef.current = active;
     const togglePause = useCallback(() => setPausedId((id) => (id === activeRef.current ? null : activeRef.current)), []);
@@ -996,15 +1006,16 @@
       };
     }, [active, togglePause, toggleMute, move, canSimilar, held, decimal]);
 
-    const activeIndex = items.findIndex((post) => post.key === active);
-    const centre = activeIndex < 0 ? 0 : activeIndex;
+    const at = Math.max(0, items.findIndex((post) => post.key === active));
+    const shown = unplayable.size ? items.filter((post) => !unplayable.has(post.key)) : items;
+    const centre = Math.max(0, shown.findIndex((post) => items.indexOf(post) >= at));
 
     return h("div", { className: "sg-reel-scroller", ref: scroller },
-      items.map((post, index) => h(MemoPost, {
+      shown.map((post, index) => h(MemoPost, {
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
-        hd, maxRes: hd ? Number(settings.maxResolution) || 0 : 480, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
+        hd, maxRes: limit, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
         favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
-        onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onSimilar, onDone: goNext, register, actions,
+        onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onSimilar, onDone: goNext, onUnplayable: skipUnplayable, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
         error ? h(React.Fragment, null, h("span", { className: "text-danger" }, withStashNetLinks(error)), " ", h(Button, { variant: "link", size: "sm", onClick: retry }, "Try again"))

@@ -367,7 +367,7 @@
   }
 
   function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
-    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onSoundBlocked, onSimilar, onDone, register, actions }) {
+    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onSoundBlocked, onSimilar, onDone, onUnplayable, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const intl = useIntl();
@@ -390,6 +390,7 @@
     const [editing, setEditing] = useState(false);
     useEffect(() => { if (!active) setEditing(false); }, [active]);
     const [broken, setBroken] = useState(false);
+    const [dead, setDead] = useState(false);
     const [sourceIndex, setSourceIndex] = useState(0);
     const video = useRef(null);
     const shownAt = useRef(0);
@@ -502,7 +503,7 @@
     const [frozen, setFrozen] = useState(null);
     useEffect(() => { if (!active) setFrozen(null); }, [active]);
     const resolved = playbackOf(post, hd || broken, toEnd, sourceIndex, maxRes, frozen?.at);
-    const failed = Boolean(resolved?.failed);
+    const failed = dead || Boolean(resolved?.failed);
     const playback = failed ? null : resolved;
     const playbackRef = useRef(playback);
     playbackRef.current = playback;
@@ -510,7 +511,12 @@
     const favorite = Boolean(favoriteId) && tags.some((tag) => tag.id === favoriteId);
 
     useEffect(() => register(box.current), [register]);
-    useEffect(() => setSourceIndex(0), [hd]);
+    useEffect(() => { setSourceIndex(0); setDead(false); }, [hd]);
+    useEffect(() => {
+      if (!failed) return;
+      console.debug("StashGifs skipped a post that can't play", post.key);
+      onUnplayable?.(post.key);
+    }, [failed]);
 
     useEffect(() => {
       const element = video.current;
@@ -796,7 +802,8 @@
         onPlaying,
         onError: () => {
           if (playback.clip) setBroken(true);
-          else if (post.kind !== "image" && post.kind !== "preview") setSourceIndex((index) => index + 1);
+          else if (post.kind === "image" || post.kind === "preview") setDead(true);
+          else setSourceIndex((index) => index + 1);
         },
       }));
     } else if (failed) {
