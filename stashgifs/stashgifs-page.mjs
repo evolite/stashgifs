@@ -443,6 +443,61 @@
     return on;
   }
 
+  const { useLayoutEffect } = React;
+  const MORE_ROOM = 96;
+
+  function useFit(box, count) {
+    const [fit, setFit] = useState(Infinity);
+    const [width, setWidth] = useState(0);
+    useEffect(() => {
+      const element = box.current;
+      if (!element) return undefined;
+      const watcher = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
+      watcher.observe(element);
+      return () => watcher.disconnect();
+    }, []);
+    useLayoutEffect(() => setFit(Infinity), [count, width]);
+    useLayoutEffect(() => {
+      if (fit !== Infinity) return;
+      const row = box.current?.querySelector(".react-select__value-container");
+      if (!row) return;
+      const edge = row.getBoundingClientRect().right - MORE_ROOM;
+      const chips = [...row.querySelectorAll(".react-select__multi-value")];
+      const fits = chips.findIndex((chip) => chip.getBoundingClientRect().right > edge);
+      setFit(fits === -1 ? chips.length : fits);
+    }, [fit]);
+    return fit;
+  }
+
+  function SelectBox({ Select, multi, values, onChange, placeholder, people, className = "" }) {
+    const box = useRef(null);
+    const [open, setOpen] = useState(false);
+    const fit = useFit(box, multi ? values.length : 0);
+    const shown = multi ? values.slice(0, fit) : values;
+    const hidden = multi ? values.slice(shown.length) : [];
+    useEffect(() => { if (hidden.length === 0) setOpen(false); }, [hidden.length]);
+    const noun = people ? "performers" : "tags";
+    return h("div", { ref: box, className: `sg-select${multi ? " sg-select-multi" : ""}${people ? " sg-select-people" : ""} ${className}` },
+      h(Select, {
+        isMulti: multi, creatable: multi, values: shown, noSelectionString: placeholder, menuPlacement: "top",
+        onSelect: (items) => onChange(multi ? [...items, ...hidden] : items),
+      }),
+      hidden.length > 0 && h("button", {
+        type: "button", className: "sg-select-more", "aria-expanded": String(open), onClick: () => setOpen((was) => !was),
+        title: `Show all ${values.length} ${noun}`,
+      }, `+${hidden.length} more`),
+      open && h("div", { className: "sg-select-all sg-glass", role: "dialog", "aria-label": `All ${noun}` },
+        h("div", { className: "sg-select-all-head" },
+          h("span", null, `All ${values.length} ${noun}`),
+          h("button", { type: "button", onClick: () => setOpen(false) }, "Done")),
+        h("div", { className: "sg-select-all-list" }, values.map((value) => h("span", { key: value.id, className: "sg-select-value" },
+          value.name,
+          h("button", {
+            type: "button", className: "sg-chip-remove", "aria-label": `Remove ${value.name}`, title: "Remove",
+            onClick: () => onChange(values.filter((other) => other.id !== value.id)),
+          }, h(Icon, { icon: Solid.faXmark })))))));
+  }
+
   // stashnet-client: start (kit/stashnet-client.js of the StashNet repo, copied by kit/sync.py: edit it there, not here)
   const STASHNET_PATH = "/plugins/stashnet";  // StashNet's page, for a link to it
   const STASHNET_DOCS = "https://evolite.github.io/stashnet/";
@@ -1452,7 +1507,7 @@
           ? h("button", { type: "button", className: `sg-faces-ring sg-faces-unknown sg-faces-ask${searching ? " sg-on" : ""}`, onClick: () => setSearching((was) => !was), title: "Search for them", "aria-label": "Search for them" }, "?")
           : h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?"),
         searching && canSearch ? h("div", { className: "sg-faces-who sg-faces-find" },
-          h(PerformerSelect, { isMulti: false, creatable: true, values: [], onSelect: (items) => pick(items[0]), noSelectionString: "Who's this?", menuPlacement: "top", autoFocus: true }))
+          h("div", { className: "sg-select" }, h(PerformerSelect, { isMulti: false, creatable: true, values: [], onSelect: (items) => pick(items[0]), noSelectionString: "Who's this?", menuPlacement: "top", autoFocus: true })))
         : h("div", { className: "sg-faces-who", role: "status" },
           h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : declined.length > 0 ? "That was everyone" : tagged > 0 ? (tagged === 1 ? "The performer is already added" : "All performers are already added") : "No one recognised"),
           h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error)
@@ -2706,10 +2761,10 @@
             h("div", { className: "sg-mark-title" }, "Make a marker"),
             recent.length > 0 && h("div", { className: "sg-mark-recent" },
               recent.map((tag) => h(Button, { key: tag.id, variant: "secondary", size: "sm", disabled: busy, onClick: () => make(tag) }, tag.name))),
-            TagSelect && h(TagSelect, {
+            TagSelect && h("div", { className: "sg-select" }, h(TagSelect, {
               isMulti: false, creatable: true, values: [], isDisabled: busy, noSelectionString: "Pick its tag",
               onSelect: (items) => make(items[0]),
-            })))));
+            }))))));
   }
 
   function RatingButton({ value100, onChange }) {
@@ -3347,8 +3402,9 @@
             type: "button", className: "sg-marker-title", onClick: () => onFilter?.("marker", { name: post.markerTitle }),
             title: `Show markers named ${post.markerTitle}`,
           }, h(Icon, { icon: Solid.faPlay }), post.markerTitle),
-          editing && StudioSelect && readItem && h("div", { className: "sg-edit sg-edit-inline sg-edit-studio" },
-            h(StudioSelect, { isMulti: false, creatable: false, values: studio ? [studio] : [], onSelect: (items) => pickStudio(items[0] ?? null), noSelectionString: "Set studio", menuPlacement: "top" })),
+          editing && StudioSelect && readItem && h(SelectBox, {
+            Select: StudioSelect, values: studio ? [studio] : [], onChange: (items) => pickStudio(items[0] ?? null), placeholder: "Set studio", className: "sg-edit sg-edit-inline sg-edit-studio",
+          }),
           !editing && display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
             className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added sg-drop" : ""}`, to: `/studios/${studio.id}`, onClickCapture: filterOnClick(onFilter, "studios", studio),
           }, h(StudioLogo, { studio }))),
@@ -3381,15 +3437,17 @@
                 h("span", { className: "sg-face", "aria-hidden": "true" },
                   h("span", { className: "sg-placeholder-circle" }, h("span", { className: faces && !editing ? "sg-ml-text" : "sg-placeholder-mark" }, faces && !editing ? "?" : "+"))),
                 (faces || display.placeholderText) && !editing && (people.length === 0 || suggestedName || searchingAgain) && h("span", { className: "sg-placeholder-text" }, faces ? h(GuessText, { kind: "performer", active: active && (checking || searchingAgain), paused, still: "Who's this?", target: suggestedName }) : "Add performer")))),
-          editing && PerformerSelect && h("div", { className: "sg-edit sg-edit-inline sg-edit-people" },
-            h(PerformerSelect, { isMulti: true, creatable: true, values: people, onSelect: (items) => addPicked(pick(items)), noSelectionString: "Add performers", menuPlacement: "top" }))),
+          editing && PerformerSelect && h(SelectBox, {
+            Select: PerformerSelect, multi: true, people: true, values: people, onChange: (items) => addPicked(pick(items)), placeholder: "Add performers", className: "sg-edit sg-edit-inline",
+          })),
         h("div", { className: "sg-post-row" },
           !editing && (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map((tag) => tagChip(tag, addedTagIds.has(String(tag.id)))),
           !editing && !allTags && shownTags.length > TAG_LIMIT && h("button", {
             type: "button", className: "sg-show-all", onClick: () => setAllTags(true), title: `Show ${shownTags.length - TAG_LIMIT} more tags`,
           }, `${shownTags.length - TAG_LIMIT} more`),
-          editing && TagSelect && h("div", { className: "sg-edit sg-edit-inline" },
-            h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => addTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" })),
+          editing && TagSelect && h(SelectBox, {
+            Select: TagSelect, multi: true, values: tags, onChange: (items) => addTags(pick(items)), placeholder: "Add tags", className: "sg-edit sg-edit-inline",
+          }),
           !editing && !tagSearchHidden && h("button", {
             type: "button", className: "sg-add-tag", onClick: toggleEdit, title: "Add tags (E)", "aria-label": "Add tags",
           }, "+"),
