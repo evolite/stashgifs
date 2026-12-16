@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.5.0","items":["Follows more of your Stash settings, like SFW mode and studio as text","Settings → Shortcuts shows the rating keys for your rating system","Looks right with more themes, like Refract and Pulsar"]};
+  const WHATS_NEW = {"version":"11.5.1","items":["Without StashNet, its links go to the StashNet thread on Discourse"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;

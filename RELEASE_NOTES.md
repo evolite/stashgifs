@@ -11,6 +11,17 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.5.1] - 2026-12-16
+
+### Highlights
+
+- Without StashNet, its links go to the StashNet thread on Discourse
+
+### Bug Fixes
+
+- StashNet links and badges no longer lead to a missing page when StashNet isn't installed
+- The Settings footer link is called StashNet
+
 ## [11.5.0] - 2026-12-16
 
 ### Highlights
