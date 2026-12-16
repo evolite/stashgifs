@@ -49,8 +49,8 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 |---|---|---|
 | Unrated only | Only shows content without a rating. Markers use their scene's rating. | Off |
 | Excluded tags | Hides posts with any of these tags, comma-separated. | VR |
+| Excluded tags also checks | The marker's scene tags, and performer tags. Turn them on only if your tags are set up for it: a tag on a scene counts for every marker in it, and a tag on a performer counts for every post they're in, so excluding one can hide far more than you expect. | As Also show tags from was |
 | Marker title search | Finds markers by title, and shows the title on marker posts. | Off |
-| Also match | Scene / image tags and performer tags, which also show on posts. Excluded tags checks them too. Turn them on only if your tags are set up for it: a tag on a scene counts for every marker in it, and a tag on a performer counts for every post they're in, so excluding one can hide far more than you expect. | Off |
 | Search only by what's in the picture (StashNet) | Skips the tag, performer, studio and saved filter lookups, so what you type (like `red dress`) finds posts that look like it. | Off |
 
 ## Display
@@ -70,6 +70,8 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 | Male | Shows male performers. | On |
 | Female | Shows female performers. | On |
 | Other | Shows trans, intersex and non-binary performers. Performers with no gender set always show. ML performer suggestions skip performers who aren't shown. | On |
+| Also show tags from: the marker's scene | Marker posts also show their scene's tags, after their own. | Off |
+| Also show tags from: performers | Posts also show their performers' tags, after their own. | Off |
 
 ### Suggestions
 

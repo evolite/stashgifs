@@ -221,8 +221,8 @@
       shortFolder: settings.shortFormFolder || "",
       tagDepth: prefs.childTags ? -1 : 0,
       studioDepth: prefs.childStudios ? -1 : 0,
-      sceneTags: settings.showSceneTags === true,
-      performerTags: settings.showPerformerTags === true,
+      sceneTags: (settings.excludeSceneTags ?? settings.showSceneTags) === true,
+      performerTags: (settings.excludePerformerTags ?? settings.showPerformerTags) === true,
       excluded: excluded || [],
       unrated: settings.unratedOnly === true,
     };
