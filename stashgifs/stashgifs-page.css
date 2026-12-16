@@ -390,6 +390,7 @@ body.sg-reel-full {
   .sg-tabs {
     flex-basis: 100%;
     justify-content: center;
+    order: 1;
   }
 
   .sg-reel-bar .sg-search.sg-pill {
@@ -1128,6 +1129,7 @@ body.sg-reel-full {
 }
 .sg-settings-empty { max-width: 16rem; margin: 0; color: var(--sg-muted); font-size: 0.8rem; text-align: right; }
 
+.sg-settings .sg-settings-slot .btn { white-space: nowrap; }
 
 .sg-reel-info .tag-item.badge {
   border-radius: var(--sg-pill-radius);

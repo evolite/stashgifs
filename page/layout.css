@@ -287,6 +287,7 @@ body.sg-reel-full {
   .sg-tabs {
     flex-basis: 100%;
     justify-content: center;
+    order: 1;
   }
 
   .sg-reel-bar .sg-search.sg-pill {
