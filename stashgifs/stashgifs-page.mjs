@@ -3434,6 +3434,7 @@
         asking?.later && suggested?.image_url && h("button", {
           type: "button", className: "sg-faces-mini sg-glass", onClick: askFaces, title: `Is this ${suggested.name}? Click to answer`, "aria-label": `Is this ${suggested.name}? Click to answer`,
         }, h("img", { src: suggested.image_url, alt: "" })),
+        h("div", { className: "sg-reel-meta" },
         h("div", { className: `sg-post-title${editing ? " sg-editing" : ""}` },
           !editing && display.title && shownTitle && h(Link, { to: post.link }, shownTitle),
           !editing && display.markerTitles && markerTitle && h("button", {
@@ -3490,7 +3491,7 @@
           !editing && !tagSearchHidden && h("button", {
             type: "button", className: "sg-add-tag", onClick: toggleEdit, title: "Add tags (E)", "aria-label": "Add tags",
           }, "+"),
-          suggesting && suggestions)),
+          suggesting && suggestions))),
       h("div", { className: "sg-reel-actions" },
         h(Button, {
           variant: "secondary", className: `sg-round sg-favorite${favorite ? " sg-on" : ""}`, onClick: toggleFavorite,
@@ -3614,7 +3615,7 @@
         ...keyPoint("Hover a button to see its key"),
       ] },
       ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", lead: "The wand fills the feed with posts that look like this one.", points: keyPoint("Press ", kbd("S"), " to do the same") }] : []),
-      { icon: Solid.faTags, target: ".sg-reel-info", placement: "top", title: "Performers and tags", lead: "Click a performer, tag or studio to fill the feed with it.", points: [
+      { icon: Solid.faTags, target: ".sg-reel-meta", placement: "top", title: "Performers and tags", lead: "Click a performer, tag or studio to fill the feed with it.", points: [
         [Solid.faPlus, ["The ", bold("+"), " after them adds more", ...(hasKeys() ? [" (or press ", kbd("E"), ")"] : [])]],
         ...(faces ? [[Solid.faCircleQuestion, ["Click the ", bold("?"), " circle and StashNet suggests who's in the post ", h(MlBadge)]]] : []),
       ] },

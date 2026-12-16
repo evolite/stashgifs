@@ -733,6 +733,7 @@
         asking?.later && suggested?.image_url && h("button", {
           type: "button", className: "sg-faces-mini sg-glass", onClick: askFaces, title: `Is this ${suggested.name}? Click to answer`, "aria-label": `Is this ${suggested.name}? Click to answer`,
         }, h("img", { src: suggested.image_url, alt: "" })),
+        h("div", { className: "sg-reel-meta" },
         h("div", { className: `sg-post-title${editing ? " sg-editing" : ""}` },
           !editing && display.title && shownTitle && h(Link, { to: post.link }, shownTitle),
           !editing && display.markerTitles && markerTitle && h("button", {
@@ -789,7 +790,7 @@
           !editing && !tagSearchHidden && h("button", {
             type: "button", className: "sg-add-tag", onClick: toggleEdit, title: "Add tags (E)", "aria-label": "Add tags",
           }, "+"),
-          suggesting && suggestions)),
+          suggesting && suggestions))),
       h("div", { className: "sg-reel-actions" },
         h(Button, {
           variant: "secondary", className: `sg-round sg-favorite${favorite ? " sg-on" : ""}`, onClick: toggleFavorite,

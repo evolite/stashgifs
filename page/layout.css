@@ -258,6 +258,20 @@ body.sg-reel-full {
   box-shadow: none;
 }
 
+.sg-panel-actions .btn.sg-icon-button {
+  position: relative;
+  isolation: isolate;
+}
+
+.sg-panel-actions .btn.sg-icon-button.active::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--sg-accent);
+}
+
 @media (max-width: 760px) {
   .sg-panel {
     padding: 0.4rem;
@@ -324,6 +338,11 @@ body.sg-reel-full {
 
 .sg-reel-info > * {
   pointer-events: auto;
+}
+
+.sg-reel-meta {
+  width: fit-content;
+  max-width: 100%;
 }
 
 .sg-reel-info a {
