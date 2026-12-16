@@ -21,9 +21,9 @@
   const ThemeNote = () => h("div", { className: "sg-callout" }, h(Icon, { icon: Solid.faPalette, className: "sg-callout-icon" }), h("span", null, themeNoteText()));
 
   const SETTINGS_TOUR = [
-    ["Content", "What the feed plays: markers, shorts, images, random scenes and scene previews."],
+    ["Content", "Your feed tabs, and what the feed plays: markers, shorts, images, random scenes and scene previews."],
     ["Playback", "Video quality, starting with sound, and whether watching updates Stash's play count."],
-    ["Filters & search", "Your feed tabs, tags you never want to see, and what search matches."],
+    ["Filters & search", "Tags you never want to see, unrated only, and what search matches."],
     ["Display", "How the page opens and what shows on each post.", true],
     ["ML", "Turn ML on or off, tune For you, and choose when performers, tags and studios are suggested."],
     ["Shortcuts", "Every keyboard shortcut. Buttons show theirs when you hover them."],

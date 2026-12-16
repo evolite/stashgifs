@@ -6,13 +6,13 @@ Feeds are the tabs above the reel.
 
 **For you** is always the first tab while ML is on: picked for you by ML (see [how it learns](ml.md#how-it-learns)). Until it has something to pick from, and after its picks run out, it shows the same mix as Everything. **Everything** is always the last tab.
 
-Between them go up to two feeds of your own. At first they are two of your saved Stash filters, picked at random; change them in **Settings → Filters & search → Feeds**:
+Between them go up to two feeds of your own. At first they are two of your saved Stash filters, picked at random; change them in **Settings → Content → Your feeds**:
 
 - **Favorites**: everything with your StashGifs favorite tag.
 - **My searches (all types)**: a search you saved on the GIFs page.
 - **Stash filters (one type each)**: a saved marker, scene or image filter from Stash. Scenes play as short clips.
 
-With nothing saved yet, the Feeds setting says how to add a feed.
+With nothing saved yet, the Your feeds setting says how to add a feed.
 
 A visual search, **More like this**, or a Stash filter picked in search opens as one more tab after Everything. It stays there while you switch tabs, so you can go back to it, until your next one of these replaces it.
 

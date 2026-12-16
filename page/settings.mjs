@@ -96,6 +96,13 @@
 
     return [
       ["Content", [
+        ["Feeds", [
+          row("feeds", "Your feeds", "Up to two tabs of your own next to For you and Everything. My searches mix every type you have on; a Stash filter shows one type in its own order.",
+            () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
+              select(value, feedChoices(index), (next) => pickFeed(index, next), `Feed ${index + 1}`))),
+              (settings.savedSearches || []).length + (savedFilters || []).length === 0 && h("p", { className: "sg-settings-empty" },
+                "Nothing to pick yet: add tags or performers in the search box and click Save, or save a marker, scene or image filter in Stash."))),
+        ]],
         ["Types", [
           sw("includeMarkersInFeed", "Markers", "Scene marker clips.", true),
           sw("playMarkersToEnd", "Play to scene end", "Keep playing after the marker until the scene ends.", false, { sub: true, when: on("includeMarkersInFeed", true) }),
@@ -134,13 +141,6 @@
         ]],
       ]],
       ["Filters & search", [
-        ["Start", [
-          row("feeds", "Feeds", "Up to two feeds of your own, shown as tabs between For you (while ML is on) and Everything, which are always there. Pick None for both to have just those. My searches mix every type you have on; a Stash filter uses any Stash criteria and its own order, for its own type: markers, scenes (as clips) or images.",
-            () => h("div", { className: "sg-settings-stack" }, feedSlots.map((value, index) => h(React.Fragment, { key: index },
-              select(value, feedChoices(index), (next) => pickFeed(index, next), `Feed ${index + 1}`))),
-              (settings.savedSearches || []).length + (savedFilters || []).length === 0 && h("p", { className: "sg-settings-empty" },
-                "Nothing to pick yet: add tags or performers in the search box and click Save, or save a marker, scene or image filter in Stash."))),
-        ]],
         ["Show", [
           sw("unratedOnly", "Unrated only", "Only content without a rating. Markers use their scene’s rating."),
           row("excludedTagNames", "Excluded tags", "Hide posts with any of these tags.", () => h(TextSetting, {
@@ -209,22 +209,23 @@
     ];
   }
 
+  const controlSlot = (control, chevron = null) => h("div", { className: "sg-settings-slot" },
+    control, h("span", { className: "sg-settings-chevron-col" }, chevron));
+
   function SettingsGroup({ id, className, heading, label, hint, top, open: startOpen, children }) {
     const Setting = component("Setting");
     const Icon = component("Icon");
     const [open, setOpen] = useState(startOpen);
     const toggle = () => setOpen((value) => !value);
     return h("div", { className: "sg-settings-group" },
-      h(Setting, { id, className: `${className} sg-settings-group-head${top ? "" : " sg-settings-group-bare"}`, heading, subHeading: hint || undefined, onClick: (event) => { if (!event.target.closest("a, button")) toggle(); } },
-        top,
-        h(Button, { variant: "link", className: "sg-settings-chevron", "aria-expanded": open, "aria-label": open ? `Hide ${label}` : `Show ${label}`, onClick: toggle },
-          Icon && h(Icon, { icon: open ? Solid.faChevronUp : Solid.faChevronDown }))),
+      h(Setting, { id, className: `${className} sg-settings-group-head`, heading, subHeading: hint || undefined, onClick: (event) => { if (!event.target.closest("a, button")) toggle(); } },
+        controlSlot(top, h(Button, { variant: "link", className: "sg-settings-chevron", "aria-expanded": open, "aria-label": open ? `Hide ${label}` : `Show ${label}`, onClick: toggle },
+          Icon && h(Icon, { icon: open ? Solid.faChevronUp : Solid.faChevronDown })))),
       h(Collapse, { in: open }, h("div", null, children)));
   }
 
   function SettingsRow({ item, settings, onSave, searching }) {
     const Setting = component("Setting");
-    const BooleanSetting = component("BooleanSetting");
     const className = [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off"].filter(Boolean).join(" ");
     const checked = ((settings[item.key] ?? item.fallback) === true) !== Boolean(item.inverted);
     const flip = (value) => onSave({ [item.key]: value !== Boolean(item.inverted) });
@@ -241,14 +242,9 @@
         ? h(SettingsGroup, { key: searching ? "open" : "shut", id: `sg-row-${item.key}`, className, heading: item.heading ?? item.label, label: item.label, hint: item.hint, top, open: searching }, rows)
         : h(React.Fragment, null, h(SettingsRow, { item: { ...item, kind: "row", children: null, render: () => top }, settings, onSave }), rows);
     }
-    if (item.kind === "switch" && BooleanSetting && !item.off) {
-      return h(BooleanSetting, {
-        id: `sg-setting-${item.key}`, className, heading: item.heading ?? item.label, subHeading: item.hint || undefined, checked, onChange: flip,
-      });
-    }
     return Setting
-      ? h(Setting, { id: `sg-row-${item.key}`, className, heading: item.heading ?? item.label, subHeading: item.hint || undefined }, control())
-      : h("div", { className: `setting ${className}` }, h("div", null, h("h3", null, item.heading ?? item.label), item.hint && h("div", { className: "sub-heading" }, item.hint)), h("div", null, control()));
+      ? h(Setting, { id: `sg-row-${item.key}`, className, heading: item.heading ?? item.label, subHeading: item.hint || undefined }, controlSlot(control()))
+      : h("div", { className: `setting ${className}` }, h("div", null, h("h3", null, item.heading ?? item.label), item.hint && h("div", { className: "sub-heading" }, item.hint)), h("div", null, controlSlot(control())));
   }
 
   const matches = (item, query) => `${item.label} ${item.hint || ""} ${(item.items || []).map(([, label]) => label).join(" ")}`.toLowerCase().includes(query);
@@ -321,9 +317,8 @@
                   : h(Card, null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave, searching: Boolean(query) })))))))))),
       h(Modal.Footer, null,
         h("span", { className: "sg-settings-hint" }, version && h("span", { className: "sg-version" }, `StashGifs ${version} (`,
-            h("a", { href: `${RELEASES_URL}/tag/v${version}`, target: "_blank", rel: "noopener noreferrer" }, "what's new"), ") · "),
-          update && h(React.Fragment, null, h(Link, { className: "sg-update", to: "/settings?tab=plugins", onClick: onClose }, `StashGifs ${update} is available`), " · "),
-          "Saved in Stash."),
+            h("a", { href: `${RELEASES_URL}/tag/v${version}`, target: "_blank", rel: "noopener noreferrer" }, "what's new"), ")"),
+          update && h(React.Fragment, null, version && " · ", h(Link, { className: "sg-update", to: "/settings?tab=plugins", onClick: onClose }, `StashGifs ${update} is available`))),
         h(Button, { variant: "link", onClick: onTour }, "Take the tour"),
         h("a", { className: "btn btn-link", href: DISCOURSE_URL, target: "_blank", rel: "noreferrer" }, "Discourse"),
         h("a", { className: "btn btn-link", href: "https://github.com/evolite/stashgifs/issues/new", target: "_blank", rel: "noreferrer" }, "Report an issue"),

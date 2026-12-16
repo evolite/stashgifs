@@ -6,6 +6,7 @@ Open them with the gear button in the top bar. They're saved in Stash. Use the s
 
 | Setting | What it does | Default |
 |---|---|---|
+| Your feeds | Up to two tabs of your own next to For you and Everything. Favorites shows everything with your StashGifs favorite tag. My searches mix every type you have on; a Stash filter shows one type in its own order ([compare](using/feeds.md#my-searches-or-stash-filters)). | Two of your Stash filters, picked at random |
 | Markers | Scene marker clips. | On |
 | — Play to scene end | Keeps playing after the marker until the scene ends. | Off |
 | Shorts | Short videos, played in full. | On |
@@ -32,7 +33,6 @@ Open them with the gear button in the top bar. They're saved in Stash. Use the s
 
 | Setting | What it does | Default |
 |---|---|---|
-| Feeds | Up to two feeds of your own, shown as tabs between For you (while ML is on) and Everything, which are always there. Pick None for both to have just those. Favorites shows everything with your StashGifs favorite tag. My searches mix every type you have on; a Stash filter uses any Stash criteria and its own order, for its own type: markers, scenes (as clips) or images ([compare](using/feeds.md#my-searches-or-stash-filters)). | Two of your Stash filters, picked at random |
 | Unrated only | Only shows content without a rating. Markers use their scene's rating. | Off |
 | Excluded tags | Hides posts with any of these tags, comma-separated. | VR |
 | Marker title search | Finds markers by title, and shows the title on marker posts. | Off |
