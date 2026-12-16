@@ -2141,6 +2141,19 @@ body.sg-reel-open .hover-popover-content :is(.tag-popover-card-placeholder, .sg-
 /* Themes with see-through cards: hover cards over the video need a solid surface to be readable. */
 body.sg-reel-open .hover-popover-content .card { background-color: var(--sg-surface); }
 
+/* Theme Switch snippets "different studio cards layout" and "different tag cards": fixed 500x300 studio and
+   300x180 tag cards, with the name pinned over the bottom (taller on hover). In a hover card the name covered
+   the counts. Hover cards keep their own width, and the name goes back in its own block under the picture. */
+body.sg-reel-open .hover-popover-content .grid-card.card { width: 200px !important; height: auto !important; }
+body.sg-reel-open .hover-popover-content .grid-card .card-section {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  background: none !important;
+  text-shadow: none !important;
+}
+body.sg-reel-open .hover-popover-content .grid-card .card-section-title .TruncatedText { width: auto !important; }
+
 /* Not a theme: the settings nav uses Bootstrap's .flex-column, which is !important. On narrow screens the tabs go
    in a row instead. */
 @container sg-settings (max-width: 640px) {
