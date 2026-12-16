@@ -1,7 +1,7 @@
 name: StashGifs
 description: Social Media style browsing experience
 url: https://github.com/evolite/stashgifs
-version: 11.7.0
+version: 11.9.0
 ui:
   assets:
     /: .

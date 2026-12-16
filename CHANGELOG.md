@@ -5,6 +5,48 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.8.0] - 2026-12-16
+
+### Bug Fixes
+
+- On phones the settings footer is one compact block, and the tour's welcome and thanks are cards, not full-screen sheets
+- The post's button column sits 2rem higher, off the seek bar
+- The button column ends 17% up the post, like TikTok's safe zone
+- Posts that can't play are skipped instead of showing "This video can't be played here"
+- Changing video quality only brings back skipped posts ahead of you, so the page doesn't shift
+- The page goes edge to edge outside full screen
+- The top bar's volume slider is horizontal beside the button, like Stash's player, so themes draw it right
+- Clicking a top bar button (sound, auto-scroll) no longer keeps the bar from hiding; only keyboard focus and typing do
+- A clicked top bar button goes back to off, not Stash's grey focus colour
+- A clicked top bar button still shows hover while the mouse is on it
+- The progress bar spans only the video, and seeking back no longer counts as finished
+- Watch history explains times watched, time watched and where you stopped in plain words
+- Tag suggestions work on markers and images: the post's own item no longer counts as a look-alike
+- Automatic Who's this? guesses still type out on posts with three or more performers; the tour points to the pen and Who's this?
+- Face pictures only for just-created performers, from unknown faces, one face each
+
+### Features
+
+- Tags get their own small hover card
+- Edit button, O-count and view count are off by default; the tour lists them only when shown and says where to turn them on
+- The studio is off on posts by default
+- Make a marker is a Show on posts chip, off by default
+- Open in Stash moves from the button column to a text link on the studio line
+- Studio, view count and O-count are turned off once for everyone
+- The bookmark button is back, off by default
+- Open in Stash is back in the button column, with its own Show on posts chip (on by default)
+- On desktop the buttons sit beside the video, and the info follows its edges
+- The sound button moves to the top bar
+- Opening a settings section closes the other open one
+- The footer moves to a new About tab, Done goes, and Report an issue sits next to the search box
+- Version, tour, StashNet, Discourse and Report an issue sit in the settings top bar; the About tab goes
+- One pen before the tags edits everything; the Who's this? circle and the column's Edit button go
+- The pen hides while editing; click outside to close the editor
+- Performers show as a stack of up to three faces, then their names
+- With ML on, a ? in the ML colours always ends the face stack and asks Who's this?
+- With ML off, the face stack ends with a dotted ? that opens the editor
+- A performer added without a picture gets their face from the frame (ML on)
+
 ## [11.7.0] - 2026-12-16
 
 ### Bug Fixes
