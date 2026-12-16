@@ -447,7 +447,16 @@ body.sg-reel-full {
 
 .sg-rating-popover > .arrow { display: none; }
 
-.sg-rating-popover .star-rating-number:empty { display: none; }
+.sg-rating-popover .star-rating-number { display: none; }
+
+.sg-rating-popover .rating-stars .btn,
+.sg-rating-popover .rating-stars .btn:hover,
+.sg-rating-popover .rating-stars .btn:focus,
+.sg-rating-popover .rating-stars .btn:active {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
 
 .sg-rating-popover .popover-body {
   padding: 0.45rem 0.7rem;
