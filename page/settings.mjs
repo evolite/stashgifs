@@ -64,6 +64,23 @@
           h("span", null, label), h(NumberInput, { value, min: 0, max: 50, label, onCommit: (next) => onSave({ [key]: next }) })))));
   }
 
+  const ML_USES = [
+    [Solid.faStar, [bold("For you"), ": a tab that learns what you like from what you watch, heart and rate"]],
+    [Solid.faMagnifyingGlass, [bold("Visual search"), ": type what you're looking for, like \"red dress\", and pick Find"]],
+    [Solid.faWandMagicSparkles, [bold("More like this"), " (", kbd("S"), "): posts that look like the one playing"]],
+    [Solid.faUser, [bold("Who's this?"), ": recognises faces, so you add performers with one click"]],
+    [Solid.faTag, [bold("Suggested tags and studio"), ": tags that fit what's on screen, and the studio a watermark names"]],
+  ];
+
+  function MlNote({ installed }) {
+    return h("div", { className: "sg-callout" }, h(Icon, { icon: Solid.faBrain, className: "sg-callout-icon" }),
+      h("div", null,
+        h("span", null, "ML (machine learning) lets StashNet look at your videos and see who and what is in them. It runs on your own machine: nothing leaves your network."),
+        h("ul", { className: "sg-points" }, ML_USES.map(([icon, text], index) => h("li", { key: index },
+          h("span", { className: "sg-tour-point-icon", "aria-hidden": "true" }, h(Icon, { icon })), h("span", null, ...text)))),
+        h("p", { className: "sg-callout-status" }, withStashNetLinks(installed ? "StashNet is installed, so these are ready." : "Install StashNet to use these."))));
+  }
+
   function settingsSections({ settings, onSave, hd, onHd, lite, onLite, forYou }) {
     const on = (key, fallback) => (settings[key] ?? fallback) === true;
     const save = (key) => (value) => onSave({ [key]: value });
@@ -153,39 +170,39 @@
       ], h(ThemeNote)],
       ["ML", [
         ["Features", [
-          sw("mlEnabled", "ML features", "", true, {
+          sw("mlEnabled", "ML features", "Turns on everything above. Off hides For you and the suggestions; your settings stay.", true, {
             heading: h(React.Fragment, null, "ML features ", h("span", { className: "sg-requires" }, "(requires ",
               h(Link, { to: STASHNET_PATH, onClick: (event) => event.stopPropagation() }, "StashNet"), ")")),
           }),
-          row("forYouMix", "For you mix", "",
+          row("forYouMix", "For you mix", "What For you plays: posts like the ones you like, ones you haven't seen in a while, and surprises so it learns more.",
             () => h(ForYouMix, { settings, onSave }), { sub: true, off: mlOff }),
         ]],
         ["Performers", [
-          row("performerSuggestions", "Suggest performers", "Automatically also looks while a post plays.",
+          row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the empty circle after the performers. Automatically: it also looks by itself while a post plays.",
             () => select(!on("aiPerformerSuggestions") ? "off" : on("aiAutoSuggestions") ? "auto" : "ask", [["off", "Off"], ["ask", "When I ask"], ["auto", "Automatically"]],
               (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), { off: mlOff }),
-          row("aiCheckPace", "How often it checks", "",
+          row("aiCheckPace", "How often it checks", "Once looks when a post starts. Relaxed looks again less and less often for 30 seconds. Aggressive looks every 2 seconds for a minute.",
             () => select(["once", "relaxed", "aggressive"].includes(settings.aiCheckPace) ? settings.aiCheckPace : "relaxed", [["once", "Once"], ["relaxed", "Relaxed"], ["aggressive", "Aggressive"]],
               (value) => onSave({ aiCheckPace: value }), "How often it checks"), { sub: true, off: mlOff || !on("aiPerformerSuggestions") || !on("aiAutoSuggestions") }),
           number("aiAutoThreshold", "Match confidence (%)", "Lower finds more but is wrong more often.", 40, 25, 95,
             { sub: true, off: mlOff || !on("aiPerformerSuggestions") }),
         ]],
         ["Tags and studios", [
-          sw("aiTagSuggestions", "Suggest tags and studios while playing", "", false, { off: mlOff }),
+          sw("aiTagSuggestions", "Suggest tags and studios while playing", "Tags that fit what's on screen type out after the post's tags, and a studio a watermark names shows next to the studio. Click one to add it.", false, { off: mlOff }),
           sw("aiAutoStudio", "Set the studio automatically", "From a watermark only. Replaces host studios like RedGifs.", false, { sub: true, off: mlOff || !on("aiTagSuggestions") }),
         ]],
         ["Adding", [
-          row("suggestionsOnly", "Add only from suggestions", "The editor (E) still has search.",
+          row("suggestionsOnly", "Add only from suggestions", "Hides the + after tags, so you add by clicking a suggestion. The editor (E) still has search.",
             () => h(Form.Check, { id: "sg-setting-suggestionsOnly", type: "switch", checked: on("aiHideTagSearch") && on("aiHidePerformerSearch"),
               onChange: (event) => onSave({ aiHideTagSearch: event.target.checked, aiHidePerformerSearch: event.target.checked }) }),
             { off: mlOff || !(on("aiTagSuggestions") || on("aiPerformerSuggestions")) }),
         ]],
         ["Search box", [
-          chips("searchShows", "Search shows", "Turn one off to search by what is in the picture instead.",
+          chips("searchShows", "Search shows", "What search suggests as you type. Turn them all off to always search by what is in the picture.",
             [["aiHideSearchBarTags", "Tags", false, true], ["aiHideSearchBarPerformers", "Performers", false, true], ["aiHideSearchBarStudios", "Studios", false, true], ["aiHideSearchBarSaved", "Saved filters", false, true]],
             { off: mlOff }),
         ]],
-      ], withStashNetLinks(`StashNet ${forYou ? "is installed" : "isn't installed"}.`)],
+      ], h(MlNote, { installed: forYou })],
       ["Shortcuts", SHORTCUTS.map(([group, keys]) => [group, keys.map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
     ];
   }

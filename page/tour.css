@@ -33,8 +33,8 @@
 .sg-tour-lead { margin: 0; }
 .sg-tour-ask { margin: 0.75rem 0 0; padding-top: 0.6rem; border-top: 1px solid var(--sg-line); }
 .sg-tour-text strong { color: var(--sg-text); font-weight: 600; }
-.sg-tour-points { display: grid; gap: 0.4rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
-.sg-tour-points > li { display: flex; align-items: baseline; gap: 0.6rem; }
+.sg-tour-points, .sg-points { display: grid; gap: 0.4rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
+:is(.sg-tour-points, .sg-points) > li { display: flex; align-items: baseline; gap: 0.6rem; }
 .sg-tour-point-icon { flex: none; width: 1rem; color: var(--sg-accent); font-size: 0.8rem; text-align: center; }
 .sg-tour-points .sg-kbd { font-size: 0.8rem; }
 .sg-tour-text .sg-callout { margin-top: 0.75rem; }
