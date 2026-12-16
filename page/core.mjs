@@ -91,6 +91,9 @@
     imageUpdate(input: { id: $id, rating100: $rating }) { id rating100 }
   }`);
   const ADD_O = gql(`mutation StashGifsAddO($id: ID!) { sceneAddO(id: $id) { count } }`);
+  const ADD_PLAY = gql(`mutation StashGifsAddPlay($id: ID!) { sceneAddPlay(id: $id) { count } }`);
+  const SAVE_ACTIVITY = gql(`mutation StashGifsSaveActivity($id: ID!, $resume: Float, $played: Float) {
+    sceneSaveActivity(id: $id, resume_time: $resume, playDuration: $played) }`);
   const IMAGE_O = gql(`mutation StashGifsImageO($id: ID!) { imageIncrementO(id: $id) }`);
   const SCENE_TAGS = gql(`mutation StashGifsSceneTags($id: ID!, $tags: [ID!]) {
     sceneUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
@@ -342,6 +345,11 @@
     const decimal = options?.type === "decimal";
     const precision = String(options?.starPrecision || "full").toLowerCase();
     return { options, decimal, precision, wholeStars: !decimal && precision === "full" };
+  }
+
+  function useStashActivity() {
+    const ui = useStashConfiguration().data?.configuration?.ui || {};
+    return { track: ui.trackActivity !== false, minimumPercent: Number(ui.minimumPlayPercent) || 0 };
   }
 
   function useStashPrefs() {

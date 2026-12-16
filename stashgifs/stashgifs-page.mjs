@@ -93,6 +93,9 @@
     imageUpdate(input: { id: $id, rating100: $rating }) { id rating100 }
   }`);
   const ADD_O = gql(`mutation StashGifsAddO($id: ID!) { sceneAddO(id: $id) { count } }`);
+  const ADD_PLAY = gql(`mutation StashGifsAddPlay($id: ID!) { sceneAddPlay(id: $id) { count } }`);
+  const SAVE_ACTIVITY = gql(`mutation StashGifsSaveActivity($id: ID!, $resume: Float, $played: Float) {
+    sceneSaveActivity(id: $id, resume_time: $resume, playDuration: $played) }`);
   const IMAGE_O = gql(`mutation StashGifsImageO($id: ID!) { imageIncrementO(id: $id) }`);
   const SCENE_TAGS = gql(`mutation StashGifsSceneTags($id: ID!, $tags: [ID!]) {
     sceneUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
@@ -344,6 +347,11 @@
     const decimal = options?.type === "decimal";
     const precision = String(options?.starPrecision || "full").toLowerCase();
     return { options, decimal, precision, wholeStars: !decimal && precision === "full" };
+  }
+
+  function useStashActivity() {
+    const ui = useStashConfiguration().data?.configuration?.ui || {};
+    return { track: ui.trackActivity !== false, minimumPercent: Number(ui.minimumPlayPercent) || 0 };
   }
 
   function useStashPrefs() {
@@ -2176,6 +2184,8 @@
   }
 
   const sceneDuration = (scene) => scene.files?.[0]?.duration ?? 0;
+  const PLAY_AFTER = 3;
+  const ACTIVITY_EVERY = 30;
   const randomStart = (scene) => {
     const duration = sceneDuration(scene);
     return duration > 0 ? Math.floor(Math.random() * Math.floor(duration * 0.9)) : 0;
@@ -2592,7 +2602,9 @@
     const sentinel = useRef(null);
     const actions = useRef(new Map());
     const LoadingIndicator = component("LoadingIndicator");
-    const tracking = settings.trackWatchHistory !== false;
+    const activity = useStashActivity();
+    const tracking = settings.trackWatchHistory !== false && activity.track;
+    const minimumPercent = activity.minimumPercent;
 
     useEffect(() => setPausedId(null), [active]);
     const activePost = items.find((post) => post.key === active);
@@ -2603,22 +2615,39 @@
       if (!activePost || !tracking) return undefined;
       const post = activePost;
       const watch = { seconds: 0, duration: post.end ? post.end - post.start : null };
+      const sceneId = post.kind === "image" ? null : post.scene?.id;
+      const history = { sent: 0, counted: false, resume: null };
+      const needed = Math.max((sceneDuration(post.scene || {}) * minimumPercent) / 100, Math.min(PLAY_AFTER, (watch.duration || PLAY_AFTER * 2) / 2));
+      const save = () => {
+        const played = watch.seconds - history.sent;
+        if (!sceneId || played <= 0) return;
+        history.sent = watch.seconds;
+        client.mutate({ mutation: SAVE_ACTIVITY, variables: { id: sceneId, resume: history.resume, played } }).catch(() => {});
+      };
       const timer = setInterval(() => {
         if (document.hidden) return;
         const video = scroller.current?.querySelector(`[data-post="${CSS.escape(post.key)}"] video`);
         if (video?.paused) return;
         if (!post.end && Number.isFinite(video?.duration)) watch.duration = video.duration;
         watch.seconds += 1;
+        const offset = video?.dataset.sceneOffset;
+        if (offset !== undefined) history.resume = Number(offset) + video.currentTime;
+        if (sceneId && !history.counted && watch.seconds >= needed) {
+          history.counted = true;
+          client.mutate({ mutation: ADD_PLAY, variables: { id: sceneId } }).catch(() => {});
+        }
+        if (watch.seconds - history.sent >= ACTIVITY_EVERY) save();
       }, 1000);
       return () => {
         clearInterval(timer);
+        save();
         const score = engagement(watch.seconds, watch.duration);
         const well = watch.seconds >= 1 && watchedWell(watch.seconds, watch.duration, score);
         if (!score) return;
         if (well) noteLike(post);
         if (score > 0) likedRef.current(post);
       };
-    }, [activePost?.key, tracking]);
+    }, [activePost?.key, tracking, minimumPercent]);
     const restoredScroll = useRef(restored ? kept.feed.scrollTop : 0);
     useEffect(() => {
       if (!scroller.current) return;
@@ -3448,6 +3477,7 @@
         ref: videoRef,
         key: playback.src,
         src: playback.src,
+        "data-scene-offset": playback.clip || post.kind === "preview" ? undefined : playback.offset,
         poster,
         loop: playback.native,
         playsInline: true,
@@ -3932,7 +3962,7 @@
             () => select(lite, [["auto", "Automatic"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
         ["Stash", [
-          sw("trackWatchHistory", "Watch history", "Updates play count and resume time in Stash.", true),
+          sw("trackWatchHistory", "Watch history", "Updates play count, play time and resume time in Stash, following Stash's own activity settings.", true),
         ]],
       ], h(MlNote, { net: stashNet })],
       ["Content", [

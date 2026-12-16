@@ -10,7 +10,7 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 |---|---|---|
 | Open | Full screen, With Stash's menu, or As I left it. | With Stash's menu |
 | Lite mode | Turns off blur and animations so the page runs smoothly on slow devices. **Automatic** turns it on for slow devices and when your system asks for less motion; **On** and **Off** force it. Saved in each browser. | Automatic |
-| Watch history | Updates play count and resume time in Stash. | On |
+| Watch history | Updates play count, play time and resume time in Stash, like Stash's own player. Follows Stash's **Track activity** and **Minimum play percent** settings. Images aren't counted. | On |
 
 ## Content
 

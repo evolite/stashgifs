@@ -125,7 +125,7 @@
             () => select(lite, [["auto", "Automatic"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
         ["Stash", [
-          sw("trackWatchHistory", "Watch history", "Updates play count and resume time in Stash.", true),
+          sw("trackWatchHistory", "Watch history", "Updates play count, play time and resume time in Stash, following Stash's own activity settings.", true),
         ]],
       ], h(MlNote, { net: stashNet })],
       ["Content", [
