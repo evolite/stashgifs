@@ -1853,6 +1853,8 @@ body.sg-reel-full {
 }
 .sg-add-tag:hover,
 .sg-add-tag:focus-visible { color: var(--sg-accent); border-color: var(--sg-accent); }
+.sg-edit.sg-edit-studio,
+.sg-edit.sg-edit-people { margin-right: calc(22px + 8px); }
 .sg-add-tag.sg-on { color: var(--sg-accent); border-color: var(--sg-accent); border-style: solid; transform: rotate(45deg); }
 
 .sg-hover {

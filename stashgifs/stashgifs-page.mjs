@@ -3366,7 +3366,7 @@
           !editing && (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
             h(PerformerBadge, { performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, dropped: performer.id === droppedId }))),
           !editing && !allPeople && performers.length > PERFORMER_LIMIT && h(MoreToggle, { count: performers.length - PERFORMER_LIMIT, noun: "performers", onClick: () => setAllPeople(true) }),
-          h(Badge, { key: `placeholder:${placeholderKey}`, className: `tag-item tag-link sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}${faces ? " sg-placeholder-ml" : ""}${people.length > 0 && !suggestedName && !editing ? " sg-subtle" : ""}${editing ? " sg-on" : ""}`, variant: "secondary" },
+          !editing && h(Badge, { key: `placeholder:${placeholderKey}`, className: `tag-item tag-link sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}${faces ? " sg-placeholder-ml" : ""}${people.length > 0 && !suggestedName && !editing ? " sg-subtle" : ""}${editing ? " sg-on" : ""}`, variant: "secondary" },
             h("button", {
               type: "button", onClick: faces && !editing ? askFaces : toggleEdit, "aria-pressed": String(editing),
               title: editing ? "Done editing (E)" : faces ? "Who's this?" : "Add performer (E)", "aria-label": editing ? "Done editing" : faces ? "Who's this?" : "Add performer",
@@ -3384,7 +3384,7 @@
           }, `${shownTags.length - TAG_LIMIT} more`),
           editing && TagSelect && h("div", { className: "sg-edit sg-edit-inline" },
             h(TagSelect, { isMulti: true, creatable: true, values: tags, onSelect: (items) => addTags(pick(items)), noSelectionString: "Add tags", menuPlacement: "top" })),
-          !tagSearchHidden && h("button", {
+          (editing || !tagSearchHidden) && h("button", {
             type: "button", className: `sg-add-tag${editing ? " sg-on" : ""}`, onClick: toggleEdit,
             title: editing ? "Done editing (E)" : "Add tags (E)", "aria-label": editing ? "Done editing" : "Add tags", "aria-pressed": String(editing),
           }, "+"),
