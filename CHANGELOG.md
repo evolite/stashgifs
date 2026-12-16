@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.3.0] - 2026-12-16
+
+### Bug Fixes
+
+- The editor shows the post's tags and tag search again when "Add only from suggestions" is on (task #56)
+- "Set the studio automatically" also replaces a host studio like RedGifs, only from a watermark, and says so in a toast (task #59)
+- The auto-scroll and settings buttons fill with the theme colour while on, so you can see auto-scroll is on (task #46)
+- Performer pictures no longer flash empty when scrolling back (task #47)
+- Who's this? shows the real confidence, a no-photo state and keeps your photo
+- Edit mode has one done button, after the tags, and the studio, performer and tag fields end in line (task #77)
+- Edit mode has no done × after the tags (Stash's fields carry their own ×); leave it with the pen, E or a click outside (task #77)
+- With half or finer star ratings, clicking the left part of a star sets that part (2.5 from the left half of the third star); clicking the rating you have clears it
+- The rating panel stays in the same place when you rate, centred on the star button
+
+### Features
+
+- After this update everyone opens with Stash's menu once (Settings → Display → Open is reset to With Stash's menu); a later choice sticks
+
 ## [11.2.1] - 2026-12-16
 
 ### Bug Fixes
