@@ -9,7 +9,7 @@ From left to right: your two feeds, then **For you** and **Feed**.
 - **Feed** is always there: every type you have on, mixed. StashGifs opens on Feed the first time; after that it opens the tab you used last.
 - **For you** is there while ML is on: picked for you by ML (see [how it learns](ml.md#how-it-learns)). Until it has something to pick from, and after its picks run out, it shows the same mix as Feed.
 
-Your two feeds come first. At first they are two of your saved Stash filters, picked at random. Click **▾** next to one to swap it or remove it; an empty place shows **＋ Add feed**. You can pick:
+Your two feeds come first. They start empty, as **＋ Add feed**: click it to pick one. Click **▾** next to one to swap it or remove it; an empty place shows **＋ Add feed**. You can pick:
 
 - **Favorites**: everything with your StashGifs favorite tag.
 - **My searches (all types)**: a search you saved on the GIFs page.

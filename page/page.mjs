@@ -421,12 +421,6 @@
       }
       setChosen(key);
     };
-    useEffect(() => {
-      if (!settingsLoaded || savedFilters === undefined || stashNet === undefined) return;
-      if ((Array.isArray(settings.feeds) && settings.feeds.length > 0) || settings.defaultFilter) return;
-      const picks = pickRandom(savedFilters, EXTRA_FEEDS).map((saved) => `filter:${saved.id}`);
-      if (picks.length > 0) saveSettings({ feeds: picks });
-    }, [settingsLoaded, savedFilters, stashNet]);
     const showSimilar = useCallback((post) => setSpecial({ kind: "similar", post }), []);
     const beforeFilter = useRef(null);
     const toEverything = () => {

@@ -3812,7 +3812,7 @@
   function netStatus(net) {
     if (!net?.fresh) return "Checking StashNet…";
     if (net.problems?.all) return readyProblem(net.problems.all);
-    return ["search", "faces"].some((need) => net.problems?.[need]) ? "StashNet is ready. Settings it can't run yet say why." : "StashNet is ready.";
+    return ["search", "faces"].some((need) => net.problems?.[need]) ? "StashNet is installed. Settings it can't run yet say what's missing." : "StashNet is ready.";
   }
 
   function MlNote({ net }) {
@@ -4495,12 +4495,6 @@
       }
       setChosen(key);
     };
-    useEffect(() => {
-      if (!settingsLoaded || savedFilters === undefined || stashNet === undefined) return;
-      if ((Array.isArray(settings.feeds) && settings.feeds.length > 0) || settings.defaultFilter) return;
-      const picks = pickRandom(savedFilters, EXTRA_FEEDS).map((saved) => `filter:${saved.id}`);
-      if (picks.length > 0) saveSettings({ feeds: picks });
-    }, [settingsLoaded, savedFilters, stashNet]);
     const showSimilar = useCallback((post) => setSpecial({ kind: "similar", post }), []);
     const beforeFilter = useRef(null);
     const toEverything = () => {

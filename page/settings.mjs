@@ -67,7 +67,7 @@
   function netStatus(net) {
     if (!net?.fresh) return "Checking StashNet…";
     if (net.problems?.all) return readyProblem(net.problems.all);
-    return ["search", "faces"].some((need) => net.problems?.[need]) ? "StashNet is ready. Settings it can't run yet say why." : "StashNet is ready.";
+    return ["search", "faces"].some((need) => net.problems?.[need]) ? "StashNet is installed. Settings it can't run yet say what's missing." : "StashNet is ready.";
   }
 
   function MlNote({ net }) {
