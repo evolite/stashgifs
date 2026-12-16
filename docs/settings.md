@@ -71,7 +71,7 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 | Female | Shows female performers. | On |
 | Other | Shows trans, intersex and non-binary performers. Performers with no gender set always show. ML performer suggestions skip performers who aren't shown. | On |
 | Also show tags from: the marker's scene | Marker posts also show their scene's tags, after their own. | Off |
-| Also show tags from: performers | Posts also show their performers' tags, after their own. | Off |
+| Also show tags from: performers | Posts also show their performers' tags, after their own. Turn these on only if your tags are set up for it: a scene's tags show on every marker in it and a performer's tags on every post they're in, so posts can show tags that don't fit what's on screen. | Off |
 
 ### Suggestions
 
