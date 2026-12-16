@@ -11,6 +11,16 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.2.1] - 2026-12-16
+
+### Highlights
+
+- Saved filters that use Organized, Orientation, Is missing and similar fields load again
+
+### Bug Fixes
+
+- Saved-filter feeds that use Organized, Performer favorite, Interactive, Has markers, Is missing, Orientation or Duplicated load instead of failing with "Couldn't load more posts".
+
 ## [11.2.0] - 2026-12-16
 
 ### Highlights

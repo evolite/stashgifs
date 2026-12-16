@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.2.0","items":["The GIFs page opens with Stash's menu by default (full screen is still a choice in Settings → Display → Open)","The settings window keeps one height, with even text and a blurred page behind it","Shortcuts are shown in columns when there's room"]};
+  const WHATS_NEW = {"version":"11.2.1","items":["Saved filters that use Organized, Orientation, Is missing and similar fields load again"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
