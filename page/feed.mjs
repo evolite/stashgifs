@@ -931,7 +931,12 @@
       if (!passed) setUnplayable((was) => (was.has(key) ? was : new Set(was).add(key)));
     }, []);
     const limit = hd ? Number(settings.maxResolution) || 0 : 480;
-    useEffect(() => setUnplayable(new Set()), [limit]);
+    useEffect(() => setUnplayable((was) => {
+      if (was.size === 0) return was;
+      const list = itemsRef.current;
+      const at = list.findIndex((post) => post.key === activeRef.current);
+      return new Set([...was].filter((key) => list.findIndex((post) => post.key === key) < at));
+    }), [limit]);
     const activeRef = useRef(active);
     activeRef.current = active;
     const togglePause = useCallback(() => setPausedId((id) => (id === activeRef.current ? null : activeRef.current)), []);
