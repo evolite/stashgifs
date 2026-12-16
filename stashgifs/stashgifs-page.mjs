@@ -3938,6 +3938,8 @@
       .sort((a, b) => a.rank - b.rank || a.order - b.order).slice(0, count).map(({ entry }) => entry);
   }
 
+  const SAVED_SECTIONS = new Set(["Favorites and saved", "Saved"]);
+
   function useSuggestions(client, text) {
     const [found, setFound] = useState({ text: null, tags: [], performers: [], studios: [] });
     useEffect(() => {
@@ -4081,12 +4083,6 @@
     const savedOptions = hidden("saved") ? [] : saved
       .filter((entry) => !q || entry.name.toLowerCase().includes(needle))
       .map((entry) => ({ kind: "saved", key: entry.key, label: entry.name, icon: entry.icon }));
-    if (!q) {
-      if (!hidden("saved")) sections.push(["Favorites and saved", [{ kind: "favorites", label: "Favorites", icon: Solid.faHeart, on: selected.favorites }, ...savedOptions]]);
-    } else {
-      if (savedOptions.length > 0) sections.push(["Saved", savedOptions]);
-      if (visual) sections.push(["Visual search", [{ kind: "find", text: q, label: `Find “${q}”`, icon: Solid.faWandMagicSparkles }]]);
-    }
     if (found.text === q) {
       const tags = hidden("tags") ? [] : entities("tag", found.tags, Solid.faTag);
       const performers = hidden("performers") ? [] : entities("performer", found.performers);
@@ -4095,6 +4091,12 @@
       if (q && tags.length > 0) sections.push(["Tags", tags]);
       if (q && performers.length > 0) sections.push(["Performers", performers]);
       if (q && studios.length > 0) sections.push(["Studios", studios]);
+    }
+    if (!q) {
+      if (!hidden("saved")) sections.push(["Favorites and saved", [{ kind: "favorites", label: "Favorites", icon: Solid.faHeart, on: selected.favorites }, ...savedOptions]]);
+    } else {
+      if (savedOptions.length > 0) sections.push(["Saved", savedOptions]);
+      if (visual) sections.push(["Visual search", [{ kind: "find", text: q, label: `Find “${q}”`, icon: Solid.faWandMagicSparkles }]]);
     }
     if (titles.length > 0) {
       sections.push(["Marker titles", titles.map((title) => ({
@@ -4140,7 +4142,8 @@
         onKeyDown,
       }),
       showMenu && h("div", { id: listId, role: "listbox", "aria-label": "Search results", className: "dropdown-menu show sg-search-menu sg-glass", onMouseDown: (event) => event.preventDefault() },
-        sections.map(([title, list]) => h(React.Fragment, { key: title },
+        sections.map(([title, list], at) => h(React.Fragment, { key: title },
+          at > 0 && SAVED_SECTIONS.has(title) && h("div", { className: "dropdown-divider", role: "separator" }),
           h("h6", { className: "dropdown-header", role: "presentation" }, title),
           list.map((option) => {
             index += 1;

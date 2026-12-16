@@ -687,6 +687,7 @@ body.sg-reel-full {
   color: var(--sg-muted);
 }
 .sg-search-menu .dropdown-header:first-child { padding-top: 0.3rem; }
+.sg-search-menu .dropdown-divider { margin: 0.35rem 0.65rem; border-top-color: var(--sg-line); }
 .sg-search-menu .dropdown-item {
   padding: 0.4rem 0.65rem;
   border-radius: var(--sg-radius-item);
