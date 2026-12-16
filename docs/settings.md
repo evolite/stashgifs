@@ -25,7 +25,7 @@ Open them with the gear button in the top bar. They're saved in Stash. Use the s
 
 | Setting | What it does | Default |
 |---|---|---|
-| Video quality | HD plays full scenes from Stash. Preview clips load fastest. Choose Preview clips, HD, or HD up to 4K, 1080p, 720p or 480p. | HD |
+| Video quality | Original plays full scenes from Stash at their own resolution. Preview clips load fastest. Choose Preview clips, Original, or HD up to 4K, 1080p, 720p or 480p (Stash converts larger videos, so they take a few seconds to start). | Original |
 | Start with sound | Posts play with sound when the page opens. If the browser blocks sound, they start muted. | Off |
 | Watch history | Updates play count and resume time in Stash. | On |
 
