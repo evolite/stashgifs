@@ -74,7 +74,8 @@
     const answer = await askStashNet(client, {
       mode: "similar", item, types: ["marker", "image"], limit: TAG_LOOKALIKES, offset: 0, ...(frame ? { image: jpegOf(frame, 0.8) } : {}),
     });
-    const hits = (answer?.results || []).filter((hit) => hit.type === "marker" || hit.type === "image");
+    const self = (hit) => hit.type === item.type && String(hit.id) === String(item.id);
+    const hits = (answer?.results || []).filter((hit) => (hit.type === "marker" || hit.type === "image") && !self(hit));
     if (hits.length === 0) return [];
     const markers = hits.filter((hit) => hit.type === "marker").map((hit) => hit.id);
     const images = hits.filter((hit) => hit.type === "image").map((hit) => hit.id);
