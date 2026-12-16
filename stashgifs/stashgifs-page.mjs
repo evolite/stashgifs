@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.5.2","items":["Watching a post adds to its scene's play time and play count in Stash again","Settings → Advanced: show scene and performer tags on posts, and hide posts by them"]};
+  const WHATS_NEW = {"version":"11.6.0","items":["Video quality now limits every scene post: Preview clips plays scenes at 480p, and HD limits never fall back to the original file","Settings → Open on phones: the GIFs page opens full screen on phones by default"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
@@ -26,6 +26,7 @@
     image: (id) => `/images/${id}`,
     performer: (id) => `/performers/${id}`,
     studio: (id) => `/studios/${id}`,
+    tag: (id) => `/tags/${id}`,
     performerImage: (id, fallback = false) => `/performer/${id}/image${fallback ? "?default=true" : ""}`,
   };
   const stashBoxUrl = (origin, kind, id) => `${origin}/${kind}/${encodeURIComponent(id)}`;
@@ -2967,25 +2968,54 @@
   const HOVER_CARDS = {
     performer: { query: "useFindPerformerQuery", field: "findPerformer", card: "PerformerCard", prop: "performer" },
     studio: { query: "useFindStudioQuery", field: "findStudio", card: "StudioCard", prop: "studio" },
+    tag: { query: "useFindTagQuery", field: "findTag", card: TagHoverCard, prop: "tag", loading: "sg-tag-card sg-hover-card-loading" },
   };
+
+  const TAG_COUNTS = [["scene_count", Solid.faPlayCircle, "scenes"], ["image_count", Solid.faImage, "images"], ["scene_marker_count", Solid.faMapMarkerAlt, "markers"]];
+
+  function TagHoverCard({ tag }) {
+    const intl = useIntl();
+    const prefs = useStashPrefs();
+    const numberFormat = prefs.abbreviate ? { notation: "compact", maximumFractionDigits: 1 } : {};
+    const image = realImage(tag.image_path);
+    const counts = TAG_COUNTS.filter(([field]) => tag[field] > 0);
+    return h(Link, { to: stashPath.tag(tag.id), className: "sg-tag-card" },
+      h("span", { className: image ? "sg-tag-card-picture" : "sg-tag-card-picture sg-tag-card-blank" },
+        image ? h("img", { src: image, alt: "" }) : h(Icon, { icon: Solid.faTag })),
+      h("span", { className: "sg-tag-card-name", title: tag.name }, tag.name),
+      counts.length > 0 && h("span", { className: "sg-tag-card-counts" }, counts.map(([field, icon, noun]) => {
+        const value = intl ? intl.formatNumber(tag[field], numberFormat) : Number(tag[field]).toLocaleString(undefined, numberFormat);
+        return h("span", { key: field, title: `${value} ${noun}` }, h(Icon, { icon }), value);
+      })));
+  }
 
   function HoverCardContent({ kind, id }) {
     const spec = HOVER_CARDS[kind];
     const { data } = api.GQL[spec.query]({ variables: { id } });
-    const Card = component(spec.card);
+    const Card = typeof spec.card === "string" ? component(spec.card) : spec.card;
     const item = data?.[spec.field];
-    if (!item || !Card) return h("div", { className: "tag-popover-card-placeholder sg-hover-card-loading" });
+    if (!item || !Card) return h("div", { className: spec.loading ?? "tag-popover-card-placeholder sg-hover-card-loading" });
+    if (typeof spec.card !== "string") return h(Card, { [spec.prop]: item });
     return h("div", { className: "tag-popover-card sg-hover-card" }, h(Card, { [spec.prop]: item, zoomIndex: 0 }));
   }
 
-  function HoverCard({ kind, id, children }) {
+  function HoverCard({ kind, id, className = "sg-hover", children }) {
     const HoverPopover = component("HoverPopover");
     const spec = HOVER_CARDS[kind];
     if (!HoverPopover || !id || typeof api.GQL?.[spec.query] !== "function") return children;
     return h(HoverPopover, {
-      className: "sg-hover", placement: "top", enterDelay: 500, leaveDelay: 100,
+      className, placement: "top", enterDelay: 500, leaveDelay: 100,
       content: h(HoverCardContent, { kind, id }),
     }, children);
+  }
+
+  const TAG_LINKS = { scene: "makeTagScenesUrl", image: "makeTagImagesUrl", scene_marker: "makeTagSceneMarkersUrl" };
+
+  function TagChip({ tag, linkType }) {
+    const makeUrl = api.utils?.NavUtils?.[TAG_LINKS[linkType] ?? "makeTagScenesUrl"];
+    const to = makeUrl ? makeUrl(tag) : stashPath.tag(tag.id);
+    return h(Badge, { className: "tag-item tag-link", variant: "secondary", "data-sort-name": tag.name },
+      h(Link, { to }, h(HoverCard, { kind: "tag", id: tag.id, className: null }, tag.name)));
   }
 
   function PerformerBadge({ performer, date, showAge, tiers, onFilter, dropped = false }) {
@@ -3455,7 +3485,6 @@
     actions.current.set(post.key, { addO, toggleFavorite, similar, rate, toggleEdit, seekBy });
     useEffect(() => () => actions.current.delete(post.key), [actions, post.key]);
 
-    const TagLink = component("TagLink");
     const ownTagIds = new Set(tags.map((tag) => String(tag.id)));
     const kept = (tag) => adopted.has(String(tag.id)) && ownTagIds.has(String(tag.id));
     const shownTags = postTags(post, tags, display, favoriteId).filter((tag) => !kept(tag));
@@ -3467,8 +3496,7 @@
     const suggesting = tagsLooking || Array.isArray(suggestedTags);
     const tagSearchHidden = display.tagSuggest && display.hideTagSearch && canSimilar;
     const tagChip = (tag, added = false) => h("span", { key: tag.id, className: added ? "sg-tag sg-added" : "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag) },
-      TagLink ? h(TagLink, { tag, linkType: post.tagLinkType })
-        : h(Badge, { className: "tag-item", variant: "secondary" }, tag.name));
+      h(TagChip, { tag, linkType: post.tagLinkType }));
     const suggestions = h(SuggestedTags, {
       looking: tagsLooking, paused, tags: newTags, renderAdded: (tag) => tagChip(tag, true), divided: shownTags.length > 0,
       onAdd: (tag) => {

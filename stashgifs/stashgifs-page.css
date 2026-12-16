@@ -37,6 +37,8 @@
   --sg-glass-bg: color-mix(in srgb, var(--sg-surface) 88%, transparent);
   --sg-glass-blur: blur(12px);
   --sg-glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --sg-card-strip: color-mix(in srgb, var(--sg-surface) 75%, var(--sg-black));
+  --sg-tag-card: 128px;
   --sg-tour-ring: color-mix(in srgb, var(--sg-accent) 55%, transparent);
   --sg-tour-shadow: var(--sg-glass-shadow), 0 0 28px color-mix(in srgb, var(--sg-accent) 30%, transparent);
   --sg-pill-height: 36px;
@@ -2021,6 +2023,75 @@ body.sg-reel-open .hover-popover-content :is(.tag-popover-card-placeholder, .sg-
   background: var(--sg-glass-bg);
   backdrop-filter: var(--sg-glass-blur);
   box-shadow: var(--sg-glass-shadow);
+}
+
+body.sg-reel-open .hover-popover-content .sg-tag-card {
+  display: flex;
+  flex-direction: column;
+  width: var(--sg-tag-card);
+  overflow: hidden;
+  border: 1px solid var(--sg-line);
+  border-radius: var(--sg-radius);
+  background: var(--sg-surface);
+  box-shadow: var(--sg-glass-shadow);
+  color: var(--sg-text);
+  text-align: center;
+  text-decoration: none;
+}
+
+body.sg-reel-open .hover-popover-content .sg-tag-card-picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--sg-tag-card) / 2);
+  font-size: 1.5rem;
+  color: var(--sg-muted);
+}
+
+body.sg-reel-open .hover-popover-content .sg-tag-card-blank { background: var(--sg-card-strip); }
+
+body.sg-reel-open .hover-popover-content .sg-tag-card-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+body.sg-reel-open .hover-popover-content .sg-tag-card-name {
+  overflow: hidden;
+  padding: 0.4rem 0.6rem 0;
+  font-size: var(--sg-meta-size);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+body.sg-reel-open .hover-popover-content .sg-tag-card-counts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem 0.5rem;
+  padding: 0.2rem 0.4rem 0;
+  color: var(--sg-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+body.sg-reel-open .hover-popover-content .sg-tag-card-counts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+body.sg-reel-open .hover-popover-content .sg-tag-card-counts .fa-icon { margin: 0; }
+
+body.sg-reel-open .hover-popover-content .sg-tag-card::after {
+  content: "";
+  height: 0.5rem;
+}
+
+body.sg-reel-open .hover-popover-content .sg-tag-card.sg-hover-card-loading {
+  width: var(--sg-tag-card);
+  min-height: calc(var(--sg-tag-card) - 1rem);
 }
 
 @media (prefers-reduced-motion: reduce) {

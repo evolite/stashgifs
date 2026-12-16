@@ -11,6 +11,24 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.6.0] - 2026-12-16
+
+### Highlights
+
+- Video quality now limits every scene post: Preview clips plays scenes at 480p, and HD limits never fall back to the original file
+- Settings → Open on phones: the GIFs page opens full screen on phones by default
+
+### Features
+
+- Open on phones setting, full screen by default
+
+### Bug Fixes
+
+- Preview clips played scene snippets and short-form posts at full size (often 4K); they now play at 480p
+- With an HD up to … limit, a scene above it no longer falls back to the original file when its transcode fails
+- Who's this? is centred on phones, also under Rounded Yellow and Slashdir
+- Studio and performer hover cards are the same size as Stash's own, with the studio logo fitting its card
+
 ## [11.5.2] - 2026-12-16
 
 ### Highlights
