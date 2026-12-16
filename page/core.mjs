@@ -99,7 +99,7 @@
     imageUpdate(input: { id: $id, performer_ids: $performers }) { id ${PERFORMER_FIELDS} }
   }`);
   const SAVED_FILTER = gql(`query StashGifsSavedFilter($id: ID!) {
-    findSavedFilter(id: $id) { id name mode object_filter find_filter { q sort direction } }
+    findSavedFilter(id: $id) { id name mode object_filter find_filter { q page per_page sort direction } }
   }`);
   const PLUGIN_CONFIG = gql(`query StashGifsConfig { configuration { plugins } }`);
   const CONFIGURE = gql(`mutation StashGifsConfigure($input: Map!) { configurePlugin(plugin_id: "stashgifs", input: $input) }`);
@@ -179,7 +179,7 @@
     const timer = useRef(null);
     useEffect(() => {
       let live = true;
-      client.query({ query: PLUGIN_CONFIG, fetchPolicy: "network-only" })
+      client.query({ query: PLUGIN_CONFIG, fetchPolicy: "no-cache" })
         .then((result) => {
           const stored = result.data.configuration.plugins?.stashgifs;
           if (!live || !stored?.settings || typeof stored.settings !== "object") return;
@@ -197,7 +197,7 @@
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
       clearTimeout(timer.current);
       timer.current = setTimeout(() => {
-        client.query({ query: PLUGIN_CONFIG, fetchPolicy: "network-only" })
+        client.query({ query: PLUGIN_CONFIG, fetchPolicy: "no-cache" })
           .then((result) => result.data.configuration.plugins?.stashgifs || {})
           .then((stored) => {
             const input = {

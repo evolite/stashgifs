@@ -101,7 +101,7 @@
     imageUpdate(input: { id: $id, performer_ids: $performers }) { id ${PERFORMER_FIELDS} }
   }`);
   const SAVED_FILTER = gql(`query StashGifsSavedFilter($id: ID!) {
-    findSavedFilter(id: $id) { id name mode object_filter find_filter { q sort direction } }
+    findSavedFilter(id: $id) { id name mode object_filter find_filter { q page per_page sort direction } }
   }`);
   const PLUGIN_CONFIG = gql(`query StashGifsConfig { configuration { plugins } }`);
   const CONFIGURE = gql(`mutation StashGifsConfigure($input: Map!) { configurePlugin(plugin_id: "stashgifs", input: $input) }`);
@@ -181,7 +181,7 @@
     const timer = useRef(null);
     useEffect(() => {
       let live = true;
-      client.query({ query: PLUGIN_CONFIG, fetchPolicy: "network-only" })
+      client.query({ query: PLUGIN_CONFIG, fetchPolicy: "no-cache" })
         .then((result) => {
           const stored = result.data.configuration.plugins?.stashgifs;
           if (!live || !stored?.settings || typeof stored.settings !== "object") return;
@@ -199,7 +199,7 @@
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
       clearTimeout(timer.current);
       timer.current = setTimeout(() => {
-        client.query({ query: PLUGIN_CONFIG, fetchPolicy: "network-only" })
+        client.query({ query: PLUGIN_CONFIG, fetchPolicy: "no-cache" })
           .then((result) => result.data.configuration.plugins?.stashgifs || {})
           .then((stored) => {
             const input = {
@@ -2284,6 +2284,7 @@
         setDone(finished);
         perf(`${feed.key} page of ${next.length} loaded in ${Math.round(performance.now() - started)} ms`);
       } catch (e) {
+        console.error("StashGifs: couldn't load posts", e);
         if (state.current === current) setError(e?.name === "ApolloError" || e instanceof TypeError || !(e instanceof Error) ? "Couldn't load more posts. Check that Stash is running, then try again." : e.message);
       } finally {
         current.busy = false;
@@ -2508,7 +2509,8 @@
         else if (event.key === "e" && current) current.toggleEdit();
         else if (event.key === "b" && current?.toggleBookmark) current.toggleBookmark();
         else if (event.key === "s" && current && canSimilar) current.similar();
-        else if (/^[0-9]$/.test(event.key) && current) current.rate(event.key === "0" ? 100 : Number(event.key) * 10);
+        else if (/^[0-9]$/.test(event.key) && current && ratingType === "decimal") current.rate(event.key === "0" ? 100 : Number(event.key) * 10);
+        else if (/^[1-5]$/.test(event.key) && current) current.rate(Number(event.key) * 20);
         else return;
         event.preventDefault();
       };
@@ -2536,37 +2538,13 @@
       !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));
   }
 
-  const STAR_COUNT = 10;
-  const STAR_FILLED = Solid.faStar.icon[4];
-
-  const starsOf = (value100) => (value100 == null ? 0 : Math.ceil(value100 * STAR_COUNT / 50) / 2);
-
-  function StarRating({ value100, onChange }) {
-    const committed = starsOf(value100);
-    const [hover, setHover] = useState(null);
-    const shown = hover ?? committed;
-    const pick = (event, index) => {
-      const rect = event.currentTarget.getBoundingClientRect();
-      return rect.width > 0 && event.clientX - rect.left < rect.width / 2 ? index + 0.5 : index + 1;
-    };
-    const rate = (stars) => {
-      const next = Math.round(stars / STAR_COUNT * 100);
-      onChange(value100 != null && next === Math.round(value100) ? null : next);
-    };
-    return h("div", { className: "sg-stars", onMouseLeave: () => setHover(null), role: "group", "aria-label": "Rating" },
-      Array.from({ length: STAR_COUNT }, (_, index) => {
-        const fill = shown >= index + 1 ? "full" : shown >= index + 0.5 ? "half" : "empty";
-        return h("button", {
-          key: index, type: "button", className: `sg-star sg-star-${fill}`,
-          "aria-label": `Rate ${index + 1} star${index ? "s" : ""}`,
-          onMouseMove: (event) => setHover(pick(event, index)),
-          onClick: (event) => rate(pick(event, index)),
-        }, h("svg", { viewBox: "0 -40 576 540", "aria-hidden": "true" },
-          h("path", { d: STAR_FILLED, className: "sg-star-back" }),
-          h("path", { d: STAR_FILLED, className: "sg-star-front" })));
-      }),
-      h("span", { className: "sg-stars-number" }, shown > 0 ? String(shown) : ""));
-  }
+  const STAR_STEPS = { full: 1, half: 0.5, quarter: 0.25, tenth: 0.1 };
+  const ratingShown = (value100, options) => {
+    if (value100 == null || value100 <= 0) return "";
+    if (options?.type === "decimal") return String(Number((value100 / 10).toFixed(1)));
+    const step = STAR_STEPS[String(options?.starPrecision || "full").toLowerCase()] ?? 1;
+    return String(Number((Math.round(value100 / 20 / step) * step).toFixed(2)));
+  };
 
   const Regular = api.libraries.FontAwesomeRegular;
   const SWEAT_DROPS = "M22.855.758L7.875 7.024l12.537 9.733c2.633 2.224 6.377 2.937 9.77 1.518c4.826-2.018 7.096-7.576 5.072-12.413C33.232 1.024 27.68-1.261 22.855.758zm-9.962 17.924L2.05 10.284L.137 23.529a7.993 7.993 0 0 0 2.958 7.803a8.001 8.001 0 0 0 9.798-12.65zm15.339 7.015l-8.156-4.69l-.033 9.223c-.088 2 .904 3.98 2.75 5.041a5.462 5.462 0 0 0 7.479-2.051c1.499-2.644.589-6.013-2.04-7.523z";
@@ -2664,19 +2642,21 @@
   function RatingButton({ value100, onChange }) {
     const [open, setOpen] = useState(false);
     const target = useRef(null);
-    const stars = starsOf(value100);
+    const options = useStashConfiguration().data?.configuration?.ui?.ratingSystemOptions;
+    const RatingSystem = component("RatingSystem");
+    const shown = ratingShown(value100, options);
     const choose = (next) => {
       onChange(next);
       setOpen(false);
     };
     return h(React.Fragment, null,
       h(Button, {
-        ref: target, variant: "secondary", className: `sg-round sg-rate${stars > 0 ? " sg-on" : ""}`,
-        onClick: () => setOpen((was) => !was), title: "Rate (1–9, 0)", "aria-label": "Rate", "aria-expanded": String(open),
-      }, h(AppIcon, { icon: stars > 0 ? Solid.faStar : Regular.faStar }), h("span", { className: "sg-count" }, stars > 0 ? String(stars) : "")),
+        ref: target, variant: "secondary", className: `sg-round sg-rate${shown ? " sg-on" : ""}`,
+        onClick: () => setOpen((was) => !was), title: options?.type === "decimal" ? "Rate (1–9, 0)" : "Rate (1–5)", "aria-label": "Rate", "aria-expanded": String(open),
+      }, h(AppIcon, { icon: shown ? Solid.faStar : Regular.faStar }), h("span", { className: "sg-count" }, shown)),
       h(Overlay, { target: target.current, show: open, placement: "left", rootClose: true, onHide: () => setOpen(false) },
         (props) => h(Popover, { ...props, id: "sg-rating-popover", className: "sg-rating-popover sg-glass" },
-          h(Popover.Content, null, h(StarRating, { value100, onChange: choose })))));
+          h(Popover.Content, null, RatingSystem && h(RatingSystem, { value: value100 ?? null, onSetRating: choose })))));
   }
 
   function ageOf(birthdate, date) {
@@ -3501,7 +3481,7 @@
   const SHORTCUTS = [
     ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"], ["P N / P P", "Next / previous post"]]],
     ["Play", [["Space / Enter", "Play / pause"], ["M", "Mute / unmute"], ["← / →", "Seek 10 seconds"], ["Shift + ← / →", "Seek 5 seconds"], ["Ctrl + ← / →", "Seek 1 minute"]]],
-    ["Post", [["F", "Favorite"], ["B", "Bookmark"], ["O", "Add to o-count"], ["1-9, 0", "Rate (0 = 10)"], ["R + rating", "Rate the Stash way (R 7 5 = 7.5)"], ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
+    ["Post", [["F", "Favorite"], ["B", "Bookmark"], ["O", "Add to o-count"], ["1-5", "Rate in stars (decimal ratings: 1-9, 0 = 10)"], ["R + rating", "Rate the Stash way (R 7 5 = 7.5)"], ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
     ["Page", [["A", "Auto-scroll"], ["H", "HD"], [",", "Full screen"], ["Esc", "Leave full screen"], ["/", "Search"]]],
   ];
 

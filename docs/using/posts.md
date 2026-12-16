@@ -13,7 +13,7 @@ Each post has buttons on the right and info at the bottom.
 | More like this (wand) | Fills the feed with posts that look like this one. Needs [ML](ml.md). | <kbd>S</kbd> |
 | Views (eye) | How many times it was played. | |
 | O-count (drops) | Adds one to the O-count. | <kbd>O</kbd> |
-| Rating (star) | Rate in half stars. | <kbd>1</kbd>-<kbd>9</kbd>, <kbd>0</kbd> (0 = 10) |
+| Rating (star) | Rate the way your Stash rates (Settings → Interface → Rating system: stars or decimal). | <kbd>1</kbd>-<kbd>5</kbd> stars; with decimal ratings <kbd>1</kbd>-<kbd>9</kbd>, <kbd>0</kbd> (0 = 10) |
 | Sound (speaker) | Sound on or off. Hover for volume. | <kbd>M</kbd> |
 | Open in Stash | Opens the scene or image in Stash. | |
 

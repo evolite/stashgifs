@@ -9,7 +9,7 @@
   const SHORTCUTS = [
     ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"], ["P N / P P", "Next / previous post"]]],
     ["Play", [["Space / Enter", "Play / pause"], ["M", "Mute / unmute"], ["← / →", "Seek 10 seconds"], ["Shift + ← / →", "Seek 5 seconds"], ["Ctrl + ← / →", "Seek 1 minute"]]],
-    ["Post", [["F", "Favorite"], ["B", "Bookmark"], ["O", "Add to o-count"], ["1-9, 0", "Rate (0 = 10)"], ["R + rating", "Rate the Stash way (R 7 5 = 7.5)"], ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
+    ["Post", [["F", "Favorite"], ["B", "Bookmark"], ["O", "Add to o-count"], ["1-5", "Rate in stars (decimal ratings: 1-9, 0 = 10)"], ["R + rating", "Rate the Stash way (R 7 5 = 7.5)"], ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
     ["Page", [["A", "Auto-scroll"], ["H", "HD"], [",", "Full screen"], ["Esc", "Leave full screen"], ["/", "Search"]]],
   ];
 

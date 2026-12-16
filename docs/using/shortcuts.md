@@ -27,7 +27,7 @@ Also listed in the page's settings.
 | <kbd>F</kbd> | Favorite |
 | <kbd>B</kbd> | Bookmark |
 | <kbd>O</kbd> | Add to o-count |
-| <kbd>1-9, 0</kbd> | Rate (0 = 10) |
+| <kbd>1-5</kbd> | Rate in stars (with decimal ratings: <kbd>1-9, 0</kbd>, 0 = 10) |
 | <kbd>R + rating</kbd> | Rate the Stash way (R 7 5 = 7.5) |
 | <kbd>R `</kbd> | Clear the rating |
 | <kbd>E</kbd> | Edit tags and performers |

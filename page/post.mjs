@@ -1,34 +1,10 @@
-  const STAR_COUNT = 10;
-  const STAR_FILLED = Solid.faStar.icon[4];
-
-  const starsOf = (value100) => (value100 == null ? 0 : Math.ceil(value100 * STAR_COUNT / 50) / 2);
-
-  function StarRating({ value100, onChange }) {
-    const committed = starsOf(value100);
-    const [hover, setHover] = useState(null);
-    const shown = hover ?? committed;
-    const pick = (event, index) => {
-      const rect = event.currentTarget.getBoundingClientRect();
-      return rect.width > 0 && event.clientX - rect.left < rect.width / 2 ? index + 0.5 : index + 1;
-    };
-    const rate = (stars) => {
-      const next = Math.round(stars / STAR_COUNT * 100);
-      onChange(value100 != null && next === Math.round(value100) ? null : next);
-    };
-    return h("div", { className: "sg-stars", onMouseLeave: () => setHover(null), role: "group", "aria-label": "Rating" },
-      Array.from({ length: STAR_COUNT }, (_, index) => {
-        const fill = shown >= index + 1 ? "full" : shown >= index + 0.5 ? "half" : "empty";
-        return h("button", {
-          key: index, type: "button", className: `sg-star sg-star-${fill}`,
-          "aria-label": `Rate ${index + 1} star${index ? "s" : ""}`,
-          onMouseMove: (event) => setHover(pick(event, index)),
-          onClick: (event) => rate(pick(event, index)),
-        }, h("svg", { viewBox: "0 -40 576 540", "aria-hidden": "true" },
-          h("path", { d: STAR_FILLED, className: "sg-star-back" }),
-          h("path", { d: STAR_FILLED, className: "sg-star-front" })));
-      }),
-      h("span", { className: "sg-stars-number" }, shown > 0 ? String(shown) : ""));
-  }
+  const STAR_STEPS = { full: 1, half: 0.5, quarter: 0.25, tenth: 0.1 };
+  const ratingShown = (value100, options) => {
+    if (value100 == null || value100 <= 0) return "";
+    if (options?.type === "decimal") return String(Number((value100 / 10).toFixed(1)));
+    const step = STAR_STEPS[String(options?.starPrecision || "full").toLowerCase()] ?? 1;
+    return String(Number((Math.round(value100 / 20 / step) * step).toFixed(2)));
+  };
 
   const Regular = api.libraries.FontAwesomeRegular;
   const SWEAT_DROPS = "M22.855.758L7.875 7.024l12.537 9.733c2.633 2.224 6.377 2.937 9.77 1.518c4.826-2.018 7.096-7.576 5.072-12.413C33.232 1.024 27.68-1.261 22.855.758zm-9.962 17.924L2.05 10.284L.137 23.529a7.993 7.993 0 0 0 2.958 7.803a8.001 8.001 0 0 0 9.798-12.65zm15.339 7.015l-8.156-4.69l-.033 9.223c-.088 2 .904 3.98 2.75 5.041a5.462 5.462 0 0 0 7.479-2.051c1.499-2.644.589-6.013-2.04-7.523z";
@@ -126,19 +102,21 @@
   function RatingButton({ value100, onChange }) {
     const [open, setOpen] = useState(false);
     const target = useRef(null);
-    const stars = starsOf(value100);
+    const options = useStashConfiguration().data?.configuration?.ui?.ratingSystemOptions;
+    const RatingSystem = component("RatingSystem");
+    const shown = ratingShown(value100, options);
     const choose = (next) => {
       onChange(next);
       setOpen(false);
     };
     return h(React.Fragment, null,
       h(Button, {
-        ref: target, variant: "secondary", className: `sg-round sg-rate${stars > 0 ? " sg-on" : ""}`,
-        onClick: () => setOpen((was) => !was), title: "Rate (1–9, 0)", "aria-label": "Rate", "aria-expanded": String(open),
-      }, h(AppIcon, { icon: stars > 0 ? Solid.faStar : Regular.faStar }), h("span", { className: "sg-count" }, stars > 0 ? String(stars) : "")),
+        ref: target, variant: "secondary", className: `sg-round sg-rate${shown ? " sg-on" : ""}`,
+        onClick: () => setOpen((was) => !was), title: options?.type === "decimal" ? "Rate (1–9, 0)" : "Rate (1–5)", "aria-label": "Rate", "aria-expanded": String(open),
+      }, h(AppIcon, { icon: shown ? Solid.faStar : Regular.faStar }), h("span", { className: "sg-count" }, shown)),
       h(Overlay, { target: target.current, show: open, placement: "left", rootClose: true, onHide: () => setOpen(false) },
         (props) => h(Popover, { ...props, id: "sg-rating-popover", className: "sg-rating-popover sg-glass" },
-          h(Popover.Content, null, h(StarRating, { value100, onChange: choose })))));
+          h(Popover.Content, null, RatingSystem && h(RatingSystem, { value: value100 ?? null, onSetRating: choose })))));
   }
 
   function ageOf(birthdate, date) {

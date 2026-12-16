@@ -674,6 +674,7 @@
         setDone(finished);
         perf(`${feed.key} page of ${next.length} loaded in ${Math.round(performance.now() - started)} ms`);
       } catch (e) {
+        console.error("StashGifs: couldn't load posts", e);
         if (state.current === current) setError(e?.name === "ApolloError" || e instanceof TypeError || !(e instanceof Error) ? "Couldn't load more posts. Check that Stash is running, then try again." : e.message);
       } finally {
         current.busy = false;
@@ -898,7 +899,8 @@
         else if (event.key === "e" && current) current.toggleEdit();
         else if (event.key === "b" && current?.toggleBookmark) current.toggleBookmark();
         else if (event.key === "s" && current && canSimilar) current.similar();
-        else if (/^[0-9]$/.test(event.key) && current) current.rate(event.key === "0" ? 100 : Number(event.key) * 10);
+        else if (/^[0-9]$/.test(event.key) && current && ratingType === "decimal") current.rate(event.key === "0" ? 100 : Number(event.key) * 10);
+        else if (/^[1-5]$/.test(event.key) && current) current.rate(Number(event.key) * 20);
         else return;
         event.preventDefault();
       };
