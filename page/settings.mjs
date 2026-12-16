@@ -132,6 +132,7 @@
             "Play counts after 3 s, or Stash's minimum play %",
             "Markers: play time only, no play",
             "Paused or loading time: not counted",
+            "Images: not counted, Stash has no plays for them",
             "Off when Stash's Track activity is off",
           ] }),
         ]],
