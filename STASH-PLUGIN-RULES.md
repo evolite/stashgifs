@@ -34,7 +34,7 @@ How the GIFs page is built. It's a viewer: media first, controls floating over i
 - **Re-read the theme when stylesheets load**: theme CSS can arrive after the page starts.
 - **Square themes are valid**: a radius of 0 is a real value, not "missing".
 - **Fixed colours only where the theme can't apply**: white text and dark shading drawn over video, the red-to-green
-  match %, and the deliberate ML colour ring.
+  match %, and the ML look: its own fixed colours (no theme accent) on every ML item, the open ML search chip included.
 - **No hard-coded fonts.** Inherit the theme's typography.
 - **Scope every override** to the page's own classes. Never restyle `.btn`, `.card`, `.popover` etc. globally, and
   avoid `!important` fights with the theme.
