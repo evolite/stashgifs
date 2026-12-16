@@ -135,7 +135,7 @@
       h(Button, {
         variant: "secondary", className: `sg-round sg-rate${shown ? " sg-on" : ""}`,
         onClick: () => setOpen((was) => !was), title: options?.type === "decimal" ? "Rate (1–9, 0)" : "Rate (1–5)", "aria-label": "Rate", "aria-expanded": String(open),
-      }, h(AppIcon, { icon: shown ? Solid.faStar : Regular.faStar }), h("span", { className: "sg-count" }, shown)),
+      }, h(AppIcon, { icon: shown ? Solid.faStar : Regular.faStar }), h(Badge, { pill: true, variant: "primary", className: "sg-count" }, shown)),
       h("div", { className: `sg-side-pop sg-rate-pop sg-glass${open ? " sg-open" : ""}`, role: "dialog", "aria-label": "Rating" },
         RatingSystem && h(RatingSystem, { value: value100 ?? null, onSetRating: choose })));
   }
@@ -803,9 +803,9 @@
         canSimilar && h(Button, { variant: "secondary", className: "sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)", "aria-label": "More like this" },
           h(AppIcon, { icon: Solid.faWandMagicSparkles })),
         display.views && views != null && h(Button, { variant: "secondary", className: "sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} time${views === 1 ? "" : "s"}` },
-          h(AppIcon, { icon: Regular.faEye }), h("span", { className: "sg-count" }, number(views))),
+          h(AppIcon, { icon: Regular.faEye }), h(Badge, { pill: true, variant: "primary", className: "sg-count" }, views > 0 ? number(views) : "")),
         display.oCount && h(Button, { variant: "secondary", className: "sg-round sg-o", onClick: addO, title: "Add O (O)", "aria-label": "Add O" },
-          h(OCountIcon), h("span", { className: "sg-count" }, number(oCount))),
+          h(OCountIcon), h(Badge, { pill: true, variant: "primary", className: "sg-count" }, oCount > 0 ? number(oCount) : "")),
         display.rating && h(RatingButton, { value100: rating, onChange: rate }),
         playback && h("div", { className: "sg-side sg-volume" },
           h("div", { className: "sg-side-pop sg-volume-pop sg-glass" },

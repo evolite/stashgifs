@@ -535,15 +535,12 @@ body.sg-reel-full {
 .sg-reel-actions .sg-app-icon svg { width: var(--sg-action-icon); height: var(--sg-action-icon); }
 .sg-reel-actions .btn.sg-round .sg-count {
   position: absolute;
-  top: calc(50% + var(--sg-action-icon) / 2);
-  left: 0;
-  right: 0;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1;
-  text-align: center;
-  white-space: nowrap;
+  bottom: calc(50% + var(--sg-action-icon) / 2 - 0.45rem);
+  left: calc(50% + var(--sg-action-icon) / 2 - 0.55rem);
+  min-width: 1.1rem;
+  font-size: 0.6rem;
 }
+.sg-reel-actions .btn.sg-round .sg-count:empty { display: none; }
 
 .sg-progress {
   position: absolute;
