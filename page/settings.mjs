@@ -90,7 +90,7 @@
     const sw = (key, label, hint, fallback = false, extra = {}) => ({ key, label, hint, kind: "switch", fallback, ...extra });
     const row = (key, label, hint, render, extra = {}) => ({ key, label, hint, kind: "row", render, ...extra });
     const chips = (key, label, hint, items, extra = {}) => ({ key, label, hint, kind: "chips", items, ...extra });
-    const keptApart = (more = "") => h(React.Fragment, null, "Your tags need to be kept apart for this: tags about the whole scene on scenes, tags about the person on performers. ", more,
+    const keptApart = () => h(React.Fragment, null, "Your tags need to be kept apart for this: tags about the whole scene on scenes, tags about the person on performers. ",
       h("a", { href: "https://github.com/evolite/StashTagCleaner", target: "_blank", rel: "noopener noreferrer" }, "Stash Tag Cleaner"), " can do this for you.");
     const checking = !stashNet?.fresh;
     const gone = checking ? null : stashNet.problems?.all ?? null;
@@ -220,10 +220,10 @@
       ], h(ThemeNote)],
       ["Advanced", [
         ["Tags", [
-          chips("excludeAlso", "Excluded tags also checks", "",
+          chips("excludeAlso", "Excluded tags also checks", "Hides a marker when its scene has an excluded tag, and any post when one of its performers has one, not only posts tagged with it themselves.",
             [["excludeSceneTags", "The marker's scene tags", true], ["excludePerformerTags", "Performer tags", false]],
-            { warn: keptApart("An excluded tag on a scene then hides all its markers, and one on a performer hides every post they're in. ") }),
-          chips("showMoreTags", "Also show tags from", "Added after the post's own tags, skipping ones it already has. Only on the post: nothing changes in your Stash.",
+            { warn: keptApart() }),
+          chips("showMoreTags", "Also show tags from", "A marker also shows its scene's tags, and every post also shows its performers' tags, after its own. Each tag shows once, and nothing changes in your Stash.",
             [["showSceneTags", "The marker's scene", false], ["showPerformerTags", "Performers", false]],
             { warn: keptApart() }),
         ]],
