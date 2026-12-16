@@ -2009,6 +2009,7 @@ body.sg-reel-open .hover-popover-content .sg-hover-card-loading { width: 182px; 
 .sg-tour-count { color: var(--sg-muted); font-size: 0.8rem; }
 .sg-tour-text { margin: 0 0 0.85rem; font-size: 0.875rem; line-height: 1.45; }
 .sg-tour-lead { margin: 0; }
+.sg-tour-ask { margin: 0.75rem 0 0; padding-top: 0.6rem; border-top: 1px solid var(--sg-line); }
 .sg-tour-text strong { color: var(--sg-text); font-weight: 600; }
 .sg-tour-points { display: grid; gap: 0.4rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
 .sg-tour-points > li { display: flex; align-items: baseline; gap: 0.6rem; }

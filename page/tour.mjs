@@ -62,8 +62,7 @@
       { intro: true, icon: Solid.faHandSparkles, title: "Welcome to the new StashGifs", lead: "StashGifs now runs inside Stash.", points: [
         [Solid.faPuzzlePiece, ["Open it any time from ", bold("GIFs"), " in Stash's menu"]],
         [Solid.faFlask, [bold("Still in development"), ": if anything looks weird, report it on ", outLink(DISCOURSE_URL, "Discourse"), " or ", outLink(ISSUES_URL, "GitHub")]],
-      ], next: "Next" },
-      { intro: true, icon: Solid.faCompass, title: "Take a quick tour?", lead: "See the feeds, search, posts and settings in about a minute.", skip: "No", next: "Yes" },
+      ], note: h("p", { className: "sg-tour-ask" }, "Take a quick tour of the feeds, search, posts and settings? It takes about a minute."), skip: "No thanks", next: "Show me" },
       { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", lead: "Switch feeds here. Click the open tab again for a fresh shuffle.", points: [
         [Solid.faChevronDown, [bold("Your two feeds"), " come first: ▾ swaps or removes one, ＋ adds one"]],
         [Solid.faWandMagicSparkles, [bold("For you"), " picks with ML, when it's on"]],
