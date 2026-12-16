@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.7.0] - 2026-12-16
+
+### Bug Fixes
+
+- Rebuild the page from the committed parts
+
+## [11.6.0] - 2026-12-16
+
+### Bug Fixes
+
+- The Who's this? popup is centred on phones (equal side margins)
+- Studio and performer hover cards are Stash's popover size (240px), like its tag card
+- Hover cards are 200px, and the studio logo fits its card
+- Hover cards stay 200px with the name under the picture under Theme Switch's card snippets
+- Who's this? is centred on phones under Rounded Yellow and Slashdir
+- Video quality caps every scene post: Preview clips plays scenes at 480p, and a capped scene never falls back to the original file (#21)
+
+### Features
+
+- Open on phones setting, full screen by default
+
 ## [11.5.2] - 2026-12-16
 
 ### Bug Fixes
