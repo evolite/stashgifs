@@ -183,13 +183,18 @@
       settings.originalQuality = true;
       localStorage.setItem(HD_KEY, "true");
     }
+    if (!settings.feedsEmptied) {
+      delete settings.feeds;
+      delete settings.defaultFilter;
+      settings.feedsEmptied = true;
+    }
     return settings;
   }
 
   function firstSettings(fromStash) {
     if (fromStash && typeof fromStash === "object") return migrated(fromStash);
     const local = localSettings();
-    if (local.originalQuality) return local;
+    if (local.originalQuality && local.feedsEmptied) return local;
     const found = migrated(local);
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(found));
     return found;
@@ -207,11 +212,12 @@
           const stored = result.data.configuration.plugins?.stashgifs;
           if (!live || !stored?.settings || typeof stored.settings !== "object") return;
           const reset = !stored.settings.originalQuality;
+          const emptied = !stored.settings.feedsEmptied;
           const found = migrated(stored.settings);
           localStorage.setItem(SETTINGS_KEY, JSON.stringify(found));
           if (!reset && typeof stored.hdMode === "boolean") localStorage.setItem(HD_KEY, String(stored.hdMode));
           setSettings((old) => (sameJSON(old, found) ? old : found));
-          if (reset) save({});
+          if (reset || emptied) save({});
         })
         .catch(() => {})
         .finally(() => { if (live) setLoaded(true); });
