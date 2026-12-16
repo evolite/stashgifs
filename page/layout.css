@@ -411,7 +411,7 @@ body.sg-reel-full {
 .sg-reel-actions {
   position: absolute;
   right: 0.75rem;
-  bottom: 1.5rem;
+  bottom: 3.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
