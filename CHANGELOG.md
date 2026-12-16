@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.3.1] - 2026-12-16
+
+### Bug Fixes
+
+- With Stash Star Rater, its rating number is hidden in the rating panel like Stash's own, so the stars don't shift under the pointer while you pick
+- Edit mode closes on a click anywhere outside its fields, also beside them on the same row
+- Your feeds is first in Content, with a shorter hint; the footer drops "Saved in Stash"; switches, fields and chevrons each line up in one column in every row (task #58)
+- Settings keep a short note only where something isn't obvious from the name; the full explanations stay in the docs
+
+### Features
+
+- The search dropdown shows suggestions and matches first, then a line, then your favorites and saved searches
+
 ## [11.3.0] - 2026-12-16
 
 ### Bug Fixes
