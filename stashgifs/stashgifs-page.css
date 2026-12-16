@@ -335,7 +335,7 @@ body.sg-reel-full {
   color: var(--sg-on-video-soft);
 }
 
-.sg-panel-actions .btn.sg-icon-button:focus:not(:focus-visible) {
+.sg-panel-actions .btn.sg-icon-button:focus:not(:focus-visible, :hover) {
   color: var(--sg-on-video-soft);
   background: transparent;
   border-color: transparent;
