@@ -11,7 +11,7 @@ Install StashGifs from the Stash plugin index, then open the GIFs page.
 
 ## Open the GIFs page
 
-It opens full screen. Press <kbd>,</kbd> to show Stash's menu again. To change how it opens, set **Settings → Display → Open**.
+It opens with Stash's menu around the feed. Press <kbd>,</kbd> or the full-screen button to hide it. To change how it opens, set **Settings → Display → Open**.
 
 ## Take the tour
 
