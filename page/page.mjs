@@ -391,7 +391,7 @@
         .catch(() => {});
     }, [wantsFavorites, favoriteFeed, client]);
     const tabs = useMemo(() => (caps === undefined || savedFilters === undefined ? [] : feedTabs(feedSettings, caps.forYou, savedFilters, favoriteFeed)), [caps, feedSettings, savedFilters, favoriteFeed]);
-    const tabKey = chosen ?? tabs[0]?.key ?? null;
+    const tabKey = chosen ?? "all";
     useEffect(() => {
       if (!mlOn && (special?.kind === "similar" || special?.kind === "find")) setSpecial(null);
     }, [mlOn, special]);
@@ -401,7 +401,7 @@
       if (shownSpecial?.kind === "similar") return { key: `similar:${shownSpecial.post.key}`, ml: true, item: shownSpecial.post.similar };
       if (shownSpecial?.kind === "find") return { key: `find:${shownSpecial.text}`, ml: true, text: shownSpecial.text };
       if (shownSpecial?.kind === "filter") return { key: shownSpecial.key, ml: false, savedFilter: shownSpecial.savedFilter };
-      const tab = tabs.find((candidate) => candidate.key === tabKey) ?? tabs[0];
+      const tab = tabs.find((candidate) => candidate.key === tabKey) ?? tabs.find((candidate) => candidate.key === "all");
       if (!tab) return null;
       if (tab.key === "foryou") return { key: "foryou", ml: true, explore };
       return { key: tab.key, ml: false, search: tab.search, savedFilter: tab.savedFilter };
@@ -455,7 +455,7 @@
       if (!ended) return;
       const back = beforeFilter.current;
       beforeFilter.current = null;
-      if (tabKey === "all" && !shownSpecial) setChosen(back || tabs[0]?.key || "all");
+      if (tabKey === "all" && !shownSpecial) setChosen(back || "all");
     }, [filtering]);
     const [barHidden, setBarHidden] = useState(false);
     useEffect(() => {
