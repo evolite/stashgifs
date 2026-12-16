@@ -138,9 +138,6 @@ body.sg-reel-open .hover-popover-content :is(.tag-popover-card-placeholder, .sg-
   box-shadow: var(--sg-glass-shadow);
 }
 
-body.sg-reel-open .hover-popover-content .tag-popover-card-placeholder,
-body.sg-reel-open .hover-popover-content .sg-hover-card-loading { width: 182px; min-height: 230px; }
-
 @media (prefers-reduced-motion: reduce) {
   .sg-reel-actions .btn.sg-round > *,
   .sg-side-pop {

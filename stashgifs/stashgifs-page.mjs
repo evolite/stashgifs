@@ -2974,8 +2974,8 @@
     const { data } = api.GQL[spec.query]({ variables: { id } });
     const Card = component(spec.card);
     const item = data?.[spec.field];
-    if (!item || !Card) return h("div", { className: "sg-hover-card sg-hover-card-loading" });
-    return h("div", { className: `sg-hover-card ${kind}-popover-card` }, h(Card, { [spec.prop]: item, zoomIndex: 0 }));
+    if (!item || !Card) return h("div", { className: "tag-popover-card-placeholder sg-hover-card-loading" });
+    return h("div", { className: "tag-popover-card sg-hover-card" }, h(Card, { [spec.prop]: item, zoomIndex: 0 }));
   }
 
   function HoverCard({ kind, id, children }) {
