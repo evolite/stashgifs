@@ -4,11 +4,10 @@ Open them with the gear button in the top bar. They're saved in Stash. Use the s
 
 ## General
 
-Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see [ML features](using/ml.md). Settings that use it sit in the tab they belong to, marked **StashNet**. While ML is off or StashNet isn't installed, they're greyed out.
+Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see [ML features](using/ml.md). Settings that use it sit in the tab they belong to, marked **StashNet**. Each is greyed out until StashNet has what it needs, with a line saying what's missing.
 
 | Setting | What it does | Default |
 |---|---|---|
-| Machine Learning Features | Turns all ML features on or off: For you, visual search, More like this and every setting marked StashNet. | On |
 | Open | Full screen, With Stash's menu, or As I left it. | With Stash's menu |
 | Lite mode | Turns off blur and animations so the page runs smoothly on slow devices. **Automatic** turns it on for slow devices and when your system asks for less motion; **On** and **Off** force it. Saved in each browser. | Automatic |
 | Watch history | Updates play count and resume time in Stash. | On |

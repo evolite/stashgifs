@@ -16,7 +16,7 @@ If you see **Nothing here yet.**, check:
 
 ## Why do the ML features not work?
 
-Install [StashNet](https://github.com/evolite/stashnet). If the settings marked StashNet are greyed out, turn on **Settings → General → Machine Learning Features**.
+Install [StashNet](https://github.com/evolite/stashnet). A setting marked StashNet is greyed out until StashNet has what it needs (for example its search index or performer gallery); the line under it says what to do.
 
 ## Why does For you look like Feed?
 

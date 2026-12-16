@@ -362,8 +362,7 @@
     }, [autoScroll, saveSettings]);
 
     const savedFilters = useSavedFilters();
-    const mlOn = settings.mlEnabled !== false;
-    const caps = useMemo(() => (stashNet && !mlOn ? { ...stashNet, forYou: false, similar: false, search: false, identify: false, text: false, studio: false } : stashNet), [stashNet, mlOn]);
+    const caps = stashNet;
     const faces = useMemo(() => facesOf(settings, caps), [settings, caps]);
     const tour = useMemo(() => tourSteps({ similar: Boolean(caps?.similar), faces: Boolean(faces) }), [caps, faces]);
     const tourSection = tourStep === null ? null : tour[tourStep]?.section ?? null;
@@ -396,9 +395,6 @@
     }, [wantsFavorites, favoriteFeed, client]);
     const tabs = useMemo(() => (caps === undefined || savedFilters === undefined ? [] : feedTabs(feedSettings, caps.forYou, savedFilters, favoriteFeed)), [caps, feedSettings, savedFilters, favoriteFeed]);
     const tabKey = chosen ?? "all";
-    useEffect(() => {
-      if (!mlOn && (special?.kind === "similar" || special?.kind === "find")) setSpecial(null);
-    }, [mlOn, special]);
     const explore = Math.min(50, Math.max(0, settings.forYouExplore ?? 20)) / 100;
     const feed = useMemo(() => {
       if (caps === undefined) return null;
@@ -425,19 +421,6 @@
       }
       setChosen(key);
     };
-    const mlBefore = useRef(null);
-    useEffect(() => {
-      if (!settingsLoaded) return;
-      const turnedOn = mlBefore.current === false && mlOn;
-      mlBefore.current = mlOn;
-      if (!turnedOn) return;
-      setSpecial(null);
-      setTags([]);
-      setPerformers([]);
-      setStudios([]);
-      setMarkerName(null);
-      setChosen("foryou");
-    }, [mlOn, settingsLoaded]);
     useEffect(() => {
       if (!settingsLoaded || savedFilters === undefined || stashNet === undefined) return;
       if ((Array.isArray(settings.feeds) && settings.feeds.length > 0) || settings.defaultFilter) return;
@@ -675,7 +658,7 @@
         settings, onSave: saveSettings, hd, lite, onLite: changeLite, section: tourSection,
         onSection: (name) => setTourStep(tour.findIndex((step) => step.section === name)),
         onClose: () => (tourSection ? moveTour(null) : setSettingsOpen(false)),
-        onTour: () => { setSettingsOpen(false); setTourStep(0); }, onHd: changeHd, forYou: Boolean(stashNet?.forYou), update,
+        onTour: () => { setSettingsOpen(false); setTourStep(0); }, onHd: changeHd, stashNet, update,
       }));
   }
 

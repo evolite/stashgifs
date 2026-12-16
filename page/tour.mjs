@@ -27,7 +27,7 @@
 
   const SETTINGS_TOUR = [
     ["General", "The everyday basics:", [
-      [Solid.faPowerOff, ["Turn ", bold("Machine Learning Features"), " on or off; settings that use it are marked ", h(MlBadge), " in each tab"]],
+      [Solid.faBrain, ["Settings that use StashNet are marked ", h(MlBadge), "; each turns on once StashNet has what it needs"]],
       [Solid.faDoorOpen, ["How the page ", bold("opens")]],
       [Solid.faFeather, [bold("Lite mode"), " for slow devices"]],
       [Solid.faClockRotateLeft, [bold("Watch history"), ": play count in Stash"]],

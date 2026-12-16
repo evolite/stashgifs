@@ -1,6 +1,6 @@
 # ML features
 
-They need [StashNet](https://github.com/evolite/stashnet). Once it's installed they're on; turn them all off with **Settings → General → Machine Learning Features**. Their settings sit in the tab they belong to, marked **StashNet**; while ML is off they stay visible but greyed out.
+They need [StashNet](https://github.com/evolite/stashnet). Each feature turns on once StashNet has what it needs: For you, visual search, More like this and suggested tags need its search index; Who's this? needs its performer gallery. Their settings sit in the tab they belong to, marked **StashNet**; until then they're greyed out and say what's missing.
 
 ## For you
 

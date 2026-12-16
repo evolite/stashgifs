@@ -257,9 +257,9 @@
       age: settings.showProductionAge === true,
       title: settings.showSceneTitle === true,
       markerTitles: settings.searchMarkersByName === true,
-      tagSuggest: settings.mlEnabled !== false && settings.aiTagSuggestions === true,
-      studioSuggest: settings.mlEnabled !== false && settings.aiTagSuggestions === true,
-      studioAuto: settings.mlEnabled !== false && settings.aiTagSuggestions === true && settings.aiAutoStudio === true,
+      tagSuggest: settings.aiTagSuggestions === true,
+      studioSuggest: settings.aiTagSuggestions === true,
+      studioAuto: settings.aiTagSuggestions === true && settings.aiAutoStudio === true,
       placeholderText: settings.showPerformerPlaceholderText !== false,
       editButton: settings.showEditButton !== false,
       hideTagSearch: settings.aiHideTagSearch === true,
@@ -613,22 +613,38 @@
       : part));
   }
 
+  const NOTHING_READY = { forYou: false, similar: false, search: false, identify: false, text: false, studio: false };
+  const STASHNET_GONE = {
+    missing: "StashNet isn't installed, is turned off in Stash, or didn't answer.",
+    outdated: "This StashNet is too old for StashGifs. Update it in Stash (Settings → Plugins).",
+  };
+  const readyProblem = (problem) => (problem ? STASHNET_GONE[problem] ?? stashNetProblem(problem).text : null);
+
+  function readiness(health) {
+    if (!health) return { ...NOTHING_READY, problems: { all: "missing" } };
+    if ((health.api ?? 0) < MIN_STASHNET_API) return { ...NOTHING_READY, problems: { all: "outdated" } };
+    const list = health.capabilities || [];
+    const faces = health.faces?.problem ?? null;
+    const search = health.search?.problem ?? null;
+    const ocr = health.search?.ocr;
+    const text = ocr?.on !== true ? "ocr_off" : ocr.problem ?? null;
+    const all = ["needs_numpy", "ml_unreachable"].includes(faces) ? faces : null;
+    return {
+      forYou: list.includes("for_you") && !search, similar: list.includes("similar") && !search, search: list.includes("search") && !search,
+      identify: list.includes("identify") && !faces, text: list.includes("text") && !text, studio: list.includes("studio") && !all,
+      problems: { all, search, faces, text },
+    };
+  }
+
   function useStashNet(client) {
     const [caps, setCaps] = useState(() => readJSON(CAPS_KEY, null) ?? undefined);
     useEffect(() => {
       let live = true;
       askStashNet(client, { mode: "health" })
-        .then((health) => {
-          const list = health && (health.api ?? 0) >= MIN_STASHNET_API ? (health.capabilities || []) : [];
-          return {
-            forYou: list.includes("for_you"), similar: list.includes("similar"), search: list.includes("search"), identify: list.includes("identify"),
-            text: list.includes("text") && health?.search?.ocr?.on === true, studio: list.includes("studio"),
-          };
-        })
-        .catch(() => ({ forYou: false, similar: false, search: false, identify: false, text: false, studio: false }))
+        .then(readiness, () => readiness(null))
         .then((found) => {
           localStorage.setItem(CAPS_KEY, JSON.stringify(found));
-          if (live) setCaps((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
+          if (live) setCaps({ ...found, fresh: true });
         });
       return () => { live = false; };
     }, [client]);
@@ -3534,7 +3550,7 @@
 
   const SETTINGS_TOUR = [
     ["General", "The everyday basics:", [
-      [Solid.faPowerOff, ["Turn ", bold("Machine Learning Features"), " on or off; settings that use it are marked ", h(MlBadge), " in each tab"]],
+      [Solid.faBrain, ["Settings that use StashNet are marked ", h(MlBadge), "; each turns on once StashNet has what it needs"]],
       [Solid.faDoorOpen, ["How the page ", bold("opens")]],
       [Solid.faFeather, [bold("Lite mode"), " for slow devices"]],
       [Solid.faClockRotateLeft, [bold("Watch history"), ": play count in Stash"]],
@@ -3793,20 +3809,37 @@
           h("span", null, label), h(NumberInput, { value, min: 0, max: 50, label, onCommit: (next) => onSave({ [key]: next }) })))));
   }
 
-  function MlNote({ installed }) {
+  function netStatus(net) {
+    if (!net?.fresh) return "Checking StashNet…";
+    if (net.problems?.all) return readyProblem(net.problems.all);
+    return ["search", "faces"].some((need) => net.problems?.[need]) ? "StashNet is ready. Settings it can't run yet say why." : "StashNet is ready.";
+  }
+
+  function MlNote({ net }) {
     return h("div", { className: "sg-callout" }, h(Icon, { icon: Solid.faBrain, className: "sg-callout-icon" }),
       h("div", null,
         h("span", null, withStashNetLinks("StashNet uses machine learning to see who and what is in your videos. It runs on your own machine: nothing leaves your network. Settings that use it are marked "), h(MlBadge), " in each tab."),
-        h("p", { className: "sg-callout-status" }, withStashNetLinks(installed ? "StashNet is installed, so they're ready." : "Install StashNet to use them."))));
+        h("p", { className: "sg-callout-status" }, withStashNetLinks(netStatus(net)))));
   }
 
-  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, forYou }) {
+  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, stashNet }) {
     const on = (key, fallback) => (settings[key] ?? fallback) === true;
     const save = (key) => (value) => onSave({ [key]: value });
     const sw = (key, label, hint, fallback = false, extra = {}) => ({ key, label, hint, kind: "switch", fallback, ...extra });
     const row = (key, label, hint, render, extra = {}) => ({ key, label, hint, kind: "row", render, ...extra });
     const chips = (key, label, hint, items, extra = {}) => ({ key, label, hint, kind: "chips", items, ...extra });
-    const mlOff = !on("mlEnabled", true) || !forYou;
+    const checking = !stashNet?.fresh;
+    const gone = checking ? null : stashNet.problems?.all ?? null;
+    const mlOff = checking || Boolean(gone);
+    const problemFor = (need) => {
+      if (checking || gone || !need) return null;
+      const problems = stashNet.problems || {};
+      return need === "any" ? (problems.search && problems.faces ? problems.search : null) : problems[need] ?? null;
+    };
+    const ml = (need, extra = {}) => {
+      const problem = problemFor(need);
+      return { ...extra, ml: true, off: Boolean(extra.off) || mlOff || Boolean(problem), why: problem ? readyProblem(problem) : null };
+    };
     const number = (key, label, hint, fallback, min, max, extra = {}) => row(key, label, hint,
       () => h(NumberInput, { value: Number(settings[key] ?? fallback), min, max, label, onCommit: save(key) }), extra);
     const select = (value, options, onChange, label) => h(Form.Control, {
@@ -3820,12 +3853,6 @@
 
     return [
       ["General", [
-        ["StashNet", [
-          sw("mlEnabled", "Machine Learning Features", "Turns on For you, visual search, More like this (S) and every setting marked StashNet in the other tabs. Off greys them out; your choices stay.", true, {
-            heading: h(React.Fragment, null, "Machine Learning Features ", h("span", { className: "sg-requires" }, "(requires ",
-              h(Link, { to: STASHNET_PATH, onClick: (event) => event.stopPropagation() }, "StashNet"), ")")),
-          }),
-        ]],
         ["Page", [
           row("fullScreenStart", "Open", "Switch any time with the , key.",
             () => select(fullScreenMode(settings), [["full", "Full screen"], ["normal", "With Stash's menu"], ["remember", "As I left it"]], save("fullScreenStart"), "Open")),
@@ -3835,7 +3862,7 @@
         ["Stash", [
           sw("trackWatchHistory", "Watch history", "Updates play count and resume time in Stash.", true),
         ]],
-      ], h(MlNote, { installed: forYou })],
+      ], h(MlNote, { net: stashNet })],
       ["Content", [
         ["Types", [
           sw("includeMarkersInFeed", "Markers", "", true),
@@ -3866,7 +3893,7 @@
         ]],
         ["For you", [
           row("forYouMix", "For you mix", "For you learns what you like from what you watch, heart and rate. This sets what its pages are made of: posts like the ones you like, ones you haven't seen in a while, and surprises so it learns more.",
-            () => h(ForYouMix, { settings, onSave }), { ml: true, off: mlOff }),
+            () => h(ForYouMix, { settings, onSave }), ml("search")),
         ]],
       ]],
       ["Playback", [
@@ -3892,7 +3919,7 @@
             [["showSceneTags", "Scene / image tags", false], ["showPerformerTags", "Performer tags", false]]),
           chips("searchShows", "Search shows", "What the search box lists as you type.",
             [["aiHideSearchBarTags", "Tags", false, true], ["aiHideSearchBarPerformers", "Performers", false, true], ["aiHideSearchBarStudios", "Studios", false, true], ["aiHideSearchBarSaved", "Saved filters", false, true]]),
-          sw("searchPictureOnly", "Search only by what's in the picture", "Skips looking up tags, performers, studios and saved filters: what you type, like \"red dress\", finds posts that look like it.", false, { ml: true, off: mlOff }),
+          sw("searchPictureOnly", "Search only by what's in the picture", "Skips looking up tags, performers, studios and saved filters: what you type, like \"red dress\", finds posts that look like it.", false, ml("search")),
         ]],
       ]],
       ["Display", [
@@ -3907,18 +3934,18 @@
         ["Suggestions", [
           row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the empty circle after the performers. Automatically: it also looks by itself while a post plays.",
             () => select(!on("aiPerformerSuggestions") ? "off" : on("aiAutoSuggestions") ? "auto" : "ask", [["off", "Off"], ["ask", "When I ask"], ["auto", "Automatically"]],
-              (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), { ml: true, off: mlOff }),
+              (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), ml("faces")),
           row("aiCheckPace", "How often it checks", "Once looks when a post starts. Relaxed looks again less and less often for 30 seconds. Aggressive looks every 2 seconds for a minute.",
             () => select(["once", "relaxed", "aggressive"].includes(settings.aiCheckPace) ? settings.aiCheckPace : "relaxed", [["once", "Once"], ["relaxed", "Relaxed"], ["aggressive", "Aggressive"]],
-              (value) => onSave({ aiCheckPace: value }), "How often it checks"), { sub: true, ml: true, off: mlOff || !on("aiPerformerSuggestions") || !on("aiAutoSuggestions") }),
+              (value) => onSave({ aiCheckPace: value }), "How often it checks"), ml("faces", { sub: true, off: !on("aiPerformerSuggestions") || !on("aiAutoSuggestions") })),
           number("aiAutoThreshold", "Match confidence (%)", "Lower finds more but is wrong more often.", 40, 25, 95,
-            { sub: true, ml: true, off: mlOff || !on("aiPerformerSuggestions") }),
-          sw("aiTagSuggestions", "Suggest tags and studios while playing", "Tags that fit what's on screen type out after the post's tags, and a studio a watermark names shows next to the studio. Click one to add it.", false, { ml: true, off: mlOff }),
-          sw("aiAutoStudio", "Set the studio automatically", "From a watermark only. Replaces host studios like RedGifs.", false, { sub: true, ml: true, off: mlOff || !on("aiTagSuggestions") }),
+            ml("faces", { sub: true, off: !on("aiPerformerSuggestions") })),
+          sw("aiTagSuggestions", "Suggest tags and studios while playing", "Tags that fit what's on screen type out after the post's tags, and a studio a watermark names shows next to the studio. Click one to add it.", false, ml("search")),
+          sw("aiAutoStudio", "Set the studio automatically", "From a watermark only. Replaces host studios like RedGifs.", false, ml(null, { sub: true, off: !on("aiTagSuggestions") })),
           row("suggestionsOnly", "Add only from suggestions", "Hides the + after tags, so you add by clicking a suggestion. The editor (E) still has search.",
             () => h(Form.Check, { id: "sg-setting-suggestionsOnly", type: "switch", checked: on("aiHideTagSearch") && on("aiHidePerformerSearch"),
               onChange: (event) => onSave({ aiHideTagSearch: event.target.checked, aiHidePerformerSearch: event.target.checked }) }),
-            { ml: true, off: mlOff || !(on("aiTagSuggestions") || on("aiPerformerSuggestions")) }),
+            ml("any", { off: !(on("aiTagSuggestions") || on("aiPerformerSuggestions")) })),
         ]],
       ], h(ThemeNote)],
       ["Shortcuts", SHORTCUTS.map(([group, keys]) => [group, keys.map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
@@ -3942,6 +3969,7 @@
 
   function SettingsRow({ item, settings, onSave, searching }) {
     const Setting = component("Setting");
+    const hint = item.why ? h(React.Fragment, null, item.hint, item.hint && " ", h("span", { className: "sg-settings-why" }, item.why)) : item.hint;
     const heading = item.ml ? h(React.Fragment, null, item.heading ?? item.label, " ", h(MlBadge)) : item.heading ?? item.label;
     const className = [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off"].filter(Boolean).join(" ");
     const checked = item.locked || ((settings[item.key] ?? item.fallback) === true) !== Boolean(item.inverted);
@@ -3956,12 +3984,12 @@
       const rows = children.map((child) => h(SettingsRow, { key: child.key, item: child, settings, onSave, searching }));
       const top = item.kind === "chips" ? null : control();
       return Setting && Collapse
-        ? h(SettingsGroup, { key: searching ? "open" : "shut", id: `sg-row-${item.key}`, className, heading, label: item.label, hint: item.hint, top, open: searching }, rows)
+        ? h(SettingsGroup, { key: searching ? "open" : "shut", id: `sg-row-${item.key}`, className, heading, label: item.label, hint, top, open: searching }, rows)
         : h(React.Fragment, null, h(SettingsRow, { item: { ...item, kind: "row", children: null, render: () => top }, settings, onSave }), rows);
     }
     return Setting
-      ? h(Setting, { id: `sg-row-${item.key}`, className, heading, subHeading: item.hint || undefined }, controlSlot(control()))
-      : h("div", { className: `setting ${className}` }, h("div", null, h("h3", null, heading), item.hint && h("div", { className: "sub-heading" }, item.hint)), h("div", null, controlSlot(control())));
+      ? h(Setting, { id: `sg-row-${item.key}`, className, heading, subHeading: hint || undefined }, controlSlot(control()))
+      : h("div", { className: `setting ${className}` }, h("div", null, h("h3", null, heading), hint && h("div", { className: "sub-heading" }, hint)), h("div", null, controlSlot(control())));
   }
 
   const matches = (item, query) => `${item.label} ${item.hint || ""} ${(item.items || []).map(([, label]) => label).join(" ")}`.toLowerCase().includes(query);
@@ -4406,8 +4434,7 @@
     }, [autoScroll, saveSettings]);
 
     const savedFilters = useSavedFilters();
-    const mlOn = settings.mlEnabled !== false;
-    const caps = useMemo(() => (stashNet && !mlOn ? { ...stashNet, forYou: false, similar: false, search: false, identify: false, text: false, studio: false } : stashNet), [stashNet, mlOn]);
+    const caps = stashNet;
     const faces = useMemo(() => facesOf(settings, caps), [settings, caps]);
     const tour = useMemo(() => tourSteps({ similar: Boolean(caps?.similar), faces: Boolean(faces) }), [caps, faces]);
     const tourSection = tourStep === null ? null : tour[tourStep]?.section ?? null;
@@ -4440,9 +4467,6 @@
     }, [wantsFavorites, favoriteFeed, client]);
     const tabs = useMemo(() => (caps === undefined || savedFilters === undefined ? [] : feedTabs(feedSettings, caps.forYou, savedFilters, favoriteFeed)), [caps, feedSettings, savedFilters, favoriteFeed]);
     const tabKey = chosen ?? "all";
-    useEffect(() => {
-      if (!mlOn && (special?.kind === "similar" || special?.kind === "find")) setSpecial(null);
-    }, [mlOn, special]);
     const explore = Math.min(50, Math.max(0, settings.forYouExplore ?? 20)) / 100;
     const feed = useMemo(() => {
       if (caps === undefined) return null;
@@ -4469,19 +4493,6 @@
       }
       setChosen(key);
     };
-    const mlBefore = useRef(null);
-    useEffect(() => {
-      if (!settingsLoaded) return;
-      const turnedOn = mlBefore.current === false && mlOn;
-      mlBefore.current = mlOn;
-      if (!turnedOn) return;
-      setSpecial(null);
-      setTags([]);
-      setPerformers([]);
-      setStudios([]);
-      setMarkerName(null);
-      setChosen("foryou");
-    }, [mlOn, settingsLoaded]);
     useEffect(() => {
       if (!settingsLoaded || savedFilters === undefined || stashNet === undefined) return;
       if ((Array.isArray(settings.feeds) && settings.feeds.length > 0) || settings.defaultFilter) return;
@@ -4719,7 +4730,7 @@
         settings, onSave: saveSettings, hd, lite, onLite: changeLite, section: tourSection,
         onSection: (name) => setTourStep(tour.findIndex((step) => step.section === name)),
         onClose: () => (tourSection ? moveTour(null) : setSettingsOpen(false)),
-        onTour: () => { setSettingsOpen(false); setTourStep(0); }, onHd: changeHd, forYou: Boolean(stashNet?.forYou), update,
+        onTour: () => { setSettingsOpen(false); setTourStep(0); }, onHd: changeHd, stashNet, update,
       }));
   }
 

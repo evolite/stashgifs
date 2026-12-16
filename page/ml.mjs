@@ -17,22 +17,38 @@
       : part));
   }
 
+  const NOTHING_READY = { forYou: false, similar: false, search: false, identify: false, text: false, studio: false };
+  const STASHNET_GONE = {
+    missing: "StashNet isn't installed, is turned off in Stash, or didn't answer.",
+    outdated: "This StashNet is too old for StashGifs. Update it in Stash (Settings → Plugins).",
+  };
+  const readyProblem = (problem) => (problem ? STASHNET_GONE[problem] ?? stashNetProblem(problem).text : null);
+
+  function readiness(health) {
+    if (!health) return { ...NOTHING_READY, problems: { all: "missing" } };
+    if ((health.api ?? 0) < MIN_STASHNET_API) return { ...NOTHING_READY, problems: { all: "outdated" } };
+    const list = health.capabilities || [];
+    const faces = health.faces?.problem ?? null;
+    const search = health.search?.problem ?? null;
+    const ocr = health.search?.ocr;
+    const text = ocr?.on !== true ? "ocr_off" : ocr.problem ?? null;
+    const all = ["needs_numpy", "ml_unreachable"].includes(faces) ? faces : null;
+    return {
+      forYou: list.includes("for_you") && !search, similar: list.includes("similar") && !search, search: list.includes("search") && !search,
+      identify: list.includes("identify") && !faces, text: list.includes("text") && !text, studio: list.includes("studio") && !all,
+      problems: { all, search, faces, text },
+    };
+  }
+
   function useStashNet(client) {
     const [caps, setCaps] = useState(() => readJSON(CAPS_KEY, null) ?? undefined);
     useEffect(() => {
       let live = true;
       askStashNet(client, { mode: "health" })
-        .then((health) => {
-          const list = health && (health.api ?? 0) >= MIN_STASHNET_API ? (health.capabilities || []) : [];
-          return {
-            forYou: list.includes("for_you"), similar: list.includes("similar"), search: list.includes("search"), identify: list.includes("identify"),
-            text: list.includes("text") && health?.search?.ocr?.on === true, studio: list.includes("studio"),
-          };
-        })
-        .catch(() => ({ forYou: false, similar: false, search: false, identify: false, text: false, studio: false }))
+        .then(readiness, () => readiness(null))
         .then((found) => {
           localStorage.setItem(CAPS_KEY, JSON.stringify(found));
-          if (live) setCaps((old) => (JSON.stringify(old) === JSON.stringify(found) ? old : found));
+          if (live) setCaps({ ...found, fresh: true });
         });
       return () => { live = false; };
     }, [client]);
