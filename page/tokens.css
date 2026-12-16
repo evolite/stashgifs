@@ -76,8 +76,10 @@
   --sg-favorite: #ff4d6d;
   --sg-rating: #ffd700;
   --sg-caret: #ff6ec7;
-  --sg-ml-stops: var(--sg-accent), #ff6ec7, #ffb86b, #7ad7ff, #a78bfa, var(--sg-accent);
-  --sg-ml-colours: linear-gradient(90deg, var(--sg-ml-stops));
+  --sg-ml-stops: #ff6ec7, #ffb86b, #7ad7ff, #a78bfa, #ff6ec7;
+  --sg-ml-colours: linear-gradient(90deg, #ff6ec7, #ffb86b, #7ad7ff, #a78bfa);
+  --sg-ml-solid: #a78bfa;
+  --sg-on-ml: #141414;
   --sg-shine: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.9) 50%, transparent 58%);
 }
 

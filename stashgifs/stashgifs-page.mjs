@@ -4607,7 +4607,7 @@
     const showMenu = open && options.length > 0;
     return h("div", { className: `sg-search sg-pill${text ? " sg-has-text" : ""}${feed ? " sg-has-feed" : ""}` },
       h(Icon, { icon: Solid.faMagnifyingGlass, className: "sg-search-icon" }),
-      feed && h(Badge, { variant: feed.open ? "primary" : "secondary", className: "sg-search-feed" },
+      feed && h(Badge, { variant: feed.open ? "primary" : "secondary", className: `sg-search-feed${feed.ml ? " sg-ml-chip" : ""}` },
         h("button", { type: "button", className: `sg-search-feed-name${feed.ml && !feed.open ? " sg-ml-text" : ""}`, title: feed.label, onClick: feed.onShow }, feed.label),
         h("button", { type: "button", className: "sg-chip-remove", "aria-label": `Close ${feed.label}`, title: "Close", onClick: feed.onClose },
           h(Icon, { icon: Solid.faXmark }))),
