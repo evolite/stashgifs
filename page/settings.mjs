@@ -175,8 +175,6 @@
           sw("searchMarkersByName", "Marker title search", ""),
           chips("alsoMatch", "Also match", "Excluded tags checks these too.",
             [["showSceneTags", "Scene / image tags", false], ["showPerformerTags", "Performer tags", false]]),
-          chips("searchShows", "Search shows", "What the search box lists as you type.",
-            [["aiHideSearchBarTags", "Tags", false, true], ["aiHideSearchBarPerformers", "Performers", false, true], ["aiHideSearchBarStudios", "Studios", false, true], ["aiHideSearchBarSaved", "Saved filters", false, true]]),
           sw("searchPictureOnly", "Search only by what's in the picture", "Skips looking up tags, performers, studios and saved filters: what you type, like \"red dress\", finds posts that look like it.", false, ml("search")),
         ]],
       ]],

@@ -178,7 +178,7 @@
     return on && found.text === text.trim() ? found.titles : [];
   }
 
-  function SearchBox({ inputRef, feed, visual, saved, hides, selected, markerTitles, onPick }) {
+  function SearchBox({ inputRef, feed, visual, saved, pictureOnly, selected, markerTitles, onPick }) {
     const client = useApolloClient();
     const [text, setText] = useState("");
     const [open, setOpen] = useState(false);
@@ -187,26 +187,26 @@
     const titles = useMarkerTitles(client, text, markerTitles);
     const q = text.trim();
     const needle = q.toLowerCase();
-    const hidden = (kind) => (visual && hides.all === true) || hides[kind] === true;
+    const lookups = !(visual && pictureOnly);
     const entities = (kind, list, icon) => list.map((item) => ({
       kind, item, label: item.name, icon, image: item.image_path, on: selected[kind].has(String(item.id)),
     }));
 
     const sections = [];
-    const savedOptions = hidden("saved") ? [] : saved
+    const savedOptions = lookups ? saved
       .filter((entry) => !q || entry.name.toLowerCase().includes(needle))
-      .map((entry) => ({ kind: "saved", key: entry.key, label: entry.name, icon: entry.icon }));
+      .map((entry) => ({ kind: "saved", key: entry.key, label: entry.name, icon: entry.icon })) : [];
     if (found.text === q) {
-      const tags = hidden("tags") ? [] : entities("tag", found.tags, Solid.faTag);
-      const performers = hidden("performers") ? [] : entities("performer", found.performers);
-      const studios = hidden("studios") ? [] : entities("studio", found.studios, Solid.faVideo);
+      const tags = lookups ? entities("tag", found.tags, Solid.faTag) : [];
+      const performers = lookups ? entities("performer", found.performers) : [];
+      const studios = lookups ? entities("studio", found.studios, Solid.faVideo) : [];
       if (!q && tags.length + performers.length > 0) sections.push(["Suggested", [...tags, ...performers]]);
       if (q && tags.length > 0) sections.push(["Tags", tags]);
       if (q && performers.length > 0) sections.push(["Performers", performers]);
       if (q && studios.length > 0) sections.push(["Studios", studios]);
     }
     if (!q) {
-      if (!hidden("saved")) sections.push(["Favorites and saved", [{ kind: "favorites", label: "Favorites", icon: Solid.faHeart, on: selected.favorites }, ...savedOptions]]);
+      if (lookups) sections.push(["Favorites and saved", [{ kind: "favorites", label: "Favorites", icon: Solid.faHeart, on: selected.favorites }, ...savedOptions]]);
     } else {
       if (savedOptions.length > 0) sections.push(["Saved", savedOptions]);
       if (visual) sections.push(["Visual search", [{ kind: "find", text: q, label: `Find “${q}”`, icon: Solid.faWandMagicSparkles }]]);
@@ -520,10 +520,6 @@
       else if (option.kind === "marker") filterBy.current("marker", { name: option.key });
       else filterBy.current(`${option.kind}s`, option.item);
     };
-    const searchHides = {
-      tags: settings.aiHideSearchBarTags, performers: settings.aiHideSearchBarPerformers,
-      studios: settings.aiHideSearchBarStudios, saved: settings.aiHideSearchBarSaved, all: settings.searchPictureOnly,
-    };
     const selected = {
       tag: new Set(tags.map((item) => String(item.id))),
       performer: new Set(performers.map((item) => String(item.id))),
@@ -609,7 +605,7 @@
         h(FeedTabs, {
           tabs, settings: feedSettings, savedFilters, feedKey: shownSpecial ? null : feed?.key, onOpen: openFeed, onPick: pickFeed,
         }),
-        h(SearchBox, { inputRef: searchInput, feed: specialFeed, visual: Boolean(caps?.search), saved: savedOptions, hides: searchHides, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch }),
+        h(SearchBox, { inputRef: searchInput, feed: specialFeed, visual: Boolean(caps?.search), saved: savedOptions, pictureOnly: settings.searchPictureOnly === true, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch }),
         h("div", { className: "sg-panel-actions" },
             h(Button, {
               variant: "secondary", className: "sg-icon-button", onClick: toggleFull,

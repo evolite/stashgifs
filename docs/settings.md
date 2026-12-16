@@ -51,7 +51,6 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 | Excluded tags | Hides posts with any of these tags, comma-separated. | VR |
 | Marker title search | Finds markers by title, and shows the title on marker posts. | Off |
 | Also match | Scene / image tags and performer tags, which also show on posts. Excluded tags checks them too. | Off |
-| Search shows | What the search box lists as you type: Tags, Performers, Studios and Saved filters. | All |
 | Search only by what's in the picture (StashNet) | Skips the tag, performer, studio and saved filter lookups, so what you type (like `red dress`) finds posts that look like it. | Off |
 
 ## Display

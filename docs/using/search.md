@@ -20,6 +20,6 @@ Click **Save** next to the chips, type a name and press <kbd>Enter</kbd>. It sho
 
 With visual search on, type anything and pick **Find "…"** to search by what is in the picture. See [ML features](ml.md).
 
-Choose what the search box lists in **Settings → Filters & search → Search shows**. With ML, **Search only by what's in the picture** skips those lookups, so everything you type finds posts by how they look.
+With StashNet, **Settings → Filters & search → Search only by what's in the picture** skips the tag, performer, studio and saved filter lookups, so everything you type finds posts by how they look.
 
 What the feed includes is set in [Settings](../settings.md) → **Content** and **Filters & search**.
