@@ -163,6 +163,7 @@
   const CREATE_PERFORMER = gql(`mutation StashGifsCreatePerformer($input: PerformerCreateInput!) {
     performerCreate(input: $input) { ${PERSON_FIELDS} }
   }`);
+  const PERFORMER_CREATED = gql(`query StashGifsPerformerCreated($id: ID!) { findPerformer(id: $id) { id created_at } }`);
   const PERFORMER_PICTURE = gql(`mutation StashGifsPerformerPicture($id: ID!, $image: String) {
     performerUpdate(input: { id: $id, image: $image }) { id image_path }
   }`);

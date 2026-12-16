@@ -16,7 +16,7 @@
   function captureFrame(root) {
     if (!root) return null;
     const video = [...root.querySelectorAll("video")].find((element) => element.readyState >= 2 && element.videoWidth > 0);
-    const image = [...root.querySelectorAll("img")]
+    const image = [...root.querySelectorAll("img.sg-poster")]
       .filter((element) => element.complete && element.naturalWidth > 0)
       .sort((a, b) => b.naturalWidth * b.naturalHeight - a.naturalWidth * a.naturalHeight)[0];
     const source = video ?? image;
@@ -47,16 +47,24 @@
     return { src: out.toDataURL("image/jpeg", 0.9), whole: false };
   }
 
-  async function faceFromFrame(client, root, people) {
+  async function unknownFaces(client, root) {
+    const video = root?.querySelector("video");
+    if (video && !(video.readyState >= 2 && video.videoWidth > 0)) return [];
     const frame = captureFrame(root);
-    if (!frame) return null;
+    if (!frame) return [];
     const result = await askStashNet(client, { mode: "identify", image: jpegOf(frame, 0.9), exclude_ids: [], limit: 1 });
     const area = ([x1, y1, x2, y2]) => (x2 - x1) * (y2 - y1);
-    const face = (result?.faces || [])
-      .filter((found) => (found.box || []).length >= 4 && !(found.matches || []).some((match) => onPost(match, people)))
-      .sort((a, b) => area(b.box) - area(a.box))[0];
-    return face ? cropFace(frame, face.box)?.src ?? null : null;
+    return (result?.faces || [])
+      .filter((found) => (found.box || []).length >= 4 && !(found.matches || []).length)
+      .sort((a, b) => area(b.box) - area(a.box))
+      .map((found) => ({ box: found.box, src: cropFace(frame, found.box)?.src }))
+      .filter((found) => found.src);
   }
+
+  const sameFace = (a, b) => {
+    const [x, y] = [(a[0] + a[2]) / 2, (a[1] + a[3]) / 2];
+    return x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3];
+  };
 
   function smallFrame(frame) {
     const out = document.createElement("canvas");

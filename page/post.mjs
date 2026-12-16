@@ -277,6 +277,7 @@
   }
 
   const STACK = 3;
+  const JUST_CREATED_MS = 120_000;
 
   function PerformerGroup({ performers, date, showAge, tiers, onFilter, droppedId, all, onMore, onAsk, ml }) {
     const link = (performer, child) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
@@ -711,16 +712,27 @@
       const had = new Set(peopleRef.current.map((person) => person.id));
       const added = next.filter((person) => !had.has(person.id)).at(-1);
       if (added) setDroppedId(added.id);
-      if (faces) next.filter((person) => !had.has(person.id) && !realImage(person.image_path)).forEach(pictureFromFrame);
+      const bare = next.filter((person) => !had.has(person.id) && !realImage(person.image_path));
+      if (faces && bare.length > 0) picturesFromFrame(bare);
       return savePerformers(next);
     };
-    const pictureFromFrame = async (person) => {
+    const usedFaces = useRef([]);
+    const justCreated = async (person) => {
+      const { data } = await client.query({ query: PERFORMER_CREATED, variables: { id: person.id }, fetchPolicy: "network-only" });
+      return Date.now() - Date.parse(data.findPerformer?.created_at) < JUST_CREATED_MS;
+    };
+    const picturesFromFrame = async (bare) => {
       try {
-        const image = await faceFromFrame(client, box.current, peopleRef.current);
-        if (!image) return;
-        const { image_path } = (await client.mutate({ mutation: PERFORMER_PICTURE, variables: { id: person.id, image } })).data.performerUpdate;
-        setPeople((list) => list.map((one) => (one.id === person.id ? { ...one, image_path } : one)));
-        toast.success(`Set ${person.name}'s picture from the video`);
+        const made = await Promise.all(bare.map(justCreated));
+        const created = bare.filter((_, index) => made[index]);
+        if (created.length === 0) return;
+        const found = (await unknownFaces(client, box.current)).filter((face) => !usedFaces.current.some((used) => sameFace(face.box, used)));
+        await Promise.all(created.slice(0, found.length).map(async (person, index) => {
+          usedFaces.current.push(found[index].box);
+          const { image_path } = (await client.mutate({ mutation: PERFORMER_PICTURE, variables: { id: person.id, image: found[index].src } })).data.performerUpdate;
+          setPeople((list) => list.map((one) => (one.id === person.id ? { ...one, image_path } : one)));
+          toast.success(`Set ${person.name}'s picture from the video`);
+        }));
       } catch (error) {
         console.debug("Performer picture from the video failed", error);
       }
