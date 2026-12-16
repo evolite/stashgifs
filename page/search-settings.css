@@ -57,6 +57,11 @@
   font-weight: 600;
 }
 
+.sg-search-feed.badge-primary {
+  background: var(--sg-accent);
+  color: var(--sg-on-accent);
+}
+
 .sg-search-feed-name {
   min-width: 0;
   overflow: hidden;
