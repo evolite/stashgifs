@@ -39,19 +39,6 @@ How the GIFs page is built. It's a viewer: media first, controls floating over i
   avoid `!important` fights with the theme.
 - **Popups that leave the page** (popovers rendered into `<body>`) are styled through a body class the page sets
   while it is open, so they match the page and nothing else.
-- **Fixes for other themes live in one place.** When a theme breaks something of ours (usually with `!important`),
-  the CSS fix goes in `page/theme-fixes.css`, with a note on which theme and what it did, and gets a line in the
-  table below. A test fails on any `!important` outside that file and `lite.css`. Some fixes are in the markup: we
-  stop using a Stash class that themes restyle.
-
-  | Theme | What it did | Fix |
-  |---|---|---|
-  | Refract | Glass background on every `.btn-secondary` hid the bar buttons' "on" colour (auto-scroll) | `theme-fixes.css`: the on colour is a layer inside the button |
-  | Refract | Accent outline on every focused input, inside the search pill and edit boxes | `theme-fixes.css`: no outline on those inner fields |
-  | Refract | Glass pill on every `.tag-item.badge`, boxing our performers | Markup: performers are plain `sg-performer` chips, not tag badges |
-  | Pulsar, Pulsar Light, BlackHole | Background (and radius) on every `.form-control`, a box inside the search pill | Markup: the search field has no `form-control` class |
-  | Many | Colours and backgrounds on Stash's select boxes (react-select) | `theme-fixes.css`: plain values over the video in our edit boxes |
-  | Themes with see-through cards | Unreadable hover cards over the video | `theme-fixes.css`: hover cards get `--sg-surface` |
 - **One panel look**: menus, popovers, the rating picker and the What's new card share the same frosted,
   theme-coloured panel with the theme's radius and no arrow. Hover cards are the exception: Stash's own card is the
   panel, styled by the theme, with nothing of ours around it (themes frame cards their own way).

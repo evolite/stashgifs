@@ -1,6 +1,6 @@
 /* Fixes for other people's Stash themes. Every rule here exists because a theme restyles something of ours,
-   usually with !important. Each block names the theme and what it did. Keep them all in this file, and list them in
-   STASH-PLUGIN-RULES.md ("Fixes for other themes"). Some fixes are in the markup instead and are listed there too. */
+   usually with !important. Each block names the theme and what it did. Keep them all in this file; the
+   stash-viewer-plugin skill lists every known theme problem, including fixes made in the markup instead. */
 
 /* Refract: forces a glass background on every .btn-secondary (!important), hiding the "on" colour of the bar's
    icon buttons (auto-scroll, settings). The on colour is drawn as a layer inside the button instead. */
