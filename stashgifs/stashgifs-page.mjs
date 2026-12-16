@@ -3977,7 +3977,7 @@
             () => select(lite, [["auto", "Automatic"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
         ["Stash", [
-          sw("trackWatchHistory", "Watch history", "Adds what you watch to Stash's play count, play time and resume point.", true, { info: [
+          sw("trackWatchHistory", "Watch history", "Adds what you watch to Stash's play count, play time and resume point.", true, { infoTitle: "What counts", info: [
             "Scenes, short videos and snippets count a play after 3 seconds, or after Stash's Minimum play percent of the scene if that's longer.",
             "Markers add play time and a resume point at the marker's spot, but no play.",
             "Images and GIF images aren't recorded.",
@@ -4096,7 +4096,8 @@
   function rowHint(item) {
     const warn = item.warn && h("span", { className: "sg-settings-warn" }, h(Icon, { icon: Solid.faTriangleExclamation }), " ", item.warn);
     const why = item.why && h("span", { className: "sg-settings-why" }, withStashNetLinks(item.why));
-    const info = item.info && h("span", { className: "sg-settings-info" }, h(Icon, { icon: Solid.faCircleInfo }),
+    const info = item.info && h("details", { className: "sg-settings-info" },
+      h("summary", null, h(Icon, { icon: Solid.faCircleInfo }), " ", item.infoTitle ?? "Details"),
       h("ul", null, item.info.map((line) => h("li", { key: line }, line))));
     return why || warn || info ? h(React.Fragment, null, item.hint, item.hint && " ", why, warn, info) : item.hint;
   }
