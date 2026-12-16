@@ -449,6 +449,10 @@ body.sg-reel-full {
 
 .sg-rating-popover .star-rating-number { display: none; }
 
+.sg-rating-popover.sg-rated { margin-top: 0.6rem; }
+
+.sg-rating-popover .rating-stars .btn { font-size: 1.35rem; margin-right: 2px; }
+
 .sg-rating-popover .rating-stars .btn,
 .sg-rating-popover .rating-stars .btn:hover,
 .sg-rating-popover .rating-stars .btn:focus,

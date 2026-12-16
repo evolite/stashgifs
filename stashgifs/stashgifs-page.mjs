@@ -2656,7 +2656,7 @@
         onClick: () => setOpen((was) => !was), title: options?.type === "decimal" ? "Rate (1–9, 0)" : "Rate (1–5)", "aria-label": "Rate", "aria-expanded": String(open),
       }, h(AppIcon, { icon: shown ? Solid.faStar : Regular.faStar }), h("span", { className: "sg-count" }, shown)),
       h(Overlay, { target: target.current, show: open, placement: "left", rootClose: true, onHide: () => setOpen(false) },
-        (props) => h(Popover, { ...props, id: "sg-rating-popover", className: "sg-rating-popover sg-glass" },
+        (props) => h(Popover, { ...props, id: "sg-rating-popover", className: `sg-rating-popover sg-glass${shown ? " sg-rated" : ""}` },
           h(Popover.Content, null, RatingSystem && h(RatingSystem, { value: value100 ?? null, onSetRating: choose })))));
   }
 
