@@ -5,6 +5,61 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.4.0] - 2026-12-16
+
+### Bug Fixes
+
+- Keep Settings in place, add Back, update step text
+- Discourse link points at the StashGifs topic
+- The decimal rating box matches the rating pop-up
+- A one-line select box never grows past its slot
+- Hover cards and other pop-ups placed in the page body sit above the edit boxes
+- Title and studio boxes each take their own row
+- While editing, the title and studio boxes stack in one column
+- Stack title and studio boxes in a one-column grid while editing
+- Ratings save the right value when another plugin (Stash Star Rater) replaces the stars in the rating panel
+- Half stars in the rating panel work the Stash way: click a star for the whole value, click it again to take off a half
+- Count badges take the theme's accent colour, read from Stash's own buttons, not Bootstrap's default badge blue
+- The StashNet badge isn't underlined inside notes
+- Every StashNet setting says why it's greyed out, also while StashNet is missing or still answering
+- The General note says StashGifs uses machine learning
+- Auto-scroll shows on under themes that force button backgrounds; the tour outlines only the caption
+
+### Features
+
+- Open on Everything by default for new users
+- Video quality option HD is now Original
+- Reset Video quality to Original once for existing users
+- Remove the bookmark button; Heart shows locked on in Show on posts
+- Fixed feed slots with ▾ menus, For you and All on the right, temporary feed in the search box
+- The All tab is Feed; feed slots fit their name so every gap in the bar is the same
+- Feeds are picked from the bar only; the tour explains ▾, + and the search chip
+- Every step is a short lead line and a list of points with icons, bold names and keys
+- Welcome step: StashGifs runs inside Stash now, still in development, where to report problems
+- One opening step welcomes and asks; Take the tour starts there too
+- One look for every select box; tag and performer boxes stay one line with +N more
+- A one-line tag or performer box opens upwards with every value instead of a separate panel
+- Edit the title in the same box style; hover cards are solid over the edit boxes
+- ML section explains what ML is and what each feature is good for
+- The rating panel opens on hover like the volume slider (click still pins it open)
+- Post counts (views, O-count, rating) are Stash's own badge on the button's corner instead of a number underneath, so the rating panel lines up with the star; no badge for zero
+- ML settings live in the tab they belong to, marked with an ML badge; the ML tab keeps the switch and what ML is
+- Theme accent on hover for the post buttons, and a faint accent edge on the top bar, search box and frosted panels
+- General tab first, with Machine Learning Features, Open, Lite mode and Watch history; the tour shows the ML badge
+- Sound at start is Muted, With sound or As I left it
+- Search shows is its own setting; Search only by what's in the picture (ML) skips the lookups
+- StashNet, in the ML colours, marks the settings that use it instead of ML
+- Each StashNet feature turns on once StashNet has what it needs, and says why when not; no main ML switch
+- Your two feeds start empty as + Add feed instead of two random Stash filters
+- Empty everyone's two feeds once, so they show + Add feed
+- Links to StashNet tools in the footer, the General note and each reason; search box on the left
+- Final pass: empty feeds, visual search, edit covers title and studio, sound and marker buttons, what clicking a tag does
+- Leaving the tour any way (skip, no thanks, Done in Settings, clicking out) ends on the thanks card
+- Show the tour once more to everyone, including people who saw the old one
+- The studio sits on its own line above the post title (also while editing)
+- Drop Search shows; Search only by what's in the picture covers it
+- Also match warns that scene and performer tags count for every marker and post
+
 ## [11.3.1] - 2026-12-16
 
 ### Bug Fixes
