@@ -130,12 +130,13 @@
             () => select(lite, [["auto", "Automatic"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
         ["Stash", [
-          sw("trackWatchHistory", "Watch history", "Saves plays, play time and resume points to Stash.", true, { infoTitle: "What counts", info: [
-            "Play counts after 3 s, or Stash's minimum play %",
-            "Markers: play time only, no play",
-            "Paused or loading time: not counted",
-            "Images: not counted, Stash has no plays for them",
-            "Off when Stash's Track activity is off",
+          sw("trackWatchHistory", "Watch history", "Saves what you watch to the scene in Stash, like Stash's own player.", true, { infoTitle: "What gets saved", info: [
+            "Times watched: +1 after 3 seconds, or after Stash's minimum play % if you set one",
+            "Time watched: only while the video actually plays, not paused or loading",
+            "Where you stopped, so the scene resumes there in Stash",
+            "Markers add time watched to their scene, but not a +1",
+            "Images: nothing, Stash doesn't keep this for images",
+            "Nothing at all when Stash's Track activity setting is off",
           ] }),
         ]],
       ], h(MlNote, { net: stashNet })],
