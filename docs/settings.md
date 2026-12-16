@@ -1,6 +1,6 @@
 # Settings
 
-Open them with the gear button in the top bar. They're saved in Stash. Use the search box at the top to find one. A row with a chevron opens to show its sub-settings, and closes the one that was open. **Take the tour** at the bottom starts the [tour](getting-started/installation.md#take-the-tour) again.
+Open them with the gear button in the top bar. They're saved in Stash. Use the search box at the top to find one. A row with a chevron opens to show its sub-settings, and closes the one that was open. **Report an issue** next to the search box opens a new GitHub issue. The **About** tab shows your version and has the [tour](getting-started/installation.md#take-the-tour), StashNet, Discourse and issue links.
 
 ## General
 

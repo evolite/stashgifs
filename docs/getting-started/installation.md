@@ -17,7 +17,7 @@ It opens with Stash's menu around the feed. Press <kbd>,</kbd> or the full-scree
 
 The first time you open the GIFs page, it asks **Take a quick tour?** Click **Yes** to see the feeds, search, the buttons on a post and each part of the settings, or **No** to skip it. It asks only once.
 
-To take it later, open the settings (gear button) and click **Take the tour** at the bottom.
+To take it later, open the settings (gear button) and go to **About** and click **Take the tour**.
 
 ## Turn on ML
 

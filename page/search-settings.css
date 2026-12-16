@@ -236,9 +236,6 @@
   text-align: center;
 }
 
-.sg-update {
-  color: var(--sg-accent);
-}
 
 .sg-whats-new-button { position: relative; color: var(--sg-accent); }
 .sg-has-update::after,
@@ -271,6 +268,8 @@
 
 .sg-settings .modal-header { align-items: center; gap: 1rem; }
 .sg-settings .modal-header .sg-settings-search { max-width: 18rem; }
+.sg-settings .modal-header .sg-settings-report { font-size: var(--sg-meta-size); color: var(--sg-muted); white-space: nowrap; }
+.sg-settings .modal-header .sg-settings-report:hover { color: var(--sg-accent); }
 .sg-settings .modal-header .close { margin-left: auto; }
 .sg-settings .modal-body { padding: 0; }
 .sg-settings-layout { display: flex; min-height: 100%; }
@@ -366,15 +365,7 @@
 .sg-mix-custom { display: grid; gap: 0.4rem; }
 .sg-mix-custom label { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0; font-size: 0.85rem; }
 @media (prefers-reduced-motion: reduce) { .sg-mix-bar > span { transition: none; } }
-.sg-settings-hint { font-size: 0.8rem; opacity: 0.65; margin: 0; }
-.sg-settings .modal-footer .sg-settings-hint { margin: 0 auto 0 0; }
 
-@media (max-width: 640px) {
-  .sg-settings .modal-footer { justify-content: center; gap: 0.15rem 0.25rem; padding: 0.35rem 0.5rem; }
-  .sg-settings .modal-footer > * { margin: 0; }
-  .sg-settings .modal-footer .btn { padding: 0.2rem 0.45rem; font-size: 0.8rem; }
-  .sg-settings .modal-footer .sg-settings-hint { flex-basis: 100%; margin: 0; text-align: center; }
-}
 .sg-kbd { padding: 0.05rem 0.4rem; border-radius: var(--sg-radius-tiny); background: var(--sg-hover); color: inherit; font-family: inherit; font-size: 0.85rem; }
 
 @media (min-width: 576px) {
