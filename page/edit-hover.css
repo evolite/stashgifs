@@ -113,6 +113,8 @@
   min-width: 0;
 }
 
+body.sg-reel-open > :is(.popover, .tooltip, .dropdown-menu, .react-select__menu-portal) { z-index: var(--sg-z-top); }
+
 body.sg-reel-open .hover-popover-content {
   border: 0;
   background: none;

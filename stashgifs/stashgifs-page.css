@@ -61,6 +61,7 @@
   --sg-reel-reserve: 4.5rem;
   --sg-z-reel: 1050;
   --sg-z-popover: 1070;
+  --sg-z-top: 1080;
   --sg-meta-size: 14px;
   --sg-performer-size: 15px;
   --sg-pill-bg: rgba(255, 255, 255, 0.08);
@@ -1979,6 +1980,8 @@ body.sg-reel-full {
   align-items: flex-start;
   min-width: 0;
 }
+
+body.sg-reel-open > :is(.popover, .tooltip, .dropdown-menu, .react-select__menu-portal) { z-index: var(--sg-z-top); }
 
 body.sg-reel-open .hover-popover-content {
   border: 0;
