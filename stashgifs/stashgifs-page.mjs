@@ -2641,7 +2641,7 @@
 
   function RatingButton({ value100, onChange }) {
     const [open, setOpen] = useState(false);
-    const target = useRef(null);
+    const anchor = useRef(null);
     const options = useStashConfiguration().data?.configuration?.ui?.ratingSystemOptions;
     const RatingSystem = component("RatingSystem");
     const shown = ratingShown(value100, options);
@@ -2652,11 +2652,12 @@
     };
     return h(React.Fragment, null,
       h(Button, {
-        ref: target, variant: "secondary", className: `sg-round sg-rate${shown ? " sg-on" : ""}`,
+        variant: "secondary", className: `sg-round sg-rate${shown ? " sg-on" : ""}`,
         onClick: () => setOpen((was) => !was), title: options?.type === "decimal" ? "Rate (1–9, 0)" : "Rate (1–5)", "aria-label": "Rate", "aria-expanded": String(open),
-      }, h(AppIcon, { icon: shown ? Solid.faStar : Regular.faStar }), h("span", { className: "sg-count" }, shown)),
-      h(Overlay, { target: target.current, show: open, placement: "left", rootClose: true, onHide: () => setOpen(false) },
-        (props) => h(Popover, { ...props, id: "sg-rating-popover", className: `sg-rating-popover sg-glass${shown ? " sg-rated" : ""}` },
+      }, h(AppIcon, { icon: shown ? Solid.faStar : Regular.faStar }), h("span", { className: "sg-count" }, shown),
+        h("span", { ref: anchor, className: "sg-rate-anchor", "aria-hidden": "true" })),
+      h(Overlay, { target: anchor.current, show: open, placement: "left", rootClose: true, onHide: () => setOpen(false) },
+        (props) => h(Popover, { ...props, id: "sg-rating-popover", className: "sg-rating-popover sg-glass" },
           h(Popover.Content, null, RatingSystem && h(RatingSystem, { value: value100 ?? null, onSetRating: choose })))));
   }
 
