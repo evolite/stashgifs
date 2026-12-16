@@ -44,3 +44,18 @@
         onClick: () => box.current?.querySelector("input")?.focus(),
       }, `+${hidden.length} more`));
   }
+
+  function TitleBox({ value, placeholder, onSave }) {
+    const [text, setText] = useState(value);
+    useEffect(() => setText(value), [value]);
+    return h("div", { className: "sg-select sg-edit sg-edit-inline sg-edit-title" },
+      h("input", {
+        type: "text", className: "sg-field", value: text, placeholder, "aria-label": placeholder,
+        onChange: (event) => setText(event.target.value),
+        onBlur: (event) => onSave(event.target.value),
+        onKeyDown: (event) => {
+          if (event.key === "Enter") event.currentTarget.blur();
+          if (event.key === "Escape") setText(value);
+        },
+      }));
+  }

@@ -1,5 +1,5 @@
 .sg-select { position: relative; min-width: 0; }
-.sg-select .react-select__control {
+.sg-select :is(.react-select__control, .sg-field) {
   min-height: var(--sg-select-height);
   padding: 0.15rem 0.3rem 0.15rem 0.5rem;
   border: 1px solid var(--sg-line);
@@ -9,7 +9,11 @@
   box-shadow: none;
 }
 .sg-select .react-select__control--is-focused,
-.sg-select .react-select__control:hover { border-color: var(--sg-accent); box-shadow: none; }
+.sg-select :is(.react-select__control, .sg-field):hover,
+.sg-select .sg-field:focus { border-color: var(--sg-accent); box-shadow: none; }
+.sg-select .sg-field { width: 100%; padding-left: 0.75rem; outline: none; color: var(--sg-on-video); font-size: 0.95rem; font-weight: 600; }
+.sg-select .sg-field::placeholder { color: var(--sg-on-video-muted); font-weight: 400; }
+.sg-post-title > .sg-edit { flex-basis: 100%; }
 .sg-select .react-select__value-container { gap: 2px 0.6rem; padding: 0.1rem 0.25rem; }
 .sg-select .react-select__placeholder { color: var(--sg-on-video-muted); }
 .sg-select .react-select__input-container,
@@ -128,6 +132,7 @@ body.sg-reel-open .hover-popover-content .popover-body { padding: 0; color: inhe
 body.sg-reel-open .hover-popover-content :is(.tag-popover-card, .sg-hover-card) { text-align: left; }
 
 body.sg-reel-open .hover-popover-content .card {
+  background-color: var(--sg-surface);
   width: 170px;
   max-width: calc(100vw - 2rem);
   margin: 0;

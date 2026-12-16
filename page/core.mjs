@@ -109,6 +109,11 @@
   const CREATE_MARKER = gql(`mutation StashGifsCreateMarker($input: SceneMarkerCreateInput!) {
     sceneMarkerCreate(input: $input) { id primary_tag { id name } }
   }`);
+  const TITLE_UPDATES = {
+    scene: gql(`mutation StashGifsSceneTitle($id: ID!, $title: String) { sceneUpdate(input: { id: $id, title: $title }) { id title } }`),
+    image: gql(`mutation StashGifsImageTitle($id: ID!, $title: String) { imageUpdate(input: { id: $id, title: $title }) { id title } }`),
+    marker: gql(`mutation StashGifsMarkerTitle($id: ID!, $title: String) { sceneMarkerUpdate(input: { id: $id, title: $title }) { id title } }`),
+  };
   const MARKER_TAGS = gql(`mutation StashGifsMarkerTags($id: ID!, $tags: [ID!]) {
     sceneMarkerUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
   }`);

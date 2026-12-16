@@ -111,6 +111,11 @@
   const CREATE_MARKER = gql(`mutation StashGifsCreateMarker($input: SceneMarkerCreateInput!) {
     sceneMarkerCreate(input: $input) { id primary_tag { id name } }
   }`);
+  const TITLE_UPDATES = {
+    scene: gql(`mutation StashGifsSceneTitle($id: ID!, $title: String) { sceneUpdate(input: { id: $id, title: $title }) { id title } }`),
+    image: gql(`mutation StashGifsImageTitle($id: ID!, $title: String) { imageUpdate(input: { id: $id, title: $title }) { id title } }`),
+    marker: gql(`mutation StashGifsMarkerTitle($id: ID!, $title: String) { sceneMarkerUpdate(input: { id: $id, title: $title }) { id title } }`),
+  };
   const MARKER_TAGS = gql(`mutation StashGifsMarkerTags($id: ID!, $tags: [ID!]) {
     sceneMarkerUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
   }`);
@@ -488,6 +493,21 @@
         type: "button", className: "sg-select-more", title: `Show all ${values.length} ${people ? "performers" : "tags"}`,
         onClick: () => box.current?.querySelector("input")?.focus(),
       }, `+${hidden.length} more`));
+  }
+
+  function TitleBox({ value, placeholder, onSave }) {
+    const [text, setText] = useState(value);
+    useEffect(() => setText(value), [value]);
+    return h("div", { className: "sg-select sg-edit sg-edit-inline sg-edit-title" },
+      h("input", {
+        type: "text", className: "sg-field", value: text, placeholder, "aria-label": placeholder,
+        onChange: (event) => setText(event.target.value),
+        onBlur: (event) => onSave(event.target.value),
+        onKeyDown: (event) => {
+          if (event.key === "Enter") event.currentTarget.blur();
+          if (event.key === "Escape") setText(value);
+        },
+      }));
   }
 
   // stashnet-client: start (kit/stashnet-client.js of the StashNet repo, copied by kit/sync.py: edit it there, not here)
@@ -3060,6 +3080,13 @@
         return false;
       }
     };
+    const [title, setTitle] = useState(() => (post.target.type === "marker" ? post.markerTitle : (post.scene ?? post.image)?.title) || "");
+    const markerTitle = post.target.type === "marker" ? title : null;
+    const shownTitle = title || (post.target.type === "marker" ? post.scene.title || post.shownTags[0]?.name : post.target.type === "image" ? "" : "Untitled");
+    const saveTitle = (next) => {
+      const clean = next.trim();
+      if (clean !== title) optimistic(setTitle, title, clean, () => client.mutate({ mutation: TITLE_UPDATES[post.target.type], variables: { id: post.target.id, title: clean } }));
+    };
     const saveStudio = async (next) => {
       const isImage = readItem.type === "image";
       const result = await client.mutate({ mutation: isImage ? IMAGE_STUDIO : SCENE_STUDIO, variables: { id: readItem.id, studio: next?.id ?? null } });
@@ -3389,11 +3416,12 @@
           type: "button", className: "sg-faces-mini sg-glass", onClick: askFaces, title: `Is this ${suggested.name}? Click to answer`, "aria-label": `Is this ${suggested.name}? Click to answer`,
         }, h("img", { src: suggested.image_url, alt: "" })),
         h("div", { className: "sg-post-title" },
-          display.title && post.title && h(Link, { to: post.link }, post.title),
-          display.markerTitles && post.markerTitle && h("button", {
-            type: "button", className: "sg-marker-title", onClick: () => onFilter?.("marker", { name: post.markerTitle }),
-            title: `Show markers named ${post.markerTitle}`,
-          }, h(Icon, { icon: Solid.faPlay }), post.markerTitle),
+          !editing && display.title && shownTitle && h(Link, { to: post.link }, shownTitle),
+          !editing && display.markerTitles && markerTitle && h("button", {
+            type: "button", className: "sg-marker-title", onClick: () => onFilter?.("marker", { name: markerTitle }),
+            title: `Show markers named ${markerTitle}`,
+          }, h(Icon, { icon: Solid.faPlay }), markerTitle),
+          editing && display.title && h(TitleBox, { value: title, placeholder: post.target.type === "marker" ? "Marker title" : "Title", onSave: saveTitle }),
           editing && StudioSelect && readItem && h(SelectBox, {
             Select: StudioSelect, values: studio ? [studio] : [], onChange: (items) => pickStudio(items[0] ?? null), placeholder: "Set studio", className: "sg-edit sg-edit-inline sg-edit-studio",
           }),
