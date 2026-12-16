@@ -187,7 +187,7 @@
     const titles = useMarkerTitles(client, text, markerTitles);
     const q = text.trim();
     const needle = q.toLowerCase();
-    const hidden = (kind) => visual && hides[kind] === true;
+    const hidden = (kind) => (visual && hides.all === true) || hides[kind] === true;
     const entities = (kind, list, icon) => list.map((item) => ({
       kind, item, label: item.name, icon, image: item.image_path, on: selected[kind].has(String(item.id)),
     }));
@@ -543,7 +543,7 @@
     };
     const searchHides = {
       tags: settings.aiHideSearchBarTags, performers: settings.aiHideSearchBarPerformers,
-      studios: settings.aiHideSearchBarStudios, saved: settings.aiHideSearchBarSaved,
+      studios: settings.aiHideSearchBarStudios, saved: settings.aiHideSearchBarSaved, all: settings.searchPictureOnly,
     };
     const selected = {
       tag: new Set(tags.map((item) => String(item.id))),

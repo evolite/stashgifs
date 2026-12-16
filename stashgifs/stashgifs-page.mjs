@@ -3890,9 +3890,9 @@
           sw("searchMarkersByName", "Marker title search", ""),
           chips("alsoMatch", "Also match", "Excluded tags checks these too.",
             [["showSceneTags", "Scene / image tags", false], ["showPerformerTags", "Performer tags", false]]),
-          chips("searchShows", "Search shows", "Type what you're looking for, like \"red dress\", and pick Find to search by what's in the picture. These set what search also suggests as you type; turn them all off to always search by the picture.",
-            [["aiHideSearchBarTags", "Tags", false, true], ["aiHideSearchBarPerformers", "Performers", false, true], ["aiHideSearchBarStudios", "Studios", false, true], ["aiHideSearchBarSaved", "Saved filters", false, true]],
-            { ml: true, off: mlOff }),
+          chips("searchShows", "Search shows", "What the search box lists as you type.",
+            [["aiHideSearchBarTags", "Tags", false, true], ["aiHideSearchBarPerformers", "Performers", false, true], ["aiHideSearchBarStudios", "Studios", false, true], ["aiHideSearchBarSaved", "Saved filters", false, true]]),
+          sw("searchPictureOnly", "Search only by what's in the picture", "Skips looking up tags, performers, studios and saved filters: what you type, like \"red dress\", finds posts that look like it.", false, { ml: true, off: mlOff }),
         ]],
       ]],
       ["Display", [
@@ -4231,7 +4231,7 @@
     const titles = useMarkerTitles(client, text, markerTitles);
     const q = text.trim();
     const needle = q.toLowerCase();
-    const hidden = (kind) => visual && hides[kind] === true;
+    const hidden = (kind) => (visual && hides.all === true) || hides[kind] === true;
     const entities = (kind, list, icon) => list.map((item) => ({
       kind, item, label: item.name, icon, image: item.image_path, on: selected[kind].has(String(item.id)),
     }));
@@ -4587,7 +4587,7 @@
     };
     const searchHides = {
       tags: settings.aiHideSearchBarTags, performers: settings.aiHideSearchBarPerformers,
-      studios: settings.aiHideSearchBarStudios, saved: settings.aiHideSearchBarSaved,
+      studios: settings.aiHideSearchBarStudios, saved: settings.aiHideSearchBarSaved, all: settings.searchPictureOnly,
     };
     const selected = {
       tag: new Set(tags.map((item) => String(item.id))),
