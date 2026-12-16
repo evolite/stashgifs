@@ -25,35 +25,28 @@
   const keyPoint = (...text) => (hasKeys() ? [[Solid.faKeyboard, text]] : []);
 
   const SETTINGS_TOUR = [
-    ["General", "The everyday basics:", [
+    ["General", "How the page fits into Stash:", [
+      [Solid.faDoorOpen, ["Open it ", bold("full screen"), " or inside Stash, and go ", bold("lighter"), " on slow devices"]],
+      [Solid.faClockRotateLeft, ["Choose whether what you watch ", bold("counts in Stash")]],
       [Solid.faBrain, ["Settings that use StashNet are marked ", h(MlBadge), "; each turns on once StashNet has what it needs"]],
-      [Solid.faDoorOpen, ["How the page ", bold("opens")]],
-      [Solid.faFeather, [bold("Lite mode"), " for slow devices"]],
-      [Solid.faClockRotateLeft, [bold("Watch history"), ": play count in Stash"]],
     ]],
-    ["Content", "What the feeds play:", [
-      [Solid.faPlay, [bold("Markers"), " and ", bold("Shorts")]],
-      [Solid.faImage, [bold("Images")]],
-      [Solid.faShuffle, [bold("Random clips"), " and ", bold("Scene previews")]],
-      [Solid.faStar, ["The ", bold("For you"), " mix ", h(MlBadge)]],
+    ["Content", "What goes into the feeds:", [
+      [Solid.faShuffle, ["Mix ", bold("short moments"), ", ", bold("whole short videos"), ", ", bold("pictures"), " and ", bold("bits of long scenes"), " the way you like"]],
+      [Solid.faStar, ["Tune how much ", bold("For you"), " leans on what you like ", h(MlBadge)]],
     ]],
-    ["Playback", "How videos play:", [
-      [Solid.faSliders, [bold("Video quality")]],
-      [Solid.faVolumeHigh, [bold("Sound"), " at start: muted, on, or as you left it"]],
+    ["Playback", "How each post plays:", [
+      [Solid.faSliders, ["Trade ", bold("quality"), " for speed, and decide whether posts start ", bold("with sound")]],
     ]],
-    ["Filters & search", "What you see and find:", [
-      [Solid.faBan, ["Tags you ", bold("never"), " want to see"]],
-      [Solid.faStar, [bold("Unrated only")]],
-      [Solid.faMagnifyingGlass, ["What ", bold("search"), " matches and suggests"]],
-      [Solid.faWandMagicSparkles, ["Searching only by ", bold("what's in the picture"), " ", h(MlBadge)]],
+    ["Filters & search", "What never shows up, and how search finds things:", [
+      [Solid.faBan, [bold("Hide"), " tags you never want to see, or keep to posts you haven't ", bold("rated"), " yet"]],
+      [Solid.faMagnifyingGlass, ["Search by ", bold("names and titles"), ", or by ", bold("what's in the picture"), " ", h(MlBadge)]],
     ]],
-    ["Display", "How the page looks:", [
-      [Solid.faTableList, ["What shows ", bold("on each post")]],
-      [Solid.faLightbulb, ["When performers, tags and studios are ", bold("suggested"), " ", h(MlBadge)]],
+    ["Display", "What sits on top of the video:", [
+      [Solid.faTableList, ["Keep posts ", bold("clean"), " or show more: title, studio, counts, rating and ", bold("who's in it")]],
+      [Solid.faLightbulb, ["Get ", bold("suggestions"), " for who's on screen and which tags fit, while you watch ", h(MlBadge)]],
     ], true],
     ["Advanced", "For tags kept apart by scene and performer:", [
-      [Solid.faTags, ["Show a marker's ", bold("scene tags"), " and every post's ", bold("performer tags")]],
-      [Solid.faBan, [bold("Excluded tags"), " on a scene or performer hide their posts too"]],
+      [Solid.faTags, ["Let ", bold("scene and performer tags"), " show on posts and count when hiding tags"]],
     ]],
     ["Shortcuts", "Every keyboard shortcut.", [
       [Solid.faArrowPointer, ["Buttons show theirs when you ", bold("hover"), " them"]],
