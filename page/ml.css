@@ -304,5 +304,7 @@
 .sg-panel-actions .sg-side:hover .sg-side-pop,
 .sg-panel-actions .sg-side:has(:focus-visible) .sg-side-pop { transform: translate(50%, 0); }
 .sg-panel-actions .sg-side-pop::after { left: 0; right: 0; top: auto; bottom: 100%; width: auto; height: var(--sg-pop-gap); }
-.sg-panel-actions .sg-volume-pop { height: auto; padding: 0.85rem 0; }
-.sg-panel-actions .sg-volume-pop input { width: 40px; height: 8rem; writing-mode: vertical-lr; direction: rtl; }
+.sg-panel-actions .sg-volume-pop { right: calc(100% + var(--sg-pop-gap)); top: 50%; transform: translate(0.5rem, -50%); }
+.sg-panel-actions .sg-volume:hover .sg-volume-pop,
+.sg-panel-actions .sg-volume:has(:focus-visible) .sg-volume-pop { transform: translate(0, -50%); }
+.sg-panel-actions .sg-volume-pop::after { left: 100%; right: auto; top: 0; bottom: 0; width: var(--sg-pop-gap); height: auto; }
