@@ -30,7 +30,28 @@ describe('GIFs page saved filters', () => {
     });
   });
 
-  it('drops empty criteria and keeps text values', () => {
+  it('turns plain-value and modifier-less criteria into the shapes Stash expects', () => {
+    assert.deepEqual(savedObjectFilter({
+      organized: { modifier: 'EQUALS', value: 'false' },
+      performer_favorite: { modifier: 'EQUALS', value: 'true' },
+      interactive: { modifier: 'EQUALS', value: 'true' },
+      has_markers: { modifier: 'EQUALS', value: 'true' },
+      is_missing: { modifier: 'EQUALS', value: 'stash_id' },
+      orientation: { modifier: 'EQUALS', value: ['Portrait', 'Square'] },
+      duplicated: { modifier: 'EQUALS', value: { phash: true, distance: 4 } },
+    }), {
+      organized: false,
+      performer_favorite: true,
+      interactive: true,
+      has_markers: 'true',
+      is_missing: 'stash_id',
+      orientation: { value: ['PORTRAIT', 'SQUARE'] },
+      duplicated: { distance: 4, phash: true },
+    });
+    assert.deepEqual(savedObjectFilter({ duplicated: { modifier: 'EQUALS', value: 'true' }, orientation: { value: [] } }), { duplicated: { duplicated: true } });
+  });
+
+    it('drops empty criteria and keeps text values', () => {
     assert.deepEqual(savedObjectFilter({
       tags: { modifier: 'INCLUDES', value: { items: [] } },
       rating100: { modifier: 'GREATER_THAN', value: { value: null } },

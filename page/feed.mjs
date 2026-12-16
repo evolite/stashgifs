@@ -93,8 +93,31 @@
     };
   }
 
+  const BOOLEAN_CRITERIA = new Set(["organized", "performer_favorite", "interactive"]);
+  const STRING_CRITERIA = new Set(["has_markers", "is_missing"]);
+  const DUPLICATION_FIELDS = ["duplicated", "distance", "phash", "url", "stash_id", "title"];
+  const bareValue = (saved) => (isPlainObject(saved) && "value" in saved ? saved.value : saved);
+  const asBoolean = (value) => (value === true || value === "true" ? true : value === false || value === "false" ? false : undefined);
+
+  function plainCriterion(key, saved) {
+    const value = bareValue(saved);
+    if (BOOLEAN_CRITERIA.has(key)) return asBoolean(value);
+    if (STRING_CRITERIA.has(key)) return value == null || value === "" ? undefined : String(asBoolean(value) ?? value);
+    if (key === "orientation") {
+      const list = (Array.isArray(value) ? value : [value]).filter(Boolean).map((item) => String(item).toUpperCase());
+      return list.length > 0 ? { value: list } : undefined;
+    }
+    if (isPlainObject(value)) {
+      const picked = Object.fromEntries(DUPLICATION_FIELDS.filter((field) => value[field] != null).map((field) => [field, value[field]]));
+      return Object.keys(picked).length > 0 ? picked : undefined;
+    }
+    const legacy = asBoolean(value);
+    return legacy === undefined ? undefined : { duplicated: legacy };
+  }
+
   function valueCriterion(key, saved) {
     if (saved == null) return undefined;
+    if (BOOLEAN_CRITERIA.has(key) || STRING_CRITERIA.has(key) || key === "orientation" || key === "duplicated") return plainCriterion(key, saved);
     if (saved === "true" || saved === "false") return saved === "true";
     if (!isPlainObject(saved) || !("modifier" in saved || "value" in saved)) return saved;
     const { modifier, value } = saved;
