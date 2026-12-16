@@ -28,7 +28,11 @@
   color: var(--sg-accent);
 }
 
-.sg-reel-info .tag-item.badge.sg-performer {
+.sg-reel-info .sg-performer {
+  display: inline-block;
+  white-space: nowrap;
+  line-height: 1;
+  vertical-align: baseline;
   padding: 0;
   margin: 0 1rem 0.3rem 0;
   font-size: var(--sg-performer-size);

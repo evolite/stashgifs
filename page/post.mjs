@@ -210,7 +210,7 @@
     const age = showAge ? ageOf(performer.birthdate, date) : null;
     const rated = tiers && performer.rating100 > 0;
     const verified = (performer.stash_ids || []).length > 0;
-    return h(Badge, { className: `tag-item tag-link sg-performer${dropped ? " sg-dropped sg-drop" : ""}`, variant: "secondary", "data-sort-name": performer.name },
+    return h("span", { className: `sg-performer${dropped ? " sg-dropped sg-drop" : ""}`, "data-sort-name": performer.name },
       h(Link, { to: `/performers/${performer.id}`, onClickCapture: filterOnClick(onFilter, "performers", performer) },
         h("div", null,
           (rated || performer.image_path || verified || dropped) && h("span", { className: "sg-face" },
@@ -774,7 +774,7 @@
           !editing && (allPeople ? performers : performers.slice(0, PERFORMER_LIMIT)).map((performer) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
             h(PerformerBadge, { performer, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, dropped: performer.id === droppedId }))),
           !editing && !allPeople && performers.length > PERFORMER_LIMIT && h(MoreToggle, { count: performers.length - PERFORMER_LIMIT, noun: "performers", onClick: () => setAllPeople(true) }),
-          !editing && h(Badge, { key: `placeholder:${placeholderKey}`, className: `tag-item tag-link sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}${faces ? " sg-placeholder-ml" : ""}${people.length > 0 && !suggestedName && !editing ? " sg-subtle" : ""}${editing ? " sg-on" : ""}`, variant: "secondary" },
+          !editing && h("span", { key: `placeholder:${placeholderKey}`, className: `sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}${faces ? " sg-placeholder-ml" : ""}${people.length > 0 && !suggestedName && !editing ? " sg-subtle" : ""}${editing ? " sg-on" : ""}` },
             h("button", {
               type: "button", onClick: faces && !editing ? askFaces : toggleEdit, "aria-pressed": String(editing),
               title: editing ? "Done editing (E)" : faces ? "Who's this?" : "Add performer (E)", "aria-label": editing ? "Done editing" : faces ? "Who's this?" : "Add performer",
