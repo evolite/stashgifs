@@ -326,7 +326,8 @@
   vertical-align: middle;
   text-decoration: none;
 }
-.sg-ml-badge:hover { text-decoration: none; }
+.sg-ml-badge:hover,
+.sg-callout.sg-callout a.sg-ml-badge { text-decoration: none; }
 .sg-callout-status { margin: 0.6rem 0 0; opacity: 0.7; }
 .sg-callout-icon { flex: 0 0 auto; margin-top: 0.15rem; color: var(--sg-accent); }
 .sg-callout.sg-callout a { color: var(--sg-accent); text-decoration: underline; }
