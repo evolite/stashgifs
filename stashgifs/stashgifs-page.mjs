@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.7.0","items":["Video quality now limits every scene post: Preview clips plays scenes at 480p, and HD limits never fall back to the original file","Settings → Open on phones: the GIFs page opens full screen on phones by default"]};
+  const WHATS_NEW = {"version":"11.8.0","items":["Performers show as a stack of faces, ending in a ? that asks Who's this?","One pen before the tags edits a post's performers and tags","On desktop the buttons sit beside the video, and the sound button is in the top bar","Version, tour, StashNet and Report an issue sit in the settings top bar"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;

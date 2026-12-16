@@ -11,6 +11,44 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.8.0] - 2026-12-16
+
+### Highlights
+
+- Performers show as a stack of faces, ending in a ? that asks Who's this?
+- One pen before the tags edits a post's performers and tags
+- On desktop the buttons sit beside the video, and the sound button is in the top bar
+- Version, tour, StashNet and Report an issue sit in the settings top bar
+
+### Features
+
+- Performers show as a stack of up to three faces, then their names
+- With ML on, a ? in the ML colours ends the face stack and asks Who's this?; with ML off, a dotted ? opens the editor
+- A performer added without a picture gets their face from the frame (ML on)
+- One pen before the tags edits everything, replacing the Who's this? circle and the Edit button; click outside to close it
+- On desktop the buttons sit beside the video, and the info follows its edges
+- The sound button is in the top bar, with a volume slider like Stash's player
+- Open in Stash is back in the button column, with its own Show on posts chip
+- The bookmark button is back, off by default
+- Make a marker is a Show on posts chip, off by default
+- Studio, view count and O-count are off on posts by default
+- Tags get their own small hover card
+- ML has its own look, with fixed aurora colours
+- Version, tour, StashNet, Discourse and Report an issue sit in the settings top bar; the About tab and Done button go
+- Opening a settings section closes the other open one
+
+### Bug Fixes
+
+- Tag suggestions work on markers and images
+- The progress bar spans only the video, and seeking back no longer counts as finished
+- Posts that can't play are skipped instead of showing "This video can't be played here"
+- Changing video quality no longer shifts the page
+- Clicking a top bar button no longer keeps the bar from hiding or leaves it looking pressed
+- The page goes edge to edge outside full screen
+- The open search chip uses the theme's accent, not Stash's default blue
+- Watch history explains times watched, time watched and where you stopped in plain words
+- Smaller performer pictures, names, tags and buttons on phones
+
 ## [11.7.0] - 2026-12-16
 
 ### Highlights
