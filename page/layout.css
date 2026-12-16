@@ -475,8 +475,8 @@ body.sg-reel-full {
 
 .sg-progress {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: var(--sg-bar, 0px);
+  right: var(--sg-bar, 0px);
   bottom: 0;
   height: var(--sg-seek-hit);
   display: flex;

@@ -3435,6 +3435,7 @@
       const share = rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0;
       const clamped = Math.min(1, Math.max(0, share));
       element.currentTime = from + clamped * length;
+      lastTime.current = element.currentTime;
       if (fill.current) fill.current.style.transform = `scaleX(${clamped})`;
     };
     const grab = (event) => {
@@ -3588,6 +3589,7 @@
       const element = video.current;
       if (!element || !Number.isFinite(element.duration)) return;
       element.currentTime = Math.min(element.duration, Math.max(0, element.currentTime + seconds));
+      lastTime.current = element.currentTime;
     };
     actions.current.set(post.key, { addO, toggleFavorite, similar, rate, toggleEdit, seekBy, toggleBookmark: bookmarkable ? toggleBookmark : null });
     useEffect(() => () => actions.current.delete(post.key), [actions, post.key]);
