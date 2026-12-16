@@ -222,7 +222,7 @@
       shortFolder: settings.shortFormFolder || "",
       tagDepth: prefs.childTags ? -1 : 0,
       studioDepth: prefs.childStudios ? -1 : 0,
-      sceneTags: settings.excludeSceneTags === true,
+      sceneTags: settings.excludeSceneTags !== false,
       performerTags: settings.excludePerformerTags === true,
       excluded: excluded || [],
       unrated: settings.unratedOnly === true,

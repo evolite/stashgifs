@@ -2014,7 +2014,7 @@
       shortFolder: settings.shortFormFolder || "",
       tagDepth: prefs.childTags ? -1 : 0,
       studioDepth: prefs.childStudios ? -1 : 0,
-      sceneTags: settings.excludeSceneTags === true,
+      sceneTags: settings.excludeSceneTags !== false,
       performerTags: settings.excludePerformerTags === true,
       excluded: excluded || [],
       unrated: settings.unratedOnly === true,
@@ -3940,6 +3940,8 @@
     const sw = (key, label, hint, fallback = false, extra = {}) => ({ key, label, hint, kind: "switch", fallback, ...extra });
     const row = (key, label, hint, render, extra = {}) => ({ key, label, hint, kind: "row", render, ...extra });
     const chips = (key, label, hint, items, extra = {}) => ({ key, label, hint, kind: "chips", items, ...extra });
+    const keptApart = (more = "") => h(React.Fragment, null, "Your tags need to be kept apart for this: tags about the whole scene on scenes, tags about the person on performers. ", more,
+      h("a", { href: "https://github.com/evolite/StashTagCleaner", target: "_blank", rel: "noopener noreferrer" }, "Stash Tag Cleaner"), " can do this for you.");
     const checking = !stashNet?.fresh;
     const gone = checking ? null : stashNet.problems?.all ?? null;
     const mlOff = checking || Boolean(gone);
@@ -4035,8 +4037,8 @@
             onCommit: (text) => onSave({ excludedTagNames: text.split(",").map((name) => name.trim()).filter(Boolean) }),
           })),
           chips("excludeAlso", "Excluded tags also checks", "",
-            [["excludeSceneTags", "The marker's scene tags", false], ["excludePerformerTags", "Performer tags", false]],
-            { warn: "Turn these on only if your tags are set up for it: a tag on a scene counts for every marker in it, and a tag on a performer counts for every post they're in. Excluding one can hide far more than you expect." }),
+            [["excludeSceneTags", "The marker's scene tags", true], ["excludePerformerTags", "Performer tags", false]],
+            { warn: keptApart("An excluded tag on a scene then hides all its markers, and one on a performer hides every post they're in. ") }),
         ]],
         ["Search", [
           sw("searchMarkersByName", "Marker title search", ""),
@@ -4053,8 +4055,7 @@
             [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
           chips("showMoreTags", "Also show tags from", "Added after the post's own tags, skipping ones it already has. Only on the post: nothing changes in your Stash.",
             [["showSceneTags", "The marker's scene", false], ["showPerformerTags", "Performers", false]],
-            { warn: h(React.Fragment, null, "Your tags need to be kept apart for this: tags about the whole scene on scenes, tags about the person on performers. ",
-              h("a", { href: "https://github.com/evolite/StashTagCleaner", target: "_blank", rel: "noopener noreferrer" }, "Stash Tag Cleaner"), " can do this for you.") }),
+            { warn: keptApart() }),
         ]],
         ["Suggestions", [
           row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the empty circle after the performers. Automatically: it also looks by itself while a post plays.",
