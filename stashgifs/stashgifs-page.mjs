@@ -2720,12 +2720,24 @@
       onChange(next);
       if (wholeStars) setOpen(false);
     };
+    const step = options?.type === "decimal" ? 1 : STAR_STEPS[String(options?.starPrecision || "full").toLowerCase()] ?? 1;
+    const pickPart = (event) => {
+      const star = event.target.closest?.(".rating-stars button");
+      if (!star || step === 1) return;
+      const box = star.getBoundingClientRect();
+      const index = [...star.parentElement.querySelectorAll("button")].indexOf(star);
+      const part = Math.min(1, Math.max(step, Math.ceil(((event.clientX - box.left) / box.width) / step - 1e-9) * step));
+      const next = Math.round((index + part) * 20);
+      event.preventDefault();
+      event.stopPropagation();
+      choose(value100 != null && next === Math.round(value100) ? null : next);
+    };
     return h("div", { ref: side, className: `sg-side sg-rate-side${shown ? " sg-rated" : ""}` },
       h(Button, {
         variant: "secondary", className: `sg-round sg-rate${shown ? " sg-on" : ""}`,
         onClick: () => setOpen((was) => !was), title: options?.type === "decimal" ? "Rate (1–9, 0)" : "Rate (1–5)", "aria-label": "Rate", "aria-expanded": String(open),
       }, h(AppIcon, { icon: shown ? Solid.faStar : Regular.faStar }), h("span", { className: "sg-count" }, shown)),
-      open && h("div", { className: "sg-side-pop sg-rate-pop sg-glass sg-open", role: "dialog", "aria-label": "Rating" },
+      open && h("div", { className: "sg-side-pop sg-rate-pop sg-glass sg-open", role: "dialog", "aria-label": "Rating", onClickCapture: pickPart },
         RatingSystem && h(RatingSystem, { value: value100 ?? null, onSetRating: choose })));
   }
 
