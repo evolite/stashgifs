@@ -4461,7 +4461,7 @@
         h(SearchBox, { inputRef: searchInput, visual: Boolean(caps?.search), saved: savedOptions, hides: searchHides, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch }),
         h("div", { className: "sg-panel-actions" },
             h(Button, {
-              variant: "secondary", className: "sg-icon-button", active: full, onClick: toggleFull,
+              variant: "secondary", className: "sg-icon-button", onClick: toggleFull,
               title: full ? "Show Stash around the feed (,)" : "Full screen (,)", "aria-label": "Full screen", "aria-pressed": String(full),
             }, h(Icon, { icon: full ? Solid.faCompress : Solid.faExpand })),
             h(Button, {

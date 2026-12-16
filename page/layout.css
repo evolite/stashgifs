@@ -184,9 +184,14 @@ body.sg-reel-full {
   color: var(--sg-accent);
 }
 
-.sg-panel-actions .btn.sg-icon-button.active {
-  color: var(--sg-on-video);
-  background: var(--sg-track);
+.sg-panel-actions .btn.sg-icon-button.active,
+.sg-panel-actions .btn.sg-icon-button.active:hover,
+.sg-panel-actions .btn.sg-icon-button.active:focus,
+.sg-panel-actions .btn.sg-icon-button.active:focus-visible {
+  color: var(--sg-on-accent);
+  background: var(--sg-accent);
+  border-color: transparent;
+  box-shadow: none;
 }
 
 @media (max-width: 760px) {
