@@ -1052,12 +1052,22 @@ body.sg-reel-full {
 }
 
 .sg-performer-image {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 40px;
   height: 40px;
   border-radius: 50%;
   object-fit: cover;
   object-position: top;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.sg-performer-image.sg-ready { opacity: 1; }
+.sg-face:has(> .sg-performer-image.sg-ready) > .sg-face-initial { visibility: hidden; transition: visibility 0s 0.25s; }
+@media (prefers-reduced-motion: reduce) {
+  .sg-performer-image,
+  .sg-face:has(> .sg-performer-image.sg-ready) > .sg-face-initial { transition: none; }
 }
 
 .sg-performer-age {

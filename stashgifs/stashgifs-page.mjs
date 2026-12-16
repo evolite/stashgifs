@@ -2573,9 +2573,19 @@
   const SWEAT_DROPS = "M22.855.758L7.875 7.024l12.537 9.733c2.633 2.224 6.377 2.937 9.77 1.518c4.826-2.018 7.096-7.576 5.072-12.413C33.232 1.024 27.68-1.261 22.855.758zm-9.962 17.924L2.05 10.284L.137 23.529a7.993 7.993 0 0 0 2.958 7.803a8.001 8.001 0 0 0 9.798-12.65zm15.339 7.015l-8.156-4.69l-.033 9.223c-.088 2 .904 3.98 2.75 5.041a5.462 5.462 0 0 0 7.479-2.051c1.499-2.644.589-6.013-2.04-7.523z";
 
   const LOGO_MIN_RATIO = 1.6;
-  const studioLogo = (studio) => (studio.image_path && !studio.image_path.includes("default=true") ? studio.image_path : null);
+  const realImage = (path) => (path && !path.includes("default=true") ? path : null);
+  const studioLogo = (studio) => realImage(studio.image_path);
 
-  const sameImage = (a, b) => Boolean(a && b) && a.split("?")[0] === b.split("?")[0];
+  const FACES_KEPT = 200;
+  const keptFaces = new Map();
+  const keepFace = (src) => {
+    const image = keptFaces.get(src) ?? Object.assign(new Image(), { src });
+    keptFaces.delete(src);
+    keptFaces.set(src, image);
+    if (keptFaces.size > FACES_KEPT) keptFaces.delete(keptFaces.keys().next().value);
+  };
+
+  const sameImage = (a, b) => Boolean(realImage(a) && realImage(b)) && a.split("?")[0] === b.split("?")[0];
   const keepImage = (saved, shown) => (saved && shown && String(saved.id) === String(shown.id) && sameImage(saved.image_path, shown.image_path)
     ? { ...saved, image_path: shown.image_path } : saved);
 
@@ -2746,7 +2756,10 @@
   }
 
   function PerformerBadge({ performer, date, showAge, tiers, onFilter, dropped = false }) {
-    const [loaded, setLoaded] = useState(null);
+    const photo = realImage(performer.image_path);
+    const [done, setDone] = useState(null);
+    const status = keptFaces.has(photo) ? "ready" : done?.src === photo ? done.kind : null;
+    const showPhoto = photo && status !== "broken";
     const age = showAge ? ageOf(performer.birthdate, date) : null;
     const rated = tiers && performer.rating100 > 0;
     const verified = (performer.stash_ids || []).length > 0;
@@ -2754,12 +2767,15 @@
       h(Link, { to: `/performers/${performer.id}`, onClickCapture: filterOnClick(onFilter, "performers", performer) },
         h("div", null,
           (rated || performer.image_path || verified || dropped) && h("span", { className: "sg-face" },
-            performer.image_path
-              ? h("img", {
-                className: `sg-performer-image sg-drop-media${loaded === performer.image_path ? " sg-ready" : ""}`, src: performer.image_path, alt: "", loading: dropped ? "eager" : "lazy",
-                onLoad: () => setLoaded(performer.image_path), onError: () => setLoaded(performer.image_path),
-              })
-              : h("span", { className: "sg-face-initial sg-drop-media sg-ready", "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
+            h("span", { className: `sg-face-initial sg-drop-media${showPhoto ? "" : " sg-ready"}`, "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
+            showPhoto && h("img", {
+              className: `sg-performer-image sg-drop-media${status ? " sg-ready" : ""}`, src: photo, alt: "", fetchpriority: dropped ? "auto" : "low",
+              onLoad: () => {
+                keepFace(photo);
+                setDone({ src: photo, kind: "ready" });
+              },
+              onError: () => setDone({ src: photo, kind: "broken" }),
+            }),
             rated && h(RatingRing, { rating100: performer.rating100 }),
             verified && h("span", { className: "sg-verified", title: "Verified", "aria-label": "Verified" }, h(Icon, { icon: Solid.faCheck }))),
           dropped ? h("span", { className: "sg-dropped-name" }, performer.name) : performer.name,
