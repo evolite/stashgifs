@@ -2773,7 +2773,7 @@
     return h("div", { className: "sg-reel-scroller", ref: scroller },
       items.map((post, index) => h(MemoPost, {
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
-        hd, maxRes: Number(settings.maxResolution) || 0, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
+        hd, maxRes: hd ? Number(settings.maxResolution) || 0 : 480, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
         favoriteId, ensureFavorite, canSimilar, canRead, onFilter, held, faces,
         onTogglePause: togglePause, onSetPaused: setPaused, onToggleMute: toggleMute, onSoundBlocked: soundBlocked, onVolume: changeVolume, onSimilar, onDone: goNext, register, actions,
       })),
@@ -3063,7 +3063,7 @@
     const height = scene.files?.[0]?.height ?? 0;
     if (maxRes > 0 && height > maxRes && files.length > 0) {
       const cap = RESOLUTIONS.find(([px]) => maxRes <= px)[1];
-      return [...files.map((source) => ({ ...source, url: withResolution(source.url, cap) })), ...hls, ...direct];
+      return [...files, ...hls].map((source) => ({ ...source, url: withResolution(source.url, cap) }));
     }
     const ordered = directPlayable(scene) ? [...direct, ...files, ...hls] : [...files, ...hls, ...direct];
     if (ordered.length === 0 && scene.paths.stream) ordered.push({ url: scene.paths.stream, transcoded: false });
