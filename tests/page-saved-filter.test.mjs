@@ -2,8 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const source = fs.readFileSync(new URL('../stashgifs/stashgifs-page.mjs', import.meta.url), 'utf8');
-const block = source.slice(source.indexOf('  const SAVED_RESOLUTIONS'), source.indexOf('  function withFileTypes'));
+const block = fs.readFileSync(new URL('../page/saved-filters.mjs', import.meta.url), 'utf8');
 const savedObjectFilter = new Function(`${block}; return savedObjectFilter;`)();
 
 describe('GIFs page saved filters', () => {

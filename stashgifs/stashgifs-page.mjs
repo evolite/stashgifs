@@ -1823,66 +1823,6 @@
     return { ...item, at: playback.clip ? post.start + element.currentTime : element.currentTime + playback.offset };
   }
 
-  const LIKES_KEY = "stashgifs-foryou-likes";
-  const LIKES_MAX = 200;
-  const ECHO_SHARE = 0.3;
-
-  function engagement(seconds, duration) {
-    if (seconds < 1) return 0;
-    if (!(duration > 0)) return seconds >= 8 ? 1 : seconds < 2 ? -0.5 : 0;
-    const watched = seconds / duration;
-    if (watched >= 1.5) return 1.5;
-    if (watched >= 0.8 || seconds >= 30) return 1;
-    return seconds < 3 && watched < 0.3 ? -1 : 0;
-  }
-
-  const WATCH_KEY = "stashgifs-watch-lengths";
-  const WATCH_KEPT = 100;
-  const WATCH_MIN = 20;
-  const WATCH_TOP = 0.2;
-  const LENGTHS = [10, 30, 120, 600];
-
-  function lengthGroup(duration) {
-    if (!(duration > 0)) return "image";
-    const at = LENGTHS.findIndex((limit) => duration < limit);
-    return String(at < 0 ? LENGTHS.length : at);
-  }
-
-  function watchedWell(seconds, duration, score) {
-    const groups = readJSON(WATCH_KEY, {}) || {};
-    const group = lengthGroup(duration);
-    const past = groups[group] || [];
-    groups[group] = [...past, seconds].slice(-WATCH_KEPT);
-    try {
-      localStorage.setItem(WATCH_KEY, JSON.stringify(groups));
-    } catch {
-      return score >= 1;
-    }
-    if (past.length < WATCH_MIN) return score >= 1;
-    const sorted = [...past].sort((a, b) => a - b);
-    return score > 0 && seconds > sorted[Math.floor(sorted.length * (1 - WATCH_TOP))];
-  }
-
-  function noteLike(post) {
-    if (!post.similar) return;
-    const key = `${post.similar.type}:${post.similar.id}`;
-    const list = (readJSON(LIKES_KEY, []) || []).filter((like) => `${like.type}:${like.id}` !== key);
-    list.push({ type: post.similar.type, id: String(post.similar.id), signal: "like" });
-    try {
-      localStorage.setItem(LIKES_KEY, JSON.stringify(list.slice(-LIKES_MAX)));
-    } catch {
-      return;
-    }
-  }
-  function sentLikes(sent) {
-    const done = new Set(sent.map((like) => `${like.type}:${like.id}`));
-    try {
-      localStorage.setItem(LIKES_KEY, JSON.stringify((readJSON(LIKES_KEY, []) || []).filter((like) => !done.has(`${like.type}:${like.id}`))));
-    } catch {
-      return;
-    }
-  }
-
   const SAVED_RESOLUTIONS = {
     "144p": "VERY_LOW", "240p": "LOW", "360p": "R360P", "480p": "STANDARD", "540p": "WEB_HD", "720p": "STANDARD_HD",
     "1080p": "FULL_HD", "1440p": "QUAD_HD", "4k": "FOUR_K", "5k": "FIVE_K", "6k": "SIX_K", "7k": "SEVEN_K", "8k": "EIGHT_K", "8k+": "HUGE",
@@ -1969,6 +1909,66 @@
       if (next !== undefined) out[key] = next;
     }
     return out;
+  }
+
+  const LIKES_KEY = "stashgifs-foryou-likes";
+  const LIKES_MAX = 200;
+  const ECHO_SHARE = 0.3;
+
+  function engagement(seconds, duration) {
+    if (seconds < 1) return 0;
+    if (!(duration > 0)) return seconds >= 8 ? 1 : seconds < 2 ? -0.5 : 0;
+    const watched = seconds / duration;
+    if (watched >= 1.5) return 1.5;
+    if (watched >= 0.8 || seconds >= 30) return 1;
+    return seconds < 3 && watched < 0.3 ? -1 : 0;
+  }
+
+  const WATCH_KEY = "stashgifs-watch-lengths";
+  const WATCH_KEPT = 100;
+  const WATCH_MIN = 20;
+  const WATCH_TOP = 0.2;
+  const LENGTHS = [10, 30, 120, 600];
+
+  function lengthGroup(duration) {
+    if (!(duration > 0)) return "image";
+    const at = LENGTHS.findIndex((limit) => duration < limit);
+    return String(at < 0 ? LENGTHS.length : at);
+  }
+
+  function watchedWell(seconds, duration, score) {
+    const groups = readJSON(WATCH_KEY, {}) || {};
+    const group = lengthGroup(duration);
+    const past = groups[group] || [];
+    groups[group] = [...past, seconds].slice(-WATCH_KEPT);
+    try {
+      localStorage.setItem(WATCH_KEY, JSON.stringify(groups));
+    } catch {
+      return score >= 1;
+    }
+    if (past.length < WATCH_MIN) return score >= 1;
+    const sorted = [...past].sort((a, b) => a - b);
+    return score > 0 && seconds > sorted[Math.floor(sorted.length * (1 - WATCH_TOP))];
+  }
+
+  function noteLike(post) {
+    if (!post.similar) return;
+    const key = `${post.similar.type}:${post.similar.id}`;
+    const list = (readJSON(LIKES_KEY, []) || []).filter((like) => `${like.type}:${like.id}` !== key);
+    list.push({ type: post.similar.type, id: String(post.similar.id), signal: "like" });
+    try {
+      localStorage.setItem(LIKES_KEY, JSON.stringify(list.slice(-LIKES_MAX)));
+    } catch {
+      return;
+    }
+  }
+  function sentLikes(sent) {
+    const done = new Set(sent.map((like) => `${like.type}:${like.id}`));
+    try {
+      localStorage.setItem(LIKES_KEY, JSON.stringify((readJSON(LIKES_KEY, []) || []).filter((like) => !done.has(`${like.type}:${like.id}`))));
+    } catch {
+      return;
+    }
   }
 
   function withFileTypes(filter, content) {
