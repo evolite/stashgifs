@@ -2309,18 +2309,18 @@
       });
     }, [query, content]);
 
-    const source = useCallback(async (current, name, enabled, fetchPage) => {
+    const source = useCallback(async (current, name, enabled, fetchPage, want = PER_SOURCE) => {
       const status = current.sources[name] ?? (current.sources[name] = { page: 0, more: enabled, held: [], shown: null });
       if (status.held.length === 0 && status.more) {
         const first = status.shown === null;
         if (!first) status.page += 1;
-        const size = first ? PER_SOURCE : FETCH_SIZE;
+        const size = first ? want : FETCH_SIZE;
         const { list, got } = await fetchPage({ page: first ? 1 : status.page, per_page: size, sort: `random_${seed}`, direction: "ASC" });
         status.more = got === size;
         status.held = status.page === 1 ? list.filter((post) => !status.shown.has(post.key)) : list;
         if (first) status.shown = new Set(list.map((post) => post.key));
       }
-      const next = status.held.splice(0, PER_SOURCE);
+      const next = status.held.splice(0, want);
       status.done = !status.more && status.held.length === 0;
       return next;
     }, [content, seed]);
@@ -2442,14 +2442,13 @@
         const markerWeight = content.markers ? 1 : 0;
         if (imageWeight + markerWeight === 0) return [];
         const images = Math.round(explore * imageWeight / (imageWeight + markerWeight));
-        const page = (size) => ({ page: current.page + 1, per_page: size, sort: `random_${seed}`, direction: "ASC" });
+        const anything = wanted([], [], [], null, null);
+        current.explore = current.explore || { sources: {} };
         const [markers, imagePosts] = await Promise.all([
-          explore - images > 0
-            ? query(MARKERS, { filter: page(explore - images), markerFilter: markerFilter(wanted([], [], [], null, null), content) }).then((data) => data.findSceneMarkers.scene_markers.map(fromMarker))
-            : [],
-          images > 0
-            ? query(IMAGES, { filter: page(images), imageFilter: imageFilter(wanted([], [], [], null, null), content) }).then((data) => data.findImages.images.map(fromImage))
-            : [],
+          source(current.explore, "markers", explore - images > 0, (page) => query(MARKERS, { filter: page, markerFilter: markerFilter(anything, content) })
+            .then((data) => ({ list: data.findSceneMarkers.scene_markers.map(fromMarker), got: data.findSceneMarkers.scene_markers.length })), explore - images),
+          source(current.explore, "images", images > 0, (page) => query(IMAGES, { filter: page, imageFilter: imageFilter(anything, content) })
+            .then((data) => ({ list: data.findImages.images.map(fromImage), got: data.findImages.images.length })), images),
         ]);
         return [...markers, ...imagePosts];
       };
@@ -2478,7 +2477,7 @@
       if (finished && feed.key === "foryou") current.cold = true;
       const have = new Set(next.map((post) => post.key));
       return { next: spreadKinds(mixIn(next, random.filter((post) => !have.has(post.key)))), finished: finished && !current.cold };
-    }, [feed, content, seed, byIds, query, settings, fetchHits, loadPlain]);
+    }, [feed, content, seed, byIds, query, settings, fetchHits, loadPlain, source]);
 
     const loadMore = useCallback(async () => {
       const current = state.current;
