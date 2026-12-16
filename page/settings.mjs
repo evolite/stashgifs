@@ -174,7 +174,8 @@
         ["Search", [
           sw("searchMarkersByName", "Marker title search", ""),
           chips("alsoMatch", "Also match", "Excluded tags checks these too.",
-            [["showSceneTags", "Scene / image tags", false], ["showPerformerTags", "Performer tags", false]]),
+            [["showSceneTags", "Scene / image tags", false], ["showPerformerTags", "Performer tags", false]],
+            { warn: "Turn these on only if your tags are set up for it: a tag on a scene counts for every marker in it, and a tag on a performer counts for every post they're in. Excluding one can hide far more than you expect." }),
           sw("searchPictureOnly", "Search only by what's in the picture", "Skips looking up tags, performers, studios and saved filters: what you type, like \"red dress\", finds posts that look like it.", false, ml("search")),
         ]],
       ]],
@@ -225,7 +226,9 @@
 
   function SettingsRow({ item, settings, onSave, searching }) {
     const Setting = component("Setting");
-    const hint = item.why ? h(React.Fragment, null, item.hint, item.hint && " ", h("span", { className: "sg-settings-why" }, withStashNetLinks(item.why))) : item.hint;
+    const warn = item.warn && h("span", { className: "sg-settings-warn" }, h(Icon, { icon: Solid.faTriangleExclamation }), " ", item.warn);
+    const why = item.why && h("span", { className: "sg-settings-why" }, withStashNetLinks(item.why));
+    const hint = why || warn ? h(React.Fragment, null, item.hint, item.hint && " ", why, warn) : item.hint;
     const heading = item.ml ? h(React.Fragment, null, item.heading ?? item.label, " ", h(MlBadge)) : item.heading ?? item.label;
     const className = [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off"].filter(Boolean).join(" ");
     const checked = item.locked || ((settings[item.key] ?? item.fallback) === true) !== Boolean(item.inverted);
