@@ -4216,16 +4216,28 @@
   const controlSlot = (control, chevron = null) => h("div", { className: "sg-settings-slot" },
     control, h("span", { className: "sg-settings-chevron-col" }, chevron));
 
-  function SettingsGroup({ id, className, heading, label, hint, top, open: startOpen, children }) {
+  const OpenGroup = React.createContext(null);
+
+  function GroupList({ children }) {
+    const [openId, setOpenId] = useState(null);
+    const value = useMemo(() => ({ openId, setOpenId }), [openId]);
+    return h(OpenGroup.Provider, { value }, children);
+  }
+
+  function SettingsGroup({ id, className, heading, label, hint, top, open: searching, children }) {
     const Setting = component("Setting");
     const Icon = component("Icon");
-    const [open, setOpen] = useState(startOpen);
-    const toggle = () => setOpen((value) => !value);
-    return h("div", { className: "sg-settings-group" },
+    const list = React.useContext(OpenGroup);
+    const box = useRef(null);
+    const [own, setOwn] = useState(searching);
+    const open = searching ? own : list.openId === id;
+    const toggle = () => (searching ? setOwn((value) => !value) : list.setOpenId(open ? null : id));
+    const keepInView = () => { if (!searching) box.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
+    return h("div", { className: "sg-settings-group", ref: box },
       h(Setting, { id, className: `${className} sg-settings-group-head`, heading, subHeading: hint || undefined, onClick: (event) => { if (!event.target.closest("a, button")) toggle(); } },
         controlSlot(top, h(Button, { variant: "link", className: "sg-settings-chevron", "aria-expanded": open, "aria-label": open ? `Hide ${label}` : `Show ${label}`, onClick: toggle },
           Icon && h(Icon, { icon: open ? Solid.faChevronUp : Solid.faChevronDown })))),
-      h(Collapse, { in: open }, h("div", null, children)));
+      h(Collapse, { in: open, onEntered: keepInView }, h("div", null, children)));
   }
 
   function rowHint(item) {
@@ -4256,7 +4268,7 @@
       ? item.items.map(([key, label, fallback, inverted = false, locked = false]) => ({ key, label, kind: "switch", fallback, inverted, locked, sub: item.sub ? 2 : true, off: item.off }))
       : item.children;
     if (children?.length) {
-      const rows = children.map((child) => h(SettingsRow, { key: child.key, item: child, settings, onSave, searching }));
+      const rows = h(GroupList, null, children.map((child) => h(SettingsRow, { key: child.key, item: child, settings, onSave, searching })));
       const top = item.kind === "chips" ? null : control();
       return Setting && Collapse
         ? h(SettingsGroup, { key: searching ? "open" : "shut", id: `sg-row-${item.key}`, className, heading, label: item.label, hint, top, open: searching }, rows)
@@ -4326,7 +4338,7 @@
         h("div", { className: "sg-settings-layout" },
           h(Nav, { variant: "pills", className: "flex-column sg-settings-nav" }, sections.map(([name]) => h(Nav.Item, { key: name },
             h(Nav.Link, { "data-section": name, active: !query && name === current, onClick: () => open(name) }, name)))),
-          h("div", { className: !query && current === "Shortcuts" ? "sg-settings-content sg-settings-shortcuts" : "sg-settings-content" },
+          h("div", { className: !query && current === "Shortcuts" ? "sg-settings-content sg-settings-shortcuts" : "sg-settings-content" }, h(GroupList, { key: current },
             shown.length === 0 && h("p", { className: "sg-settings-empty" }, `No settings match “${search.trim()}”`),
             shown.map(([name, groups, note]) => h(React.Fragment, { key: name },
               query && h("h4", { className: "sg-settings-section" }, name),
@@ -4335,7 +4347,7 @@
                 h("h1", null, title),
                 name === "Shortcuts"
                   ? h("dl", { className: "sg-shortcuts" }, items.map((item) => h(React.Fragment, { key: item.key }, h("dt", null, item.render()), h("dd", null, item.label))))
-                  : h(Card, null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave, searching: Boolean(query) })))))))))),
+                  : h(Card, null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave, searching: Boolean(query) }))))))))))),
       h(Modal.Footer, null,
         h("span", { className: "sg-settings-hint" }, version && h("span", { className: "sg-version" }, `StashGifs ${version} (`,
             h("a", { href: releaseUrl(version), target: "_blank", rel: "noopener noreferrer" }, "what's new"), ")"),
