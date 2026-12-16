@@ -1613,6 +1613,8 @@ body.sg-reel-full {
 .sg-panel-actions .sg-side:hover .sg-side-pop,
 .sg-panel-actions .sg-side:has(:focus-visible) .sg-side-pop { transform: translate(50%, 0); }
 .sg-panel-actions .sg-side-pop::after { left: 0; right: 0; top: auto; bottom: 100%; width: auto; height: var(--sg-pop-gap); }
+.sg-panel-actions .sg-volume-pop { height: auto; padding: 0.85rem 0; }
+.sg-panel-actions .sg-volume-pop input { width: 40px; height: 8rem; writing-mode: vertical-lr; direction: rtl; }
 
 .sg-faces .modal-dialog { max-width: min(380px, calc(100vw - 2rem)); margin-inline: auto; }
 .sg-faces .modal-content { overflow: hidden; padding: 0; }
