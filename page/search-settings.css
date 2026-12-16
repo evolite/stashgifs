@@ -331,6 +331,7 @@
 .sg-settings-warn { display: block; margin-top: 0.15rem; color: var(--sg-text); }
 .sg-settings-warn .svg-inline--fa { color: var(--sg-accent); }
 .sg-settings-info { display: block; margin-top: 0.4rem; border-radius: var(--sg-radius-small); background: var(--sg-hover); color: var(--sg-text); }
+.sg-settings .setting:has(.sg-settings-info) { align-items: flex-start; }
 .sg-settings-info summary { padding: 0.35rem 0.75rem; cursor: pointer; }
 .sg-settings-info summary .svg-inline--fa { color: var(--sg-accent); }
 .sg-settings-info ul { margin: 0; padding: 0 0.75rem 0.5rem 2rem; }

@@ -129,10 +129,10 @@
         ]],
         ["Stash", [
           sw("trackWatchHistory", "Watch history", "Saves plays, play time and resume points to Stash.", true, { infoTitle: "What counts", info: [
-            "A play counts after 3 seconds, or after Stash's Minimum play percent if that's longer.",
-            "Markers add play time and a resume point, but no play.",
-            "Paused or loading time doesn't count.",
-            "Stash's Track activity setting turns it off too.",
+            "Play counts after 3 s, or Stash's minimum play %",
+            "Markers: play time only, no play",
+            "Paused or loading time: not counted",
+            "Off when Stash's Track activity is off",
           ] }),
         ]],
       ], h(MlNote, { net: stashNet })],
