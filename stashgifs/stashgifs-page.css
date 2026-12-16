@@ -20,6 +20,7 @@
   --sg-icon-shadow: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
   --sg-logo-shadow: drop-shadow(0 0 1px rgba(255, 255, 255, 0.75)) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 6px rgba(0, 0, 0, 0.6));
   --sg-line: rgba(255, 255, 255, 0.14);
+  --sg-tint-line: color-mix(in srgb, var(--sg-accent) 45%, transparent);
   --sg-hover: rgba(255, 255, 255, 0.1);
   --sg-track: rgba(255, 255, 255, 0.18);
   --sg-scrim: rgba(0, 0, 0, 0.5);
@@ -78,7 +79,7 @@
 }
 
 .sg-glass.sg-glass {
-  border: 1px solid var(--sg-line);
+  border: 1px solid var(--sg-tint-line);
   border-radius: var(--sg-radius);
   background: var(--sg-glass-bg);
   backdrop-filter: var(--sg-glass-blur);
@@ -89,7 +90,7 @@
 .sg-pill.sg-pill {
   box-sizing: border-box;
   height: var(--sg-pill-height);
-  border: 1px solid var(--sg-line);
+  border: 1px solid var(--sg-tint-line);
   border-radius: var(--sg-pill-radius);
   background: var(--sg-pill-bg);
   color: var(--sg-on-video);
@@ -194,7 +195,7 @@ body.sg-reel-full {
   min-width: 0;
   max-width: 100%;
   padding: 0.3rem 0.35rem 0.3rem 1rem;
-  border: 1px solid var(--sg-line);
+  border: 1px solid var(--sg-tint-line);
   border-radius: var(--sg-radius);
   background: var(--sg-scrim);
   backdrop-filter: var(--sg-pill-blur);
@@ -532,6 +533,7 @@ body.sg-reel-full {
 .sg-reel-actions .btn.sg-round > * { transition: transform 0.2s ease; }
 .sg-reel-actions .btn.sg-round:hover > * { transform: scale(1.1); }
 .sg-reel-actions .btn.sg-round:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 2px; }
+.sg-reel-actions .btn.sg-round:not(.sg-on):not(.sg-views):hover { color: var(--sg-accent); }
 .sg-reel-actions .sg-app-icon svg { width: var(--sg-action-icon); height: var(--sg-action-icon); }
 .sg-reel-actions .btn.sg-round .sg-count {
   position: absolute;
