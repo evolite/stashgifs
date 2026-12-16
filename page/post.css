@@ -99,12 +99,12 @@
   from { opacity: 0; }
 }
 
-.sg-reel-bar.sg-bar-hidden:not(:focus-within) {
+.sg-reel-bar.sg-bar-hidden:not(:has(:focus-visible)) {
   transform: translateY(-100%);
   opacity: 0;
 }
 
-.sg-reel-bar.sg-bar-hidden:not(:focus-within) * {
+.sg-reel-bar.sg-bar-hidden:not(:has(:focus-visible)) * {
   pointer-events: none;
 }
 
