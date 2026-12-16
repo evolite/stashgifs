@@ -87,7 +87,6 @@
 .sg-select .react-select__option--is-selected { background: none; color: var(--sg-accent); }
 
 .sg-reel-info .btn.sg-edit-pen { color: var(--sg-on-video); filter: var(--sg-icon-shadow); }
-.sg-reel-info .btn.sg-edit-pen.sg-on { color: var(--sg-accent); }
 
 .sg-hover {
   display: inline-flex;

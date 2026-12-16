@@ -677,7 +677,7 @@
     useEffect(() => {
       if (!editing) return undefined;
       const away = (event) => {
-        if (event.target.closest?.(".sg-edit, .sg-edit-pen, .react-select__menu, .modal, .popover")) return;
+        if (event.target.closest?.(".sg-edit, .react-select__menu, .modal, .popover")) return;
         closedAt.current = Date.now();
         setEditing(false);
       };
@@ -872,10 +872,10 @@
             Select: PerformerSelect, multi: true, people: true, values: people, onChange: (items) => addPicked(pick(items)), placeholder: "Add performers", className: "sg-edit sg-edit-inline",
           })),
         h("div", { className: "sg-post-row" },
-          h(Button, {
-            variant: "secondary", size: "sm", className: `minimal sg-edit-pen${editing ? " sg-on" : ""}`, onClick: toggleEdit, "aria-pressed": String(editing),
-            title: editing ? "Done editing (E)" : "Edit tags, performers and studio (E)", "aria-label": editing ? "Done editing" : "Edit tags, performers and studio",
-          }, h(Icon, { icon: editing ? Solid.faCheck : Solid.faPen })),
+          !editing && h(Button, {
+            variant: "secondary", size: "sm", className: "minimal sg-edit-pen", onClick: toggleEdit,
+            title: "Edit tags, performers and studio (E)", "aria-label": "Edit tags, performers and studio",
+          }, h(Icon, { icon: Solid.faPen })),
           !editing && (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map((tag) => tagChip(tag, addedTagIds.has(String(tag.id)))),
           !editing && !allTags && shownTags.length > TAG_LIMIT && h("button", {
             type: "button", className: "sg-show-all", onClick: () => setAllTags(true), title: `Show ${shownTags.length - TAG_LIMIT} more tags`,

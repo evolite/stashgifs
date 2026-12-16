@@ -25,7 +25,7 @@ Choose which show in **Settings → Display → Show on posts**. The heart is al
   - **Check**: the performer is linked to a stash-box such as StashDB.
   - **Age** (optional): their age when it was made.
 - **Who's this?** after the performers (ML on, two performers or fewer): asks StashNet who is in the frame (see [ML features](ml.md#whos-this)). With ML off, a post with no performers shows **Add performer**, which opens the editor.
-- **Pen** before the tags (or <kbd>E</kbd>): opens the editor for tags, performers and studio. While it's open the pen is a check mark: click it, or anywhere outside, to close it.
+- **Pen** before the tags (or <kbd>E</kbd>): opens the editor for tags, performers and studio. Click anywhere outside it to close it.
 - **Tags**: click to filter. **N more** shows the rest.
 - **Progress bar** along the bottom: click to jump.
 - Tap the video to pause.
