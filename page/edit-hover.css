@@ -1,6 +1,6 @@
 .sg-select { position: relative; min-width: 0; }
 .sg-select .react-select__control {
-  min-height: 40px;
+  min-height: var(--sg-select-height);
   padding: 0.15rem 0.3rem 0.15rem 0.5rem;
   border: 1px solid var(--sg-line);
   border-radius: var(--sg-radius-item);
@@ -46,9 +46,11 @@
 .sg-select .react-select__multi-value__remove:hover { color: var(--sg-on-video) !important; }
 .sg-select .react-select__indicator-separator { display: none; }
 .sg-select .react-select__indicator { box-sizing: border-box; width: var(--sg-select-indicator); padding: 6px; justify-content: center; color: var(--sg-on-video-muted); }
-.sg-select > div,
-.sg-select .react-select__control { max-width: 100%; }
-.sg-select-multi .react-select__value-container { flex-wrap: nowrap; min-width: 0; overflow: hidden; }
+.sg-select-multi { height: var(--sg-select-height); }
+.sg-select-multi > div { position: absolute; left: 0; right: 0; bottom: 0; }
+.sg-select-multi.sg-open > div { z-index: var(--sg-z-popover); }
+.sg-select-multi.sg-open .react-select__control { background: var(--sg-glass-bg); backdrop-filter: var(--sg-glass-blur); box-shadow: var(--sg-glass-shadow); }
+.sg-select-multi:not(.sg-open) .react-select__value-container { flex-wrap: nowrap; min-width: 0; overflow: hidden; }
 .sg-select-multi .react-select__multi-value { flex: none; }
 .sg-select-multi .react-select__clear-indicator { display: none; }
 .sg-select-more {
@@ -66,20 +68,6 @@
   white-space: nowrap;
 }
 .sg-select-more:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--sg-accent); color: var(--sg-on-accent); }
-.sg-select-all {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% + var(--sg-pop-gap));
-  z-index: var(--sg-z-popover);
-  padding: 0.65rem 0.85rem 0.8rem;
-}
-.sg-select-all-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; color: var(--sg-muted); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
-.sg-select-all-head button { border: 0; background: none; padding: 0; color: var(--sg-accent); font-size: 0.85rem; font-weight: 600; letter-spacing: normal; text-transform: none; }
-.sg-select-all-list { display: flex; flex-wrap: wrap; gap: 2px 0.6rem; max-height: 40vh; overflow-y: auto; scrollbar-width: thin; }
-.sg-select-value { display: inline-flex; align-items: center; gap: 4px; color: var(--sg-on-video); font-size: 14px; font-weight: 500; line-height: 22px; white-space: nowrap; }
-.sg-select-value::before { content: "#"; color: var(--sg-accent); }
-.sg-select-people .sg-select-value::before { content: none; }
 .sg-select .react-select__indicator:hover { color: var(--sg-on-video); }
 .sg-select .react-select__menu {
   overflow: hidden;
