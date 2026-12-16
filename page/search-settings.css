@@ -154,6 +154,12 @@
 
 .sg-chips .sg-chip svg { font-size: 0.75rem; }
 
+.sg-chips .sg-chip-join {
+  align-self: center;
+  font-size: 0.75rem;
+  color: var(--sg-on-video-soft);
+}
+
 .sg-chips .sg-save-search {
   cursor: pointer;
   color: var(--sg-on-video-soft);

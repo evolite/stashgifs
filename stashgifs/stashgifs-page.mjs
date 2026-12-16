@@ -4645,6 +4645,8 @@
       saveSettings({ savedSearches: same ? existing.map((search) => (search === same ? entry : search)) : [...existing, entry] });
       toast.success(same ? `Updated the saved search “${clean}”` : `Saved “${clean}”`);
     };
+    const CHIP_JOINS = { performer: ["with", "and"], studio: ["by", "or"] };
+    const chipJoin = (before, kind) => before && CHIP_JOINS[kind]?.[before === kind ? 1 : 0];
     const chips = [
       ...tags.map((item) => ({ item, kind: "tag", remove: () => setTags((list) => list.filter((entry) => entry.id !== item.id)) })),
       ...performers.map((item) => ({ item, kind: "performer", remove: () => setPerformers((list) => list.filter((entry) => entry.id !== item.id)) })),
@@ -4726,10 +4728,12 @@
             }, h(Icon, { icon: Solid.faGear || Solid.faCog })),
             h(WhatsNew, { whatsNew, update, onTour: () => setTourStep(0) }))),
         chips.length > 0 && h("div", { className: "sg-chips" },
-          chips.map(({ item, kind, remove }) => h(Badge, { key: `${kind}:${item.id}`, variant: "secondary", className: "tag-item sg-pill sg-chip" },
-            kind === "marker" && h(Icon, { icon: Solid.faPlay }), item.name,
-            h("button", { type: "button", className: "sg-chip-remove", onClick: remove, "aria-label": `Remove ${item.name}` },
-              h(Icon, { icon: Solid.faXmark })))),
+          chips.map(({ item, kind, remove }, index) => h(React.Fragment, { key: `${kind}:${item.id}` },
+            chipJoin(chips[index - 1]?.kind, kind) && h("span", { className: "sg-chip-join", "aria-hidden": "true" }, chipJoin(chips[index - 1]?.kind, kind)),
+            h(Badge, { variant: "secondary", className: "tag-item sg-pill sg-chip" },
+              kind === "marker" && h(Icon, { icon: Solid.faPlay }), item.name,
+              h("button", { type: "button", className: "sg-chip-remove", onClick: remove, "aria-label": `Remove ${item.name}` },
+                h(Icon, { icon: Solid.faXmark }))))),
           naming
             ? h("input", {
               type: "text", className: "form-control sg-pill sg-save-name", placeholder: "Name this search", autoFocus: true, "aria-label": "Name this search",
