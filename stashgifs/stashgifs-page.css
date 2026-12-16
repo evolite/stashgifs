@@ -1594,7 +1594,7 @@ body.sg-reel-full {
 .sg-placeholder.sg-on .sg-placeholder-mark { transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) { .sg-placeholder-mark { transition: none; } }
 
-.sg-faces .modal-dialog { max-width: min(380px, calc(100vw - 2rem)); }
+.sg-faces .modal-dialog { max-width: min(380px, calc(100vw - 2rem)); margin-inline: auto; }
 .sg-faces .modal-content { overflow: hidden; padding: 0; }
 .sg-faces-body { position: relative; }
 .sg-faces-body > .sg-faces-card { z-index: 1; }
