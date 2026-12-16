@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.3.0","items":["Opens with Stash's menu after this update (pick Full screen again in Settings → Display → Open)","Who's this? shows a real confidence for every suggestion, a clear \"No photo\" state and face-on photos first","Half stars: click the left half of a star","Performer pictures no longer flash empty when you scroll back"]};
+  const WHATS_NEW = {"version":"11.3.1","items":["Search's dropdown shows suggestions first, then your favorites and saved searches","Settings: Your feeds comes first, with shorter notes and every row lined up","Edit mode closes when you click anywhere outside it"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;

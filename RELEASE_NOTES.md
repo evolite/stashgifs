@@ -11,6 +11,20 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.3.1] - 2026-12-16
+
+### Highlights
+
+- Search's dropdown shows suggestions first, then your favorites and saved searches
+- Settings: Your feeds comes first, with shorter notes and every row lined up
+- Edit mode closes when you click anywhere outside it
+
+### Bug Fixes
+
+- With Stash Star Rater, the stars no longer shift under the pointer while you pick a rating
+- Switches, fields and drop-down arrows line up in one column in every settings row
+- The settings footer no longer says "Saved in Stash"
+
 ## [11.3.0] - 2026-12-16
 
 ### Highlights
