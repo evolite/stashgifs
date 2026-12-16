@@ -587,3 +587,8 @@ body.sg-reel-full {
     cursor: pointer;
   }
 }
+
+@media (min-width: 761px) {
+  .sg-reel-actions { right: max(0.75rem, calc(var(--sg-bar, 0px) - var(--sg-touch) - 0.75rem)); }
+  .sg-reel-info { left: var(--sg-bar, 0px); right: max(var(--sg-reel-reserve), var(--sg-bar, 0px)); }
+}

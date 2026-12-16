@@ -61,6 +61,30 @@
     return found ? found.id : (await client.mutate({ mutation: CREATE_TAG, variables: { name } })).data.tagCreate.id;
   }
 
+  function useMediaBar(box) {
+    useEffect(() => {
+      const el = box.current;
+      if (!el) return undefined;
+      const fit = () => {
+        const media = el.querySelector("video, img.sg-poster:not(.sg-under)");
+        const wide = media?.videoWidth || media?.naturalWidth;
+        const high = media?.videoHeight || media?.naturalHeight;
+        const shown = wide && high ? Math.min(el.clientWidth, (el.clientHeight * wide) / high) : el.clientWidth;
+        el.style.setProperty("--sg-bar", `${Math.max(0, (el.clientWidth - shown) / 2)}px`);
+      };
+      fit();
+      const watcher = new ResizeObserver(fit);
+      watcher.observe(el);
+      el.addEventListener("loadedmetadata", fit, true);
+      el.addEventListener("load", fit, true);
+      return () => {
+        watcher.disconnect();
+        el.removeEventListener("loadedmetadata", fit, true);
+        el.removeEventListener("load", fit, true);
+      };
+    }, []);
+  }
+
   function MarkerButton({ post }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
@@ -384,6 +408,7 @@
       }
     }, []);
     const box = useRef(null);
+    useMediaBar(box);
     const [suggestedTags, setSuggestedTags] = useState(null);
     const tagSuggest = display.tagSuggest && canSimilar && Boolean(post.similar);
     const mounted = useRef(true);
