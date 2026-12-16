@@ -550,6 +550,7 @@ body.sg-reel-full {
 .sg-rate-pop .star-rating-number { display: none; }
 
 .sg-rate-pop .rating-stars .btn { font-size: 1.35rem; margin-right: 2px; }
+.sg-rate-pop .rating-stars .btn:last-of-type { margin-right: 0; }
 
 .sg-rate-pop .rating-stars .btn,
 .sg-rate-pop .rating-stars .btn:hover,
