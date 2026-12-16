@@ -266,7 +266,7 @@
   }
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
-    "showOCountButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle",
+    "showOCountButton", "showMarkerButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle",
     "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
 
   function displayOf(settings) {
@@ -276,6 +276,7 @@
       female: settings.showFemalePerformers !== false,
       other: settings.showOtherGenderPerformers !== false,
       oCount: settings.showOCountButton === true,
+      markerButton: settings.showMarkerButton === true,
       rating: settings.showRatingButton !== false,
       views: settings.showViewCountBadge === true,
       age: settings.showProductionAge === true,
@@ -3622,7 +3623,7 @@
           variant: "secondary", className: `minimal sg-round sg-edit-button${editing ? " sg-on" : ""}`, onClick: toggleEdit,
           title: editing ? "Done editing (E)" : "Edit tags and performers (E)", "aria-label": editing ? "Done editing" : "Edit tags and performers", "aria-pressed": String(editing),
         }, h(AppIcon, { icon: Solid.faPen })),
-        post.kind === "snippet" && h(MarkerButton, { post }),
+        display.markerButton && post.kind === "snippet" && h(MarkerButton, { post }),
         canSimilar && h(Button, { variant: "secondary", className: "minimal sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)", "aria-label": "More like this" },
           h(AppIcon, { icon: Solid.faWandMagicSparkles })),
         display.views && views != null && h(Button, { variant: "secondary", className: "minimal sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} time${views === 1 ? "" : "s"}` },
@@ -4073,7 +4074,7 @@
       ["Display", [
         ["Posts", [
           chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts.",
-            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showEditButton", "Edit button", false], ["showStudioChips", "Studio", false], ["showOCountButton", "O-count", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true]]),
+            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showEditButton", "Edit button", false], ["showStudioChips", "Studio", false], ["showOCountButton", "O-count", false], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true]]),
           chips("performerExtras", "Performer extras", "Age is at the time of the scene (marked *).",
             [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false], ["showPerformerPlaceholderText", "\"Add performer\" text", true]]),
           chips("showPerformers", "Show performers", "Performers without a gender always show.",

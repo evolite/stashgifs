@@ -64,6 +64,7 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 | Studio | Shows the studio on posts. | Off |
 | O-count | Shows the O-count button on posts. | Off |
 | View count | Shows the view count badge on posts. | Off |
+| Make a marker | Shows the button that makes a Stash marker from a clip post. | Off |
 | Rating | Shows the rating button on posts. | On |
 | Age | Shows the performer's age at production (marked *) when the date is known. | Off |
 | Rating rings | Fills rings around the performer's photo by the performer's rating. | Off |

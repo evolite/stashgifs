@@ -835,7 +835,7 @@
           variant: "secondary", className: `minimal sg-round sg-edit-button${editing ? " sg-on" : ""}`, onClick: toggleEdit,
           title: editing ? "Done editing (E)" : "Edit tags and performers (E)", "aria-label": editing ? "Done editing" : "Edit tags and performers", "aria-pressed": String(editing),
         }, h(AppIcon, { icon: Solid.faPen })),
-        post.kind === "snippet" && h(MarkerButton, { post }),
+        display.markerButton && post.kind === "snippet" && h(MarkerButton, { post }),
         canSimilar && h(Button, { variant: "secondary", className: "minimal sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)", "aria-label": "More like this" },
           h(AppIcon, { icon: Solid.faWandMagicSparkles })),
         display.views && views != null && h(Button, { variant: "secondary", className: "minimal sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} time${views === 1 ? "" : "s"}` },

@@ -264,7 +264,7 @@
   }
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
-    "showOCountButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle",
+    "showOCountButton", "showMarkerButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle",
     "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
 
   function displayOf(settings) {
@@ -274,6 +274,7 @@
       female: settings.showFemalePerformers !== false,
       other: settings.showOtherGenderPerformers !== false,
       oCount: settings.showOCountButton === true,
+      markerButton: settings.showMarkerButton === true,
       rating: settings.showRatingButton !== false,
       views: settings.showViewCountBadge === true,
       age: settings.showProductionAge === true,
