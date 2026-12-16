@@ -3202,11 +3202,10 @@
     const tapPause = () => {
       if (Date.now() - closedAt.current > 500) onTogglePause();
     };
-    const info = useRef(null);
     useEffect(() => {
       if (!editing) return undefined;
       const away = (event) => {
-        if (info.current?.contains(event.target) || event.target.closest?.(".sg-edit-button, .react-select__menu, .modal, .popover")) return;
+        if (event.target.closest?.(".sg-edit, .sg-edit-button, .react-select__menu, .modal, .popover")) return;
         closedAt.current = Date.now();
         setEditing(false);
       };
@@ -3352,7 +3351,7 @@
       media,
       paused && playback && !held && h("button", { type: "button", className: "sg-paused", onClick: tapPause, "aria-label": "Play" },
         h(Icon, { icon: Solid.faPlay })),
-      h("div", { className: "sg-reel-info", ref: info },
+      h("div", { className: "sg-reel-info" },
         asking?.later && suggested?.image_url && h("button", {
           type: "button", className: "sg-faces-mini sg-glass", onClick: askFaces, title: `Is this ${suggested.name}? Click to answer`, "aria-label": `Is this ${suggested.name}? Click to answer`,
         }, h("img", { src: suggested.image_url, alt: "" })),
