@@ -130,7 +130,7 @@ body.sg-reel-open .hover-popover-content .sg-hover-card-loading { width: 182px; 
 
 @media (prefers-reduced-motion: reduce) {
   .sg-reel-actions .btn.sg-round > *,
-  .sg-volume-pop {
+  .sg-side-pop {
     transition: none;
   }
   .sg-reel-actions .btn.sg-round:hover > * { transform: none; }

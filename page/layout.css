@@ -452,34 +452,25 @@ body.sg-reel-full {
 
 .sg-rating-popover > .arrow { display: none; }
 
-.sg-rating-popover .star-rating-number { display: none; }
-
-.sg-reel-actions .btn.sg-round .sg-rate-anchor {
-  position: absolute;
-  top: calc(50% - var(--sg-action-icon) / 2);
-  left: 0;
-  right: 0;
-  height: var(--sg-action-icon);
-  pointer-events: none;
+.sg-rating-popover .popover-body {
+  padding: 0.45rem 0.7rem;
+  color: inherit;
 }
 
-.sg-reel-actions .btn.sg-rate.sg-on .sg-rate-anchor { height: calc(var(--sg-action-icon) + 0.75rem); }
+.sg-rate-pop .star-rating-number { display: none; }
 
-.sg-rating-popover .rating-stars .btn { font-size: 1.35rem; margin-right: 2px; }
+.sg-rate-pop .rating-stars .btn { font-size: 1.35rem; margin-right: 2px; }
 
-.sg-rating-popover .rating-stars .btn,
-.sg-rating-popover .rating-stars .btn:hover,
-.sg-rating-popover .rating-stars .btn:focus,
-.sg-rating-popover .rating-stars .btn:active {
+.sg-rate-pop .rating-stars .btn,
+.sg-rate-pop .rating-stars .btn:hover,
+.sg-rate-pop .rating-stars .btn:focus,
+.sg-rate-pop .rating-stars .btn:active {
   background: none;
   border-color: transparent;
   box-shadow: none;
 }
 
-.sg-rating-popover .popover-body {
-  padding: 0.45rem 0.7rem;
-  color: inherit;
-}
+.sg-rate-side.sg-rated .sg-side-pop { top: calc(50% + 0.75rem / 2); }
 
 .sg-reel-actions .btn.sg-round.sg-edit-button.sg-on { color: var(--sg-accent); }
 

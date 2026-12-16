@@ -2700,7 +2700,18 @@
 
   function RatingButton({ value100, onChange }) {
     const [open, setOpen] = useState(false);
-    const anchor = useRef(null);
+    const side = useRef(null);
+    useEffect(() => {
+      if (!open) return undefined;
+      const away = (event) => { if (!side.current?.contains(event.target)) setOpen(false); };
+      const escape = (event) => { if (event.key === "Escape") setOpen(false); };
+      document.addEventListener("pointerdown", away, true);
+      document.addEventListener("keydown", escape, true);
+      return () => {
+        document.removeEventListener("pointerdown", away, true);
+        document.removeEventListener("keydown", escape, true);
+      };
+    }, [open]);
     const options = useStashConfiguration().data?.configuration?.ui?.ratingSystemOptions;
     const RatingSystem = component("RatingSystem");
     const shown = ratingShown(value100, options);
@@ -2709,15 +2720,13 @@
       onChange(next);
       if (wholeStars) setOpen(false);
     };
-    return h(React.Fragment, null,
+    return h("div", { ref: side, className: `sg-side sg-rate-side${shown ? " sg-rated" : ""}` },
       h(Button, {
         variant: "secondary", className: `sg-round sg-rate${shown ? " sg-on" : ""}`,
         onClick: () => setOpen((was) => !was), title: options?.type === "decimal" ? "Rate (1–9, 0)" : "Rate (1–5)", "aria-label": "Rate", "aria-expanded": String(open),
-      }, h(AppIcon, { icon: shown ? Solid.faStar : Regular.faStar }), h("span", { className: "sg-count" }, shown),
-        h("span", { ref: anchor, className: "sg-rate-anchor", "aria-hidden": "true" })),
-      h(Overlay, { target: anchor.current, show: open, placement: "left", rootClose: true, onHide: () => setOpen(false) },
-        (props) => h(Popover, { ...props, id: "sg-rating-popover", className: "sg-rating-popover sg-glass" },
-          h(Popover.Content, null, RatingSystem && h(RatingSystem, { value: value100 ?? null, onSetRating: choose })))));
+      }, h(AppIcon, { icon: shown ? Solid.faStar : Regular.faStar }), h("span", { className: "sg-count" }, shown)),
+      open && h("div", { className: "sg-side-pop sg-rate-pop sg-glass sg-open", role: "dialog", "aria-label": "Rating" },
+        RatingSystem && h(RatingSystem, { value: value100 ?? null, onSetRating: choose })));
   }
 
   function ageOf(birthdate, date) {
@@ -3409,8 +3418,8 @@
         display.oCount && h(Button, { variant: "secondary", className: "sg-round sg-o", onClick: addO, title: "Add O (O)", "aria-label": "Add O" },
           h(OCountIcon), h("span", { className: "sg-count" }, number(oCount))),
         display.rating && h(RatingButton, { value100: rating, onChange: rate }),
-        playback && h("div", { className: "sg-volume" },
-          h("div", { className: "sg-volume-pop sg-glass" },
+        playback && h("div", { className: "sg-side sg-volume" },
+          h("div", { className: "sg-side-pop sg-volume-pop sg-glass" },
             h("input", {
               type: "range", min: 0, max: 1, step: 0.05, value: muted ? 0 : volume, "aria-label": "Volume",
               onChange: (event) => onVolume(Number(event.target.value)),
