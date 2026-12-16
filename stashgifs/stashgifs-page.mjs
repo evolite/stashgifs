@@ -275,9 +275,9 @@
       male: settings.showMalePerformers !== false,
       female: settings.showFemalePerformers !== false,
       other: settings.showOtherGenderPerformers !== false,
-      oCount: settings.showOCountButton !== false,
+      oCount: settings.showOCountButton === true,
       rating: settings.showRatingButton !== false,
-      views: settings.showViewCountBadge !== false,
+      views: settings.showViewCountBadge === true,
       age: settings.showProductionAge === true,
       title: settings.showSceneTitle === true,
       markerTitles: settings.searchMarkersByName === true,
@@ -285,7 +285,7 @@
       studioSuggest: settings.aiTagSuggestions === true,
       studioAuto: settings.aiTagSuggestions === true && settings.aiAutoStudio === true,
       placeholderText: settings.showPerformerPlaceholderText !== false,
-      editButton: settings.showEditButton !== false,
+      editButton: settings.showEditButton === true,
       hideTagSearch: settings.aiHideTagSearch === true,
       tiers: settings.showPerformerEmbellishment === true,
       sceneTags: settings.showSceneTags === true,
@@ -3704,7 +3704,7 @@
     ]],
   ];
 
-  function tourSteps({ similar, search, faces, sfw }) {
+  function tourSteps({ similar, search, faces, sfw, display = {} }) {
     const O = component("SweatDrops");
     return [
       { intro: true, icon: Solid.faHandSparkles, title: "Welcome to the new StashGifs", lead: "StashGifs now runs inside Stash.", points: [
@@ -3723,12 +3723,13 @@
       ] },
       { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", lead: "Interact with the post:", points: [
         [Solid.faHeart, [bold("Favorite"), " it"]],
-        [Solid.faPen, [bold("Edit"), " its title, studio, performers and tags"]],
-        sfw ? [Solid.faThumbsUp, [bold("Like"), " it"]] : [O ? h(O) : Solid.faDroplet, ["Add an ", bold("O")]],
+        ...(display.editButton ? [[Solid.faPen, [bold("Edit"), " its title, studio, performers and tags"]]] : []),
+        ...(display.oCount ? [sfw ? [Solid.faThumbsUp, [bold("Like"), " it"]] : [O ? h(O) : Solid.faDroplet, ["Add an ", bold("O")]]] : []),
         [Solid.faStar, [bold("Rate"), " it"]],
         [Solid.faVolumeHigh, ["Turn the ", bold("sound"), " on or off"]],
         [Solid.faLocationDot, ["On a random clip, make a ", bold("marker"), " of it"]],
         [Solid.faArrowUpRightFromSquare, [bold("Open"), " it in Stash"]],
+        ...(display.editButton && display.oCount && display.views ? [] : [[Solid.faSliders, ["Turn on ", bold("Edit"), ", ", bold(sfw ? "Likes" : "O-count"), " and ", bold("views"), " in Settings → Display"]]]),
         ...keyPoint("Hover a button to see its key"),
       ] },
       ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", lead: "The wand fills the feed with posts that look like this one.", points: keyPoint("Press ", kbd("S"), " to do the same") }] : []),
@@ -4072,7 +4073,7 @@
       ["Display", [
         ["Posts", [
           chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts.",
-            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showEditButton", "Edit button", true], ["showStudioChips", "Studio", true], ["showOCountButton", "O-count", true], ["showViewCountBadge", "View count", true], ["showRatingButton", "Rating", true]]),
+            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showEditButton", "Edit button", false], ["showStudioChips", "Studio", true], ["showOCountButton", "O-count", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true]]),
           chips("performerExtras", "Performer extras", "Age is at the time of the scene (marked *).",
             [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false], ["showPerformerPlaceholderText", "\"Add performer\" text", true]]),
           chips("showPerformers", "Show performers", "Performers without a gender always show.",
@@ -4610,7 +4611,7 @@
     const caps = stashNet;
     const faces = useMemo(() => facesOf(settings, caps), [settings, caps]);
     const { sfw } = useStashPrefs();
-    const tour = useMemo(() => tourSteps({ similar: Boolean(caps?.similar), search: Boolean(caps?.search), faces: Boolean(faces), sfw }), [caps, faces, sfw]);
+    const tour = useMemo(() => tourSteps({ similar: Boolean(caps?.similar), search: Boolean(caps?.search), faces: Boolean(faces), sfw, display }), [caps, faces, sfw, display]);
     const tourSection = tourStep === null ? null : tour[tourStep]?.section ?? null;
     const showSettings = settingsOpen || Boolean(tourSection);
     const moveTour = useCallback((next) => {

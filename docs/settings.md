@@ -60,10 +60,10 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 |---|---|---|
 | Heart | Always shown, can't be turned off: it's how you like posts. | On |
 | Title | Shows the scene or image title above the performers. | Off |
-| Edit button | A pen in the post's buttons that opens the editor for tags and performers, like the + after the tags or E. | On |
+| Edit button | A pen in the post's buttons that opens the editor for tags and performers, like the + after the tags or E. | Off |
 | Studio | Shows the studio on posts. | On |
-| O-count | Shows the O-count button on posts. | On |
-| View count | Shows the view count badge on posts. | On |
+| O-count | Shows the O-count button on posts. | Off |
+| View count | Shows the view count badge on posts. | Off |
 | Rating | Shows the rating button on posts. | On |
 | Age | Shows the performer's age at production (marked *) when the date is known. | Off |
 | Rating rings | Fills rings around the performer's photo by the performer's rating. | Off |
