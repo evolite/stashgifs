@@ -3705,8 +3705,8 @@
             Select: PerformerSelect, multi: true, people: true, values: people, onChange: (items) => addPicked(pick(items)), placeholder: "Add performers", className: "sg-edit sg-edit-inline",
           })),
         h("div", { className: "sg-post-row" },
-          h("button", {
-            type: "button", className: `sg-add-tag sg-edit-pen${editing ? " sg-on" : ""}`, onClick: toggleEdit, "aria-pressed": String(editing),
+          h(Button, {
+            variant: "secondary", size: "sm", className: `minimal sg-edit-pen${editing ? " sg-on" : ""}`, onClick: toggleEdit, "aria-pressed": String(editing),
             title: editing ? "Done editing (E)" : "Edit tags, performers and studio (E)", "aria-label": editing ? "Done editing" : "Edit tags, performers and studio",
           }, h(Icon, { icon: editing ? Solid.faCheck : Solid.faPen })),
           !editing && (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map((tag) => tagChip(tag, addedTagIds.has(String(tag.id)))),
