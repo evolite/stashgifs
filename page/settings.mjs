@@ -354,7 +354,7 @@
       else out.push({ ...item });
       return out;
     }, []);
-    const shown = (query ? sections : sections.filter(([name]) => name === current))
+    const shown = (query ? sections.filter(([name]) => name !== SHORTCUTS || window.matchMedia("(hover: hover) and (pointer: fine)").matches) : sections.filter(([name]) => name === current))
       .map(([name, groups, note]) => [name, mlFirst(groups, ([, items]) => items.some((item) => item.ml))
         .map(([title, items]) => [title, mlFirst(nest(items), (item) => item.ml).filter(visible).map((item) => ({ ...item, children: shownChildren(item) }))])
         .filter(([, items]) => items.length > 0), note])

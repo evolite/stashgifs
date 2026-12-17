@@ -3897,7 +3897,7 @@
         ...(faces ? [[Solid.faCircleQuestion, ["Click ", bold("Who's this?"), " after the performers and StashNet suggests who's in the post ", h(MlBadge)]]] : []),
       ] },
       { icon: Solid.faGear, target: ".sg-settings-button", placement: "bottom", title: "Settings", lead: "Everything else lives in Settings.", points: [[Solid.faHandPointer, ["Click the ", bold("gear"), " to go on"]]], click: true },
-      ...SETTINGS_TOUR.map(([section, lead, points, theme]) => ({ icon: Solid.faSliders, section, target: ".sg-settings-content", anchor: ".sg-settings .modal-content", placement: "left", title: section, lead, points, note: theme ? h(ThemeNote) : null })),
+      ...SETTINGS_TOUR.filter(([section]) => section !== "Shortcuts" || hasKeys()).map(([section, lead, points, theme]) => ({ icon: Solid.faSliders, section, target: ".sg-settings-content", anchor: ".sg-settings .modal-content", placement: "left", title: section, lead, points, note: theme ? h(ThemeNote) : null })),
       { icon: Solid.faCheck, finale: true, title: "Thanks for using StashGifs!", skip: null, next: "Enjoy!",
         lead: h(React.Fragment, null, "Suggestions, praise or complaints? Tell us on ", outLink(DISCOURSE_URL, "Discourse"), " or ", outLink(ISSUES_URL, "GitHub"), ".") },
     ];
@@ -4389,7 +4389,7 @@
       else out.push({ ...item });
       return out;
     }, []);
-    const shown = (query ? sections : sections.filter(([name]) => name === current))
+    const shown = (query ? sections.filter(([name]) => name !== SHORTCUTS || window.matchMedia("(hover: hover) and (pointer: fine)").matches) : sections.filter(([name]) => name === current))
       .map(([name, groups, note]) => [name, mlFirst(groups, ([, items]) => items.some((item) => item.ml))
         .map(([title, items]) => [title, mlFirst(nest(items), (item) => item.ml).filter(visible).map((item) => ({ ...item, children: shownChildren(item) }))])
         .filter(([, items]) => items.length > 0), note])
