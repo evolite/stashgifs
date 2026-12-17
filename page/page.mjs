@@ -635,6 +635,14 @@
         names.forEach((name) => root.removeProperty(name));
       };
     }, []);
+    const uiScale = uiScaleOf(settings);
+    useEffect(() => {
+      applyUiScale(uiScale);
+      return () => {
+        document.documentElement.style.removeProperty("--sg-ui-scale");
+        document.documentElement.classList.remove("sg-ui-off");
+      };
+    }, [uiScale]);
     useEffect(() => {
       if (!isLiteDevice()) return undefined;
       document.documentElement.classList.add("sg-lite");

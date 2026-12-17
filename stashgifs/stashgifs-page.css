@@ -42,6 +42,11 @@
   --sg-tag-card: 128px;
   --sg-tour-ring: color-mix(in srgb, var(--sg-accent) 55%, transparent);
   --sg-tour-shadow: var(--sg-glass-shadow), 0 0 28px color-mix(in srgb, var(--sg-accent) 30%, transparent);
+  /* UI size: one slider sets --sg-ui-scale; each group can be tuned on its own. */
+  --sg-ui-scale: 1;
+  --sg-ui-actions: var(--sg-ui-scale);
+  --sg-ui-info: var(--sg-ui-scale);
+  --sg-ui-search: var(--sg-ui-scale);
   --sg-pill-height: 36px;
   --sg-search-height: 32px;
   --sg-search-width: 220px;
@@ -101,6 +106,13 @@
   background: var(--sg-pill-bg);
   color: var(--sg-on-video);
 }
+
+.sg-reel-actions { zoom: var(--sg-ui-actions); }
+.sg-reel-info { zoom: var(--sg-ui-info); }
+.sg-search { zoom: var(--sg-ui-search); }
+.sg-ui-off .sg-reel-actions,
+.sg-ui-off .sg-reel-info,
+.sg-ui-off .sg-search { display: none; }
 
 body.sg-reel-open {
   overflow: hidden;

@@ -43,7 +43,7 @@
     });
   }
 
-  function RangeSetting({ value, min, max, step, suggested: [low, high], label, onCommit }) {
+  function RangeSetting({ value, min, max, step, suggested: [low, high], label, onCommit, onDraft }) {
     const [draft, setDraft] = useState(value);
     useEffect(() => setDraft(value), [value]);
     const commit = () => { if (draft !== value) onCommit(draft); };
@@ -52,7 +52,7 @@
       h("div", { className: "sg-range-track" },
         h(Form.Control, {
           type: "range", min, max, step, value: draft, "aria-label": label,
-          onChange: (event) => setDraft(Number(event.target.value)), onPointerUp: commit, onKeyUp: commit, onBlur: commit,
+          onChange: (event) => { setDraft(Number(event.target.value)); onDraft?.(Number(event.target.value)); }, onPointerUp: commit, onKeyUp: commit, onBlur: commit,
         }),
         h("span", { className: "sg-range-suggested", style: { "--from": at(low), "--to": at(high) }, title: `Suggested: ${low}–${high}%` }, h("span", null, "Suggested"))),
       h("output", { className: "sg-range-value" }, `${draft}%`));
@@ -216,6 +216,10 @@
         ]],
       ]],
       ["Interface", [
+        ["Size", [
+          row("uiScale", "UI size", "Sizes the post's buttons, its title, studio and performers, and the search bar. 0% hides them.",
+            () => h(RangeSetting, { value: uiScaleOf(settings), min: 0, max: 200, step: 10, suggested: [80, 120], label: "UI size", onDraft: applyUiScale, onCommit: save("uiScale") })),
+        ]],
         ["Posts", [
           chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts. Drag the buttons to change their order.",
             [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", true], ["showStudioChips", "Studio", true], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true], ["showOpenButton", "Open in Stash", true]]),

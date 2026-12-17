@@ -50,6 +50,12 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 
 ## Interface
 
+### Size
+
+| Setting | What it does | Default |
+|---|---|---|
+| UI size | A slider (0–200%) that sizes the post's buttons, its title, studio and performers, and the search bar. 0% hides them. | 100% |
+
 ### Suggestions
 
 These need ML: see [General](#general).

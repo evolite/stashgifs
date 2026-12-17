@@ -280,7 +280,18 @@
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
     "showOCountButton", "showMarkerButton", "showOpenButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
-    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset", "postButtonOrder"];
+    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset", "postButtonOrder", "uiScale"];
+
+  // UI size in percent: 0 hides the buttons, post info and search bar; 100 is normal.
+  const uiScaleOf = (settings) => {
+    const value = Number(settings.uiScale ?? 100);
+    return Number.isFinite(value) ? Math.min(200, Math.max(0, value)) : 100;
+  };
+  const applyUiScale = (percent) => {
+    const root = document.documentElement;
+    root.style.setProperty("--sg-ui-scale", String(percent / 100));
+    root.classList.toggle("sg-ui-off", percent === 0);
+  };
 
   // The post's button column, by the setting that shows each, in the default order.
   const POST_BUTTONS = [["heart", "heart"], ["showBookmarkButton", "bookmark"], ["showMarkerButton", "marker"], ["showViewCountBadge", "views"],
@@ -4255,7 +4266,7 @@
     });
   }
 
-  function RangeSetting({ value, min, max, step, suggested: [low, high], label, onCommit }) {
+  function RangeSetting({ value, min, max, step, suggested: [low, high], label, onCommit, onDraft }) {
     const [draft, setDraft] = useState(value);
     useEffect(() => setDraft(value), [value]);
     const commit = () => { if (draft !== value) onCommit(draft); };
@@ -4264,7 +4275,7 @@
       h("div", { className: "sg-range-track" },
         h(Form.Control, {
           type: "range", min, max, step, value: draft, "aria-label": label,
-          onChange: (event) => setDraft(Number(event.target.value)), onPointerUp: commit, onKeyUp: commit, onBlur: commit,
+          onChange: (event) => { setDraft(Number(event.target.value)); onDraft?.(Number(event.target.value)); }, onPointerUp: commit, onKeyUp: commit, onBlur: commit,
         }),
         h("span", { className: "sg-range-suggested", style: { "--from": at(low), "--to": at(high) }, title: `Suggested: ${low}–${high}%` }, h("span", null, "Suggested"))),
       h("output", { className: "sg-range-value" }, `${draft}%`));
@@ -4428,6 +4439,10 @@
         ]],
       ]],
       ["Interface", [
+        ["Size", [
+          row("uiScale", "UI size", "Sizes the post's buttons, its title, studio and performers, and the search bar. 0% hides them.",
+            () => h(RangeSetting, { value: uiScaleOf(settings), min: 0, max: 200, step: 10, suggested: [80, 120], label: "UI size", onDraft: applyUiScale, onCommit: save("uiScale") })),
+        ]],
         ["Posts", [
           chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts. Drag the buttons to change their order.",
             [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", true], ["showStudioChips", "Studio", true], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true], ["showOpenButton", "Open in Stash", true]]),
@@ -5295,6 +5310,14 @@
         names.forEach((name) => root.removeProperty(name));
       };
     }, []);
+    const uiScale = uiScaleOf(settings);
+    useEffect(() => {
+      applyUiScale(uiScale);
+      return () => {
+        document.documentElement.style.removeProperty("--sg-ui-scale");
+        document.documentElement.classList.remove("sg-ui-off");
+      };
+    }, [uiScale]);
     useEffect(() => {
       if (!isLiteDevice()) return undefined;
       document.documentElement.classList.add("sg-lite");
