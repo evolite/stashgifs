@@ -31,7 +31,7 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 | — Source | Anywhere, or Galleries only. | Anywhere |
 | — Galleries | With Galleries only: the galleries to take images from. Blank allows any gallery. | Any |
 | Random clips | Long scenes from a random spot. Tag filters and search do not apply. | Off |
-| — Include scenes with markers | Also picks scenes that have markers. | Off |
+| — Clips from scenes with markers | Also takes random clips from scenes that have markers. Off: those scenes only show through their markers. | Off |
 | — Clip length (seconds) | How long each random clip plays (1–600). | 20 |
 | Scene previews | Hover-preview clips from long scenes. | Off |
 

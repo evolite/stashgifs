@@ -192,7 +192,7 @@
             onSelect: (items) => onSave({ galleryIds: items.map((item) => String(item.id)) }),
           }), { sub: true, when: on("includeImagesInFeed", true) && on("imagesInGalleryOnly") }),
           sw("includeRandomInFeed", "Random clips", "Tag filters and search don't apply."),
-          sw("randomIncludeScenesWithMarkers", "Include scenes with markers", "", false, { sub: true, when: on("includeRandomInFeed") }),
+          sw("randomIncludeScenesWithMarkers", "Clips from scenes with markers", "Off: those scenes only show through their markers.", false, { sub: true, when: on("includeRandomInFeed") }),
           number("randomSnippetDuration", "Clip length (seconds)", "", SNIPPET, 1, 600, { sub: true, when: on("includeRandomInFeed") }),
           sw("includeScenePreviews", "Scene previews", ""),
         ]],
