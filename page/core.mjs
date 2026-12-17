@@ -295,7 +295,6 @@
       tagSuggest: settings.aiTagSuggestions === true,
       studioSuggest: settings.aiTagSuggestions === true,
       studioAuto: settings.aiTagSuggestions === true && settings.aiAutoStudio === true,
-      placeholderText: settings.showPerformerPlaceholderText !== false,
       bookmark: settings.showBookmarkButton === true,
       tiers: settings.showPerformerEmbellishment === true,
       sceneTags: settings.showSceneTags === true,

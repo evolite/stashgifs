@@ -219,7 +219,7 @@
           chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts.",
             [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showStudioChips", "Studio", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", false], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true], ["showOpenButton", "Open in Stash", true]]),
           chips("performerExtras", "Performer extras", "Age is at the time of the scene (marked *).",
-            [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false], ["showPerformerPlaceholderText", "\"Add performer\" text", true]]),
+            [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false]]),
           chips("showPerformers", "Show performers", "Performers without a gender always show.",
             [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
         ]],

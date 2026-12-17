@@ -76,7 +76,6 @@ These need ML: see [General](#general).
 | Open in Stash | Shows the button that opens the scene or image in Stash. | On |
 | Age | Shows the performer's age at production (marked *) when the date is known. | Off |
 | Rating rings | Fills rings around the performer's photo by the performer's rating. | Off |
-| "Add performer" text | Shows "Add performer" where the performers go when a post has none. With ML performer suggestions on, "Who's this?" shows there instead while a post has two performers or fewer. | On |
 | Male | Shows male performers. | On |
 | Female | Shows female performers. | On |
 | Other | Shows trans, intersex and non-binary performers. Performers with no gender set always show. ML performer suggestions skip performers who aren't shown. | On |
