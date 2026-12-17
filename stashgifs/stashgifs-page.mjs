@@ -4637,18 +4637,22 @@
     return sections;
   }
 
-  function useSearchIdeas(found, idle) {
-    const [ideas, setIdeas] = useState([]);
+  const ANYTHING = Symbol("anything");
+
+  function useSearchIdeas(found, idle, visual) {
+    const [names, setNames] = useState([]);
+    const ideas = visual ? [ANYTHING, ...names] : names;
     const [turn, setTurn] = useState(0);
     useEffect(() => {
-      if (found.text === "") setIdeas([...found.tags, ...found.performers].map((item) => item.name));
+      if (found.text === "") setNames([...found.tags, ...found.performers].map((item) => item.name));
     }, [found]);
     useEffect(() => {
       if (!idle || ideas.length < 2) return undefined;
       const timer = setInterval(() => { if (!document.hidden) setTurn((value) => value + 1); }, 6000);
       return () => clearInterval(timer);
     }, [idle, ideas.length]);
-    return ideas.length ? ideas[turn % ideas.length] : null;
+    if (!ideas.length) return { turn, now: null, before: null };
+    return { turn, now: ideas[turn % ideas.length], before: turn > 0 ? ideas[(turn - 1) % ideas.length] : null };
   }
 
   function SearchBox({ inputRef, feed, visual, saved, pictureOnly, selected, markerTitles, onPick }) {
@@ -4661,7 +4665,10 @@
     const q = text.trim();
     const sections = searchSections({ q, found, titles, saved, visual, lookups: !(visual && pictureOnly), selected });
     const options = sections.flatMap(([, list]) => list);
-    const idea = useSearchIdeas(found, !text && !open);
+    const idea = useSearchIdeas(found, !text && !open, visual);
+    const ideaText = (value) => (value === ANYTHING
+      ? ["Search ", h("b", { key: "b", className: "sg-ml-text" }, "anything")]
+      : ["Try “", h("b", { key: "b" }, value), "”"]);
     useEffect(() => setHighlight(0), [q, options.length]);
 
     const pick = (option) => {
@@ -4696,7 +4703,10 @@
           h(Icon, { icon: Solid.faXmark }))),
       h("span", { className: "sg-search-field" },
       !text && h("span", { className: "sg-search-idea", "aria-hidden": "true" },
-        idea ? h("span", { key: idea, className: "sg-search-idea-word" }, "Try “", h("b", null, idea), "”") : "Search"),
+        idea.now === null ? "Search" : [
+          idea.before !== null && h("span", { key: `out${idea.turn}`, className: "sg-search-idea-word sg-search-idea-out" }, ...ideaText(idea.before)),
+          h("span", { key: `in${idea.turn}`, className: "sg-search-idea-word" }, ...ideaText(idea.now)),
+        ]),
       h("input", {
         ref: inputRef, type: "search", className: "sg-search-input", value: text,
         "aria-label": visual ? "Search anything" : "Search", autoComplete: "off",
