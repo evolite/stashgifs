@@ -30,6 +30,7 @@
     ocr_model: ["The ML server can't run the text reading model. Update it.", "features/text-reading/"],
     gallery_empty: ["StashNet has learned no performers yet. Run Update performer gallery on the StashNet page, or add a performer index.", "features/performers/"],
     not_learned: ["StashNet doesn't know this performer's face yet. Give them a clear profile picture or add them to scenes, then run Update performer gallery on the StashNet page.", "features/performers/"],
+    no_face: ["No face is clear enough in this picture.", "features/performers/"],
     index_empty: ["StashNet has indexed nothing yet. Run Update search index on the StashNet page.", "features/similar/"],
     nothing_liked: ["Nothing rated, O-counted or hearted is in StashNet's search index yet.", "features/similar/#for-you"],
     unknown_tag: ["Stash has no tag by that name or alias. Check the spelling.", "features/tag-review/"],
