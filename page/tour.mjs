@@ -25,17 +25,15 @@
   const keyPoint = (...text) => (hasKeys() ? [[Solid.faKeyboard, text]] : []);
 
   const SETTINGS_TOUR = [
-    ["General", "How the page fits into Stash:", [
+    ["General", "How the page fits into Stash and how posts play:", [
       [Solid.faDoorOpen, ["Open it ", bold("full screen"), " or inside Stash, and go ", bold("lighter"), " on slow devices"]],
+      [Solid.faSliders, ["Trade ", bold("quality"), " for speed, and decide whether posts start ", bold("with sound")]],
       [Solid.faClockRotateLeft, ["Choose whether what you watch ", bold("counts in Stash")]],
       [Solid.faBrain, ["Settings that use StashNet are marked ", h(MlBadge), "; each turns on once StashNet has what it needs"]],
     ]],
     ["Content", "What goes into the feeds:", [
       [Solid.faShuffle, ["Mix ", bold("short moments"), ", ", bold("whole short videos"), ", ", bold("pictures"), " and ", bold("bits of long scenes"), " the way you like"]],
       [Solid.faStar, ["Tune how much ", bold("For you"), " leans on what you like ", h(MlBadge)]],
-    ]],
-    ["Playback", "How each post plays:", [
-      [Solid.faSliders, ["Trade ", bold("quality"), " for speed, and decide whether posts start ", bold("with sound")]],
     ]],
     ["Filters & search", "What never shows up, and how search finds things:", [
       [Solid.faBan, [bold("Hide"), " tags you never want to see, or keep to posts you haven't ", bold("rated"), " yet"]],

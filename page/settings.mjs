@@ -129,6 +129,13 @@
           row("liteMode", "Lite mode", "Fewer effects for slow devices. Saved in this browser.",
             () => select(lite, [["auto", "Automatic"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
+        ["Video", [
+          row("videoQuality", "Video quality", "", () => select(hd ? String(Number(settings.maxResolution) || 0) : "preview",
+            [["preview", "Preview clips"], ["0", "Original"], ["2160", "HD up to 4K"], ["1080", "HD up to 1080p"], ["720", "HD up to 720p"], ["480", "HD up to 480p"]],
+            (value) => { onHd(value !== "preview"); if (value !== "preview") onSave({ maxResolution: Number(value) }); }, "Video quality")),
+          row("startSound", "Sound at start", "Browsers may start muted until you click the page.",
+            () => select(soundMode(settings), [["muted", "Muted"], ["sound", "With sound"], ["remember", "As I left it"]], save("startSound"), "Sound at start")),
+        ]],
         ["Stash", [
           sw("trackWatchHistory", "Watch history", "Saves what you watch to the scene in Stash, like Stash's own player.", true, { infoTitle: "What gets saved", info: [
             "Times watched: +1 after 3 seconds, or after Stash's minimum play % if you set one",
@@ -171,15 +178,6 @@
         ["For you", [
           row("forYouMix", "For you mix", "For you learns what you like from what you watch, heart and rate. This sets what its pages are made of: posts like the ones you like, ones you haven't seen in a while, and surprises so it learns more.",
             () => h(ForYouMix, { settings, onSave }), ml("search")),
-        ]],
-      ]],
-      ["Playback", [
-        ["Video", [
-          row("videoQuality", "Video quality", "", () => select(hd ? String(Number(settings.maxResolution) || 0) : "preview",
-            [["preview", "Preview clips"], ["0", "Original"], ["2160", "HD up to 4K"], ["1080", "HD up to 1080p"], ["720", "HD up to 720p"], ["480", "HD up to 480p"]],
-            (value) => { onHd(value !== "preview"); if (value !== "preview") onSave({ maxResolution: Number(value) }); }, "Video quality")),
-          row("startSound", "Sound at start", "Browsers may start muted until you click the page.",
-            () => select(soundMode(settings), [["muted", "Muted"], ["sound", "With sound"], ["remember", "As I left it"]], save("startSound"), "Sound at start")),
         ]],
       ]],
       ["Filters & search", [

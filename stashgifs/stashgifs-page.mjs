@@ -3843,17 +3843,15 @@
   const keyPoint = (...text) => (hasKeys() ? [[Solid.faKeyboard, text]] : []);
 
   const SETTINGS_TOUR = [
-    ["General", "How the page fits into Stash:", [
+    ["General", "How the page fits into Stash and how posts play:", [
       [Solid.faDoorOpen, ["Open it ", bold("full screen"), " or inside Stash, and go ", bold("lighter"), " on slow devices"]],
+      [Solid.faSliders, ["Trade ", bold("quality"), " for speed, and decide whether posts start ", bold("with sound")]],
       [Solid.faClockRotateLeft, ["Choose whether what you watch ", bold("counts in Stash")]],
       [Solid.faBrain, ["Settings that use StashNet are marked ", h(MlBadge), "; each turns on once StashNet has what it needs"]],
     ]],
     ["Content", "What goes into the feeds:", [
       [Solid.faShuffle, ["Mix ", bold("short moments"), ", ", bold("whole short videos"), ", ", bold("pictures"), " and ", bold("bits of long scenes"), " the way you like"]],
       [Solid.faStar, ["Tune how much ", bold("For you"), " leans on what you like ", h(MlBadge)]],
-    ]],
-    ["Playback", "How each post plays:", [
-      [Solid.faSliders, ["Trade ", bold("quality"), " for speed, and decide whether posts start ", bold("with sound")]],
     ]],
     ["Filters & search", "What never shows up, and how search finds things:", [
       [Solid.faBan, [bold("Hide"), " tags you never want to see, or keep to posts you haven't ", bold("rated"), " yet"]],
@@ -4170,6 +4168,13 @@
           row("liteMode", "Lite mode", "Fewer effects for slow devices. Saved in this browser.",
             () => select(lite, [["auto", "Automatic"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
+        ["Video", [
+          row("videoQuality", "Video quality", "", () => select(hd ? String(Number(settings.maxResolution) || 0) : "preview",
+            [["preview", "Preview clips"], ["0", "Original"], ["2160", "HD up to 4K"], ["1080", "HD up to 1080p"], ["720", "HD up to 720p"], ["480", "HD up to 480p"]],
+            (value) => { onHd(value !== "preview"); if (value !== "preview") onSave({ maxResolution: Number(value) }); }, "Video quality")),
+          row("startSound", "Sound at start", "Browsers may start muted until you click the page.",
+            () => select(soundMode(settings), [["muted", "Muted"], ["sound", "With sound"], ["remember", "As I left it"]], save("startSound"), "Sound at start")),
+        ]],
         ["Stash", [
           sw("trackWatchHistory", "Watch history", "Saves what you watch to the scene in Stash, like Stash's own player.", true, { infoTitle: "What gets saved", info: [
             "Times watched: +1 after 3 seconds, or after Stash's minimum play % if you set one",
@@ -4212,15 +4217,6 @@
         ["For you", [
           row("forYouMix", "For you mix", "For you learns what you like from what you watch, heart and rate. This sets what its pages are made of: posts like the ones you like, ones you haven't seen in a while, and surprises so it learns more.",
             () => h(ForYouMix, { settings, onSave }), ml("search")),
-        ]],
-      ]],
-      ["Playback", [
-        ["Video", [
-          row("videoQuality", "Video quality", "", () => select(hd ? String(Number(settings.maxResolution) || 0) : "preview",
-            [["preview", "Preview clips"], ["0", "Original"], ["2160", "HD up to 4K"], ["1080", "HD up to 1080p"], ["720", "HD up to 720p"], ["480", "HD up to 480p"]],
-            (value) => { onHd(value !== "preview"); if (value !== "preview") onSave({ maxResolution: Number(value) }); }, "Video quality")),
-          row("startSound", "Sound at start", "Browsers may start muted until you click the page.",
-            () => select(soundMode(settings), [["muted", "Muted"], ["sound", "With sound"], ["remember", "As I left it"]], save("startSound"), "Sound at start")),
         ]],
       ]],
       ["Filters & search", [
