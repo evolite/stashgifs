@@ -983,7 +983,9 @@ body.sg-reel-full {
 .sg-settings-version { margin-right: 0.4rem; padding: 0.1rem 0.5rem; border-radius: var(--sg-radius-small); background: var(--sg-hover); color: var(--sg-muted); font-size: var(--sg-meta-size); white-space: nowrap; }
 .sg-settings-version:hover { color: var(--sg-accent); text-decoration: none; }
 .sg-settings .modal-header .close { margin-left: 0.25rem; }
-.sg-settings-tour { margin-left: auto; white-space: nowrap; }
+.sg-settings .btn.sg-settings-tour { margin-left: auto; border-color: var(--sg-accent); background: transparent; color: var(--sg-accent); white-space: nowrap; }
+.sg-settings .btn.sg-settings-tour:hover,
+.sg-settings .btn.sg-settings-tour:focus-visible { background: var(--sg-accent); color: var(--sg-on-accent); }
 .sg-settings .modal-body { padding: 0; }
 .sg-settings-layout { display: flex; min-height: 100%; }
 .sg-settings-nav { flex: 0 0 10rem; padding: 0.75rem 0.5rem; border-right: 1px solid var(--sg-pill-bg); }
