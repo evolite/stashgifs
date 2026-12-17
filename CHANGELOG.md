@@ -5,6 +5,63 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.10.0] - 2026-12-17
+
+### Bug Fixes
+
+- Watch history no longer saves a resume point, so the feed doesn't move where a scene resumes in Stash
+- The kept-apart warning also says where the action goes: markers and images
+- Auto-set studio says it fills in a missing studio or replaces a host, never a real studio
+- Phones and tablets don't show Shortcuts, in the tabs, search or the tour
+- Show the request line also when only visual search's Find is offered
+- Centre the empty search message across the panel
+- Put the request line on its own line
+- Make the request line bigger
+- Say plainly what the random clips marker option does
+- Search by picture only still finds performers by name
+- With StashNet search ready, the box just says Search anything
+- Every drag move starts from the latest order
+- Post buttons can be dragged down more than one place
+- The steering panel's hint sits under its title instead of squeezing beside it
+- UI size 0% hides the search bar too
+- UI size keeps the buttons and post info beside portrait videos
+- The status note finds Stash's loading indicator itself
+- Hide the search idea while the Drifting chip shows
+- Only auto-scroll drifts; the tour is one line per step
+- Stop using Stash GraphQL fields Stash deprecated
+
+### Features
+
+- Shortcuts open from a keyboard button in the settings top bar, not the section list; the tour points to it
+- The Display tab is called Interface, in settings, the tour and the docs
+- StashNet settings come first: their groups top each section, and their rows top mixed groups
+- A group with any StashNet setting comes first, so Search tops Filters & search
+- Start in on phones is called Start (Mobile)
+- Match confidence is a slider, with the suggested 40–60% marked under it
+- The "Add performer" text always shows, and its switch is gone
+- When nothing is found, offer a link to request it
+- When a settings search finds nothing, offer a link to request it
+- Split Suggest tags and studios into two switches
+- The empty search box rotates suggested tag and performer names
+- Search ideas change every 6 seconds and fade up into place (not in lite mode)
+- Ideas swipe in from the side; with StashNet search ready, one says Search anything in ML colours
+- The title shows on posts by default
+- The studio shows on posts by default
+- The O-count button shows on posts by default
+- Set the new post defaults once for everyone
+- The feed drifts: a post watched to the end puts two look-alikes next, and a quick skip takes out the look-alikes it brought
+- Auto-scroll drifts: after a post watched to the end for 10 seconds, auto-scroll goes on to posts like it until you scroll yourself
+- Drag the post buttons in Show on posts to change their order on posts
+- A Drifting chip in the search bar while auto-scroll drifts; tap it to steer by the post's performers, tags, studio and kind, or stop; drift moves into its own page part
+- UI size slider for the post buttons, post info and search bar
+- UI size is saved in each browser
+- Bigger stacked performer faces (64 px, 48 on phones)
+- The steer panel links to the drift docs instead of a stop button
+- The performer guesses start by typing Who's this?
+- Interface comes before Filters & search; drift menu drops its footer
+- Drop the More like this button
+- Title and Studio on posts are off by default
+
 ## [11.8.0] - 2026-12-16
 
 ### Bug Fixes
