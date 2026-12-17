@@ -15,6 +15,7 @@
   const ISSUES_URL = `${REPO_URL}/issues`;
   const NEW_ISSUE_URL = `${ISSUES_URL}/new`;
   const RELEASES_URL = `${REPO_URL}/releases`;
+  const DOCS_URL = "https://evolite.github.io/stashgifs/";
   const releaseUrl = (version) => `${RELEASES_URL}/tag/v${version}`;
   const DISCOURSE_URL = "https://discourse.stashapp.cc/t/stashgifs/4259";
   const STASHNET_TOPIC = "https://discourse.stashapp.cc/t/stashnet/23089";

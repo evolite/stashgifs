@@ -614,15 +614,7 @@
 .sg-drift-choice.sg-to { background: var(--sg-ml-colours); color: var(--sg-on-ml); font-weight: 600; }
 .sg-drift-choice.sg-away { border-color: var(--sg-line); background: none; color: var(--sg-muted); text-decoration: line-through; }
 
-.sg-drift-stop {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--sg-text);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
+.sg-drift-docs { color: var(--sg-text); text-decoration: underline; }
 
 @keyframes sg-drift-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sg-drift-chip { animation: none; } }

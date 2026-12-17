@@ -17,6 +17,7 @@
   const ISSUES_URL = `${REPO_URL}/issues`;
   const NEW_ISSUE_URL = `${ISSUES_URL}/new`;
   const RELEASES_URL = `${REPO_URL}/releases`;
+  const DOCS_URL = "https://evolite.github.io/stashgifs/";
   const releaseUrl = (version) => `${RELEASES_URL}/tag/v${version}`;
   const DISCOURSE_URL = "https://discourse.stashapp.cc/t/stashgifs/4259";
   const STASHNET_TOPIC = "https://discourse.stashapp.cc/t/stashnet/23089";
@@ -2393,7 +2394,7 @@
           }, choice.way === "to" ? `→ ${choice.name}` : choice.name))))),
         h("div", { className: "sg-drift-foot" },
           h("span", { className: "sg-drift-hint" }, "Prefers these, never stalls"),
-          h("button", { type: "button", className: "sg-drift-stop", onClick: () => { setOpen(false); drift.stop(); } }, "Stop drifting"))));
+          h("a", { className: "sg-drift-docs", href: `${DOCS_URL}using/ml/#drift`, target: "_blank", rel: "noopener noreferrer" }, "What's drift?"))));
   }
 
   function useDrift({ active, activeRef, itemsRef, drifts, lookAlike, kinds, steer, onDrift, goNext }) {
@@ -2402,11 +2403,6 @@
     steerRef.current = steer;
     const onDriftRef = useRef(onDrift);
     onDriftRef.current = onDrift;
-    const stopDrift = useCallback(() => {
-      drift.current.on = false;
-      drift.current.ready = null;
-      onDriftRef.current?.(null);
-    }, []);
     useEffect(() => () => onDriftRef.current?.(null), []);
     useEffect(() => {
       const state = drift.current;
@@ -2415,14 +2411,14 @@
       state.ready = null;
       const post = itemsRef.current.find((item) => item.key === active);
       state.on = state.on && drifts && Boolean(post);
-      onDriftRef.current?.(state.on ? { post, kinds, stop: stopDrift } : null);
+      onDriftRef.current?.(state.on ? { post, kinds } : null);
       if (!drifts || !post?.similar) return undefined;
       let gone = false;
       const timer = setTimeout(async () => {
         if (await lookAlike(post, steerRef.current) && !gone) state.ready = post.key;
       }, state.on ? 0 : DRIFT_AFTER_MS);
       return () => { gone = true; clearTimeout(timer); };
-    }, [active, drifts, lookAlike, kinds, stopDrift]);
+    }, [active, drifts, lookAlike, kinds]);
     useEffect(() => {
       const state = drift.current;
       const post = itemsRef.current.find((item) => item.key === activeRef.current);
