@@ -2007,20 +2007,25 @@
     return undefined;
   };
 
-  function plainCriterion(key, saved) {
-    const value = bareValue(saved);
-    if (BOOLEAN_CRITERIA.has(key)) return asBoolean(value);
-    if (STRING_CRITERIA.has(key)) return value == null || value === "" ? undefined : String(asBoolean(value) ?? value);
-    if (key === "orientation") {
-      const list = (Array.isArray(value) ? value : [value]).filter(Boolean).map((item) => String(item).toUpperCase());
-      return list.length > 0 ? { value: list } : undefined;
-    }
+  const asText = (value) => (value == null || value === "" ? undefined : String(asBoolean(value) ?? value));
+  const orientationOf = (value) => {
+    const list = (Array.isArray(value) ? value : [value]).filter(Boolean).map((item) => String(item).toUpperCase());
+    return list.length > 0 ? { value: list } : undefined;
+  };
+  const duplicationOf = (value) => {
     if (isPlainObject(value)) {
       const picked = Object.fromEntries(DUPLICATION_FIELDS.filter((field) => value[field] != null).map((field) => [field, value[field]]));
       return Object.keys(picked).length > 0 ? picked : undefined;
     }
     const legacy = asBoolean(value);
     return legacy === undefined ? undefined : { duplicated: legacy };
+  };
+
+  function plainCriterion(key, saved) {
+    const value = bareValue(saved);
+    if (BOOLEAN_CRITERIA.has(key)) return asBoolean(value);
+    if (STRING_CRITERIA.has(key)) return asText(value);
+    return key === "orientation" ? orientationOf(value) : duplicationOf(value);
   }
 
   function rangeCriterion(key, base, value) {

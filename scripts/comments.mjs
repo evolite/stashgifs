@@ -10,7 +10,7 @@ export const ALLOWED = /^\s*(NOSONAR\b|fallow-ignore-)/;
 const CHECKED = /^(scripts\/.+\.(js|mjs)|tests\/.+\.mjs)$/;
 
 export function listFiles() {
-  const tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' }).split('\n');
+  const tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' }).split('\n'); // NOSONAR the developer's own git, run from their PATH
   const tests = existsSync(`${ROOT}tests`) ? readdirSync(`${ROOT}tests`).map((f) => `tests/${f}`) : [];
   return [...tracked, ...tests].filter((f) => CHECKED.test(f));
 }
