@@ -63,8 +63,8 @@ In **Show on posts**, drag a button's grip (⠿) to change where it sits in the 
 | Setting | What it does | Default |
 |---|---|---|
 | Heart | Always shown, can't be turned off: it's how you like posts. | On |
-| Title | Shows the scene or image title above the performers. | On |
-| Studio | Shows the studio on posts. | On |
+| Title | Shows the scene or image title above the performers. | Off |
+| Studio | Shows the studio on posts. | Off |
 | Bookmark | Shows the bookmark button (your "Stashgifs bookmark" tag). | Off |
 | O-count | Shows the O-count button on posts. | On |
 | View count | Shows the view count badge on posts. | Off |

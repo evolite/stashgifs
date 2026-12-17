@@ -214,7 +214,7 @@
     if (settings.aiStudioSuggestions === undefined && settings.aiTagSuggestions !== undefined) settings.aiStudioSuggestions = settings.aiTagSuggestions;
     if (!settings.postDefaults2) {
       Object.assign(settings, {
-        showSceneTitle: true, showStudioChips: true, showOCountButton: true, showRatingButton: true, showOpenButton: true,
+        showSceneTitle: false, showStudioChips: false, showOCountButton: true, showRatingButton: true, showOpenButton: true,
         showBookmarkButton: false, showMarkerButton: false, showViewCountBadge: false,
       });
       settings.postDefaults2 = true;
@@ -305,7 +305,7 @@
 
   function displayOf(settings) {
     return {
-      studio: settings.showStudioChips !== false,
+      studio: settings.showStudioChips === true,
       male: settings.showMalePerformers !== false,
       female: settings.showFemalePerformers !== false,
       other: settings.showOtherGenderPerformers !== false,
@@ -315,7 +315,7 @@
       rating: settings.showRatingButton !== false,
       views: settings.showViewCountBadge === true,
       age: settings.showProductionAge === true,
-      title: settings.showSceneTitle !== false,
+      title: settings.showSceneTitle === true,
       order: buttonOrder(settings),
       markerTitles: settings.searchMarkersByName === true,
       tagSuggest: settings.aiTagSuggestions === true,
@@ -4682,7 +4682,7 @@
         ]],
         ["Posts", [
           chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts. Drag the buttons to change their order.",
-            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", true], ["showStudioChips", "Studio", true], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true], ["showOpenButton", "Open in Stash", true]]),
+            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showStudioChips", "Studio", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true], ["showOpenButton", "Open in Stash", true]]),
           chips("performerExtras", "Performer extras", "Age is at the time of the scene (marked *).",
             [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false]]),
           chips("showPerformers", "Show performers", "Performers without a gender always show.",

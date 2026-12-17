@@ -212,7 +212,7 @@
     if (settings.aiStudioSuggestions === undefined && settings.aiTagSuggestions !== undefined) settings.aiStudioSuggestions = settings.aiTagSuggestions;
     if (!settings.postDefaults2) {
       Object.assign(settings, {
-        showSceneTitle: true, showStudioChips: true, showOCountButton: true, showRatingButton: true, showOpenButton: true,
+        showSceneTitle: false, showStudioChips: false, showOCountButton: true, showRatingButton: true, showOpenButton: true,
         showBookmarkButton: false, showMarkerButton: false, showViewCountBadge: false,
       });
       settings.postDefaults2 = true;
@@ -303,7 +303,7 @@
 
   function displayOf(settings) {
     return {
-      studio: settings.showStudioChips !== false,
+      studio: settings.showStudioChips === true,
       male: settings.showMalePerformers !== false,
       female: settings.showFemalePerformers !== false,
       other: settings.showOtherGenderPerformers !== false,
@@ -313,7 +313,7 @@
       rating: settings.showRatingButton !== false,
       views: settings.showViewCountBadge === true,
       age: settings.showProductionAge === true,
-      title: settings.showSceneTitle !== false,
+      title: settings.showSceneTitle === true,
       order: buttonOrder(settings),
       markerTitles: settings.searchMarkersByName === true,
       tagSuggest: settings.aiTagSuggestions === true,
