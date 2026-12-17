@@ -386,6 +386,7 @@
       h(SaveSearch, { naming, onNaming, onSave }));
   }
 
+  const specialLabel = (special) => (special.kind === "filter" ? special.name : special.text);
   const markerChips = (name, remove) => (name ? [{ item: { id: name, name }, kind: "marker", remove }] : []);
 
   function StashGifsPage() {
@@ -679,7 +680,7 @@
       setChosen(key);
     };
     const specialFeed = special && {
-      label: special.kind === "filter" ? special.name : special.text,
+      label: specialLabel(special),
       ml: special.kind !== "filter", open: specialOpen,
       onShow: () => (specialOpen ? setSeed(newSeed()) : setSpecialOpen(true)),
       onClose: () => setSpecial(null),

@@ -1042,7 +1042,7 @@
     const find = async (filter) => (await client.query({ query: FIND_STUDIO, variables: { filter }, fetchPolicy: "network-only" }))
       .data.findStudios.studios[0];
     const byName = (name) => find({ name: { value: name, modifier: "EQUALS" } });
-    const existing = (wanted.stash_id && await find({ stash_id_endpoint: { endpoint: wanted.endpoint, stash_id: wanted.stash_id, modifier: "EQUALS" } }))
+    const existing = (wanted.stash_id && await find({ stash_ids_endpoint: { endpoint: wanted.endpoint, stash_ids: [wanted.stash_id], modifier: "EQUALS" } }))
       || await byName(wanted.name);
     if (existing) return { studio: existing, created: false };
     const parent = wanted.parent ? await byName(wanted.parent) : null;
@@ -1447,7 +1447,7 @@
     }
     const stashIds = match.stash_ids || [];
     for (const stashId of stashIds) {
-      const existing = await find({ stash_id_endpoint: { endpoint: stashId.endpoint, stash_id: stashId.stash_id, modifier: "EQUALS" } });
+      const existing = await find({ stash_ids_endpoint: { endpoint: stashId.endpoint, stash_ids: [stashId.stash_id], modifier: "EQUALS" } });
       if (existing) return { performer: existing, created: false };
     }
     if (stashIds.length === 0) {
@@ -1999,7 +1999,7 @@
 
   const BOOLEAN_CRITERIA = new Set(["organized", "performer_favorite", "interactive"]);
   const STRING_CRITERIA = new Set(["has_markers", "is_missing"]);
-  const DUPLICATION_FIELDS = ["duplicated", "distance", "phash", "url", "stash_id", "title"];
+  const DUPLICATION_FIELDS = ["distance", "phash", "url", "stash_id", "title"];
   const bareValue = (saved) => (isPlainObject(saved) && "value" in saved ? saved.value : saved);
   const asBoolean = (value) => {
     if (value === true || value === "true") return true;
@@ -2013,19 +2013,19 @@
     return list.length > 0 ? { value: list } : undefined;
   };
   const duplicationOf = (value) => {
-    if (isPlainObject(value)) {
-      const picked = Object.fromEntries(DUPLICATION_FIELDS.filter((field) => value[field] != null).map((field) => [field, value[field]]));
-      return Object.keys(picked).length > 0 ? picked : undefined;
-    }
-    const legacy = asBoolean(value);
-    return legacy === undefined ? undefined : { duplicated: legacy };
+    const fields = isPlainObject(value) ? { phash: value.duplicated, ...value } : { phash: asBoolean(value) };
+    const picked = Object.fromEntries(DUPLICATION_FIELDS.filter((field) => fields[field] != null).map((field) => [field, fields[field]]));
+    return Object.keys(picked).length > 0 ? picked : undefined;
   };
 
+  function criterionReader(key) {
+    if (BOOLEAN_CRITERIA.has(key)) return asBoolean;
+    if (STRING_CRITERIA.has(key)) return asText;
+    return key === "orientation" ? orientationOf : duplicationOf;
+  }
+
   function plainCriterion(key, saved) {
-    const value = bareValue(saved);
-    if (BOOLEAN_CRITERIA.has(key)) return asBoolean(value);
-    if (STRING_CRITERIA.has(key)) return asText(value);
-    return key === "orientation" ? orientationOf(value) : duplicationOf(value);
+    return criterionReader(key)(bareValue(saved));
   }
 
   function rangeCriterion(key, base, value) {
@@ -5327,6 +5327,7 @@
       h(SaveSearch, { naming, onNaming, onSave }));
   }
 
+  const specialLabel = (special) => (special.kind === "filter" ? special.name : special.text);
   const markerChips = (name, remove) => (name ? [{ item: { id: name, name }, kind: "marker", remove }] : []);
 
   function StashGifsPage() {
@@ -5620,7 +5621,7 @@
       setChosen(key);
     };
     const specialFeed = special && {
-      label: special.kind === "filter" ? special.name : special.text,
+      label: specialLabel(special),
       ml: special.kind !== "filter", open: specialOpen,
       onShow: () => (specialOpen ? setSeed(newSeed()) : setSpecialOpen(true)),
       onClose: () => setSpecial(null),

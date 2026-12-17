@@ -284,7 +284,7 @@
     }
     const stashIds = match.stash_ids || [];
     for (const stashId of stashIds) {
-      const existing = await find({ stash_id_endpoint: { endpoint: stashId.endpoint, stash_id: stashId.stash_id, modifier: "EQUALS" } });
+      const existing = await find({ stash_ids_endpoint: { endpoint: stashId.endpoint, stash_ids: [stashId.stash_id], modifier: "EQUALS" } });
       if (existing) return { performer: existing, created: false };
     }
     if (stashIds.length === 0) {

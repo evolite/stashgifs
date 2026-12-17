@@ -40,7 +40,7 @@
 
   const BOOLEAN_CRITERIA = new Set(["organized", "performer_favorite", "interactive"]);
   const STRING_CRITERIA = new Set(["has_markers", "is_missing"]);
-  const DUPLICATION_FIELDS = ["duplicated", "distance", "phash", "url", "stash_id", "title"];
+  const DUPLICATION_FIELDS = ["distance", "phash", "url", "stash_id", "title"];
   const bareValue = (saved) => (isPlainObject(saved) && "value" in saved ? saved.value : saved);
   const asBoolean = (value) => {
     if (value === true || value === "true") return true;
@@ -54,19 +54,19 @@
     return list.length > 0 ? { value: list } : undefined;
   };
   const duplicationOf = (value) => {
-    if (isPlainObject(value)) {
-      const picked = Object.fromEntries(DUPLICATION_FIELDS.filter((field) => value[field] != null).map((field) => [field, value[field]]));
-      return Object.keys(picked).length > 0 ? picked : undefined;
-    }
-    const legacy = asBoolean(value);
-    return legacy === undefined ? undefined : { duplicated: legacy };
+    const fields = isPlainObject(value) ? { phash: value.duplicated, ...value } : { phash: asBoolean(value) };
+    const picked = Object.fromEntries(DUPLICATION_FIELDS.filter((field) => fields[field] != null).map((field) => [field, fields[field]]));
+    return Object.keys(picked).length > 0 ? picked : undefined;
   };
 
+  function criterionReader(key) {
+    if (BOOLEAN_CRITERIA.has(key)) return asBoolean;
+    if (STRING_CRITERIA.has(key)) return asText;
+    return key === "orientation" ? orientationOf : duplicationOf;
+  }
+
   function plainCriterion(key, saved) {
-    const value = bareValue(saved);
-    if (BOOLEAN_CRITERIA.has(key)) return asBoolean(value);
-    if (STRING_CRITERIA.has(key)) return asText(value);
-    return key === "orientation" ? orientationOf(value) : duplicationOf(value);
+    return criterionReader(key)(bareValue(saved));
   }
 
   function rangeCriterion(key, base, value) {

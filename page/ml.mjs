@@ -359,7 +359,7 @@
     const find = async (filter) => (await client.query({ query: FIND_STUDIO, variables: { filter }, fetchPolicy: "network-only" }))
       .data.findStudios.studios[0];
     const byName = (name) => find({ name: { value: name, modifier: "EQUALS" } });
-    const existing = (wanted.stash_id && await find({ stash_id_endpoint: { endpoint: wanted.endpoint, stash_id: wanted.stash_id, modifier: "EQUALS" } }))
+    const existing = (wanted.stash_id && await find({ stash_ids_endpoint: { endpoint: wanted.endpoint, stash_ids: [wanted.stash_id], modifier: "EQUALS" } }))
       || await byName(wanted.name);
     if (existing) return { studio: existing, created: false };
     const parent = wanted.parent ? await byName(wanted.parent) : null;
