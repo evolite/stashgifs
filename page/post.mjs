@@ -144,7 +144,7 @@
   }
 
   function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
-    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onSoundBlocked, onSimilar, onDone, onUnplayable, register, actions }) {
+    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onSoundBlocked, onDone, onUnplayable, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const intl = useIntl();
@@ -544,7 +544,6 @@
       }
     };
     const toggleEdit = () => setEditing((was) => !was);
-    const similar = () => canSimilar && onSimilar(post);
 
     const seekBy = (seconds) => {
       const element = video.current;
@@ -552,7 +551,7 @@
       element.currentTime = Math.min(element.duration, Math.max(0, element.currentTime + seconds));
       lastTime.current = element.currentTime;
     };
-    actions.current.set(post.key, { addO, toggleFavorite, similar, rate, toggleEdit, seekBy, toggleBookmark: bookmarkable ? toggleBookmark : null });
+    actions.current.set(post.key, { addO, toggleFavorite, rate, toggleEdit, seekBy, toggleBookmark: bookmarkable ? toggleBookmark : null });
     useEffect(() => () => actions.current.delete(post.key), [actions, post.key]);
 
     const ownTagIds = new Set(tags.map((tag) => String(tag.id)));
@@ -610,7 +609,7 @@
           onTags: (items) => addTags(pick(items)), suggestions: suggesting && suggestions,
         }))),
       h(ActionButtons, {
-        post, display, isImage, number, favorite, onFavorite: toggleFavorite, canSimilar, onSimilar: similar, bookmarkable, bookmarked, onBookmark: toggleBookmark,
+        post, display, isImage, number, favorite, onFavorite: toggleFavorite, bookmarkable, bookmarked, onBookmark: toggleBookmark,
         views, oCount, sfw: prefs.sfw, onO: addO, rating, onRate: rate,
       }),
       h(Progress, { show: Boolean(playback), onClick: seek, onPointerDown: grab, onPointerMove: drag, fill }),

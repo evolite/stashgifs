@@ -58,7 +58,7 @@ These need ML: see [General](#general).
 
 ### Posts
 
-In **Show on posts**, drag a button's grip (⠿) to change where it sits in the post's button column, or focus the grip and use the up and down arrow keys. **More like this** stays right after the heart.
+In **Show on posts**, drag a button's grip (⠿) to change where it sits in the post's button column, or focus the grip and use the up and down arrow keys.
 
 | Setting | What it does | Default |
 |---|---|---|

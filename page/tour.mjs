@@ -51,7 +51,7 @@
     ]],
   ];
 
-  function tourSteps({ similar, search, faces, sfw, display = {} }) {
+  function tourSteps({ search, faces, sfw, display = {} }) {
     const O = component("SweatDrops");
     return [
       { intro: true, icon: Solid.faHandSparkles, title: "Welcome to the new StashGifs", lead: "StashGifs now runs inside Stash.", points: [
@@ -65,7 +65,7 @@
       ] },
       { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", lead: "Find tags, performers, studios and saved filters.", points: [
         ...(search ? [[Solid.faWandMagicSparkles, ["Type what you're looking for, like ", bold("red dress"), ", and pick ", bold("Find"), " to search by what's in the picture ", h(MlBadge)]]] : []),
-        [Solid.faFilter, ["A ", bold("visual search"), ", ", bold("More like this"), " or a ", bold("Stash filter"), " shows here: click it to go back, × to close it"]],
+        [Solid.faFilter, ["A ", bold("visual search"), " or a ", bold("Stash filter"), " shows here: click it to go back, × to close it"]],
         ...keyPoint("Press ", kbd("/"), " to jump here"),
       ] },
       { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", lead: "Interact with the post:", points: [
@@ -77,7 +77,6 @@
         ...(display.oCount && display.views ? [] : [[Solid.faSliders, ["Turn on ", bold(sfw ? "Likes" : "O-count"), " and ", bold("views"), " in Settings → Interface"]]]),
         ...keyPoint("Hover a button to see its key"),
       ] },
-      ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", lead: "The wand fills the feed with posts that look like this one.", points: keyPoint("Press ", kbd("S"), " to do the same") }] : []),
       { icon: Solid.faTags, target: ".sg-reel-meta", placement: "top", title: "Performers and tags", lead: "Click a performer, tag or studio to fill the feed with it.", points: [
         [Solid.faPen, ["The ", bold("pen"), " before the tags edits tags, performers and studio", ...(hasKeys() ? [" (or press ", kbd("E"), ")"] : [])]],
         ...(faces ? [[Solid.faCircleQuestion, ["Click ", bold("Who's this?"), " after the performers and StashNet suggests who's in the post ", h(MlBadge)]]] : []),

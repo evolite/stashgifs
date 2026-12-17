@@ -2933,7 +2933,7 @@
     return h("div", { className: "sg-reel-note" }, note);
   }
 
-  function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, sound, settings, display, excluded, canSimilar, canRead, onSimilar, onFilter, held, faces, steer, onDrift }) {
+  function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, sound, settings, display, excluded, canSimilar, canRead, onFilter, held, faces, steer, onDrift }) {
     const client = useApolloClient();
     const { items, loading, done, error, retry, loadMore, liked, lookAlike, kinds, signature, restored } = useFeed(client, feed, { tags, performers, studios, markerName, seed, settings, excluded });
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
@@ -3082,7 +3082,6 @@
           f: () => current.toggleFavorite(),
           e: () => current.toggleEdit(),
           b: current.toggleBookmark && (() => current.toggleBookmark()),
-          s: canSimilar && (() => current.similar()),
         }[key];
         if (run) {
           run();
@@ -3130,7 +3129,7 @@
         window.removeEventListener("keydown", onKey);
         finish();
       };
-    }, [active, togglePause, toggleMute, move, canSimilar, held, decimal]);
+    }, [active, togglePause, toggleMute, move, held, decimal]);
 
     const at = Math.max(0, items.findIndex((post) => post.key === active));
     const shown = unplayable.size ? items.filter((post) => !unplayable.has(post.key)) : items;
@@ -3141,7 +3140,7 @@
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
         hd, maxRes: limit, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
         favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
-        onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onSimilar, onDone: autoNext, onUnplayable: skipUnplayable, register, actions,
+        onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onDone: autoNext, onUnplayable: skipUnplayable, register, actions,
       })),
       (error || done || loading) && h(FeedNote, { error, loading, empty: items.length === 0, filtered: tags.length + performers.length + studios.length > 0 || Boolean(markerName), onRetry: retry }),
       !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));
@@ -3507,14 +3506,11 @@
   const pressed = (on, add, remove, key) => ({ title: `${on ? remove : add} (${key})`, "aria-label": on ? remove : add, "aria-pressed": String(on) });
   const counted = (count, number) => h(Badge, { pill: true, variant: "primary", className: "sg-count" }, count > 0 ? number(count) : "");
 
-  function HeartButtons({ favorite, onFavorite, canSimilar, onSimilar }) {
-    return h(React.Fragment, null,
-      h(Button, {
-        variant: "secondary", className: favorite ? "minimal sg-round sg-favorite sg-on" : "minimal sg-round sg-favorite", onClick: onFavorite,
-        ...pressed(favorite, "Add to favorites", "Remove from favorites", "F"),
-      }, h(AppIcon, { icon: favorite ? Solid.faHeart : Regular.faHeart })),
-      canSimilar && h(Button, { variant: "secondary", className: "minimal sg-round sg-similar sg-ml", onClick: onSimilar, title: "More like this (S)", "aria-label": "More like this" },
-        h(AppIcon, { icon: Solid.faWandMagicSparkles })));
+  function HeartButtons({ favorite, onFavorite }) {
+    return h(Button, {
+      variant: "secondary", className: favorite ? "minimal sg-round sg-favorite sg-on" : "minimal sg-round sg-favorite", onClick: onFavorite,
+      ...pressed(favorite, "Add to favorites", "Remove from favorites", "F"),
+      }, h(AppIcon, { icon: favorite ? Solid.faHeart : Regular.faHeart }));
   }
 
   function ViewsButton({ views, number }) {
@@ -3739,7 +3735,7 @@
   }
 
   function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
-    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onSoundBlocked, onSimilar, onDone, onUnplayable, register, actions }) {
+    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onSoundBlocked, onDone, onUnplayable, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const intl = useIntl();
@@ -4139,7 +4135,6 @@
       }
     };
     const toggleEdit = () => setEditing((was) => !was);
-    const similar = () => canSimilar && onSimilar(post);
 
     const seekBy = (seconds) => {
       const element = video.current;
@@ -4147,7 +4142,7 @@
       element.currentTime = Math.min(element.duration, Math.max(0, element.currentTime + seconds));
       lastTime.current = element.currentTime;
     };
-    actions.current.set(post.key, { addO, toggleFavorite, similar, rate, toggleEdit, seekBy, toggleBookmark: bookmarkable ? toggleBookmark : null });
+    actions.current.set(post.key, { addO, toggleFavorite, rate, toggleEdit, seekBy, toggleBookmark: bookmarkable ? toggleBookmark : null });
     useEffect(() => () => actions.current.delete(post.key), [actions, post.key]);
 
     const ownTagIds = new Set(tags.map((tag) => String(tag.id)));
@@ -4205,7 +4200,7 @@
           onTags: (items) => addTags(pick(items)), suggestions: suggesting && suggestions,
         }))),
       h(ActionButtons, {
-        post, display, isImage, number, favorite, onFavorite: toggleFavorite, canSimilar, onSimilar: similar, bookmarkable, bookmarked, onBookmark: toggleBookmark,
+        post, display, isImage, number, favorite, onFavorite: toggleFavorite, bookmarkable, bookmarked, onBookmark: toggleBookmark,
         views, oCount, sfw: prefs.sfw, onO: addO, rating, onRate: rate,
       }),
       h(Progress, { show: Boolean(playback), onClick: seek, onPointerDown: grab, onPointerMove: drag, fill }),
@@ -4303,7 +4298,7 @@
     ]],
   ];
 
-  function tourSteps({ similar, search, faces, sfw, display = {} }) {
+  function tourSteps({ search, faces, sfw, display = {} }) {
     const O = component("SweatDrops");
     return [
       { intro: true, icon: Solid.faHandSparkles, title: "Welcome to the new StashGifs", lead: "StashGifs now runs inside Stash.", points: [
@@ -4317,7 +4312,7 @@
       ] },
       { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", lead: "Find tags, performers, studios and saved filters.", points: [
         ...(search ? [[Solid.faWandMagicSparkles, ["Type what you're looking for, like ", bold("red dress"), ", and pick ", bold("Find"), " to search by what's in the picture ", h(MlBadge)]]] : []),
-        [Solid.faFilter, ["A ", bold("visual search"), ", ", bold("More like this"), " or a ", bold("Stash filter"), " shows here: click it to go back, × to close it"]],
+        [Solid.faFilter, ["A ", bold("visual search"), " or a ", bold("Stash filter"), " shows here: click it to go back, × to close it"]],
         ...keyPoint("Press ", kbd("/"), " to jump here"),
       ] },
       { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", lead: "Interact with the post:", points: [
@@ -4329,7 +4324,6 @@
         ...(display.oCount && display.views ? [] : [[Solid.faSliders, ["Turn on ", bold(sfw ? "Likes" : "O-count"), " and ", bold("views"), " in Settings → Interface"]]]),
         ...keyPoint("Hover a button to see its key"),
       ] },
-      ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", lead: "The wand fills the feed with posts that look like this one.", points: keyPoint("Press ", kbd("S"), " to do the same") }] : []),
       { icon: Solid.faTags, target: ".sg-reel-meta", placement: "top", title: "Performers and tags", lead: "Click a performer, tag or studio to fill the feed with it.", points: [
         [Solid.faPen, ["The ", bold("pen"), " before the tags edits tags, performers and studio", ...(hasKeys() ? [" (or press ", kbd("E"), ")"] : [])]],
         ...(faces ? [[Solid.faCircleQuestion, ["Click ", bold("Who's this?"), " after the performers and StashNet suggests who's in the post ", h(MlBadge)]]] : []),
@@ -4509,7 +4503,7 @@
   const SHORTCUT_KEYS = [
     ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"], ["P N / P P", "Next / previous post"]]],
     ["Play", [["Space / Enter", "Play / pause"], ["M", "Mute / unmute"], ["← / →", "Seek 10 seconds"], ["Shift + ← / →", "Seek 5 seconds"], ["Ctrl + ← / →", "Seek 1 minute"]]],
-    ["Post", [["F", "Favorite"], ["B", "Bookmark"], "o", "rating", ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
+    ["Post", [["F", "Favorite"], ["B", "Bookmark"], "o", "rating", ["R `", "Clear the rating"], ["E", "Edit tags and performers"]]],
     ["Page", [["A", "Auto-scroll"], ["H", "HD"], [",", "Full screen"], ["Esc", "Leave full screen"], ["/", "Search"]]],
   ];
 
@@ -5445,7 +5439,7 @@
     const caps = stashNet;
     const faces = useMemo(() => facesOf(settings, caps), [settings, caps]);
     const { sfw } = useStashPrefs();
-    const tour = useMemo(() => tourSteps({ similar: Boolean(caps?.similar), search: Boolean(caps?.search), faces: Boolean(faces), sfw, display }), [caps, faces, sfw, display]);
+    const tour = useMemo(() => tourSteps({ search: Boolean(caps?.search), faces: Boolean(faces), sfw, display }), [caps, faces, sfw, display]);
     const tourSection = tour[tourStep ?? -1]?.section ?? null;
     const showSettings = settingsOpen || Boolean(tourSection);
     const moveTour = useCallback((next) => {
@@ -5481,7 +5475,6 @@
     const explore = Math.min(50, Math.max(0, settings.forYouExplore ?? 20)) / 100;
     const feed = useMemo(() => {
       if (caps === undefined) return null;
-      if (shownSpecial?.kind === "similar") return { key: `similar:${shownSpecial.post.key}`, ml: true, item: shownSpecial.post.similar };
       if (shownSpecial?.kind === "find") return { key: `find:${shownSpecial.text}`, ml: true, text: shownSpecial.text };
       if (shownSpecial?.kind === "filter") return { key: shownSpecial.key, ml: false, savedFilter: shownSpecial.savedFilter };
       const tab = tabs.find((candidate) => candidate.key === tabKey) ?? tabs.find((candidate) => candidate.key === "all");
@@ -5504,7 +5497,6 @@
       }
       setChosen(key);
     };
-    const showSimilar = useCallback((post) => setSpecial({ kind: "similar", post }), []);
     const beforeFilter = useRef(null);
     const toEverything = () => {
       if (beforeFilter.current === null) beforeFilter.current = shownSpecial ? "" : tabKey;
@@ -5648,7 +5640,7 @@
       setChosen(key);
     };
     const specialFeed = special && {
-      label: { filter: special.name, find: special.text }[special.kind] ?? "More like this",
+      label: special.kind === "filter" ? special.name : special.text,
       ml: special.kind !== "filter", open: specialOpen,
       onShow: () => (specialOpen ? setSeed(newSeed()) : setSpecialOpen(true)),
       onClose: () => setSpecial(null),
@@ -5710,7 +5702,7 @@
       ready ? h(MemoFeed, {
         feed, tags, performers, studios, markerName, seed, hd, sound, settings: feedSettings, display, excluded,
         autoScroll: autoScrollSetting,
-        canSimilar: Boolean(caps?.similar), canRead: Boolean(caps?.studio || caps?.text), onSimilar: showSimilar, onFilter, held: showSettings || interacting, faces,
+        canSimilar: Boolean(caps?.similar), canRead: Boolean(caps?.studio || caps?.text), onFilter, held: showSettings || interacting, faces,
         steer, onDrift,
       })
         : h("div", { className: "sg-reel-note" }, LoadingIndicator && h(LoadingIndicator)),

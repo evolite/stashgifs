@@ -478,7 +478,7 @@
     const caps = stashNet;
     const faces = useMemo(() => facesOf(settings, caps), [settings, caps]);
     const { sfw } = useStashPrefs();
-    const tour = useMemo(() => tourSteps({ similar: Boolean(caps?.similar), search: Boolean(caps?.search), faces: Boolean(faces), sfw, display }), [caps, faces, sfw, display]);
+    const tour = useMemo(() => tourSteps({ search: Boolean(caps?.search), faces: Boolean(faces), sfw, display }), [caps, faces, sfw, display]);
     const tourSection = tour[tourStep ?? -1]?.section ?? null;
     const showSettings = settingsOpen || Boolean(tourSection);
     const moveTour = useCallback((next) => {
@@ -514,7 +514,6 @@
     const explore = Math.min(50, Math.max(0, settings.forYouExplore ?? 20)) / 100;
     const feed = useMemo(() => {
       if (caps === undefined) return null;
-      if (shownSpecial?.kind === "similar") return { key: `similar:${shownSpecial.post.key}`, ml: true, item: shownSpecial.post.similar };
       if (shownSpecial?.kind === "find") return { key: `find:${shownSpecial.text}`, ml: true, text: shownSpecial.text };
       if (shownSpecial?.kind === "filter") return { key: shownSpecial.key, ml: false, savedFilter: shownSpecial.savedFilter };
       const tab = tabs.find((candidate) => candidate.key === tabKey) ?? tabs.find((candidate) => candidate.key === "all");
@@ -537,7 +536,6 @@
       }
       setChosen(key);
     };
-    const showSimilar = useCallback((post) => setSpecial({ kind: "similar", post }), []);
     const beforeFilter = useRef(null);
     const toEverything = () => {
       if (beforeFilter.current === null) beforeFilter.current = shownSpecial ? "" : tabKey;
@@ -681,7 +679,7 @@
       setChosen(key);
     };
     const specialFeed = special && {
-      label: { filter: special.name, find: special.text }[special.kind] ?? "More like this",
+      label: special.kind === "filter" ? special.name : special.text,
       ml: special.kind !== "filter", open: specialOpen,
       onShow: () => (specialOpen ? setSeed(newSeed()) : setSpecialOpen(true)),
       onClose: () => setSpecial(null),
@@ -743,7 +741,7 @@
       ready ? h(MemoFeed, {
         feed, tags, performers, studios, markerName, seed, hd, sound, settings: feedSettings, display, excluded,
         autoScroll: autoScrollSetting,
-        canSimilar: Boolean(caps?.similar), canRead: Boolean(caps?.studio || caps?.text), onSimilar: showSimilar, onFilter, held: showSettings || interacting, faces,
+        canSimilar: Boolean(caps?.similar), canRead: Boolean(caps?.studio || caps?.text), onFilter, held: showSettings || interacting, faces,
         steer, onDrift,
       })
         : h("div", { className: "sg-reel-note" }, LoadingIndicator && h(LoadingIndicator)),

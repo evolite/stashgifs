@@ -33,7 +33,6 @@ Also listed in the page's settings: click **Shortcuts** at the bottom of the lis
 | <kbd>R + two digits</kbd> | Rate the Stash way (R 7 5 = 7.5), with decimal ratings |
 | <kbd>R `</kbd> | Clear the rating |
 | <kbd>E</kbd> | Edit tags and performers |
-| <kbd>S</kbd> | More like this |
 
 ## Page
 

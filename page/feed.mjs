@@ -377,7 +377,7 @@
     return h("div", { className: "sg-reel-note" }, note);
   }
 
-  function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, sound, settings, display, excluded, canSimilar, canRead, onSimilar, onFilter, held, faces, steer, onDrift }) {
+  function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, sound, settings, display, excluded, canSimilar, canRead, onFilter, held, faces, steer, onDrift }) {
     const client = useApolloClient();
     const { items, loading, done, error, retry, loadMore, liked, lookAlike, kinds, signature, restored } = useFeed(client, feed, { tags, performers, studios, markerName, seed, settings, excluded });
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
@@ -526,7 +526,6 @@
           f: () => current.toggleFavorite(),
           e: () => current.toggleEdit(),
           b: current.toggleBookmark && (() => current.toggleBookmark()),
-          s: canSimilar && (() => current.similar()),
         }[key];
         if (run) {
           run();
@@ -574,7 +573,7 @@
         window.removeEventListener("keydown", onKey);
         finish();
       };
-    }, [active, togglePause, toggleMute, move, canSimilar, held, decimal]);
+    }, [active, togglePause, toggleMute, move, held, decimal]);
 
     const at = Math.max(0, items.findIndex((post) => post.key === active));
     const shown = unplayable.size ? items.filter((post) => !unplayable.has(post.key)) : items;
@@ -585,7 +584,7 @@
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
         hd, maxRes: limit, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
         favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
-        onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onSimilar, onDone: autoNext, onUnplayable: skipUnplayable, register, actions,
+        onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onDone: autoNext, onUnplayable: skipUnplayable, register, actions,
       })),
       (error || done || loading) && h(FeedNote, { error, loading, empty: items.length === 0, filtered: tags.length + performers.length + studios.length > 0 || Boolean(markerName), onRetry: retry }),
       !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));

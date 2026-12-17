@@ -1,6 +1,6 @@
 # ML features
 
-They need [StashNet](https://github.com/evolite/stashnet). Each feature turns on once StashNet has what it needs: For you, visual search, More like this and suggested tags need its search index; Who's this? needs its performer gallery. Their settings sit in the tab they belong to, marked **StashNet**; until then they're greyed out and say what's missing.
+They need [StashNet](https://github.com/evolite/stashnet). Each feature turns on once StashNet has what it needs: For you, visual search, drift and suggested tags need its search index; Who's this? needs its performer gallery. Their settings sit in the tab they belong to, marked **StashNet**; until then they're greyed out and say what's missing.
 
 ## For you
 
@@ -27,10 +27,6 @@ Pick **Familiar**, **Balanced** (the default) or **Explore**, or **Custom** to s
 ## Visual search
 
 Type anything in search and pick **Find "…"** to find posts by what is in the picture, for example `red dress`.
-
-## More like this
-
-Click the wand on a post, or press <kbd>S</kbd>, for posts that look like it.
 
 ## Drift
 

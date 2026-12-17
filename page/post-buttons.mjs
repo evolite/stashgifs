@@ -109,14 +109,11 @@
   const pressed = (on, add, remove, key) => ({ title: `${on ? remove : add} (${key})`, "aria-label": on ? remove : add, "aria-pressed": String(on) });
   const counted = (count, number) => h(Badge, { pill: true, variant: "primary", className: "sg-count" }, count > 0 ? number(count) : "");
 
-  function HeartButtons({ favorite, onFavorite, canSimilar, onSimilar }) {
-    return h(React.Fragment, null,
-      h(Button, {
-        variant: "secondary", className: favorite ? "minimal sg-round sg-favorite sg-on" : "minimal sg-round sg-favorite", onClick: onFavorite,
-        ...pressed(favorite, "Add to favorites", "Remove from favorites", "F"),
-      }, h(AppIcon, { icon: favorite ? Solid.faHeart : Regular.faHeart })),
-      canSimilar && h(Button, { variant: "secondary", className: "minimal sg-round sg-similar sg-ml", onClick: onSimilar, title: "More like this (S)", "aria-label": "More like this" },
-        h(AppIcon, { icon: Solid.faWandMagicSparkles })));
+  function HeartButtons({ favorite, onFavorite }) {
+    return h(Button, {
+      variant: "secondary", className: favorite ? "minimal sg-round sg-favorite sg-on" : "minimal sg-round sg-favorite", onClick: onFavorite,
+      ...pressed(favorite, "Add to favorites", "Remove from favorites", "F"),
+      }, h(AppIcon, { icon: favorite ? Solid.faHeart : Regular.faHeart }));
   }
 
   function ViewsButton({ views, number }) {

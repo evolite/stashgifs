@@ -17,7 +17,7 @@ Your two feeds come first. They start empty, as **＋ Add feed**: click it to pi
 
 With nothing saved yet, the menu says how to add a feed.
 
-A visual search, **More like this**, or a Stash filter picked in search shows in the search box, highlighted while it plays. It stays there while you switch tabs, so you can click it to go back, until your next one of these replaces it. Click its **×** to close it. The search box keeps its width, so nothing moves when one opens.
+A visual search or a Stash filter picked in search shows in the search box, highlighted while it plays. It stays there while you switch tabs, so you can click it to go back, until your next one of these replaces it. Click its **×** to close it. The search box keeps its width, so nothing moves when one opens.
 
 ### My searches or Stash filters?
 
