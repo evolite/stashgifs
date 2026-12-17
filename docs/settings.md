@@ -39,7 +39,7 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 
 | Setting | What it does | Default |
 |---|---|---|
-| Search by picture only (StashNet) | Skips the tag, performer, studio and saved filter lookups, so what you type (like `red dress`) finds posts that look like it. | Off |
+| Search by picture only (StashNet) | Skips the tag, studio and saved filter lookups, so what you type (like `red dress`) finds posts that look like it. Performers are still found by name. | Off |
 | Search marker titles | Finds markers by title, and shows the title on marker posts. | Off |
 | Unrated only | Only shows content without a rating. Markers use their scene's rating. | Off |
 | Excluded tags | Hides posts with any of these tags, comma-separated. | VR |

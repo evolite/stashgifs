@@ -181,7 +181,7 @@
 
   function searchSections({ q, found, titles, saved, visual, lookups, selected }) {
     const needle = q.toLowerCase();
-    const entities = (kind, list, icon) => (lookups ? list : []).map((item) => ({
+    const entities = (kind, list, icon) => (lookups || kind === "performer" ? list : []).map((item) => ({
       kind, item, label: item.name, icon, image: item.image_path, on: selected[kind].has(String(item.id)),
     }));
     const sections = [];

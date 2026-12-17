@@ -4246,7 +4246,7 @@
         ]],
         ["Search", [
           sw("searchMarkersByName", "Search marker titles", ""),
-          sw("searchPictureOnly", "Search by picture only", "Skips looking up tags, performers, studios and saved filters: what you type, like \"red dress\", finds posts that look like it.", false, ml("search")),
+          sw("searchPictureOnly", "Search by picture only", "Skips looking up tags, studios and saved filters: what you type, like \"red dress\", finds posts that look like it. Performers are still found by name.", false, ml("search")),
         ]],
       ]],
       ["Interface", [
@@ -4611,7 +4611,7 @@
 
   function searchSections({ q, found, titles, saved, visual, lookups, selected }) {
     const needle = q.toLowerCase();
-    const entities = (kind, list, icon) => (lookups ? list : []).map((item) => ({
+    const entities = (kind, list, icon) => (lookups || kind === "performer" ? list : []).map((item) => ({
       kind, item, label: item.name, icon, image: item.image_path, on: selected[kind].has(String(item.id)),
     }));
     const sections = [];

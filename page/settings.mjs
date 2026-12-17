@@ -211,7 +211,7 @@
         ]],
         ["Search", [
           sw("searchMarkersByName", "Search marker titles", ""),
-          sw("searchPictureOnly", "Search by picture only", "Skips looking up tags, performers, studios and saved filters: what you type, like \"red dress\", finds posts that look like it.", false, ml("search")),
+          sw("searchPictureOnly", "Search by picture only", "Skips looking up tags, studios and saved filters: what you type, like \"red dress\", finds posts that look like it. Performers are still found by name.", false, ml("search")),
         ]],
       ]],
       ["Interface", [
