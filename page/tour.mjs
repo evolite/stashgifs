@@ -36,15 +36,15 @@
       [Solid.faShuffle, ["Mix ", bold("short moments"), ", ", bold("whole short videos"), ", ", bold("pictures"), " and ", bold("bits of long scenes"), " the way you like"]],
       [Solid.faStar, ["Tune how much ", bold("For you"), " leans on what you like ", h(MlBadge)]],
     ]],
+    ["Interface", "What sits on top of the video:", [
+      [Solid.faTableList, ["Keep posts ", bold("clean"), " or show more: title, studio, counts, rating and ", bold("who's in it")]],
+      [Solid.faLightbulb, ["Get ", bold("suggestions"), " for who's on screen and which tags fit, while you watch ", h(MlBadge)]],
+    ], true],
     ["Filters & search", "What never shows up, and how search finds things:", [
       [Solid.faBan, [bold("Hide"), " tags you never want to see, or keep to posts you haven't ", bold("rated"), " yet"]],
       [Solid.faTags, ["Let ", bold("scene and performer tags"), " show on posts and count when hiding tags"]],
       [Solid.faMagnifyingGlass, ["Search by ", bold("names and titles"), ", or by ", bold("what's in the picture"), " ", h(MlBadge)]],
     ]],
-    ["Interface", "What sits on top of the video:", [
-      [Solid.faTableList, ["Keep posts ", bold("clean"), " or show more: title, studio, counts, rating and ", bold("who's in it")]],
-      [Solid.faLightbulb, ["Get ", bold("suggestions"), " for who's on screen and which tags fit, while you watch ", h(MlBadge)]],
-    ], true],
     ["Shortcuts", "Every keyboard shortcut, at the bottom of the list on the left.", [
       [Solid.faKeyboard, ["Click ", bold("Shortcuts"), " to see them again"]],
       [Solid.faArrowPointer, ["Buttons show theirs when you ", bold("hover"), " them"]],

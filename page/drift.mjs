@@ -91,10 +91,7 @@
             "aria-pressed": String(Boolean(choice.way)),
             title: { to: `Towards ${choice.name}`, away: `Away from ${choice.name}` }[choice.way] ?? choice.name,
             onClick: () => onSteer(turnSteer(steer, choice)),
-          }, choice.way === "to" ? `→ ${choice.name}` : choice.name))))),
-        h("div", { className: "sg-drift-foot" },
-          h("span", { className: "sg-drift-hint" }, "Prefers these, never stalls"),
-          h("a", { className: "sg-drift-docs", href: `${DOCS_URL}using/ml/#drift`, target: "_blank", rel: "noopener noreferrer" }, "What's drift?"))));
+          }, choice.way === "to" ? `→ ${choice.name}` : choice.name)))))));
   }
 
   function useDrift({ active, activeRef, itemsRef, drifts, lookAlike, kinds, steer, onDrift, goNext }) {

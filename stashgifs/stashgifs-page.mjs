@@ -2515,10 +2515,7 @@
             "aria-pressed": String(Boolean(choice.way)),
             title: { to: `Towards ${choice.name}`, away: `Away from ${choice.name}` }[choice.way] ?? choice.name,
             onClick: () => onSteer(turnSteer(steer, choice)),
-          }, choice.way === "to" ? `→ ${choice.name}` : choice.name))))),
-        h("div", { className: "sg-drift-foot" },
-          h("span", { className: "sg-drift-hint" }, "Prefers these, never stalls"),
-          h("a", { className: "sg-drift-docs", href: `${DOCS_URL}using/ml/#drift`, target: "_blank", rel: "noopener noreferrer" }, "What's drift?"))));
+          }, choice.way === "to" ? `→ ${choice.name}` : choice.name)))))));
   }
 
   function useDrift({ active, activeRef, itemsRef, drifts, lookAlike, kinds, steer, onDrift, goNext }) {
@@ -4291,15 +4288,15 @@
       [Solid.faShuffle, ["Mix ", bold("short moments"), ", ", bold("whole short videos"), ", ", bold("pictures"), " and ", bold("bits of long scenes"), " the way you like"]],
       [Solid.faStar, ["Tune how much ", bold("For you"), " leans on what you like ", h(MlBadge)]],
     ]],
+    ["Interface", "What sits on top of the video:", [
+      [Solid.faTableList, ["Keep posts ", bold("clean"), " or show more: title, studio, counts, rating and ", bold("who's in it")]],
+      [Solid.faLightbulb, ["Get ", bold("suggestions"), " for who's on screen and which tags fit, while you watch ", h(MlBadge)]],
+    ], true],
     ["Filters & search", "What never shows up, and how search finds things:", [
       [Solid.faBan, [bold("Hide"), " tags you never want to see, or keep to posts you haven't ", bold("rated"), " yet"]],
       [Solid.faTags, ["Let ", bold("scene and performer tags"), " show on posts and count when hiding tags"]],
       [Solid.faMagnifyingGlass, ["Search by ", bold("names and titles"), ", or by ", bold("what's in the picture"), " ", h(MlBadge)]],
     ]],
-    ["Interface", "What sits on top of the video:", [
-      [Solid.faTableList, ["Keep posts ", bold("clean"), " or show more: title, studio, counts, rating and ", bold("who's in it")]],
-      [Solid.faLightbulb, ["Get ", bold("suggestions"), " for who's on screen and which tags fit, while you watch ", h(MlBadge)]],
-    ], true],
     ["Shortcuts", "Every keyboard shortcut, at the bottom of the list on the left.", [
       [Solid.faKeyboard, ["Click ", bold("Shortcuts"), " to see them again"]],
       [Solid.faArrowPointer, ["Buttons show theirs when you ", bold("hover"), " them"]],
@@ -4704,23 +4701,6 @@
           sw("includeScenePreviews", "Scene previews", ""),
         ]],
       ]],
-      ["Filters & search", [
-        ["Hide", [
-          sw("unratedOnly", "Unrated only", "Markers use their scene’s rating."),
-          row("excludedTagNames", "Excluded tags", "", () => h(TextSetting, {
-            value: (Array.isArray(settings.excludedTagNames) ? settings.excludedTagNames : ["VR"]).join(", "), placeholder: "VR, POV",
-            onCommit: (text) => onSave({ excludedTagNames: text.split(",").map((name) => name.trim()).filter(Boolean) }),
-          })),
-          row("sceneAndPerformerTags", "Scene and performer tags", "Lets a marker use its scene's tags, and every post its performers' tags, as well as its own. Nothing changes in your Stash.",
-            () => null, { warn: keptApart() }),
-          tagUse("excludeSceneTags", "showSceneTags", "The marker's scene tags", true),
-          tagUse("excludePerformerTags", "showPerformerTags", "Performer tags", false),
-        ]],
-        ["Search", [
-          sw("searchMarkersByName", "Search marker titles", ""),
-          sw("searchPictureOnly", "Search by picture only", "Skips looking up tags, studios and saved filters: what you type, like \"red dress\", finds posts that look like it. Performers are still found by name.", false, ml("search")),
-        ]],
-      ]],
       ["Interface", [
         ["Size", [
           row("uiScale", "UI size", "Sizes the post's buttons, its title, studio and performers, and the search bar. 0% hides them. Saved in this browser.",
@@ -4746,6 +4726,23 @@
           sw("aiAutoStudio", "Auto-set studio", "From a watermark only. Fills in a missing studio, or replaces a host like RedGifs. A real studio is never changed.", false, ml("text", { sub: true, when: on("aiStudioSuggestions") })),
         ]],
       ], h(ThemeNote)],
+      ["Filters & search", [
+        ["Hide", [
+          sw("unratedOnly", "Unrated only", "Markers use their scene’s rating."),
+          row("excludedTagNames", "Excluded tags", "", () => h(TextSetting, {
+            value: (Array.isArray(settings.excludedTagNames) ? settings.excludedTagNames : ["VR"]).join(", "), placeholder: "VR, POV",
+            onCommit: (text) => onSave({ excludedTagNames: text.split(",").map((name) => name.trim()).filter(Boolean) }),
+          })),
+          row("sceneAndPerformerTags", "Scene and performer tags", "Lets a marker use its scene's tags, and every post its performers' tags, as well as its own. Nothing changes in your Stash.",
+            () => null, { warn: keptApart() }),
+          tagUse("excludeSceneTags", "showSceneTags", "The marker's scene tags", true),
+          tagUse("excludePerformerTags", "showPerformerTags", "Performer tags", false),
+        ]],
+        ["Search", [
+          sw("searchMarkersByName", "Search marker titles", ""),
+          sw("searchPictureOnly", "Search by picture only", "Skips looking up tags, studios and saved filters: what you type, like \"red dress\", finds posts that look like it. Performers are still found by name.", false, ml("search")),
+        ]],
+      ]],
       [SHORTCUTS, SHORTCUT_KEYS.map(([group, keys]) => [group, keys.flatMap((key) => ({ rating: ratingKeys(rating), o: [["O", prefs.sfw ? "Like" : "Add to o-count"]] }[key] ?? [key])).map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
     ];
   }

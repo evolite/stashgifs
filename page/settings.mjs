@@ -204,23 +204,6 @@
           sw("includeScenePreviews", "Scene previews", ""),
         ]],
       ]],
-      ["Filters & search", [
-        ["Hide", [
-          sw("unratedOnly", "Unrated only", "Markers use their scene’s rating."),
-          row("excludedTagNames", "Excluded tags", "", () => h(TextSetting, {
-            value: (Array.isArray(settings.excludedTagNames) ? settings.excludedTagNames : ["VR"]).join(", "), placeholder: "VR, POV",
-            onCommit: (text) => onSave({ excludedTagNames: text.split(",").map((name) => name.trim()).filter(Boolean) }),
-          })),
-          row("sceneAndPerformerTags", "Scene and performer tags", "Lets a marker use its scene's tags, and every post its performers' tags, as well as its own. Nothing changes in your Stash.",
-            () => null, { warn: keptApart() }),
-          tagUse("excludeSceneTags", "showSceneTags", "The marker's scene tags", true),
-          tagUse("excludePerformerTags", "showPerformerTags", "Performer tags", false),
-        ]],
-        ["Search", [
-          sw("searchMarkersByName", "Search marker titles", ""),
-          sw("searchPictureOnly", "Search by picture only", "Skips looking up tags, studios and saved filters: what you type, like \"red dress\", finds posts that look like it. Performers are still found by name.", false, ml("search")),
-        ]],
-      ]],
       ["Interface", [
         ["Size", [
           row("uiScale", "UI size", "Sizes the post's buttons, its title, studio and performers, and the search bar. 0% hides them. Saved in this browser.",
@@ -246,6 +229,23 @@
           sw("aiAutoStudio", "Auto-set studio", "From a watermark only. Fills in a missing studio, or replaces a host like RedGifs. A real studio is never changed.", false, ml("text", { sub: true, when: on("aiStudioSuggestions") })),
         ]],
       ], h(ThemeNote)],
+      ["Filters & search", [
+        ["Hide", [
+          sw("unratedOnly", "Unrated only", "Markers use their scene’s rating."),
+          row("excludedTagNames", "Excluded tags", "", () => h(TextSetting, {
+            value: (Array.isArray(settings.excludedTagNames) ? settings.excludedTagNames : ["VR"]).join(", "), placeholder: "VR, POV",
+            onCommit: (text) => onSave({ excludedTagNames: text.split(",").map((name) => name.trim()).filter(Boolean) }),
+          })),
+          row("sceneAndPerformerTags", "Scene and performer tags", "Lets a marker use its scene's tags, and every post its performers' tags, as well as its own. Nothing changes in your Stash.",
+            () => null, { warn: keptApart() }),
+          tagUse("excludeSceneTags", "showSceneTags", "The marker's scene tags", true),
+          tagUse("excludePerformerTags", "showPerformerTags", "Performer tags", false),
+        ]],
+        ["Search", [
+          sw("searchMarkersByName", "Search marker titles", ""),
+          sw("searchPictureOnly", "Search by picture only", "Skips looking up tags, studios and saved filters: what you type, like \"red dress\", finds posts that look like it. Performers are still found by name.", false, ml("search")),
+        ]],
+      ]],
       [SHORTCUTS, SHORTCUT_KEYS.map(([group, keys]) => [group, keys.flatMap((key) => ({ rating: ratingKeys(rating), o: [["O", prefs.sfw ? "Like" : "Add to o-count"]] }[key] ?? [key])).map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
     ];
   }
