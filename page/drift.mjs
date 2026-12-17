@@ -1,4 +1,4 @@
-  const DRIFT_AFTER_MS = 10000;
+  const DRIFT_LOOKUP_MS = 1000;
   const DRIFT_LOOKALIKES = 4;
   const DRIFT_STEERED = 24;
   const KIND_NAMES = { marker: "Markers", scene: "Scenes", image: "Images" };
@@ -119,7 +119,7 @@
       const timer = setTimeout(async () => {
         const next = await lookAlike(post, steerRef.current);
         if (next && !gone) state.ready = readyFor(post, next);
-      }, state.on ? 0 : DRIFT_AFTER_MS);
+      }, state.on ? 0 : DRIFT_LOOKUP_MS);
       return () => { gone = true; clearTimeout(timer); };
     }, [active, drifts, lookAlike, kinds]);
     useEffect(() => {

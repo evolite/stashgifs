@@ -2422,7 +2422,7 @@
     return ids;
   }
 
-  const DRIFT_AFTER_MS = 10000;
+  const DRIFT_LOOKUP_MS = 1000;
   const DRIFT_LOOKALIKES = 4;
   const DRIFT_STEERED = 24;
   const KIND_NAMES = { marker: "Markers", scene: "Scenes", image: "Images" };
@@ -2543,7 +2543,7 @@
       const timer = setTimeout(async () => {
         const next = await lookAlike(post, steerRef.current);
         if (next && !gone) state.ready = readyFor(post, next);
-      }, state.on ? 0 : DRIFT_AFTER_MS);
+      }, state.on ? 0 : DRIFT_LOOKUP_MS);
       return () => { gone = true; clearTimeout(timer); };
     }, [active, drifts, lookAlike, kinds]);
     useEffect(() => {
@@ -4631,7 +4631,7 @@
           row("videoQuality", "Video quality", "", () => select(hd ? String(Number(settings.maxResolution) || 0) : "preview",
             [["preview", "Preview (fastest)"], ["0", "Original"], ["2160", "Up to 4K"], ["1080", "Up to 1080p"], ["720", "Up to 720p"], ["480", "Up to 480p"]],
             (value) => { onHd(value !== "preview"); if (value !== "preview") onSave({ maxResolution: Number(value) }); }, "Video quality")),
-          sw("autoScrollDrift", "Auto-scroll drifts", "After you watch a post to the end, for 10 seconds or more, auto-scroll goes on to posts like it, each one like the last, until you scroll yourself.", false, ml("search")),
+          sw("autoScrollDrift", "Auto-scroll drifts", "When auto-scroll moves on, it goes to a post like the one you watched, each one like the last, until you scroll yourself.", false, ml("search")),
           row("startSound", "Sound", "When the page opens. Browsers may keep it muted until you click the page.",
             () => select(soundMode(settings), [["muted", "Muted"], ["sound", "On"], ["remember", "Last used"]], save("startSound"), "Sound")),
           sw("trackWatchHistory", "Watch history", "Saves what you watch to the scene in Stash. Where you stopped isn't saved.", true, { infoTitle: "What gets saved", info: [
