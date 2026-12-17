@@ -189,11 +189,8 @@
           })),
         ]],
         ["Tags", [
-          chips("excludeAlso", "Excluded tags also checks", "Hides a marker when its scene has an excluded tag, and any post when one of its performers has one, not only posts tagged with it themselves.",
-            [["excludeSceneTags", "The marker's scene tags", true], ["excludePerformerTags", "Performer tags", false]],
-            { warn: keptApart() }),
-          chips("showMoreTags", "Also show tags from", "A marker also shows its scene's tags, and every post also shows its performers' tags, after its own. Each tag shows once, and nothing changes in your Stash.",
-            [["showSceneTags", "The marker's scene", false], ["showPerformerTags", "Performers", false]],
+          chips("sceneAndPerformerTags", "Scene and performer tags", "Lets a marker use its scene's tags, and every post its performers' tags, as well as its own. Nothing changes in your Stash.",
+            [["excludeSceneTags", "Hide by the marker's scene tags", true], ["excludePerformerTags", "Hide by performer tags", false], ["showSceneTags", "Show the marker's scene tags", false], ["showPerformerTags", "Show performer tags", false]],
             { warn: keptApart() }),
         ]],
         ["Search", [
