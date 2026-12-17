@@ -211,11 +211,11 @@ body.sg-reel-full {
   white-space: nowrap;
 }
 
-.sg-tab[aria-selected="true"] { max-width: none; }
 
 .sg-tab:hover { color: var(--sg-on-video); }
 
 .sg-tab[aria-selected="true"] {
+  max-width: none;
   color: var(--sg-on-video);
   border-bottom-color: var(--sg-accent);
 }
@@ -454,6 +454,7 @@ body.sg-reel-full {
 }
 .sg-reel-actions .btn.sg-round > * { transition: transform 0.2s ease; }
 .sg-reel-actions .btn.sg-round:hover > * { transform: scale(1.1); }
+@media (prefers-reduced-motion: reduce) { .sg-reel-actions .btn.sg-round > * { transition: none; } }
 .sg-reel-actions .btn.sg-round:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 2px; }
 .sg-reel-actions .btn.sg-round:not(.sg-on):not(.sg-views):hover { color: var(--sg-accent); }
 .sg-reel-actions .sg-app-icon svg { width: var(--sg-action-icon); height: var(--sg-action-icon); }

@@ -1,5 +1,7 @@
-  const formatFileTypes = (types) => (!Array.isArray(types) ? DEFAULT_FILE_TYPES : types).includes("*") ? "all"
-    : (Array.isArray(types) ? types : DEFAULT_FILE_TYPES).map((ext) => ext.replace(/^\./, "")).join(", ");
+  const formatFileTypes = (types) => {
+    const list = Array.isArray(types) ? types : DEFAULT_FILE_TYPES;
+    return list.includes("*") ? "all" : list.map((ext) => ext.replace(/^\./, "")).join(", ");
+  };
   const parseFileTypes = (text) => {
     const tokens = text.split(",").map((ext) => ext.trim()).filter(Boolean);
     if (tokens.length === 0 || tokens.some((ext) => ext === "*" || ext.toLowerCase() === "all")) return ["*"];
@@ -103,6 +105,10 @@
     const on = (key, fallback) => (settings[key] ?? fallback) === true;
     const save = (key) => (value) => onSave({ [key]: value });
     const sw = (key, label, hint, fallback = false, extra = {}) => ({ key, label, hint, kind: "switch", fallback, ...extra });
+    const suggestMode = () => {
+      if (!on("aiPerformerSuggestions")) return "off";
+      return on("aiAutoSuggestions") ? "auto" : "ask";
+    };
     const row = (key, label, hint, render, extra = {}) => ({ key, label, hint, kind: "row", render, ...extra });
     const chips = (key, label, hint, items, extra = {}) => ({ key, label, hint, kind: "chips", items, ...extra });
     const keptApart = () => h(React.Fragment, null, "Your tags need to be kept apart for this: tags about the whole scene on scenes, the action in a moment on markers and images, and tags about the person on performers. ",
@@ -230,7 +236,7 @@
         ]],
         ["Suggestions", [
           row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the ? after the performers. Auto: it also looks once by itself, a second into each post.",
-            () => select(!on("aiPerformerSuggestions") ? "off" : on("aiAutoSuggestions") ? "auto" : "ask", [["off", "Off"], ["ask", "When I ask"], ["auto", "Auto"]],
+            () => select(suggestMode(), [["off", "Off"], ["ask", "When I ask"], ["auto", "Auto"]],
               (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), ml("faces")),
           row("aiAutoThreshold", "Match confidence", "Lower finds more but is wrong more often.",
             () => h(RangeSetting, { value: Math.min(95, Math.max(25, Number(settings.aiAutoThreshold) || 40)), min: 25, max: 95, step: 5, suggested: [40, 60], label: "Match confidence", onCommit: save("aiAutoThreshold") }),
@@ -262,7 +268,10 @@
     const box = useRef(null);
     const [own, setOwn] = useState(searching);
     const open = searching ? own : list.openId === id;
-    const toggle = () => (searching ? setOwn((value) => !value) : list.setOpenId(open ? null : id));
+    const toggle = () => {
+      if (searching) setOwn((value) => !value);
+      else list.setOpenId(open ? null : id);
+    };
     const keepInView = () => { if (!searching) box.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
     return h("div", { className: "sg-settings-group", ref: box },
       h(Setting, { id, className: `${className} sg-settings-group-head`, heading, subHeading: hint || undefined, onClick: (event) => { if (!event.target.closest("a, button")) toggle(); } },

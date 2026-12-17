@@ -74,7 +74,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sg-ml::before, .sg-ml::after { animation-duration: 16s; }
+  .sg-ml::before, .sg-ml::after { animation: none; }
   .sg-ml-text { animation: none; }
 }
 
@@ -112,12 +112,12 @@
 .sg-studio-doubted { text-decoration: line-through var(--sg-on-video-faint); }
 
 .sg-studio-suggested {
-  line-height: 1;
   border: 0;
   padding: 0;
   background: none;
   color: var(--sg-on-video-muted);
   font: inherit;
+  line-height: 1;
   font-weight: normal;
   font-size: var(--sg-meta-size);
   cursor: pointer;
