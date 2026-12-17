@@ -4,7 +4,7 @@
   const onScreenScore = (score) => (score >= 0.6 ? 0.99 : Math.max(score, ON_SCREEN_SURE));
   const LOOK_AGAIN_MS = 3000;
   const AUTO_GAP = 2000;
-  const AUTO_AT = 1000;
+  const AUTO_AT = [2500, 5000, 9000];
   const nothingFound = new Set();
   const QUIET_AFTER_CLOSE = 30_000;
 
@@ -740,26 +740,37 @@
       if (!faces?.auto || !active || held || nothingFound.has(post.key)) return undefined;
       let live = true;
       let played = 0;
+      let attempt = 0;
+      let busy = false;
       const step = 250;
       setChecking(true);
+      const stop = () => {
+        clearInterval(timer);
+        setChecking(false);
+      };
       const timer = setInterval(async () => {
+        if (busy) return;
         const element = video.current;
         if (hasPlayback && !(element && !element.paused && element.readyState >= 2)) return;
         played += step;
-        if (played < AUTO_AT) return;
-        clearInterval(timer);
+        if (played < AUTO_AT[attempt]) return;
         if (askingRef.current || editingRef.current || Date.now() < quietUntil.current) {
-          setChecking(false);
+          stop();
           return;
         }
+        busy = true;
         try {
           const faceList = await autoFaces(client, box.current, excludedFaces(), faceItemOf(post, element, playbackRef.current), peopleRef.current, faces);
           if (!live) return;
-          setChecking(false);
           if (!faceList?.length) {
-            nothingFound.add(post.key);
+            attempt += 1;
+            if (attempt >= AUTO_AT.length) {
+              nothingFound.add(post.key);
+              stop();
+            }
             return;
           }
+          stop();
           if (askingRef.current) return;
           if (element && !element.paused) {
             autoPaused.current = true;
@@ -768,7 +779,9 @@
           setAsking({ load: () => Promise.resolve(fresh(faceList)), auto: true });
         } catch (error) {
           console.debug("ML auto check failed", error);
-          if (live) setChecking(false);
+          if (live) stop();
+        } finally {
+          busy = false;
         }
       }, step);
       return () => {

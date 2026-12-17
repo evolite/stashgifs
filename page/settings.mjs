@@ -220,7 +220,7 @@
             [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
         ]],
         ["Suggestions", [
-          row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the ? after the performers. Auto: it also looks once by itself, a second into each post.",
+          row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the ? after the performers. Auto: it also looks by itself, 2½ seconds into each post, and again at 5 and 9 seconds if it found no one.",
             () => select(suggestMode(), [["off", "Off"], ["ask", "When I ask"], ["auto", "Auto"]],
               (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), ml("faces")),
           row("aiAutoThreshold", "Match confidence", "Lower finds more but is wrong more often.",

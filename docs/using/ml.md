@@ -44,7 +44,7 @@ Turn it on with **Settings → Interface → Suggest performers**.
 
 - Click the **?** at the end of the performers' faces to ask who is in the frame.
 - A performer you create in the editor by typing a new name gets their face from the frame on screen as their picture in Stash. StashNet finds the faces, skips every face it recognises, and gives the largest unknown face to the new performer; create two at once and each gets a different face. Nothing happens if the video isn't showing a frame yet or no unknown face is in it, and performers that already existed are never changed.
-- With **Suggest performers** set to **Automatically**, it types out guesses next to the circle and asks by itself when it recognizes someone new. It looks as soon as a post plays, then again after 2, 4 and 8 more seconds, and stops after 30 seconds on a post.
+- With **Suggest performers** set to **Automatically**, it types out guesses next to the circle and asks by itself when it recognizes someone new. It looks once a post has played for 2½ seconds, and again at 5 and 9 seconds if it found no one; after that it leaves the post alone until you reload. After you close a suggestion it made by itself, it stays quiet on that post for 30 seconds.
 - **Yes** adds the performer, creating them from StashDB if they're new. **No** closes it and the post plays on; when there's another likely match, it comes up a few seconds later. **Undo** (<kbd>U</kbd>) there brings back the ones you said No to.
 - **Let me check** (<kbd>M</kbd>, or click outside the dialog) puts the suggestion in a small card at the bottom left and lets the post play on. Click the card or the circle to answer.
 - **No one recognised?** Click the **?** to search for them, or type a new name to add them to Stash.
