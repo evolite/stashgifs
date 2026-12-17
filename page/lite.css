@@ -28,6 +28,7 @@
 .sg-lite .sg-ml-text { background: none; color: var(--sg-ml-solid); }
 .sg-lite .sg-tag-caret { animation: none; }
 .sg-lite .sg-dropped .sg-face,
+.sg-lite .sg-ask-face::before { animation: none; }
 .sg-lite .sg-drop .sg-drop-media { animation: none; opacity: 1; }
 
 .sg-lite .sg-faces-sweep { display: none; }
