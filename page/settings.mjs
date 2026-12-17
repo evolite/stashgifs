@@ -98,7 +98,9 @@
       h("div", null,
         h("div", null, "Machine learning spots who and what is in your videos, on your own machine. Settings that use it are marked ", h(MlBadge), "."),
         h("p", { className: "sg-callout-status" }, withStashNetLinks(netStatus(net)), " ",
-          h(StashNetLink, { className: "sg-callout-action" }, stashNetMissing(net) ? "Get StashNet →" : "Open StashNet →"))));
+          h(StashNetLink, { className: "sg-callout-action" }, stashNetMissing(net) ? "Get StashNet →" : "Open StashNet →")),
+        net?.fresh && net.recheck && h(Button, { variant: "outline-secondary", size: "sm", className: "sg-callout-check", onClick: net.recheck },
+          h(Icon, { icon: Solid.faRotateRight }), " Check again")));
   }
 
   function settingsSections({ settings, onSave, hd, onHd, lite, onLite, uiScale, onUiScale, stashNet, rating, prefs }) {

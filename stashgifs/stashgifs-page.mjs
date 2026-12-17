@@ -766,6 +766,7 @@
       const missing = kept.problems?.all === "missing";  // kept by an older StashGifs: ask again
       return !missing && Date.now() - (kept.checkedAt || 0) < HEALTH_MS ? { ...kept, fresh: true } : kept;
     });
+    const [round, setRound] = useState(0);
     useEffect(() => {
       if (caps?.fresh) return undefined;
       let live = true;
@@ -783,8 +784,14 @@
       });
       check(HEALTH_RETRY_MS);
       return () => { live = false; clearTimeout(timer); };
-    }, [client]);
-    return caps;
+    }, [client, round]);
+    // ask StashNet again now, past the kept answer (Settings → Check again)
+    const recheck = useCallback(() => {
+      answers.delete(JSON.stringify({ mode: "health" }));
+      setCaps((was) => (was ? { ...was, fresh: false } : was));
+      setRound((n) => n + 1);
+    }, []);
+    return useMemo(() => caps && { ...caps, recheck }, [caps, recheck]);
   }
 
   const TAG_LOOKALIKES = 25;
@@ -4578,7 +4585,9 @@
       h("div", null,
         h("div", null, "Machine learning spots who and what is in your videos, on your own machine. Settings that use it are marked ", h(MlBadge), "."),
         h("p", { className: "sg-callout-status" }, withStashNetLinks(netStatus(net)), " ",
-          h(StashNetLink, { className: "sg-callout-action" }, stashNetMissing(net) ? "Get StashNet →" : "Open StashNet →"))));
+          h(StashNetLink, { className: "sg-callout-action" }, stashNetMissing(net) ? "Get StashNet →" : "Open StashNet →")),
+        net?.fresh && net.recheck && h(Button, { variant: "outline-secondary", size: "sm", className: "sg-callout-check", onClick: net.recheck },
+          h(Icon, { icon: Solid.faRotateRight }), " Check again")));
   }
 
   function settingsSections({ settings, onSave, hd, onHd, lite, onLite, uiScale, onUiScale, stashNet, rating, prefs }) {

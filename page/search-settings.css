@@ -412,6 +412,7 @@
 .sg-settings-info ul { margin: 0; padding: 0 0.75rem 0.5rem 2rem; }
 .sg-settings-why { display: block; margin-top: 0.15rem; color: var(--sg-danger); }
 .sg-callout-status { margin: 0.6rem 0 0; opacity: 0.7; }
+.sg-callout-check { margin-top: 0.6rem; }
 .sg-callout-icon { flex: 0 0 auto; margin-top: 0.15rem; color: var(--sg-accent); }
 .sg-callout.sg-callout a { color: var(--sg-accent); text-decoration: underline; }
 .sg-settings-field { width: 16rem; max-width: 100%; }

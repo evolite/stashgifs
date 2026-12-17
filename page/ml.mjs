@@ -83,6 +83,7 @@
       const missing = kept.problems?.all === "missing";  // kept by an older StashGifs: ask again
       return !missing && Date.now() - (kept.checkedAt || 0) < HEALTH_MS ? { ...kept, fresh: true } : kept;
     });
+    const [round, setRound] = useState(0);
     useEffect(() => {
       if (caps?.fresh) return undefined;
       let live = true;
@@ -100,8 +101,14 @@
       });
       check(HEALTH_RETRY_MS);
       return () => { live = false; clearTimeout(timer); };
-    }, [client]);
-    return caps;
+    }, [client, round]);
+    // ask StashNet again now, past the kept answer (Settings → Check again)
+    const recheck = useCallback(() => {
+      answers.delete(JSON.stringify({ mode: "health" }));
+      setCaps((was) => (was ? { ...was, fresh: false } : was));
+      setRound((n) => n + 1);
+    }, []);
+    return useMemo(() => caps && { ...caps, recheck }, [caps, recheck]);
   }
 
   const TAG_LOOKALIKES = 25;
