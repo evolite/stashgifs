@@ -2,7 +2,17 @@
   const kept = { page: null, feed: null };
   const keptFresh = (entry) => entry && Date.now() - entry.at < KEEP_MS;
 
-  function useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded) {
+  const loadError = (error) => {
+    const offline = error?.name === "ApolloError" || error instanceof TypeError || !(error instanceof Error);
+    return offline ? "Couldn't load more posts. Check that Stash is running, then try again." : error.message;
+  };
+
+  const seekStep = (event) => {
+    if (event.shiftKey) return 5;
+    return event.ctrlKey || event.altKey ? 60 : 10;
+  };
+
+  function useFeed(client, feed, { tags, performers, studios, markerName, seed, settings, excluded }) {
     const prefs = useStashPrefs();
     const content = useMemo(() => contentOf(settings, excluded, prefs), [settings, excluded, prefs.childTags, prefs.childStudios]);
     const signature = useMemo(() => JSON.stringify([feed, idsOf(tags.map((t) => [t.id])), idsOf(performers.map((p) => [p.id])), idsOf(studios.map((s) => [s.id])), markerName, seed, content]),
@@ -80,18 +90,20 @@
         ...page, q: findFilter?.q || undefined,
         sort: ownSort || page.sort, direction: ownSort ? (findFilter.direction || "DESC") : page.direction,
       });
-      const isImages = mode === "IMAGES";
-      const list = mode === "SCENES"
-        ? await source(current, "scenes", true, (page) => query(SCENES, { filter: sorted(page), sceneFilter: unrated(objectFilterInput, content.unrated) })
+      const markerFilter = content.unrated ? { ...objectFilterInput, scene_filter: unrated(objectFilterInput.scene_filter || {}, true) } : objectFilterInput;
+      const pages = {
+        SCENES: ["scenes", (page) => query(SCENES, { filter: sorted(page), sceneFilter: unrated(objectFilterInput, content.unrated) })
           .then((data) => ({
             list: data.findScenes.scenes.filter((scene) => sceneDuration(scene) > 0).map((scene) => fromScene(scene, "snippet", randomStart(scene), content.snippetLength)),
             got: data.findScenes.scenes.length,
-          })))
-        : await source(current, isImages ? "images" : "markers", true, (page) => isImages
-        ? query(IMAGES, { filter: sorted(page), imageFilter: unrated(withFileTypes(objectFilterInput, content), content.unrated) })
-          .then((data) => ({ list: data.findImages.images.map(fromImage), got: data.findImages.images.length }))
-        : query(MARKERS, { filter: sorted(page), markerFilter: content.unrated ? { ...objectFilterInput, scene_filter: unrated(objectFilterInput.scene_filter || {}, true) } : objectFilterInput })
-          .then((data) => ({ list: data.findSceneMarkers.scene_markers.map(fromMarker), got: data.findSceneMarkers.scene_markers.length })));
+          }))],
+        IMAGES: ["images", (page) => query(IMAGES, { filter: sorted(page), imageFilter: unrated(withFileTypes(objectFilterInput, content), content.unrated) })
+          .then((data) => ({ list: data.findImages.images.map(fromImage), got: data.findImages.images.length }))],
+        MARKERS: ["markers", (page) => query(MARKERS, { filter: sorted(page), markerFilter })
+          .then((data) => ({ list: data.findSceneMarkers.scene_markers.map(fromMarker), got: data.findSceneMarkers.scene_markers.length }))],
+      };
+      const [kind, load] = pages[mode] ?? pages.MARKERS;
+      const list = await source(current, kind, true, load);
       return { next: list, finished: Object.values(current.sources).every((status) => status.done) };
     }, [source, query, content, feed]);
 
@@ -132,11 +144,9 @@
       const types = mlTypes(content);
       const page = { types, limit: ML_PAGE, offset: current.fetched };
       const likes = feed.key === "foryou" ? readJSON(LIKES_KEY, []) || [] : [];
-      const args = feed.key === "foryou"
-        ? { mode: "for_you", ...page, seed, ...(likes.length > 0 && { react: likes }) }
-        : feed.text
-          ? { mode: "search", text: feed.text, ...page }
-          : { mode: "similar", item: feed.item, ...page };
+      let args = { mode: "similar", item: feed.item, ...page };
+      if (feed.text) args = { mode: "search", text: feed.text, ...page };
+      if (feed.key === "foryou") args = { mode: "for_you", ...page, seed, ...(likes.length > 0 && { react: likes }) };
       const answer = await (feed.key === "foryou" ? askStashNet : askCached)(client, args);
       if (answer && likes.length > 0) sentLikes(likes);
       if (answer?.problem && feed.key === "foryou" && COLD_START.has(answer.problem)) {
@@ -202,7 +212,8 @@
         const staleness = (post) => {
           const local = post.seenKey ? seen.get(post.seenKey) : undefined;
           const played = post.kind !== "image" && post.playCount > 0;
-          if (local === undefined) return !played ? [0, 0] : post.lastPlayed < Date.now() - RECENT_PLAY_MS ? [1, post.lastPlayed] : null;
+          if (local === undefined && !played) return [0, 0];
+          if (local === undefined) return post.lastPlayed < Date.now() - RECENT_PLAY_MS ? [1, post.lastPlayed] : null;
           return local < seen.size - RECENT_SEEN ? [2, local] : null;
         };
         current.pool.push(...next);
@@ -221,6 +232,11 @@
       return { next: spreadKinds(mixIn(next, random.filter((post) => !have.has(post.key)))), finished: finished && !current.cold };
     }, [feed, content, seed, byIds, query, settings, fetchHits, loadPlain, source]);
 
+    const loadPage = useCallback((current) => {
+      if (feed.ml) return loadMl(current);
+      return feed.savedFilter ? loadSaved(current) : loadPlain(current);
+    }, [feed, loadMl, loadPlain, loadSaved]);
+
     const loadMore = useCallback(async () => {
       const current = state.current;
       if (!feed || !current || current.busy || done || excluded === null) return;
@@ -231,7 +247,7 @@
         let next = [];
         let finished = false;
         for (let tries = 0; tries < 4 && next.length === 0 && !finished; tries++) {
-          const page = feed.ml ? await loadMl(current) : feed.savedFilter ? await loadSaved(current) : await loadPlain(current);
+          const page = await loadPage(current);
           if (state.current !== current) return;
           finished = page.finished;
           if (feed.ml && !current.cold) current.page += 1;
@@ -247,12 +263,12 @@
         perf(`${feed.key} page of ${next.length} loaded in ${Math.round(performance.now() - started)} ms`);
       } catch (e) {
         console.error("StashGifs: couldn't load posts", e);
-        if (state.current === current) setError(e?.name === "ApolloError" || e instanceof TypeError || !(e instanceof Error) ? "Couldn't load more posts. Check that Stash is running, then try again." : e.message);
+        if (state.current === current) setError(loadError(e));
       } finally {
         current.busy = false;
         if (state.current === current) setLoading(false);
       }
-    }, [feed, done, loadMl, loadPlain, loadSaved, performers, excluded]);
+    }, [feed, done, loadPage, performers, excluded]);
 
     const liked = useCallback(async (post) => {
       const current = state.current;
@@ -363,7 +379,7 @@
 
   function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, sound, settings, display, excluded, canSimilar, canRead, onSimilar, onFilter, held, faces, steer, onDrift }) {
     const client = useApolloClient();
-    const { items, loading, done, error, retry, loadMore, liked, lookAlike, kinds, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
+    const { items, loading, done, error, retry, loadMore, liked, lookAlike, kinds, signature, restored } = useFeed(client, feed, { tags, performers, studios, markerName, seed, settings, excluded });
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
     const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
     const scroller = useRef(null);
@@ -470,7 +486,10 @@
       return new Set([...was].filter((key) => list.findIndex((post) => post.key === key) < at));
     }), [limit]);
     const togglePause = useCallback(() => setPausedId((id) => (id === activeRef.current ? null : activeRef.current)), []);
-    const setPaused = useCallback((key, on) => setPausedId((id) => (on ? key : (id === key ? null : id))), []);
+    const setPaused = useCallback((key, on) => setPausedId((id) => {
+      if (on) return key;
+      return id === key ? null : id;
+    }), []);
 
     const { decimal } = useRatingSystem();
     const sequence = useRef({ key: null, digits: "", timer: null });
@@ -494,10 +513,34 @@
         current?.rate(value === 0 ? null : value);
         return true;
       };
+      const feedKeys = { " ": togglePause, Enter: togglePause, k: togglePause, m: toggleMute, ArrowDown: () => move(1), j: () => move(1), ArrowUp: () => move(-1) };
+      const feedKey = (key) => {
+        if (!Object.hasOwn(feedKeys, key)) return false;
+        feedKeys[key]();
+        return true;
+      };
+      const postKey = (key, current) => {
+        if (!current) return false;
+        const run = {
+          o: () => current.addO(),
+          f: () => current.toggleFavorite(),
+          e: () => current.toggleEdit(),
+          b: current.toggleBookmark && (() => current.toggleBookmark()),
+          s: canSimilar && (() => current.similar()),
+        }[key];
+        if (run) {
+          run();
+          return true;
+        }
+        if (decimal && /^\d$/.test(key)) current.rate(key === "0" ? 100 : Number(key) * 10);
+        else if (/^[1-5]$/.test(key)) current.rate(Number(key) * 20);
+        else return false;
+        return true;
+      };
       const onKey = (event) => {
         if (held || typing(event.target) || event.metaKey) return;
         const current = actions.current.get(active);
-        if (seq.key === "r" && /^[0-9`]$/.test(event.key)) {
+        if (seq.key === "r" && /^[\d`]$/.test(event.key)) {
           event.preventDefault();
           if (rateKey(current, event.key)) finish();
           return;
@@ -510,8 +553,7 @@
         }
         finish();
         if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-          const step = event.shiftKey ? 5 : event.ctrlKey || event.altKey ? 60 : 10;
-          current?.seekBy(event.key === "ArrowLeft" ? -step : step);
+          current?.seekBy(event.key === "ArrowLeft" ? -seekStep(event) : seekStep(event));
           event.preventDefault();
           return;
         }
@@ -520,19 +562,10 @@
         if (event.key === "r" || event.key === "p") {
           seq.key = event.key;
           seq.timer = setTimeout(finish, 1500);
-        } else if (event.key === " " || event.key === "Enter" || event.key === "k") togglePause();
-        else if (event.key === "m") toggleMute();
-        else if (event.key === "ArrowDown" || event.key === "j") move(1);
-        else if (event.key === "ArrowUp") move(-1);
-        else if (event.key === "o" && current) current.addO();
-        else if (event.key === "f" && current) current.toggleFavorite();
-        else if (event.key === "e" && current) current.toggleEdit();
-        else if (event.key === "b" && current?.toggleBookmark) current.toggleBookmark();
-        else if (event.key === "s" && current && canSimilar) current.similar();
-        else if (/^[0-9]$/.test(event.key) && current && decimal) current.rate(event.key === "0" ? 100 : Number(event.key) * 10);
-        else if (/^[1-5]$/.test(event.key) && current) current.rate(Number(event.key) * 20);
-        else return;
-        event.preventDefault();
+          event.preventDefault();
+          return;
+        }
+        if (feedKey(event.key) || postKey(event.key, current)) event.preventDefault();
       };
       window.addEventListener("keydown", onKey);
       return () => {

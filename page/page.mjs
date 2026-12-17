@@ -327,6 +327,62 @@
   }
 
 
+  function startModeOf(settings) {
+    if (phoneFullScreen(settings)) return "full";
+    return settings.openReset === 1 ? fullScreenMode(settings) : "normal";
+  }
+  const startsFull = (mode, settings) => (mode === "remember" ? settings.fullScreenLast !== false : mode === "full");
+
+  function PanelActions({ sound, full, onFull, autoScroll, onAuto, update, whatsNew, showSettings, onSettings, onTour }) {
+    const settingsClass = update && !whatsNew.pending ? "minimal sg-icon-button sg-settings-button sg-has-update" : "minimal sg-icon-button sg-settings-button";
+    return h("div", { className: "sg-panel-actions" },
+      h(SoundButton, { sound }),
+      h(Button, {
+        variant: "secondary", className: "minimal sg-icon-button", onClick: onFull,
+        title: full ? "Show Stash around the feed (,)" : "Full screen (,)", "aria-label": "Full screen", "aria-pressed": String(full),
+      }, h(Icon, { icon: full ? Solid.faCompress : Solid.faExpand })),
+      h(Button, {
+        variant: "secondary", className: "minimal sg-icon-button", active: autoScroll, onClick: onAuto,
+        title: autoScroll ? "Auto-scroll on (A)" : "Auto-scroll off (A)", "aria-label": "Auto-scroll", "aria-pressed": String(autoScroll),
+      }, h(Icon, { icon: Solid.faAnglesDown })),
+      h(Button, {
+        variant: "secondary", className: settingsClass, active: showSettings,
+        title: update ? `Settings · StashGifs ${update} is available` : "Settings", "aria-label": "Settings", onClick: onSettings,
+      }, h(Icon, { icon: Solid.faGear || Solid.faCog })),
+      h(WhatsNew, { whatsNew, update, onTour }));
+  }
+
+  function SaveSearch({ naming, onNaming, onSave }) {
+    if (!naming) {
+      return h("button", { type: "button", className: "badge badge-secondary sg-pill sg-chip sg-save-search", onClick: () => onNaming(true), title: "Save this search" },
+        h(Icon, { icon: Solid.faBookmark }), "Save");
+    }
+    return h("input", {
+      type: "text", className: "form-control sg-pill sg-save-name", placeholder: "Name this search", autoFocus: true, "aria-label": "Name this search",
+      onKeyDown: (event) => {
+        if (event.key === "Enter") onSave(event.currentTarget.value);
+        else if (event.key === "Escape") onNaming(false);
+        else return;
+        event.preventDefault();
+      },
+      onBlur: () => onNaming(false),
+    });
+  }
+
+  function FilterChips({ chips, naming, onNaming, onSave }) {
+    return h("div", { className: "sg-chips" },
+      chips.map(({ item, kind, remove }, index) => {
+        const join = chipJoin(chips[index - 1]?.kind, kind);
+        return h(React.Fragment, { key: `${kind}:${item.id}` },
+          join && h("span", { className: "sg-chip-join", "aria-hidden": "true" }, join),
+          h(Badge, { variant: "secondary", className: "tag-item sg-pill sg-chip" },
+            kind === "marker" && h(Icon, { icon: Solid.faPlay }), item.name,
+            h("button", { type: "button", className: "sg-chip-remove", onClick: remove, "aria-label": `Remove ${item.name}` },
+              h(Icon, { icon: Solid.faXmark }))));
+      }),
+      h(SaveSearch, { naming, onNaming, onSave }));
+  }
+
   function StashGifsPage() {
     const toast = api.hooks.useToast();
     const loadable = api.loadableComponents;
@@ -388,10 +444,10 @@
       if (kept.feed) kept.feed.at = left;
     }, []);
     const autoScrollSetting = useMemo(() => (autoScroll ? autoScrollOf(feedSettings) : null), [autoScroll, feedSettings]);
-    const startMode = phoneFullScreen(settings) ? "full" : settings.openReset === 1 ? fullScreenMode(settings) : "normal";
+    const startMode = startModeOf(settings);
     useEffect(() => { if (settingsLoaded && settings.openReset !== 1) saveSettings({ fullScreenStart: "normal", openReset: 1 }); }, [settingsLoaded]);
     const rememberFull = useCallback((next) => { if (startMode === "remember") saveSettings({ fullScreenLast: next }); }, [startMode, saveSettings]);
-    const [full, toggleFull] = useFullScreen(settingsLoaded ? (startMode === "remember" ? settings.fullScreenLast !== false : startMode === "full") : null, rememberFull);
+    const [full, toggleFull] = useFullScreen(settingsLoaded ? startsFull(startMode, settings) : null, rememberFull);
     const root = useRef(null);
     useFitBelowNav(root, full);
 
@@ -529,7 +585,7 @@
         toEverything();
         return;
       }
-      const setter = kind === "tags" ? setTags : kind === "performers" ? setPerformers : setStudios;
+      const setter = { tags: setTags, performers: setPerformers }[kind] ?? setStudios;
       const entry = { id: item.id, name: item.name };
       setter((list) => (list.some((value) => value.id === entry.id) ? list.filter((value) => value.id !== entry.id) : [...list, entry]));
       toEverything();
@@ -574,7 +630,7 @@
         setStudios([]);
         setMarkerName(null);
         setSpecial({ kind: "find", text: option.text });
-      } else if (option.kind === "saved") openSaved(option.key);
+      } else if (option.kind === "saved") void openSaved(option.key);
       else if (option.kind === "favorites") toggleFavorites();
       else if (option.kind === "marker") filterBy.current("marker", { name: option.key });
       else filterBy.current(`${option.kind}s`, option.item);
@@ -675,49 +731,18 @@
         }),
         h(SearchBox, { inputRef: searchInput, feed: specialFeed, visual: Boolean(caps?.search), saved: savedOptions, pictureOnly: settings.searchPictureOnly === true, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch,
           after: h(DriftChip, { drift, steer, onSteer: setSteer }) }),
-        h("div", { className: "sg-panel-actions" },
-            h(SoundButton, { sound }),
-            h(Button, {
-              variant: "secondary", className: "minimal sg-icon-button", onClick: toggleFull,
-              title: full ? "Show Stash around the feed (,)" : "Full screen (,)", "aria-label": "Full screen", "aria-pressed": String(full),
-            }, h(Icon, { icon: full ? Solid.faCompress : Solid.faExpand })),
-            h(Button, {
-              variant: "secondary", className: "minimal sg-icon-button", active: autoScroll, onClick: toggleAuto,
-              title: autoScroll ? "Auto-scroll on (A)" : "Auto-scroll off (A)", "aria-label": "Auto-scroll", "aria-pressed": String(autoScroll),
-            }, h(Icon, { icon: Solid.faAnglesDown })),
-            h(Button, {
-              variant: "secondary", className: `minimal sg-icon-button sg-settings-button${update && !whatsNew.pending ? " sg-has-update" : ""}`, active: showSettings,
-              title: update ? `Settings · StashGifs ${update} is available` : "Settings", "aria-label": "Settings",
-              onClick: () => setSettingsOpen(true),
-            }, h(Icon, { icon: Solid.faGear || Solid.faCog })),
-            h(WhatsNew, { whatsNew, update, onTour: () => setTourStep(0) }))),
-        chips.length > 0 && h("div", { className: "sg-chips" },
-          chips.map(({ item, kind, remove }, index) => h(React.Fragment, { key: `${kind}:${item.id}` },
-            chipJoin(chips[index - 1]?.kind, kind) && h("span", { className: "sg-chip-join", "aria-hidden": "true" }, chipJoin(chips[index - 1]?.kind, kind)),
-            h(Badge, { variant: "secondary", className: "tag-item sg-pill sg-chip" },
-              kind === "marker" && h(Icon, { icon: Solid.faPlay }), item.name,
-              h("button", { type: "button", className: "sg-chip-remove", onClick: remove, "aria-label": `Remove ${item.name}` },
-                h(Icon, { icon: Solid.faXmark }))))),
-          naming
-            ? h("input", {
-              type: "text", className: "form-control sg-pill sg-save-name", placeholder: "Name this search", autoFocus: true, "aria-label": "Name this search",
-              onKeyDown: (event) => {
-                if (event.key === "Enter") saveSearch(event.currentTarget.value);
-                else if (event.key === "Escape") setNaming(false);
-                else return;
-                event.preventDefault();
-              },
-              onBlur: () => setNaming(false),
-            })
-            : h("button", { type: "button", className: "badge badge-secondary sg-pill sg-chip sg-save-search", onClick: () => setNaming(true), title: "Save this search" },
-              h(Icon, { icon: Solid.faBookmark }), "Save")))),
+        h(PanelActions, {
+          sound, full, onFull: toggleFull, autoScroll, onAuto: toggleAuto, update, whatsNew, showSettings,
+          onSettings: () => setSettingsOpen(true), onTour: () => setTourStep(0),
+        })),
+        chips.length > 0 && h(FilterChips, { chips, naming, onNaming: setNaming, onSave: saveSearch }))),
       ready ? h(MemoFeed, {
         feed, tags, performers, studios, markerName, seed, hd, sound, settings: feedSettings, display, excluded,
         autoScroll: autoScrollSetting,
         canSimilar: Boolean(caps?.similar), canRead: Boolean(caps?.studio || caps?.text), onSimilar: showSimilar, onFilter, held: showSettings || interacting, faces,
         steer, onDrift,
       })
-        : h("div", { className: "sg-reel-note" }, LoadingIndicator ? h(LoadingIndicator) : null),
+        : h("div", { className: "sg-reel-note" }, LoadingIndicator && h(LoadingIndicator)),
       barReady && tourStep !== null && h(Tour, { steps: tour, index: tourStep, onIndex: moveTour }),
       showSettings && h(SettingsDialog, {
         settings, onSave: saveSettings, hd, lite, onLite: changeLite, uiScale, onUiScale: changeUiScale, section: tourSection,
