@@ -112,4 +112,4 @@
 .sg-search { zoom: var(--sg-ui-search); }
 .sg-ui-off .sg-reel-actions,
 .sg-ui-off .sg-reel-info,
-.sg-ui-off .sg-search { display: none; }
+.sg-ui-off .sg-search.sg-pill { display: none; }
