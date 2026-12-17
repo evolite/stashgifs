@@ -9,7 +9,7 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 | Setting | What it does | Default |
 |---|---|---|
 | Start in | Full screen, Inside Stash, or Last used. | Inside Stash |
-| Start in on phones | Full screen, or Same as desktop (the **Start in** setting). | Full screen |
+| Start (Mobile) | Full screen, or Same as desktop (the **Start in** setting). | Full screen |
 | Lite mode | Turns off blur and animations so the page runs smoothly on slow devices. **Auto** turns it on for slow devices and when your system asks for less motion; **On** and **Off** force it. Saved in each browser. | Auto |
 | Video quality | Original plays full scenes from Stash at their own resolution. Preview (fastest) plays Stash's preview clips. Choose Preview (fastest), Original, or Up to 4K, 1080p, 720p or 480p (Stash converts larger videos, so they take a few seconds to start). | Original |
 | Sound | When the page opens: Muted, On, or Last used (muted or not, the way it was when you last left; saved in each browser). If the browser blocks sound, posts start muted. | Muted |

@@ -4160,8 +4160,8 @@
         ["Page", [
           row("fullScreenStart", "Start in", "Switch any time with the , key.",
             () => select(fullScreenMode(settings), [["full", "Full screen"], ["normal", "Inside Stash"], ["remember", "Last used"]], save("fullScreenStart"), "Start in")),
-          row("fullScreenPhone", "Start in on phones", "Phones have little room for Stash's menu.",
-            () => select(settings.fullScreenPhone ?? "full", [["full", "Full screen"], ["same", "Same as desktop"]], save("fullScreenPhone"), "Start in on phones")),
+          row("fullScreenPhone", "Start (Mobile)", "Phones have little room for Stash's menu.",
+            () => select(settings.fullScreenPhone ?? "full", [["full", "Full screen"], ["same", "Same as desktop"]], save("fullScreenPhone"), "Start (Mobile)")),
           row("liteMode", "Lite mode", "Fewer effects for slow devices. Saved in this browser.",
             () => select(lite, [["auto", "Auto"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
