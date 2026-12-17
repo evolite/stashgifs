@@ -68,7 +68,7 @@
   --sg-face-compact: 52px;
   --sg-piercing: #ffc857;
   --sg-figure: rgba(255, 255, 255, 0.16);
-  --sg-reel-reserve: 4.5rem;
+  --sg-reel-reserve: calc(4.5rem * max(1, var(--sg-ui-actions)));
   --sg-z-reel: 1050;
   --sg-z-popover: 1070;
   --sg-z-top: 1080;
@@ -107,8 +107,8 @@
   color: var(--sg-on-video);
 }
 
-.sg-reel-actions { zoom: var(--sg-ui-actions); }
-.sg-reel-info { zoom: var(--sg-ui-info); }
+.sg-reel-actions > * { zoom: var(--sg-ui-actions); }
+.sg-reel-info > * { zoom: var(--sg-ui-info); }
 .sg-search { zoom: var(--sg-ui-search); }
 .sg-ui-off .sg-reel-actions,
 .sg-ui-off .sg-reel-info,
