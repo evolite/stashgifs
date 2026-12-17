@@ -44,10 +44,8 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 | Unrated only | Only shows content without a rating. Markers use their scene's rating. | Off |
 | Excluded tags | Hides posts with any of these tags, comma-separated. | VR |
 | Scene and performer tags | Lets a marker use its scene's tags, and every post its performers' tags, as well as its own. Nothing changes in your Stash. Turn these on only if your tags are kept apart: tags about the whole scene on scenes, the action in a moment on markers and images, and tags about the person on performers. Otherwise a scene's tag counts for every marker in it and a performer's for every post they're in, so posts can be hidden or tagged in ways that don't fit what's on screen. | |
-| — Hide by the marker's scene tags | Hides a marker when its scene has an excluded tag. | On |
-| — Hide by performer tags | Hides a post when one of its performers has an excluded tag. | Off |
-| — Show the marker's scene tags | Marker posts also show their scene's tags, after their own. | Off |
-| — Show performer tags | Posts also show their performers' tags, after their own. | Off |
+| — The marker's scene tags | Off, Exclude by (hides a marker when its scene has an excluded tag), Show (marker posts also show their scene's tags, after their own), or Exclude by and show. | Exclude by |
+| — Performer tags | Off, Exclude by (hides a post when one of its performers has an excluded tag), Show (posts also show their performers' tags, after their own), or Exclude by and show. | Off |
 
 ## Interface
 

@@ -4166,6 +4166,12 @@
       ? option[1].length > 0 && h("optgroup", { key: option[0], label: option[0] }, option[1].map(([value, name]) => h("option", { key: value, value }, name)))
       : h("option", { key: option[0], value: option[0] }, option[1]))));
 
+    const TAG_USES = [["off", "Off", false, false], ["exclude", "Exclude by", true, false], ["show", "Show", false, true], ["both", "Exclude by and show", true, true]];
+    const tagUse = (excludeKey, showKey, label, excludeFallback) => row(excludeKey, label, "",
+      () => select(TAG_USES.find(([, , exclude, show]) => exclude === on(excludeKey, excludeFallback) && show === on(showKey))[0], TAG_USES.map(([value, name]) => [value, name]),
+        (value) => { const [, , exclude, show] = TAG_USES.find(([key]) => key === value); onSave({ [excludeKey]: exclude, [showKey]: show }); }, label),
+      { sub: true });
+
     const TagSelect = component("TagSelect");
     const GalleryIDSelect = component("GalleryIDSelect");
 
@@ -4233,9 +4239,10 @@
             value: (Array.isArray(settings.excludedTagNames) ? settings.excludedTagNames : ["VR"]).join(", "), placeholder: "VR, POV",
             onCommit: (text) => onSave({ excludedTagNames: text.split(",").map((name) => name.trim()).filter(Boolean) }),
           })),
-          chips("sceneAndPerformerTags", "Scene and performer tags", "Lets a marker use its scene's tags, and every post its performers' tags, as well as its own. Nothing changes in your Stash.",
-            [["excludeSceneTags", "Hide by the marker's scene tags", true], ["excludePerformerTags", "Hide by performer tags", false], ["showSceneTags", "Show the marker's scene tags", false], ["showPerformerTags", "Show performer tags", false]],
-            { warn: keptApart() }),
+          row("sceneAndPerformerTags", "Scene and performer tags", "Lets a marker use its scene's tags, and every post its performers' tags, as well as its own. Nothing changes in your Stash.",
+            () => null, { warn: keptApart() }),
+          tagUse("excludeSceneTags", "showSceneTags", "The marker's scene tags", true),
+          tagUse("excludePerformerTags", "showPerformerTags", "Performer tags", false),
         ]],
         ["Search", [
           sw("searchMarkersByName", "Search marker titles", ""),
