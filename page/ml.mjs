@@ -137,6 +137,11 @@
     .then(({ data }) => (kind === "tag" ? data.findTags.tags : data.findPerformers.performers).map((entry) => entry.name).filter((name) => name.length <= 18))
     .catch(() => []));
 
+  const guessPause = (calm, partly) => {
+    if (!calm) return 700;
+    return partly ? 500 + Math.random() * 400 : 1300 + Math.random() * 700;
+  };
+
   function typist(setText, start = "", held = null) {
     let text = start;
     let timer = null;
@@ -170,7 +175,7 @@
         last = pickOther(pool, last);
         const partly = calm && last.length > 5 && Math.random() < 0.5;
         await type(partly ? last.slice(0, Math.max(3, Math.round(last.length * (0.35 + Math.random() * 0.45)))) : last, calm ? 110 : 60);
-        await wait(calm ? (partly ? 500 + Math.random() * 400 : 1300 + Math.random() * 700) : 700);
+        await wait(guessPause(calm, partly));
         await erase();
         await wait(calm ? 500 + Math.random() * 600 : 250);
       }
@@ -199,7 +204,7 @@
         typedRef.current = text;
         setTyped(text);
       }, typedRef.current);
-      (async () => {
+      void (async () => {
         await writer.erase();
         await writer.wait(120);
         await writer.type(rest, 45);
@@ -216,7 +221,7 @@
         typedRef.current = text;
         setTyped(text);
       }, typedRef.current, held);
-      (async () => {
+      void (async () => {
         await writer.erase();
         if (target) {
           await writer.wait(150);
@@ -263,7 +268,7 @@
         setTyped(text);
       }, typedRef.current, held);
       const { live, wait, show, type, erase } = writer;
-      (async () => {
+      void (async () => {
         await erase();
         if (looking) {
           setCursor("hash");
@@ -311,21 +316,27 @@
   const readStudio = (client, item) => askCached(client, { mode: "studio", item: { type: item.type, id: item.id } }).then(firstItem, () => null);
   const hasStudio = (read) => Boolean(read) && "guess" in read;
 
-  const readItemOf = (post) => (post.kind === "image" ? { type: "image", id: post.image.id } : post.scene ? { type: "scene", id: post.scene.id } : null);
+  const readItemOf = (post) => {
+    if (post.kind === "image") return { type: "image", id: post.image.id };
+    return post.scene ? { type: "scene", id: post.scene.id } : null;
+  };
+
+  async function checkedGuess(client, read, studio) {
+    const guess = read?.guess?.sure && read.guess.id !== studio?.id ? read.guess : null;
+    if (!guess) return null;
+    const family = await client.query({ query: STUDIO_FAMILY, variables: { id: guess.id } }).catch(() => null);
+    const found = family?.data?.findStudio;
+    if (studio && !read.studio?.host) {
+      const related = found && (found.parent_studio?.id === studio.id || found.child_studios.some((child) => child.id === studio.id));
+      if (related || guess.how !== "watermark") return null;
+    }
+    return found?.image_path ? { ...guess, image_path: found.image_path } : guess;
+  }
 
   async function readPost(client, item, studio) {
     let read = await readText(client, item);
     if (!hasStudio(read)) read = (await readStudio(client, item)) ?? read;
-    let guess = read?.guess?.sure && read.guess.id !== studio?.id ? read.guess : null;
-    if (guess) {
-      const family = await client.query({ query: STUDIO_FAMILY, variables: { id: guess.id } }).catch(() => null);
-      const found = family?.data?.findStudio;
-      if (found?.image_path) guess = { ...guess, image_path: found.image_path };
-      if (studio && !read.studio?.host) {
-        const related = found && (found.parent_studio?.id === studio.id || found.child_studios.some((child) => child.id === studio.id));
-        if (related || guess.how !== "watermark") guess = null;
-      }
-    }
+    const guess = await checkedGuess(client, read, studio);
     const known = read?.new_studio;
     const newStudio = !guess && known && !sameName(known.name, studio?.name) ? { ...known, id: null } : null;
     return { studio: guess ?? newStudio, replaces: guess && read.studio && !read.studio.host ? read.studio : null, replacesHost: Boolean(guess && read.studio?.host) };

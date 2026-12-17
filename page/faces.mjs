@@ -32,7 +32,7 @@
     if (box.length < 4) return null;
     const [x1, y1, x2, y2] = box;
     const side = Math.min(Math.max(x2 - x1, y2 - y1) * 1.3, frame.width, frame.height);
-    if (!(side > 0)) return null;
+    if (!side || side <= 0) return null;
     const left = Math.min(Math.max(0, (x1 + x2) / 2 - side / 2), frame.width - side);
     const top = Math.min(Math.max(0, (y1 + y2) / 2 - side / 2), frame.height - side);
     const out = document.createElement("canvas");
@@ -262,7 +262,7 @@
   function matchSource(match) {
     if (match.local) return "In your Stash";
     const sites = (match.stash_ids || []).map((id) => siteOf(id.endpoint)?.label).filter(Boolean).join(" + ");
-    return `New${sites ? ` from ${sites}` : ""}`;
+    return sites ? `New from ${sites}` : "New";
   }
   function matchLinks(match) {
     const sites = (match.stash_ids || []).flatMap((id) => {
@@ -325,7 +325,7 @@
 
   const portraitPools = new Map();
   function portraitPool(client, genders) {
-    const key = genders?.length ? [...genders].sort().join(",") : "any";
+    const key = genders?.length ? [...genders].sort((a, b) => a.localeCompare(b)).join(",") : "any";
     if (!portraitPools.has(key)) {
       const filter = genders?.length ? { gender: { value_list: genders, modifier: "INCLUDES" } } : undefined;
       portraitPools.set(key, client.query({ query: PERFORMER_IDS, variables: { filter } })
@@ -338,8 +338,24 @@
     let pool = await portraitPool(client, genders);
     if (pool.length === 0 && genders?.length) pool = await portraitPool(client, null);
     if (pool.length === 0) return null;
-    const hash = [...String(match.name || "")].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7);
+    const hash = [...String(match.name || "")].reduce((sum, letter) => (sum * 31 + letter.codePointAt(0)) >>> 0, 7);
     return stashPath.performerImage(pool[hash % pool.length], true);
+  }
+
+  function GalleryPicture({ picture, placeholder, loaded, onLoaded, contain, name, empty }) {
+    if (picture) {
+      const photoClass = ["sg-gallery-photo", contain && "sg-contain", loaded === picture && "sg-ready"].filter(Boolean).join(" ");
+      return [
+        placeholder && loaded !== picture && h("img", { key: "placeholder", src: placeholder, alt: "", className: "sg-gallery-placeholder", draggable: false }),
+        h("img", {
+          key: picture, src: picture, alt: name || "", draggable: false, className: photoClass,
+          onLoad: () => onLoaded(picture), onError: () => onLoaded(picture),
+        }),
+      ];
+    }
+    if (placeholder) return h("img", { src: placeholder, alt: "", className: "sg-gallery-placeholder", draggable: false });
+    return h("span", { className: empty ? "sg-gallery-letter sg-empty" : "sg-gallery-letter" }, (name || "?").charAt(0).toUpperCase(),
+      empty && h("span", { className: "sg-gallery-none" }, "No photo"));
   }
 
   function Gallery({ pictures, index, onStep, contain, score, sources, name, placeholder, empty }) {
@@ -358,19 +374,7 @@
       if (Math.abs(moved) > 40) onStep(moved < 0 ? 1 : -1);
     };
     return h("div", { className: "sg-gallery", onWheel, onPointerDown: (event) => { swipe.current = event.clientX; }, onPointerUp },
-      h("div", { className: "sg-gallery-frame" },
-        picture
-          ? [
-            placeholder && loaded !== picture && h("img", { key: "placeholder", src: placeholder, alt: "", className: "sg-gallery-placeholder", draggable: false }),
-            h("img", {
-              key: picture, src: picture, alt: name || "", draggable: false,
-              className: `sg-gallery-photo${contain ? " sg-contain" : ""}${loaded === picture ? " sg-ready" : ""}`,
-              onLoad: () => setLoaded(picture), onError: () => setLoaded(picture),
-            }),
-          ]
-          : placeholder ? h("img", { src: placeholder, alt: "", className: "sg-gallery-placeholder", draggable: false })
-            : h("span", { className: `sg-gallery-letter${empty ? " sg-empty" : ""}` }, (name || "?").charAt(0).toUpperCase(),
-              empty && h("span", { className: "sg-gallery-none" }, "No photo"))),
+      h("div", { className: "sg-gallery-frame" }, h(GalleryPicture, { picture, placeholder, loaded, onLoaded: setLoaded, contain, name, empty })),
       (many || sources) && h("div", { className: "sg-gallery-shade" }),
       many && h("span", { className: "sg-gallery-count" }, `${index + 1} / ${pictures.length}`),
       sources && h("div", { className: "sg-gallery-sources" }, sources),
@@ -383,7 +387,8 @@
     return [
       !match.local && h("span", { key: "new", className: "sg-source", title: "Not in your Stash yet" }, "New"),
       ...matchLinks(match).map((link) => {
-        const title = `${link.label === "Stash" ? "In your Stash" : `From ${link.label}`}: open ${match.name}`;
+        const where = link.label === "Stash" ? "In your Stash" : "From " + link.label;
+        const title = `${where}: open ${match.name}`;
         const content = link.icon ? h(SiteIcon, { src: link.icon, label: link.label }) : link.label;
         return link.to
           ? h(Link, { key: link.label, to: link.to, className: "sg-source", title }, content)
@@ -395,6 +400,76 @@
   function SiteIcon({ src, label }) {
     const [failed, setFailed] = useState(false);
     return failed ? label : h("img", { src, alt: label, onError: () => setFailed(true) });
+  }
+
+  function FacesFooter({ answering, loading, undoButton, onMaybe, onClose, onNo, onYes }) {
+    if (!answering) return h("div", { className: "sg-faces-actions" }, undoButton, h(Button, { variant: "secondary", className: "sg-faces-close", onClick: onClose }, "OK"));
+    return h("div", { className: loading ? "sg-faces-answer sg-faces-waiting" : "sg-faces-answer" },
+      h("div", { className: "sg-faces-later" },
+        undoButton,
+        h(Button, { variant: "link", className: "sg-faces-maybe", onClick: onMaybe, disabled: loading, title: "Let me check (M)" }, "Let me check")),
+      h("div", { className: "sg-faces-split" },
+        h(Button, { variant: "secondary", className: "sg-faces-no", onClick: onNo, disabled: loading, title: "No (N)" }, h(Icon, { icon: Solid.faXmark }), " No"),
+        h(Button, { variant: "primary", className: "sg-faces-yes", onClick: onYes, disabled: loading, title: "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }), " Yes")));
+  }
+
+  function nobodyText(error, declined, tagged) {
+    if (error) return ["Can't check faces", withStashNetLinks(error)];
+    if (declined) return ["That was everyone", "Said No by mistake? Undo brings them back."];
+    if (tagged === 1) return ["The performer is already added", "Do you disagree?"];
+    if (tagged > 0) return ["All performers are already added", "Do you disagree?"];
+    return ["No one recognised", "Think you can do better?"];
+  }
+
+  function FacesNobody({ error, declined, tagged, canSearch, searching, onToggle, onPick, PerformerSelect }) {
+    const [title, why] = nobodyText(error, declined, tagged);
+    const ring = canSearch
+      ? h("button", { type: "button", className: searching ? "sg-faces-ring sg-faces-unknown sg-faces-ask sg-on" : "sg-faces-ring sg-faces-unknown sg-faces-ask", onClick: onToggle, title: "Search for them", "aria-label": "Search for them" }, "?")
+      : h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?");
+    const who = searching && canSearch
+      ? h("div", { className: "sg-faces-who sg-faces-find" },
+        h("div", { className: "sg-select" }, h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => onPick(items[0]), noSelectionString: "Who's this?", menuPlacement: "top", autoFocus: true })))
+      : h("div", { className: "sg-faces-who", role: "status" },
+        h("h2", { className: "sg-faces-name" }, title),
+        h("span", { className: "sg-faces-source sg-faces-why" }, why));
+    return h("div", { className: "sg-faces-caption" }, ring, who);
+  }
+
+  function chipTitleOf(shown, score) {
+    const handle = shown.handle ? "@" + shown.handle : "";
+    if (shown.nameOnly) return `${handle || "Name"} on screen, no face match = ${score}%`;
+    if (shown.written) return `Face match ${Math.round(shown.face * 100)}% + ${handle || "name"} on screen = ${score}%`;
+    return `Face match ${score}%, name not read on screen`;
+  }
+
+  function FacesMatchCaption({ shown, frame, noPhoto, onFrame, onMaybe, undoButton, onNo, onYes }) {
+    const scored = shown.score != null;
+    const score = scored ? Math.round(shown.score * 100) : 100;
+    const ring = scored ? scoreColor(shown.score) : "var(--sg-accent, var(--primary, #137cbd))";
+    const handleText = shown.handle ? `@${shown.handle} on screen` : "Name on screen";
+    const why = [scored && `${score}% confidence`, shown.written && handleText].filter(Boolean).join(" · ");
+    const chipTitle = chipTitleOf(shown, score) + (noPhoto ? ", no photo found" : "");
+    return h("div", { className: "sg-faces-caption" },
+      frame && h("div", {
+        className: "sg-faces-face", title: why,
+        style: { background: `conic-gradient(${ring} ${score * 3.6}deg, rgba(255, 255, 255, 0.25) 0)` },
+      },
+        h("button", {
+          type: "button", className: "sg-faces-inset", onClick: onFrame,
+          title: shown.frames.length > 1 ? "The face in this frame (, and . for more)" : "The face in this frame",
+          "aria-label": "The face in this frame",
+        }, h("img", { src: frame.src, alt: "", className: frame.whole ? "sg-contain" : "", draggable: false }))),
+      h("div", { className: "sg-faces-who" },
+        h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, shown.name,
+          shown.disambiguation && h("span", { className: "sg-faces-disambiguation" }, `(${shown.disambiguation})`)),
+        h("div", { className: "sg-faces-chips" }, !shown.picked && scored && h("span", {
+          className: "sg-faces-chip", style: { color: scoreText(shown.score) }, tabIndex: 0, title: chipTitle,
+        }, `${score}% confidence`),
+          h(Button, { variant: "link", className: "sg-faces-check", onClick: onMaybe, title: "Let me check (M)" }, "Let me check"),
+          undoButton)),
+      h("div", { className: "sg-faces-round" },
+        h(Button, { variant: "secondary", className: "sg-faces-no", onClick: onNo, title: "No (N)", "aria-label": "No (N)" }, h(Icon, { icon: Solid.faXmark })),
+        h(Button, { variant: "primary", className: "sg-faces-yes", onClick: onYes, title: "Yes (Y)", "aria-label": "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }))));
   }
 
   function FaceDialog({ load, preview, genders, onAdd, onReject, onUnreject, onNo, onClose, onLater, tagged = 0, onShown, declinedBefore = [], startAt = null }) {
@@ -516,15 +591,7 @@
       variant: "link", className: "sg-faces-undo", onClick: undo,
       title: `Undo No on ${matchName(declined.at(-1))} (U)`, "aria-label": `Undo No on ${matchName(declined.at(-1))} (U)`,
     }, h(Icon, { icon: Solid.faRotateLeft }), " Undo");
-    const footer = shown && !loading ? null : answering
-        ? h("div", { className: `sg-faces-answer${loading ? " sg-faces-waiting" : ""}` },
-          h("div", { className: "sg-faces-later" },
-            undoButton,
-            h(Button, { variant: "link", className: "sg-faces-maybe", onClick: onLater || onClose, disabled: loading, title: "Let me check (M)" }, "Let me check")),
-          h("div", { className: "sg-faces-split" },
-            h(Button, { variant: "secondary", className: "sg-faces-no", onClick: no, disabled: loading, title: "No (N)" }, h(Icon, { icon: Solid.faXmark }), " No"),
-            h(Button, { variant: "primary", className: "sg-faces-yes", onClick: yes, disabled: loading, title: "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }), " Yes")))
-        : h("div", { className: "sg-faces-actions" }, undoButton, h(Button, { variant: "secondary", className: "sg-faces-close", onClick: onClose }, "OK"));
+    const footer = shown && !loading ? null : h(FacesFooter, { answering, loading, undoButton, onMaybe: onLater || onClose, onClose, onNo: no, onYes: yes });
     const tool = (kind, icon, label) => h("button", {
       type: "button", className: `sg-faces-info${info === kind ? " sg-on" : ""}`, onClick: () => setInfo((was) => (was === kind ? false : kind)),
       "aria-expanded": String(info === kind), "aria-label": label, title: label,
@@ -549,53 +616,18 @@
       ], true);
     } else if (!shown) {
       const canSearch = !state.error && PerformerSelect;
-      body = still([!state.error && linkRow, h("div", { key: "caption", className: "sg-faces-caption" },
-        canSearch
-          ? h("button", { type: "button", className: `sg-faces-ring sg-faces-unknown sg-faces-ask${searching ? " sg-on" : ""}`, onClick: () => setSearching((was) => !was), title: "Search for them", "aria-label": "Search for them" }, "?")
-          : h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?"),
-        searching && canSearch ? h("div", { className: "sg-faces-who sg-faces-find" },
-          h("div", { className: "sg-select" }, h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => pick(items[0]), noSelectionString: "Who's this?", menuPlacement: "top", autoFocus: true })))
-        : h("div", { className: "sg-faces-who", role: "status" },
-          h("h2", { className: "sg-faces-name" }, state.error ? "Can't check faces" : declined.length > 0 ? "That was everyone" : tagged > 0 ? (tagged === 1 ? "The performer is already added" : "All performers are already added") : "No one recognised"),
-          h("span", { className: "sg-faces-source sg-faces-why" }, state.error ? withStashNetLinks(state.error)
-            : declined.length > 0 ? "Said No by mistake? Undo brings them back."
-              : tagged > 0 ? "Do you disagree?" : "Think you can do better?"))),
+      body = still([!state.error && linkRow, h(FacesNobody, {
+        key: "caption", error: state.error, declined: declined.length > 0, tagged, canSearch, searching,
+        onToggle: () => setSearching((was) => !was), onPick: pick, PerformerSelect,
+      })
       ]);
     } else {
       const frame = shown.frames[frameAt] ?? shown.frames[0];
-      const scored = shown.score != null;
-      const score = scored ? Math.round(shown.score * 100) : 100;
-      const ring = scored ? scoreColor(shown.score) : "var(--sg-accent, var(--primary, #137cbd))";
-      const onScreen = shown.written && (shown.handle ? `@${shown.handle} on screen` : "Name on screen");
-      const why = [scored && `${score}% confidence`, onScreen].filter(Boolean).join(" · ");
+      const score = shown.score == null ? 100 : Math.round(shown.score * 100);
       const noPhoto = lookedAll && looks.length === 0;
-      const chipTitle = shown.nameOnly ? `${shown.handle ? `@${shown.handle}` : "Name"} on screen, no face match = ${score}%`
-        : shown.written ? `Face match ${Math.round(shown.face * 100)}% + ${shown.handle ? `@${shown.handle}` : "name"} on screen = ${score}%`
-          : `Face match ${score}%, name not read on screen`;
       body = card(h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, placeholder: noPhoto ? null : portrait, empty: noPhoto, sources: h(MatchSources, { match: shown }) }), [
         !shown.picked && linkRow,
-        h("div", { key: "caption", className: "sg-faces-caption" },
-          frame && h("div", {
-            className: "sg-faces-face", title: why,
-            style: { background: `conic-gradient(${ring} ${score * 3.6}deg, rgba(255, 255, 255, 0.25) 0)` },
-          },
-            h("button", {
-              type: "button", className: "sg-faces-inset", onClick: () => actions.current.frame(1),
-              title: shown.frames.length > 1 ? "The face in this frame (, and . for more)" : "The face in this frame",
-              "aria-label": "The face in this frame",
-            }, h("img", { src: frame.src, alt: "", className: frame.whole ? "sg-contain" : "", draggable: false }))),
-          h("div", { className: "sg-faces-who" },
-            h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, shown.name,
-              shown.disambiguation && h("span", { className: "sg-faces-disambiguation" }, `(${shown.disambiguation})`)),
-            h("div", { className: "sg-faces-chips" }, !shown.picked && scored && h("span", {
-                className: "sg-faces-chip", style: { color: scoreText(shown.score) }, tabIndex: 0,
-                title: `${chipTitle}${noPhoto ? ", no photo found" : ""}`,
-              }, `${score}% confidence`),
-              h(Button, { variant: "link", className: "sg-faces-check", onClick: onLater || onClose, title: "Let me check (M)" }, "Let me check"),
-              undoButton)),
-          h("div", { className: "sg-faces-round" },
-            h(Button, { variant: "secondary", className: "sg-faces-no", onClick: no, title: "No (N)", "aria-label": "No (N)" }, h(Icon, { icon: Solid.faXmark })),
-            h(Button, { variant: "primary", className: "sg-faces-yes", onClick: yes, title: "Yes (Y)", "aria-label": "Yes (Y)" }, h(Icon, { icon: Solid.faCheck })))),
+        h(FacesMatchCaption, { key: "caption", shown, frame, noPhoto, onFrame: () => actions.current.frame(1), onMaybe: onLater || onClose, undoButton, onNo: no, onYes: yes }),
       ], tools(Object.keys(details).length > 0), readPanel,
         info === "info" && Object.keys(details).length > 0 && h("div", { key: "details", className: "sg-faces-details" },
           h(PerformerSheet, { title: matchName(shown), source: matchSource(shown), details })));
