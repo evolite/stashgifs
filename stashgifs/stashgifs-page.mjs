@@ -198,7 +198,7 @@
   const sameJSON = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   function migrated(stored) {
-    const { shortFormTag, randomLongScenesOnly, ...settings } = stored || {};
+    const { shortFormTag, randomLongScenesOnly, postButtonsOff, ...settings } = stored || {};
     if (settings.shortFormTags === undefined && shortFormTag !== undefined) settings.shortFormTags = shortFormTag ? [shortFormTag] : [];
     if (!settings.originalQuality) {
       delete settings.maxResolution;
@@ -211,9 +211,12 @@
       settings.feedsEmptied = true;
     }
     if (settings.aiStudioSuggestions === undefined && settings.aiTagSuggestions !== undefined) settings.aiStudioSuggestions = settings.aiTagSuggestions;
-    if (!settings.postButtonsOff) {
-      settings.showViewCountBadge = false;
-      settings.postButtonsOff = true;
+    if (!settings.postDefaults2) {
+      Object.assign(settings, {
+        showSceneTitle: true, showStudioChips: true, showOCountButton: true, showRatingButton: true, showOpenButton: true,
+        showBookmarkButton: false, showMarkerButton: false, showViewCountBadge: false,
+      });
+      settings.postDefaults2 = true;
     }
     return settings;
   }
@@ -221,7 +224,7 @@
   function firstSettings(fromStash) {
     if (fromStash && typeof fromStash === "object") return migrated(fromStash);
     const local = localSettings();
-    if (local.originalQuality && local.feedsEmptied) return local;
+    if (local.originalQuality && local.feedsEmptied && local.postDefaults2) return local;
     const found = migrated(local);
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(found));
     return found;
@@ -240,7 +243,7 @@
           if (!live || !stored?.settings || typeof stored.settings !== "object") return;
           const reset = !stored.settings.originalQuality;
           const emptied = !stored.settings.feedsEmptied;
-          const buttonsOff = !stored.settings.postButtonsOff;
+          const buttonsOff = !stored.settings.postDefaults2;
           const found = migrated(stored.settings);
           localStorage.setItem(SETTINGS_KEY, JSON.stringify(found));
           if (!reset && typeof stored.hdMode === "boolean") localStorage.setItem(HD_KEY, String(stored.hdMode));
