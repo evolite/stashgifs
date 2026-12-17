@@ -477,7 +477,7 @@
         const made = await Promise.all(bare.map(justCreated));
         const created = bare.filter((_, index) => made[index]);
         if (created.length === 0) return;
-        const found = (await unknownFaces(client, box.current)).filter((face) => !usedFaces.current.some((used) => sameFace(face.box, used)));
+        const found = (await unknownFaces(client, box.current, faces?.threshold)).filter((face) => !usedFaces.current.some((used) => sameFace(face.box, used)));
         await Promise.all(created.slice(0, found.length).map(async (person, index) => {
           usedFaces.current.push(found[index].box);
           const { image_path } = (await client.mutate({ mutation: PERFORMER_PICTURE, variables: { id: person.id, image: found[index].src } })).data.performerUpdate;

@@ -42,7 +42,7 @@
     return { src: out.toDataURL("image/jpeg", 0.9), whole: false };
   }
 
-  async function unknownFaces(client, root) {
+  async function unknownFaces(client, root, threshold = 0) {
     const video = root?.querySelector("video");
     if (video && !(video.readyState >= 2 && video.videoWidth > 0)) return [];
     const frame = captureFrame(root);
@@ -50,7 +50,7 @@
     const result = await askStashNet(client, { mode: "identify", image: jpegOf(frame, 0.9), exclude_ids: [], limit: 1 });
     const area = ([x1, y1, x2, y2]) => (x2 - x1) * (y2 - y1);
     return (result?.faces || [])
-      .filter((found) => (found.box || []).length >= 4 && !(found.matches || []).length)
+      .filter((found) => (found.box || []).length >= 4 && !(found.matches || []).some((match) => (match.handle ? onScreenScore(match.score) : match.score) >= threshold))
       .sort((a, b) => area(b.box) - area(a.box))
       .map((found) => ({ box: found.box, src: cropFace(frame, found.box)?.src }))
       .filter((found) => found.src);
