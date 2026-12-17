@@ -1,6 +1,6 @@
 import { parse } from '@babel/parser';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -10,9 +10,9 @@ export const ALLOWED = /^\s*(NOSONAR\b|fallow-ignore-)/;
 const CHECKED = /^(scripts\/.+\.(js|mjs)|tests\/.+\.mjs)$/;
 
 export function listFiles() {
-  return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' })
-    .split('\n')
-    .filter((f) => CHECKED.test(f));
+  const tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' }).split('\n');
+  const tests = existsSync(`${ROOT}tests`) ? readdirSync(`${ROOT}tests`).map((f) => `tests/${f}`) : [];
+  return [...tracked, ...tests].filter((f) => CHECKED.test(f));
 }
 
 function findComments(text) {
