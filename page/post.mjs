@@ -445,7 +445,7 @@
       if (!tagSuggest || !active || paused || suggestedTags !== null) return undefined;
       const timer = setTimeout(() => {
         setSuggestedTags("busy");
-        suggestTags(client, post.similar, box.current)
+        suggestTags(client, post.similar)
           .then((found) => mounted.current && setSuggestedTags(found))
           .catch((error) => {
             console.debug("Tag suggestions failed", error);

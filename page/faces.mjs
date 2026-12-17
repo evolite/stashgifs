@@ -184,8 +184,8 @@
     if (item?.type !== "scene" && item?.type !== "image") return NOTHING_WRITTEN;
     const asked = { type: item.type, id: item.id };
     const [answer, studios] = await Promise.all([
-      askStashNet(client, { mode: "text", item: asked, names: ["performer"] }).catch(() => null),
-      askStashNet(client, { mode: "studio", item: asked }).catch(() => null),
+      askCached(client, { mode: "text", item: asked, names: ["performer"] }).catch(() => null),
+      askCached(client, { mode: "studio", item: asked }).catch(() => null),
     ]);
     const read = answer?.problem ? null : answer?.items?.[0];
     const links = [...(read?.links || []), ...(studios?.problem ? [] : studios?.items?.[0]?.links || [])];

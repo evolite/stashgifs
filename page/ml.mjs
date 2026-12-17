@@ -49,11 +49,37 @@
     };
   }
 
+  const ANSWER_MS = 10 * 60 * 1000;
+  const ANSWERS_KEEP = 200;
+  const answers = new Map();
+  function askCached(client, args, keepMs = ANSWER_MS) {
+    const key = JSON.stringify(args);
+    const kept = answers.get(key);
+    if (kept && Date.now() - kept.at < keepMs) return kept.asked;
+    const asked = askStashNet(client, args).then((answer) => {
+      if (!answer || answer.problem) answers.delete(key);
+      return answer;
+    }, (error) => {
+      answers.delete(key);
+      throw error;
+    });
+    answers.delete(key);
+    answers.set(key, { at: Date.now(), asked });
+    if (answers.size > ANSWERS_KEEP) answers.delete(answers.keys().next().value);
+    return asked;
+  }
+
+  const SIMILAR_TYPES = ["scene", "marker", "image"];
+  const SIMILAR_LIMIT = 80;
+  const similarTo = (client, item) => askCached(client, { mode: "similar", item, types: SIMILAR_TYPES, limit: SIMILAR_LIMIT, offset: 0 })
+    .then((answer) => answer?.results || [], () => []);
+
+  const HEALTH_MS = 5 * 60 * 1000;
   function useStashNet(client) {
     const [caps, setCaps] = useState(() => readJSON(CAPS_KEY, null) ?? undefined);
     useEffect(() => {
       let live = true;
-      askStashNet(client, { mode: "health" })
+      askCached(client, { mode: "health" }, HEALTH_MS)
         .then(readiness, () => readiness(null))
         .then((found) => {
           localStorage.setItem(CAPS_KEY, JSON.stringify(found));
@@ -69,13 +95,9 @@
   const TAG_MIN_SHARE = 0.15;
   const TAG_SHOWN = 5;
 
-  async function suggestTags(client, item, root) {
-    const frame = captureFrame(root);
-    const answer = await askStashNet(client, {
-      mode: "similar", item, types: ["marker", "image"], limit: TAG_LOOKALIKES, offset: 0, ...(frame ? { image: jpegOf(frame, 0.8) } : {}),
-    });
+  async function suggestTags(client, item) {
     const self = (hit) => hit.type === item.type && String(hit.id) === String(item.id);
-    const hits = (answer?.results || []).filter((hit) => (hit.type === "marker" || hit.type === "image") && !self(hit));
+    const hits = (await similarTo(client, item)).filter((hit) => (hit.type === "marker" || hit.type === "image") && !self(hit)).slice(0, TAG_LOOKALIKES);
     if (hits.length === 0) return [];
     const markers = hits.filter((hit) => hit.type === "marker").map((hit) => hit.id);
     const images = hits.filter((hit) => hit.type === "image").map((hit) => hit.id);
@@ -275,10 +297,10 @@
   const readItemOf = (post) => (post.kind === "image" ? { type: "image", id: post.image.id } : post.scene ? { type: "scene", id: post.scene.id } : null);
 
   async function readPost(client, item, studio) {
-    let answer = await askStashNet(client, { mode: "studio", item }).catch(() => null);
+    let answer = await askCached(client, { mode: "studio", item }).catch(() => null);
     let read = answer && !answer.problem ? answer.items?.[0] : null;
     if (!read) {
-      answer = await askStashNet(client, { mode: "text", item }).catch(() => null);
+      answer = await askCached(client, { mode: "text", item, names: ["performer"] }).catch(() => null);
       read = answer && !answer.problem ? answer.items?.[0] : null;
     }
     let guess = read?.guess?.sure && read.guess.id !== studio?.id ? read.guess : null;

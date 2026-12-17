@@ -713,11 +713,37 @@
     };
   }
 
+  const ANSWER_MS = 10 * 60 * 1000;
+  const ANSWERS_KEEP = 200;
+  const answers = new Map();
+  function askCached(client, args, keepMs = ANSWER_MS) {
+    const key = JSON.stringify(args);
+    const kept = answers.get(key);
+    if (kept && Date.now() - kept.at < keepMs) return kept.asked;
+    const asked = askStashNet(client, args).then((answer) => {
+      if (!answer || answer.problem) answers.delete(key);
+      return answer;
+    }, (error) => {
+      answers.delete(key);
+      throw error;
+    });
+    answers.delete(key);
+    answers.set(key, { at: Date.now(), asked });
+    if (answers.size > ANSWERS_KEEP) answers.delete(answers.keys().next().value);
+    return asked;
+  }
+
+  const SIMILAR_TYPES = ["scene", "marker", "image"];
+  const SIMILAR_LIMIT = 80;
+  const similarTo = (client, item) => askCached(client, { mode: "similar", item, types: SIMILAR_TYPES, limit: SIMILAR_LIMIT, offset: 0 })
+    .then((answer) => answer?.results || [], () => []);
+
+  const HEALTH_MS = 5 * 60 * 1000;
   function useStashNet(client) {
     const [caps, setCaps] = useState(() => readJSON(CAPS_KEY, null) ?? undefined);
     useEffect(() => {
       let live = true;
-      askStashNet(client, { mode: "health" })
+      askCached(client, { mode: "health" }, HEALTH_MS)
         .then(readiness, () => readiness(null))
         .then((found) => {
           localStorage.setItem(CAPS_KEY, JSON.stringify(found));
@@ -733,13 +759,9 @@
   const TAG_MIN_SHARE = 0.15;
   const TAG_SHOWN = 5;
 
-  async function suggestTags(client, item, root) {
-    const frame = captureFrame(root);
-    const answer = await askStashNet(client, {
-      mode: "similar", item, types: ["marker", "image"], limit: TAG_LOOKALIKES, offset: 0, ...(frame ? { image: jpegOf(frame, 0.8) } : {}),
-    });
+  async function suggestTags(client, item) {
     const self = (hit) => hit.type === item.type && String(hit.id) === String(item.id);
-    const hits = (answer?.results || []).filter((hit) => (hit.type === "marker" || hit.type === "image") && !self(hit));
+    const hits = (await similarTo(client, item)).filter((hit) => (hit.type === "marker" || hit.type === "image") && !self(hit)).slice(0, TAG_LOOKALIKES);
     if (hits.length === 0) return [];
     const markers = hits.filter((hit) => hit.type === "marker").map((hit) => hit.id);
     const images = hits.filter((hit) => hit.type === "image").map((hit) => hit.id);
@@ -939,10 +961,10 @@
   const readItemOf = (post) => (post.kind === "image" ? { type: "image", id: post.image.id } : post.scene ? { type: "scene", id: post.scene.id } : null);
 
   async function readPost(client, item, studio) {
-    let answer = await askStashNet(client, { mode: "studio", item }).catch(() => null);
+    let answer = await askCached(client, { mode: "studio", item }).catch(() => null);
     let read = answer && !answer.problem ? answer.items?.[0] : null;
     if (!read) {
-      answer = await askStashNet(client, { mode: "text", item }).catch(() => null);
+      answer = await askCached(client, { mode: "text", item, names: ["performer"] }).catch(() => null);
       read = answer && !answer.problem ? answer.items?.[0] : null;
     }
     let guess = read?.guess?.sure && read.guess.id !== studio?.id ? read.guess : null;
@@ -1258,8 +1280,8 @@
     if (item?.type !== "scene" && item?.type !== "image") return NOTHING_WRITTEN;
     const asked = { type: item.type, id: item.id };
     const [answer, studios] = await Promise.all([
-      askStashNet(client, { mode: "text", item: asked, names: ["performer"] }).catch(() => null),
-      askStashNet(client, { mode: "studio", item: asked }).catch(() => null),
+      askCached(client, { mode: "text", item: asked, names: ["performer"] }).catch(() => null),
+      askCached(client, { mode: "studio", item: asked }).catch(() => null),
     ]);
     const read = answer?.problem ? null : answer?.items?.[0];
     const links = [...(read?.links || []), ...(studios?.problem ? [] : studios?.items?.[0]?.links || [])];
@@ -1925,20 +1947,6 @@
   const LIKES_MAX = 200;
   const ECHO_SHARE = 0.3;
   const DRIFT_AFTER_MS = 10000;
-  const SIMILAR_LIMIT = 40;
-  const SIMILAR_KEEP = 100;
-  const similarAnswers = new Map();
-
-  function similarTo(client, item, types) {
-    const key = JSON.stringify([item.type, String(item.id), item.at ?? null, types]);
-    if (!similarAnswers.has(key)) {
-      similarAnswers.set(key, askStashNet(client, { mode: "similar", item, types, limit: SIMILAR_LIMIT, offset: 0 })
-        .then((answer) => answer?.results || [])
-        .catch(() => { similarAnswers.delete(key); return []; }));
-      if (similarAnswers.size > SIMILAR_KEEP) similarAnswers.delete(similarAnswers.keys().next().value);
-    }
-    return similarAnswers.get(key);
-  }
 
   function engagement(seconds, duration) {
     if (seconds < 1) return 0;
@@ -2453,7 +2461,7 @@
         : feed.text
           ? { mode: "search", text: feed.text, ...page }
           : { mode: "similar", item: feed.item, ...page };
-      const answer = await askStashNet(client, args);
+      const answer = await (feed.key === "foryou" ? askStashNet : askCached)(client, args);
       if (answer && likes.length > 0) sentLikes(likes);
       if (answer?.problem && feed.key === "foryou" && COLD_START.has(answer.problem)) {
         current.cold = true;
@@ -2574,7 +2582,7 @@
       const current = state.current;
       if (feed?.key !== "foryou" || !current?.hits || !post.similar) return;
       const types = mlTypes(content);
-      const results = await similarTo(client, post.similar, types);
+      const results = await similarTo(client, post.similar);
       if (state.current !== current) return;
       const hits = results.filter((hit) => types.includes(hit.type) && !current.shown.has(`${hit.type}:${hit.id}`)).slice(0, 6);
       (current.echo ||= []).push(...hits);
@@ -2584,7 +2592,7 @@
       const current = state.current;
       if (!current || !post.similar) return false;
       const types = mlTypes(content);
-      const results = await similarTo(client, post.similar, types);
+      const results = await similarTo(client, post.similar);
       const hits = results.filter((hit) => types.includes(hit.type) && !current.shown.has(`${hit.type}:${hit.id}`)).slice(0, 4);
       const found = hits.length && state.current === current ? await byIds(hits).catch(() => []) : [];
       const next = found.find((item) => !current.shown.has(item.key) && !isExcluded(item, content));
@@ -3362,7 +3370,7 @@
       if (!tagSuggest || !active || paused || suggestedTags !== null) return undefined;
       const timer = setTimeout(() => {
         setSuggestedTags("busy");
-        suggestTags(client, post.similar, box.current)
+        suggestTags(client, post.similar)
           .then((found) => mounted.current && setSuggestedTags(found))
           .catch((error) => {
             console.debug("Tag suggestions failed", error);
