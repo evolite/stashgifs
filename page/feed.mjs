@@ -261,7 +261,8 @@
       const results = await similarTo(client, post.similar);
       if (state.current !== current) return;
       const hits = results.filter((hit) => types.includes(hit.type) && !current.shown.has(`${hit.type}:${hit.id}`)).slice(0, 6);
-      (current.echo ||= []).push(...hits);
+      current.echo ||= [];
+      current.echo.push(...hits);
     }, [client, feed, content]);
 
     const kinds = useMemo(() => mlTypes(content), [content]);
@@ -348,6 +349,14 @@
 
   const MemoPost = React.memo(Post);
   const MemoFeed = React.memo(Feed);
+
+  function FeedNote({ error, loading, empty, filtered, onRetry }) {
+    let note = "You've seen everything here.";
+    if (error) note = h(React.Fragment, null, h("span", { className: "text-danger" }, withStashNetLinks(error)), " ", h(Button, { variant: "link", size: "sm", onClick: onRetry }, "Try again"));
+    else if (loading) note = LoadingIndicator ? h(LoadingIndicator, { message: "" }) : null;
+    else if (empty) note = filtered ? "Nothing matches these filters. Remove one above to see more." : "Nothing here yet.";
+    return h("div", { className: "sg-reel-note" }, note);
+  }
 
   function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, sound, settings, display, excluded, canSimilar, canRead, onSimilar, onFilter, held, faces, steer, onDrift }) {
     const client = useApolloClient();
@@ -541,9 +550,6 @@
         favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
         onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onSimilar, onDone: autoNext, onUnplayable: skipUnplayable, register, actions,
       })),
-      (error || done || loading) && h("div", { className: "sg-reel-note" },
-        error ? h(React.Fragment, null, h("span", { className: "text-danger" }, withStashNetLinks(error)), " ", h(Button, { variant: "link", size: "sm", onClick: retry }, "Try again"))
-          : loading ? (LoadingIndicator ? h(LoadingIndicator, { message: "" }) : null)
-            : items.length === 0 ? (tags.length + performers.length + studios.length > 0 || markerName ? "Nothing matches these filters. Remove one above to see more." : "Nothing here yet.") : "You've seen everything here."),
+      (error || done || loading) && h(FeedNote, { error, loading, empty: items.length === 0, filtered: tags.length + performers.length + studios.length > 0 || Boolean(markerName), onRetry: retry }),
       !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));
   }

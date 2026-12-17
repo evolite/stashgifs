@@ -33,7 +33,8 @@
     if (!born || Number.isNaN(born.getTime())) return null;
     const at = date ? new Date(date) : new Date();
     if (Number.isNaN(at.getTime())) return null;
-    const age = at.getFullYear() - born.getFullYear() - (at < new Date(at.getFullYear(), born.getMonth(), born.getDate()) ? 1 : 0);
+    const beforeBirthday = at < new Date(at.getFullYear(), born.getMonth(), born.getDate());
+    const age = at.getFullYear() - born.getFullYear() - Number(beforeBirthday);
     return age >= 0 ? `${age}${date ? "*" : ""}` : null;
   }
 
@@ -61,7 +62,7 @@
   function TagHoverCard({ tag }) {
     const intl = useIntl();
     const prefs = useStashPrefs();
-    const numberFormat = prefs.abbreviate ? { notation: "compact", maximumFractionDigits: 1 } : {};
+    const numberFormat = numberFormatOf(prefs);
     const image = realImage(tag.image_path);
     const counts = TAG_COUNTS.filter(([field]) => tag[field] > 0);
     return h(Link, { to: stashPath.tag(tag.id), className: "sg-tag-card" },
@@ -106,7 +107,8 @@
   function PerformerFace({ performer, tiers, dropped }) {
     const photo = realImage(performer.image_path);
     const [done, setDone] = useState(null);
-    const status = keptFaces.has(photo) ? "ready" : done?.src === photo ? done.kind : null;
+    let status = done?.src === photo ? done.kind : null;
+    if (keptFaces.has(photo)) status = "ready";
     const showPhoto = photo && status !== "broken";
     const rated = tiers && performer.rating100 > 0;
     const verified = (performer.stash_ids || []).length > 0;
@@ -141,7 +143,11 @@
         link(performer, performer.id === droppedId ? h("span", { className: "sg-dropped-name" }, performer.name) : performer.name),
         age && h("span", { className: "sg-performer-age" }, `(${age})`));
     };
-    const joined = named.flatMap((performer, index) => [index === 0 ? null : index === named.length - 1 && !hidden ? " and " : ", ", name(performer)]);
+    const joiner = (index) => {
+      if (index === 0) return null;
+      return index === named.length - 1 && !hidden ? " and " : ", ";
+    };
+    const joined = named.flatMap((performer, index) => [joiner(index), name(performer)]);
     return h("span", { className: "sg-people" },
       h("span", { className: "sg-face-stack" }, stacked.map((performer, index) => h("span", {
         key: performer.id, className: performer.id === droppedId ? "sg-dropped sg-drop" : undefined, style: { zIndex: STACK - index },

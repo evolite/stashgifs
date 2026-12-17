@@ -106,6 +106,48 @@
             }))))));
   }
 
+  const pressed = (on, add, remove, key) => ({ title: `${on ? remove : add} (${key})`, "aria-label": on ? remove : add, "aria-pressed": String(on) });
+  const counted = (count, number) => h(Badge, { pill: true, variant: "primary", className: "sg-count" }, count > 0 ? number(count) : "");
+
+  function HeartButtons({ favorite, onFavorite, canSimilar, onSimilar }) {
+    return h(React.Fragment, null,
+      h(Button, {
+        variant: "secondary", className: favorite ? "minimal sg-round sg-favorite sg-on" : "minimal sg-round sg-favorite", onClick: onFavorite,
+        ...pressed(favorite, "Add to favorites", "Remove from favorites", "F"),
+      }, h(AppIcon, { icon: favorite ? Solid.faHeart : Regular.faHeart })),
+      canSimilar && h(Button, { variant: "secondary", className: "minimal sg-round sg-similar sg-ml", onClick: onSimilar, title: "More like this (S)", "aria-label": "More like this" },
+        h(AppIcon, { icon: Solid.faWandMagicSparkles })));
+  }
+
+  function ViewsButton({ views, number }) {
+    const times = views === 1 ? "time" : "times";
+    return h(Button, { variant: "secondary", className: "minimal sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} ${times}` },
+      h(AppIcon, { icon: Regular.faEye }), counted(views, number));
+  }
+
+  function OpenButton({ post, isImage }) {
+    const label = isImage ? "Open the image in Stash" : "Open the scene in Stash";
+    return h(Link, { className: "btn btn-secondary minimal sg-round sg-open", to: post.link, title: label, "aria-label": label }, h(AppIcon, { icon: Solid.faUpRightFromSquare }));
+  }
+
+  function ActionButtons(props) {
+    const { post, display, number } = props;
+    const buttons = {
+      heart: () => h(HeartButtons, props),
+      bookmark: () => props.bookmarkable && h(Button, {
+        variant: "secondary", className: props.bookmarked ? "minimal sg-round sg-bookmark sg-on" : "minimal sg-round sg-bookmark", onClick: props.onBookmark,
+        ...pressed(props.bookmarked, "Add to bookmarks", "Remove from bookmarks", "B"),
+      }, h(AppIcon, { icon: props.bookmarked ? Solid.faBookmark : Regular.faBookmark })),
+      marker: () => display.markerButton && post.kind === "snippet" && h(MarkerButton, { post }),
+      views: () => display.views && props.views != null && h(ViewsButton, { views: props.views, number }),
+      oCount: () => display.oCount && h(Button, { variant: "secondary", className: "minimal sg-round sg-o", onClick: props.onO, title: `${props.oLabel} (O)`, "aria-label": props.oLabel },
+        h(OCountIcon, { sfw: props.sfw }), counted(props.oCount, number)),
+      rating: () => display.rating && h(RatingButton, { value100: props.rating, onChange: props.onRate }),
+      open: () => display.openButton && h(OpenButton, { post, isImage: props.isImage }),
+    };
+    return h("div", { className: "sg-reel-actions" }, display.order.map((name) => h(React.Fragment, { key: name }, buttons[name]())));
+  }
+
   function RatingButton({ value100, onChange }) {
     const [open, setOpen] = useState(false);
     const side = useRef(null);

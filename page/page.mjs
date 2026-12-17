@@ -225,6 +225,25 @@
     return { turn, now: ideas[turn % ideas.length], before: turn > 0 ? ideas[(turn - 1) % ideas.length] : null };
   }
 
+  const ideaText = (value) => (value === ANYTHING
+    ? ["Search ", h("b", { key: "b", className: "sg-ml-text" }, "anything")]
+    : ["Try “", h("b", { key: "b" }, value), "”"]);
+
+  function SearchIdea({ idea }) {
+    if (idea.now === null) return h("span", { className: "sg-search-idea", "aria-hidden": "true" }, "Search");
+    return h("span", { className: "sg-search-idea", "aria-hidden": "true" },
+      idea.before !== null && h("span", { key: `out${idea.turn}`, className: "sg-search-idea-word sg-search-idea-out" }, ...ideaText(idea.before)),
+      h("span", { key: `in${idea.turn}`, className: "sg-search-idea-word" }, ...ideaText(idea.now)));
+  }
+
+  function SearchFeedChip({ feed }) {
+    const nameClass = feed.ml && !feed.open ? "sg-search-feed-name sg-ml-text" : "sg-search-feed-name";
+    return h(Badge, { variant: feed.open ? "primary" : "secondary", className: feed.ml ? "sg-search-feed sg-ml-chip" : "sg-search-feed" },
+      h("button", { type: "button", className: nameClass, title: feed.label, onClick: feed.onShow }, feed.label),
+      h("button", { type: "button", className: "sg-chip-remove", "aria-label": `Close ${feed.label}`, title: "Close", onClick: feed.onClose },
+        h(Icon, { icon: Solid.faXmark })));
+  }
+
   function SearchBox({ inputRef, feed, visual, saved, pictureOnly, selected, markerTitles, onPick, after }) {
     const client = useApolloClient();
     const [text, setText] = useState("");
@@ -236,9 +255,6 @@
     const sections = searchSections({ q, found, titles, saved, visual, lookups: !(visual && pictureOnly), selected });
     const options = sections.flatMap(([, list]) => list);
     const idea = useSearchIdeas(found, !text && !open, visual);
-    const ideaText = (value) => (value === ANYTHING
-      ? ["Search ", h("b", { key: "b", className: "sg-ml-text" }, "anything")]
-      : ["Try “", h("b", { key: "b" }, value), "”"]);
     useEffect(() => setHighlight(0), [q, options.length]);
 
     const pick = (option) => {
@@ -249,15 +265,19 @@
       setOpen(false);
       inputRef.current?.blur();
     };
-    const onKeyDown = (event) => {
-      if (event.key === "ArrowDown") setHighlight((index) => Math.min(options.length - 1, index + 1));
-      else if (event.key === "ArrowUp") setHighlight((index) => Math.max(0, index - 1));
-      else if (event.key === "Enter") pick(options[highlight]);
-      else if (event.key === "Escape") {
+    const keys = {
+      ArrowDown: () => setHighlight((index) => Math.min(options.length - 1, index + 1)),
+      ArrowUp: () => setHighlight((index) => Math.max(0, index - 1)),
+      Enter: () => pick(options[highlight]),
+      Escape: () => {
         setText("");
         setOpen(false);
         inputRef.current?.blur();
-      } else return;
+      },
+    };
+    const onKeyDown = (event) => {
+      if (!Object.hasOwn(keys, event.key)) return;
+      keys[event.key]();
       event.preventDefault();
     };
 
@@ -267,16 +287,9 @@
     const showMenu = open && (options.length > 0 || nothing);
     return h("div", { className: `sg-search sg-pill${text ? " sg-has-text" : ""}${feed ? " sg-has-feed" : ""}` },
       h(Icon, { icon: Solid.faMagnifyingGlass, className: "sg-search-icon" }),
-      feed && h(Badge, { variant: feed.open ? "primary" : "secondary", className: `sg-search-feed${feed.ml ? " sg-ml-chip" : ""}` },
-        h("button", { type: "button", className: `sg-search-feed-name${feed.ml && !feed.open ? " sg-ml-text" : ""}`, title: feed.label, onClick: feed.onShow }, feed.label),
-        h("button", { type: "button", className: "sg-chip-remove", "aria-label": `Close ${feed.label}`, title: "Close", onClick: feed.onClose },
-          h(Icon, { icon: Solid.faXmark }))),
+      feed && h(SearchFeedChip, { feed }),
       h("span", { className: "sg-search-field" },
-      !text && h("span", { className: "sg-search-idea", "aria-hidden": "true" },
-        idea.now === null ? "Search" : [
-          idea.before !== null && h("span", { key: `out${idea.turn}`, className: "sg-search-idea-word sg-search-idea-out" }, ...ideaText(idea.before)),
-          h("span", { key: `in${idea.turn}`, className: "sg-search-idea-word" }, ...ideaText(idea.now)),
-        ]),
+      !text && h(SearchIdea, { idea }),
       h("input", {
         ref: inputRef, type: "search", className: "sg-search-input", value: text,
         "aria-label": visual ? "Search anything" : "Search", autoComplete: "off",

@@ -249,7 +249,7 @@
     useEffect(() => {
       if (names.length === 0 || ids !== null) return undefined;
       let live = true;
-      Promise.all(names.map((name) => client.query({ query: FIND_TAG, variables: { name } })
+      void Promise.all(names.map((name) => client.query({ query: FIND_TAG, variables: { name } })
         .then((result) => result.data.findTags.tags[0]?.id ?? null)
         .catch(() => null)))
         .then((found) => {

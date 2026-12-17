@@ -4,7 +4,10 @@
 
   function engagement(seconds, duration) {
     if (seconds < 1) return 0;
-    if (!(duration > 0)) return seconds >= 8 ? 1 : seconds < 2 ? -0.5 : 0;
+    if (!duration || duration <= 0) {
+      if (seconds >= 8) return 1;
+      return seconds < 2 ? -0.5 : 0;
+    }
     const watched = seconds / duration;
     if (watched >= 1.5) return 1.5;
     if (watched >= 0.8 || seconds >= 30) return 1;
@@ -18,7 +21,7 @@
   const LENGTHS = [10, 30, 120, 600];
 
   function lengthGroup(duration) {
-    if (!(duration > 0)) return "image";
+    if (!duration || duration <= 0) return "image";
     const at = LENGTHS.findIndex((limit) => duration < limit);
     return String(at < 0 ? LENGTHS.length : at);
   }
@@ -74,7 +77,7 @@
     const want = Object.fromEntries(Object.entries(shares).map(([type, share]) => [type, Math.round(take * share)]));
     const out = [];
     for (let i = 0; i < hits.length && out.length < take; i++) {
-      if (used.has(i) || !(want[hits[i].type] > 0)) continue;
+      if (used.has(i) || !want[hits[i].type] || want[hits[i].type] <= 0) continue;
       want[hits[i].type] -= 1;
       used.add(i);
       out.push(hits[i]);

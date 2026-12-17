@@ -387,6 +387,8 @@
     return { track: ui.trackActivity !== false, minimumPercent: Number(ui.minimumPlayPercent) || 0 };
   }
 
+  const numberFormatOf = (prefs) => ({ notation: prefs.abbreviate ? "compact" : "standard", maximumFractionDigits: prefs.abbreviate ? 1 : 3 });
+
   function useStashPrefs() {
     const config = useStashConfiguration().data?.configuration;
     const face = config?.interface || {};
@@ -1945,7 +1947,10 @@
 
   function engagement(seconds, duration) {
     if (seconds < 1) return 0;
-    if (!(duration > 0)) return seconds >= 8 ? 1 : seconds < 2 ? -0.5 : 0;
+    if (!duration || duration <= 0) {
+      if (seconds >= 8) return 1;
+      return seconds < 2 ? -0.5 : 0;
+    }
     const watched = seconds / duration;
     if (watched >= 1.5) return 1.5;
     if (watched >= 0.8 || seconds >= 30) return 1;
@@ -1959,7 +1964,7 @@
   const LENGTHS = [10, 30, 120, 600];
 
   function lengthGroup(duration) {
-    if (!(duration > 0)) return "image";
+    if (!duration || duration <= 0) return "image";
     const at = LENGTHS.findIndex((limit) => duration < limit);
     return String(at < 0 ? LENGTHS.length : at);
   }
@@ -2015,7 +2020,7 @@
     const want = Object.fromEntries(Object.entries(shares).map(([type, share]) => [type, Math.round(take * share)]));
     const out = [];
     for (let i = 0; i < hits.length && out.length < take; i++) {
-      if (used.has(i) || !(want[hits[i].type] > 0)) continue;
+      if (used.has(i) || !want[hits[i].type] || want[hits[i].type] <= 0) continue;
       want[hits[i].type] -= 1;
       used.add(i);
       out.push(hits[i]);
@@ -2279,7 +2284,7 @@
     useEffect(() => {
       if (names.length === 0 || ids !== null) return undefined;
       let live = true;
-      Promise.all(names.map((name) => client.query({ query: FIND_TAG, variables: { name } })
+      void Promise.all(names.map((name) => client.query({ query: FIND_TAG, variables: { name } })
         .then((result) => result.data.findTags.tags[0]?.id ?? null)
         .catch(() => null)))
         .then((found) => {
@@ -2311,8 +2316,8 @@
   function steerTypes(types, steer) {
     const kinds = steer.filter((pick) => pick.group === "Kind");
     const wanted = kinds.filter((pick) => pick.way === "to").map((pick) => pick.kind);
-    const shunned = kinds.filter((pick) => pick.way === "away").map((pick) => pick.kind);
-    const kept = types.filter((type) => !shunned.includes(type) && (!wanted.length || wanted.includes(type)));
+    const shunned = new Set(kinds.filter((pick) => pick.way === "away").map((pick) => pick.kind));
+    const kept = types.filter((type) => !shunned.has(type) && (!wanted.length || wanted.includes(type)));
     return kept.length ? kept : types;
   }
 
@@ -2381,9 +2386,9 @@
         sections.map(([group, list]) => h("div", { key: group, className: "sg-drift-group" },
           h("div", { className: "sg-drift-group-name" }, group),
           h("div", { className: "sg-drift-choices" }, list.map((choice) => h("button", {
-            key: choice.key, type: "button", className: `sg-drift-choice${choice.way ? ` sg-${choice.way}` : ""}`,
+            key: choice.key, type: "button", className: choice.way ? `sg-drift-choice sg-${choice.way}` : "sg-drift-choice",
             "aria-pressed": String(Boolean(choice.way)),
-            title: choice.way === "to" ? `Towards ${choice.name}` : choice.way === "away" ? `Away from ${choice.name}` : choice.name,
+            title: { to: `Towards ${choice.name}`, away: `Away from ${choice.name}` }[choice.way] ?? choice.name,
             onClick: () => onSteer(turnSteer(steer, choice)),
           }, choice.way === "to" ? `→ ${choice.name}` : choice.name))))),
         h("div", { className: "sg-drift-foot" },
@@ -2695,7 +2700,8 @@
       const results = await similarTo(client, post.similar);
       if (state.current !== current) return;
       const hits = results.filter((hit) => types.includes(hit.type) && !current.shown.has(`${hit.type}:${hit.id}`)).slice(0, 6);
-      (current.echo ||= []).push(...hits);
+      current.echo ||= [];
+      current.echo.push(...hits);
     }, [client, feed, content]);
 
     const kinds = useMemo(() => mlTypes(content), [content]);
@@ -2782,6 +2788,14 @@
 
   const MemoPost = React.memo(Post);
   const MemoFeed = React.memo(Feed);
+
+  function FeedNote({ error, loading, empty, filtered, onRetry }) {
+    let note = "You've seen everything here.";
+    if (error) note = h(React.Fragment, null, h("span", { className: "text-danger" }, withStashNetLinks(error)), " ", h(Button, { variant: "link", size: "sm", onClick: onRetry }, "Try again"));
+    else if (loading) note = LoadingIndicator ? h(LoadingIndicator, { message: "" }) : null;
+    else if (empty) note = filtered ? "Nothing matches these filters. Remove one above to see more." : "Nothing here yet.";
+    return h("div", { className: "sg-reel-note" }, note);
+  }
 
   function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, sound, settings, display, excluded, canSimilar, canRead, onSimilar, onFilter, held, faces, steer, onDrift }) {
     const client = useApolloClient();
@@ -2975,10 +2989,7 @@
         favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
         onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onSimilar, onDone: autoNext, onUnplayable: skipUnplayable, register, actions,
       })),
-      (error || done || loading) && h("div", { className: "sg-reel-note" },
-        error ? h(React.Fragment, null, h("span", { className: "text-danger" }, withStashNetLinks(error)), " ", h(Button, { variant: "link", size: "sm", onClick: retry }, "Try again"))
-          : loading ? (LoadingIndicator ? h(LoadingIndicator, { message: "" }) : null)
-            : items.length === 0 ? (tags.length + performers.length + studios.length > 0 || markerName ? "Nothing matches these filters. Remove one above to see more." : "Nothing here yet.") : "You've seen everything here."),
+      (error || done || loading) && h(FeedNote, { error, loading, empty: items.length === 0, filtered: tags.length + performers.length + studios.length > 0 || Boolean(markerName), onRetry: retry }),
       !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));
   }
 
@@ -3005,7 +3016,8 @@
     const [base, hash] = url.split("#");
     const [path, query = ""] = base.split("?");
     const params = [...query.split("&").filter((param) => param && !param.startsWith("resolution=")), `resolution=${cap}`];
-    return `${path}?${params.join("&")}${hash ? `#${hash}` : ""}`;
+    const tail = hash ? "#" + hash : "";
+    return `${path}?${params.join("&")}${tail}`;
   };
   const sourceCache = new WeakMap();
   function sceneSources(scene, maxRes) {
@@ -3040,7 +3052,8 @@
   const withStart = (url, seconds) => {
     if (!seconds) return url;
     const [base, hash] = url.split("#");
-    return `${base}${base.includes("?") ? "&" : "?"}start=${Math.floor(seconds)}${hash ? `#${hash}` : ""}`;
+    const tail = hash ? "#" + hash : "";
+    return `${base}${base.includes("?") ? "&" : "?"}start=${Math.floor(seconds)}${tail}`;
   };
 
   function playbackOf(post, useScene, toEnd, sourceIndex, maxRes, resumeAt = null) {
@@ -3101,7 +3114,8 @@
     if (!born || Number.isNaN(born.getTime())) return null;
     const at = date ? new Date(date) : new Date();
     if (Number.isNaN(at.getTime())) return null;
-    const age = at.getFullYear() - born.getFullYear() - (at < new Date(at.getFullYear(), born.getMonth(), born.getDate()) ? 1 : 0);
+    const beforeBirthday = at < new Date(at.getFullYear(), born.getMonth(), born.getDate());
+    const age = at.getFullYear() - born.getFullYear() - Number(beforeBirthday);
     return age >= 0 ? `${age}${date ? "*" : ""}` : null;
   }
 
@@ -3129,7 +3143,7 @@
   function TagHoverCard({ tag }) {
     const intl = useIntl();
     const prefs = useStashPrefs();
-    const numberFormat = prefs.abbreviate ? { notation: "compact", maximumFractionDigits: 1 } : {};
+    const numberFormat = numberFormatOf(prefs);
     const image = realImage(tag.image_path);
     const counts = TAG_COUNTS.filter(([field]) => tag[field] > 0);
     return h(Link, { to: stashPath.tag(tag.id), className: "sg-tag-card" },
@@ -3174,7 +3188,8 @@
   function PerformerFace({ performer, tiers, dropped }) {
     const photo = realImage(performer.image_path);
     const [done, setDone] = useState(null);
-    const status = keptFaces.has(photo) ? "ready" : done?.src === photo ? done.kind : null;
+    let status = done?.src === photo ? done.kind : null;
+    if (keptFaces.has(photo)) status = "ready";
     const showPhoto = photo && status !== "broken";
     const rated = tiers && performer.rating100 > 0;
     const verified = (performer.stash_ids || []).length > 0;
@@ -3209,7 +3224,11 @@
         link(performer, performer.id === droppedId ? h("span", { className: "sg-dropped-name" }, performer.name) : performer.name),
         age && h("span", { className: "sg-performer-age" }, `(${age})`));
     };
-    const joined = named.flatMap((performer, index) => [index === 0 ? null : index === named.length - 1 && !hidden ? " and " : ", ", name(performer)]);
+    const joiner = (index) => {
+      if (index === 0) return null;
+      return index === named.length - 1 && !hidden ? " and " : ", ";
+    };
+    const joined = named.flatMap((performer, index) => [joiner(index), name(performer)]);
     return h("span", { className: "sg-people" },
       h("span", { className: "sg-face-stack" }, stacked.map((performer, index) => h("span", {
         key: performer.id, className: performer.id === droppedId ? "sg-dropped sg-drop" : undefined, style: { zIndex: STACK - index },
@@ -3330,6 +3349,48 @@
             }))))));
   }
 
+  const pressed = (on, add, remove, key) => ({ title: `${on ? remove : add} (${key})`, "aria-label": on ? remove : add, "aria-pressed": String(on) });
+  const counted = (count, number) => h(Badge, { pill: true, variant: "primary", className: "sg-count" }, count > 0 ? number(count) : "");
+
+  function HeartButtons({ favorite, onFavorite, canSimilar, onSimilar }) {
+    return h(React.Fragment, null,
+      h(Button, {
+        variant: "secondary", className: favorite ? "minimal sg-round sg-favorite sg-on" : "minimal sg-round sg-favorite", onClick: onFavorite,
+        ...pressed(favorite, "Add to favorites", "Remove from favorites", "F"),
+      }, h(AppIcon, { icon: favorite ? Solid.faHeart : Regular.faHeart })),
+      canSimilar && h(Button, { variant: "secondary", className: "minimal sg-round sg-similar sg-ml", onClick: onSimilar, title: "More like this (S)", "aria-label": "More like this" },
+        h(AppIcon, { icon: Solid.faWandMagicSparkles })));
+  }
+
+  function ViewsButton({ views, number }) {
+    const times = views === 1 ? "time" : "times";
+    return h(Button, { variant: "secondary", className: "minimal sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} ${times}` },
+      h(AppIcon, { icon: Regular.faEye }), counted(views, number));
+  }
+
+  function OpenButton({ post, isImage }) {
+    const label = isImage ? "Open the image in Stash" : "Open the scene in Stash";
+    return h(Link, { className: "btn btn-secondary minimal sg-round sg-open", to: post.link, title: label, "aria-label": label }, h(AppIcon, { icon: Solid.faUpRightFromSquare }));
+  }
+
+  function ActionButtons(props) {
+    const { post, display, number } = props;
+    const buttons = {
+      heart: () => h(HeartButtons, props),
+      bookmark: () => props.bookmarkable && h(Button, {
+        variant: "secondary", className: props.bookmarked ? "minimal sg-round sg-bookmark sg-on" : "minimal sg-round sg-bookmark", onClick: props.onBookmark,
+        ...pressed(props.bookmarked, "Add to bookmarks", "Remove from bookmarks", "B"),
+      }, h(AppIcon, { icon: props.bookmarked ? Solid.faBookmark : Regular.faBookmark })),
+      marker: () => display.markerButton && post.kind === "snippet" && h(MarkerButton, { post }),
+      views: () => display.views && props.views != null && h(ViewsButton, { views: props.views, number }),
+      oCount: () => display.oCount && h(Button, { variant: "secondary", className: "minimal sg-round sg-o", onClick: props.onO, title: `${props.oLabel} (O)`, "aria-label": props.oLabel },
+        h(OCountIcon, { sfw: props.sfw }), counted(props.oCount, number)),
+      rating: () => display.rating && h(RatingButton, { value100: props.rating, onChange: props.onRate }),
+      open: () => display.openButton && h(OpenButton, { post, isImage: props.isImage }),
+    };
+    return h("div", { className: "sg-reel-actions" }, display.order.map((name) => h(React.Fragment, { key: name }, buttons[name]())));
+  }
+
   function RatingButton({ value100, onChange }) {
     const [open, setOpen] = useState(false);
     const side = useRef(null);
@@ -3381,7 +3442,7 @@
     const toast = api.hooks.useToast();
     const intl = useIntl();
     const prefs = useStashPrefs();
-    const numberFormat = prefs.abbreviate ? { notation: "compact", maximumFractionDigits: 1 } : {};
+    const numberFormat = numberFormatOf(prefs);
     const number = (value) => (intl ? intl.formatNumber(value ?? 0, numberFormat) : Number(value ?? 0).toLocaleString(undefined, numberFormat));
     const oLabel = prefs.sfw ? "Like" : "Add O";
     const [rating, setRating] = useState(post.rating100);
@@ -3916,26 +3977,10 @@
             Select: TagSelect, multi: true, values: tags, onChange: (items) => addTags(pick(items)), placeholder: "Add tags", className: "sg-edit sg-edit-inline",
           }),
           suggesting && suggestions))),
-      h("div", { className: "sg-reel-actions" }, display.order.map((name) => h(React.Fragment, { key: name }, {
-        heart: [h(Button, {
-          variant: "secondary", className: `minimal sg-round sg-favorite${favorite ? " sg-on" : ""}`, onClick: toggleFavorite,
-          title: favorite ? "Remove from favorites (F)" : "Add to favorites (F)", "aria-label": favorite ? "Remove from favorites" : "Add to favorites", "aria-pressed": String(favorite),
-        }, h(AppIcon, { icon: favorite ? Solid.faHeart : Regular.faHeart })),
-        canSimilar && h(Button, { variant: "secondary", className: "minimal sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)", "aria-label": "More like this" },
-          h(AppIcon, { icon: Solid.faWandMagicSparkles }))],
-        bookmark: bookmarkable && h(Button, {
-          variant: "secondary", className: `minimal sg-round sg-bookmark${bookmarked ? " sg-on" : ""}`, onClick: toggleBookmark,
-          title: bookmarked ? "Remove from bookmarks (B)" : "Add to bookmarks (B)", "aria-label": bookmarked ? "Remove from bookmarks" : "Add to bookmarks", "aria-pressed": String(bookmarked),
-        }, h(AppIcon, { icon: bookmarked ? Solid.faBookmark : Regular.faBookmark })),
-        marker: display.markerButton && post.kind === "snippet" && h(MarkerButton, { post }),
-        views: display.views && views != null && h(Button, { variant: "secondary", className: "minimal sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} time${views === 1 ? "" : "s"}` },
-          h(AppIcon, { icon: Regular.faEye }), h(Badge, { pill: true, variant: "primary", className: "sg-count" }, views > 0 ? number(views) : "")),
-        oCount: display.oCount && h(Button, { variant: "secondary", className: "minimal sg-round sg-o", onClick: addO, title: `${oLabel} (O)`, "aria-label": oLabel },
-          h(OCountIcon, { sfw: prefs.sfw }), h(Badge, { pill: true, variant: "primary", className: "sg-count" }, oCount > 0 ? number(oCount) : "")),
-        rating: display.rating && h(RatingButton, { value100: rating, onChange: rate }),
-        open: display.openButton && h(Link, { className: "btn btn-secondary minimal sg-round sg-open", to: post.link, title: isImage ? "Open the image in Stash" : "Open the scene in Stash", "aria-label": isImage ? "Open the image in Stash" : "Open the scene in Stash" },
-          h(AppIcon, { icon: Solid.faUpRightFromSquare })),
-      }[name]))),
+      h(ActionButtons, {
+        post, display, isImage, number, favorite, onFavorite: toggleFavorite, canSimilar, onSimilar: similar, bookmarkable, bookmarked, onBookmark: toggleBookmark,
+        views, oCount, oLabel, sfw: prefs.sfw, onO: addO, rating, onRate: rate,
+      }),
       playback && h("div", { className: "sg-progress", onClick: seek, onPointerDown: grab, onPointerMove: drag, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
         h("div", { className: "sg-progress-fill", ref: fill })),
       asking && !asking.later && h(FaceDialog, {
@@ -4511,31 +4556,36 @@
     return item.ml ? h(React.Fragment, null, title, " ", h(MlBadge)) : title;
   }
 
+  const rowClass = (item) => [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off", item.dragging && "sg-dragging"].filter(Boolean).join(" ");
+  const rowChildren = (item) => (item.kind === "chips"
+    ? item.items.map(([key, label, fallback, inverted = false, locked = false]) => ({ key, label, kind: "switch", fallback, inverted, locked, sub: item.sub ? 2 : true, off: item.off }))
+    : item.children);
+
+  function SettingsGroupRow({ item, children, top, settings, onSave, searching }) {
+    const Setting = component("Setting");
+    const rows = item.key === "showOnPosts"
+      ? h(OrderedRows, { children, settings, onSave, searching })
+      : h(GroupList, null, children.map((child) => h(SettingsRow, { key: child.key, item: child, settings, onSave, searching })));
+    if (!Setting || !Collapse) return h(React.Fragment, null, h(SettingsRow, { item: { ...item, kind: "row", children: null, render: () => top }, settings, onSave }), rows);
+    return h(SettingsGroup, {
+      key: searching ? "open" : "shut", id: `sg-row-${item.key}`, className: rowClass(item), heading: rowHeading(item), label: item.label, hint: rowHint(item), top, open: searching,
+    }, rows);
+  }
+
   function SettingsRow({ item, settings, onSave, searching }) {
     const Setting = component("Setting");
     const hint = rowHint(item);
     const heading = rowHeading(item);
-    const className = [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off", item.dragging && "sg-dragging"].filter(Boolean).join(" ");
+    const className = rowClass(item);
     const checked = item.locked || ((settings[item.key] ?? item.fallback) === true) !== Boolean(item.inverted);
     const flip = (value) => onSave({ [item.key]: value !== Boolean(item.inverted) });
     const control = () => h("fieldset", { className: "sg-settings-control", disabled: item.off || item.locked, onClick: (event) => event.stopPropagation() }, item.kind === "switch"
       ? h(Form.Check, { id: `sg-setting-${item.key}`, type: "switch", checked, onChange: (event) => flip(event.target.checked) })
       : item.render());
-    const children = item.kind === "chips"
-      ? item.items.map(([key, label, fallback, inverted = false, locked = false]) => ({ key, label, kind: "switch", fallback, inverted, locked, sub: item.sub ? 2 : true, off: item.off }))
-      : item.children;
-    if (children?.length) {
-      const rows = item.key === "showOnPosts"
-        ? h(OrderedRows, { children, settings, onSave, searching })
-        : h(GroupList, null, children.map((child) => h(SettingsRow, { key: child.key, item: child, settings, onSave, searching })));
-      const top = item.kind === "chips" ? null : control();
-      return Setting && Collapse
-        ? h(SettingsGroup, { key: searching ? "open" : "shut", id: `sg-row-${item.key}`, className, heading, label: item.label, hint, top, open: searching }, rows)
-        : h(React.Fragment, null, h(SettingsRow, { item: { ...item, kind: "row", children: null, render: () => top }, settings, onSave }), rows);
-    }
-    return Setting
-      ? h(Setting, { id: `sg-row-${item.key}`, className, heading, subHeading: hint || undefined }, controlSlot(control()))
-      : h("div", { className: `setting ${className}` }, h("div", null, h("h3", null, heading), hint && h("div", { className: "sub-heading" }, hint)), h("div", null, controlSlot(control())));
+    const children = rowChildren(item);
+    if (children?.length) return h(SettingsGroupRow, { item, children, top: item.kind === "chips" ? null : control(), settings, onSave, searching });
+    if (Setting) return h(Setting, { id: `sg-row-${item.key}`, className, heading, subHeading: hint || undefined }, controlSlot(control()));
+    return h("div", { className: `setting ${className}` }, h("div", null, h("h3", null, heading), hint && h("div", { className: "sub-heading" }, hint)), h("div", null, controlSlot(control())));
   }
 
   // The post buttons' rows, dragged by their grip (or moved with the arrow keys) into the order the post shows them.
@@ -4626,7 +4676,11 @@
     const [current, setCurrent] = useState(() => (sections.some(([name]) => name === lastSection) ? lastSection : sections[0][0]));
     const [search, setSearch] = useState("");
     const query = search.trim().toLowerCase();
-    const show = (name) => { if (name !== SHORTCUTS) lastSection = name; setCurrent(name); setSearch(""); };
+    const show = (name) => {
+      if (name !== SHORTCUTS) lastSection = name;
+      setCurrent(name);
+      setSearch("");
+    };
     const open = (name) => { show(name); if (section) onSection(name); };
     useEffect(() => { if (section) show(section); }, [section]);
     const hit = (item) => !query || matches(item, query);
@@ -4902,6 +4956,25 @@
     return { turn, now: ideas[turn % ideas.length], before: turn > 0 ? ideas[(turn - 1) % ideas.length] : null };
   }
 
+  const ideaText = (value) => (value === ANYTHING
+    ? ["Search ", h("b", { key: "b", className: "sg-ml-text" }, "anything")]
+    : ["Try “", h("b", { key: "b" }, value), "”"]);
+
+  function SearchIdea({ idea }) {
+    if (idea.now === null) return h("span", { className: "sg-search-idea", "aria-hidden": "true" }, "Search");
+    return h("span", { className: "sg-search-idea", "aria-hidden": "true" },
+      idea.before !== null && h("span", { key: `out${idea.turn}`, className: "sg-search-idea-word sg-search-idea-out" }, ...ideaText(idea.before)),
+      h("span", { key: `in${idea.turn}`, className: "sg-search-idea-word" }, ...ideaText(idea.now)));
+  }
+
+  function SearchFeedChip({ feed }) {
+    const nameClass = feed.ml && !feed.open ? "sg-search-feed-name sg-ml-text" : "sg-search-feed-name";
+    return h(Badge, { variant: feed.open ? "primary" : "secondary", className: feed.ml ? "sg-search-feed sg-ml-chip" : "sg-search-feed" },
+      h("button", { type: "button", className: nameClass, title: feed.label, onClick: feed.onShow }, feed.label),
+      h("button", { type: "button", className: "sg-chip-remove", "aria-label": `Close ${feed.label}`, title: "Close", onClick: feed.onClose },
+        h(Icon, { icon: Solid.faXmark })));
+  }
+
   function SearchBox({ inputRef, feed, visual, saved, pictureOnly, selected, markerTitles, onPick, after }) {
     const client = useApolloClient();
     const [text, setText] = useState("");
@@ -4913,9 +4986,6 @@
     const sections = searchSections({ q, found, titles, saved, visual, lookups: !(visual && pictureOnly), selected });
     const options = sections.flatMap(([, list]) => list);
     const idea = useSearchIdeas(found, !text && !open, visual);
-    const ideaText = (value) => (value === ANYTHING
-      ? ["Search ", h("b", { key: "b", className: "sg-ml-text" }, "anything")]
-      : ["Try “", h("b", { key: "b" }, value), "”"]);
     useEffect(() => setHighlight(0), [q, options.length]);
 
     const pick = (option) => {
@@ -4926,15 +4996,19 @@
       setOpen(false);
       inputRef.current?.blur();
     };
-    const onKeyDown = (event) => {
-      if (event.key === "ArrowDown") setHighlight((index) => Math.min(options.length - 1, index + 1));
-      else if (event.key === "ArrowUp") setHighlight((index) => Math.max(0, index - 1));
-      else if (event.key === "Enter") pick(options[highlight]);
-      else if (event.key === "Escape") {
+    const keys = {
+      ArrowDown: () => setHighlight((index) => Math.min(options.length - 1, index + 1)),
+      ArrowUp: () => setHighlight((index) => Math.max(0, index - 1)),
+      Enter: () => pick(options[highlight]),
+      Escape: () => {
         setText("");
         setOpen(false);
         inputRef.current?.blur();
-      } else return;
+      },
+    };
+    const onKeyDown = (event) => {
+      if (!Object.hasOwn(keys, event.key)) return;
+      keys[event.key]();
       event.preventDefault();
     };
 
@@ -4944,16 +5018,9 @@
     const showMenu = open && (options.length > 0 || nothing);
     return h("div", { className: `sg-search sg-pill${text ? " sg-has-text" : ""}${feed ? " sg-has-feed" : ""}` },
       h(Icon, { icon: Solid.faMagnifyingGlass, className: "sg-search-icon" }),
-      feed && h(Badge, { variant: feed.open ? "primary" : "secondary", className: `sg-search-feed${feed.ml ? " sg-ml-chip" : ""}` },
-        h("button", { type: "button", className: `sg-search-feed-name${feed.ml && !feed.open ? " sg-ml-text" : ""}`, title: feed.label, onClick: feed.onShow }, feed.label),
-        h("button", { type: "button", className: "sg-chip-remove", "aria-label": `Close ${feed.label}`, title: "Close", onClick: feed.onClose },
-          h(Icon, { icon: Solid.faXmark }))),
+      feed && h(SearchFeedChip, { feed }),
       h("span", { className: "sg-search-field" },
-      !text && h("span", { className: "sg-search-idea", "aria-hidden": "true" },
-        idea.now === null ? "Search" : [
-          idea.before !== null && h("span", { key: `out${idea.turn}`, className: "sg-search-idea-word sg-search-idea-out" }, ...ideaText(idea.before)),
-          h("span", { key: `in${idea.turn}`, className: "sg-search-idea-word" }, ...ideaText(idea.now)),
-        ]),
+      !text && h(SearchIdea, { idea }),
       h("input", {
         ref: inputRef, type: "search", className: "sg-search-input", value: text,
         "aria-label": visual ? "Search anything" : "Search", autoComplete: "off",

@@ -17,8 +17,8 @@
   function steerTypes(types, steer) {
     const kinds = steer.filter((pick) => pick.group === "Kind");
     const wanted = kinds.filter((pick) => pick.way === "to").map((pick) => pick.kind);
-    const shunned = kinds.filter((pick) => pick.way === "away").map((pick) => pick.kind);
-    const kept = types.filter((type) => !shunned.includes(type) && (!wanted.length || wanted.includes(type)));
+    const shunned = new Set(kinds.filter((pick) => pick.way === "away").map((pick) => pick.kind));
+    const kept = types.filter((type) => !shunned.has(type) && (!wanted.length || wanted.includes(type)));
     return kept.length ? kept : types;
   }
 
@@ -87,9 +87,9 @@
         sections.map(([group, list]) => h("div", { key: group, className: "sg-drift-group" },
           h("div", { className: "sg-drift-group-name" }, group),
           h("div", { className: "sg-drift-choices" }, list.map((choice) => h("button", {
-            key: choice.key, type: "button", className: `sg-drift-choice${choice.way ? ` sg-${choice.way}` : ""}`,
+            key: choice.key, type: "button", className: choice.way ? `sg-drift-choice sg-${choice.way}` : "sg-drift-choice",
             "aria-pressed": String(Boolean(choice.way)),
-            title: choice.way === "to" ? `Towards ${choice.name}` : choice.way === "away" ? `Away from ${choice.name}` : choice.name,
+            title: { to: `Towards ${choice.name}`, away: `Away from ${choice.name}` }[choice.way] ?? choice.name,
             onClick: () => onSteer(turnSteer(steer, choice)),
           }, choice.way === "to" ? `→ ${choice.name}` : choice.name))))),
         h("div", { className: "sg-drift-foot" },

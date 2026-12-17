@@ -21,7 +21,8 @@
     const [base, hash] = url.split("#");
     const [path, query = ""] = base.split("?");
     const params = [...query.split("&").filter((param) => param && !param.startsWith("resolution=")), `resolution=${cap}`];
-    return `${path}?${params.join("&")}${hash ? `#${hash}` : ""}`;
+    const tail = hash ? "#" + hash : "";
+    return `${path}?${params.join("&")}${tail}`;
   };
   const sourceCache = new WeakMap();
   function sceneSources(scene, maxRes) {
@@ -56,7 +57,8 @@
   const withStart = (url, seconds) => {
     if (!seconds) return url;
     const [base, hash] = url.split("#");
-    return `${base}${base.includes("?") ? "&" : "?"}start=${Math.floor(seconds)}${hash ? `#${hash}` : ""}`;
+    const tail = hash ? "#" + hash : "";
+    return `${base}${base.includes("?") ? "&" : "?"}start=${Math.floor(seconds)}${tail}`;
   };
 
   function playbackOf(post, useScene, toEnd, sourceIndex, maxRes, resumeAt = null) {

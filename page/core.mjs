@@ -385,6 +385,8 @@
     return { track: ui.trackActivity !== false, minimumPercent: Number(ui.minimumPlayPercent) || 0 };
   }
 
+  const numberFormatOf = (prefs) => ({ notation: prefs.abbreviate ? "compact" : "standard", maximumFractionDigits: prefs.abbreviate ? 1 : 3 });
+
   function useStashPrefs() {
     const config = useStashConfiguration().data?.configuration;
     const face = config?.interface || {};

@@ -286,31 +286,36 @@
     return item.ml ? h(React.Fragment, null, title, " ", h(MlBadge)) : title;
   }
 
+  const rowClass = (item) => [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off", item.dragging && "sg-dragging"].filter(Boolean).join(" ");
+  const rowChildren = (item) => (item.kind === "chips"
+    ? item.items.map(([key, label, fallback, inverted = false, locked = false]) => ({ key, label, kind: "switch", fallback, inverted, locked, sub: item.sub ? 2 : true, off: item.off }))
+    : item.children);
+
+  function SettingsGroupRow({ item, children, top, settings, onSave, searching }) {
+    const Setting = component("Setting");
+    const rows = item.key === "showOnPosts"
+      ? h(OrderedRows, { children, settings, onSave, searching })
+      : h(GroupList, null, children.map((child) => h(SettingsRow, { key: child.key, item: child, settings, onSave, searching })));
+    if (!Setting || !Collapse) return h(React.Fragment, null, h(SettingsRow, { item: { ...item, kind: "row", children: null, render: () => top }, settings, onSave }), rows);
+    return h(SettingsGroup, {
+      key: searching ? "open" : "shut", id: `sg-row-${item.key}`, className: rowClass(item), heading: rowHeading(item), label: item.label, hint: rowHint(item), top, open: searching,
+    }, rows);
+  }
+
   function SettingsRow({ item, settings, onSave, searching }) {
     const Setting = component("Setting");
     const hint = rowHint(item);
     const heading = rowHeading(item);
-    const className = [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off", item.dragging && "sg-dragging"].filter(Boolean).join(" ");
+    const className = rowClass(item);
     const checked = item.locked || ((settings[item.key] ?? item.fallback) === true) !== Boolean(item.inverted);
     const flip = (value) => onSave({ [item.key]: value !== Boolean(item.inverted) });
     const control = () => h("fieldset", { className: "sg-settings-control", disabled: item.off || item.locked, onClick: (event) => event.stopPropagation() }, item.kind === "switch"
       ? h(Form.Check, { id: `sg-setting-${item.key}`, type: "switch", checked, onChange: (event) => flip(event.target.checked) })
       : item.render());
-    const children = item.kind === "chips"
-      ? item.items.map(([key, label, fallback, inverted = false, locked = false]) => ({ key, label, kind: "switch", fallback, inverted, locked, sub: item.sub ? 2 : true, off: item.off }))
-      : item.children;
-    if (children?.length) {
-      const rows = item.key === "showOnPosts"
-        ? h(OrderedRows, { children, settings, onSave, searching })
-        : h(GroupList, null, children.map((child) => h(SettingsRow, { key: child.key, item: child, settings, onSave, searching })));
-      const top = item.kind === "chips" ? null : control();
-      return Setting && Collapse
-        ? h(SettingsGroup, { key: searching ? "open" : "shut", id: `sg-row-${item.key}`, className, heading, label: item.label, hint, top, open: searching }, rows)
-        : h(React.Fragment, null, h(SettingsRow, { item: { ...item, kind: "row", children: null, render: () => top }, settings, onSave }), rows);
-    }
-    return Setting
-      ? h(Setting, { id: `sg-row-${item.key}`, className, heading, subHeading: hint || undefined }, controlSlot(control()))
-      : h("div", { className: `setting ${className}` }, h("div", null, h("h3", null, heading), hint && h("div", { className: "sub-heading" }, hint)), h("div", null, controlSlot(control())));
+    const children = rowChildren(item);
+    if (children?.length) return h(SettingsGroupRow, { item, children, top: item.kind === "chips" ? null : control(), settings, onSave, searching });
+    if (Setting) return h(Setting, { id: `sg-row-${item.key}`, className, heading, subHeading: hint || undefined }, controlSlot(control()));
+    return h("div", { className: `setting ${className}` }, h("div", null, h("h3", null, heading), hint && h("div", { className: "sub-heading" }, hint)), h("div", null, controlSlot(control())));
   }
 
   // The post buttons' rows, dragged by their grip (or moved with the arrow keys) into the order the post shows them.
@@ -401,7 +406,11 @@
     const [current, setCurrent] = useState(() => (sections.some(([name]) => name === lastSection) ? lastSection : sections[0][0]));
     const [search, setSearch] = useState("");
     const query = search.trim().toLowerCase();
-    const show = (name) => { if (name !== SHORTCUTS) lastSection = name; setCurrent(name); setSearch(""); };
+    const show = (name) => {
+      if (name !== SHORTCUTS) lastSection = name;
+      setCurrent(name);
+      setSearch("");
+    };
     const open = (name) => { show(name); if (section) onSection(name); };
     useEffect(() => { if (section) show(section); }, [section]);
     const hit = (item) => !query || matches(item, query);
