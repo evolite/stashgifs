@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.10.0","items":["Auto-scroll can drift: after a post you watch through, it goes on to posts like it. Tap the Drifting chip to steer it","A UI size slider, and drag to reorder the post buttons","Settings are reorganised, with an Interface tab, clearer names and a shorter tour","Bigger performer faces; More like this is gone, now that drift finds look-alikes"]};
+  const WHATS_NEW = {"version":"11.11.0","items":["StashNet no longer shows as missing for half an hour after it was updating or busy for a moment","Settings has a Check again button to ask StashNet straight away"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;

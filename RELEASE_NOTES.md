@@ -11,6 +11,22 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.11.0] - 2026-12-17
+
+### Highlights
+
+- StashNet no longer shows as missing for half an hour after it was updating or busy for a moment
+- Settings has a Check again button to ask StashNet straight away
+
+### Features
+
+- Settings → Check again asks StashNet straight away
+- Drift follows the auto-scroll setting instead of a 10-second rule
+
+### Bug Fixes
+
+- A StashNet that didn't answer once (while updating or reloading) is asked again after 15 seconds instead of being shown as missing for 30 minutes
+
 ## [11.10.0] - 2026-12-17
 
 ### Highlights
