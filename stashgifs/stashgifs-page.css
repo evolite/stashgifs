@@ -1165,7 +1165,7 @@ body.sg-reel-full {
   width: 3rem;
   height: 3rem;
 }
-.sg-settings-empty { max-width: 16rem; margin: 0; color: var(--sg-muted); font-size: 0.8rem; text-align: right; }
+.sg-settings-empty { margin: 0; padding: 1rem; color: var(--sg-muted); font-size: 0.85rem; text-align: center; }
 
 .sg-settings .sg-settings-slot .btn { white-space: nowrap; }
 
