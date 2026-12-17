@@ -1915,7 +1915,6 @@
   const LIKES_KEY = "stashgifs-foryou-likes";
   const LIKES_MAX = 200;
   const ECHO_SHARE = 0.3;
-  const DRIFT_NEXT = 2;
 
   function engagement(seconds, duration) {
     if (seconds < 1) return 0;
@@ -2547,34 +2546,15 @@
       }
     }, [feed, done, loadMl, loadPlain, loadSaved, performers, excluded]);
 
-    const liked = useCallback(async (post, score, activeKey) => {
+    const liked = useCallback(async (post) => {
       const current = state.current;
-      if (feed?.key !== "foryou" || !current?.hits) return;
-      if (score < 0) {
-        const away = new Set([post.key, post.drift].filter(Boolean));
-        current.echo = (current.echo || []).filter((hit) => !away.has(hit.from));
-        setItems((list) => {
-          const at = list.findIndex((item) => item.key === activeKey());
-          return list.filter((item, i) => i <= at || !away.has(item.drift));
-        });
-        return;
-      }
-      if (!post.similar) return;
+      if (feed?.key !== "foryou" || !current?.hits || !post.similar) return;
       const types = mlTypes(content);
       const answer = await askStashNet(client, { mode: "similar", item: post.similar, types, limit: 6, offset: 0 }).catch(() => null);
       if (state.current !== current) return;
-      const hits = (answer?.results || []).filter((hit) => types.includes(hit.type) && !current.shown.has(`${hit.type}:${hit.id}`)).map((hit) => ({ ...hit, from: post.key }));
-      const found = await byIds(hits.slice(0, DRIFT_NEXT)).catch(() => []);
-      if (state.current !== current) return;
-      const next = found.filter((item) => !current.shown.has(item.key) && !isExcluded(item, content)).map((item) => ({ ...item, drift: post.key }));
-      (current.echo ||= []).push(...hits.slice(DRIFT_NEXT));
-      if (next.length === 0) return;
-      for (const item of next) current.shown.add(item.key);
-      setItems((list) => {
-        const at = list.findIndex((item) => item.key === activeKey());
-        return at < 0 ? [...list, ...next] : [...list.slice(0, at + 1), ...next, ...list.slice(at + 1)];
-      });
-    }, [client, feed, content, byIds]);
+      const hits = (answer?.results || []).filter((hit) => types.includes(hit.type) && !current.shown.has(`${hit.type}:${hit.id}`));
+      (current.echo ||= []).push(...hits);
+    }, [client, feed, content]);
 
     return { items, loading, done, error, retry: () => setError(null), loadMore, liked, signature, restored: Boolean(restored) };
   }
@@ -2697,8 +2677,6 @@
     useEffect(() => { if (activePost?.seenKey && tracking) markSeen(activePost.seenKey); }, [activePost, tracking]);
     const likedRef = useRef(liked);
     likedRef.current = liked;
-    const activeRef = useRef(active);
-    activeRef.current = active;
     useEffect(() => {
       if (!activePost || !tracking) return undefined;
       const post = activePost;
@@ -2736,7 +2714,7 @@
         const well = watch.seconds >= 1 && watchedWell(watch.seconds, watch.duration, score);
         if (!score) return;
         if (well) noteLike(post);
-        likedRef.current(post, score, () => activeRef.current);
+        if (score > 0) likedRef.current(post);
       };
     }, [activePost?.key, tracking, minimumPercent]);
     const restoredScroll = useRef(restored ? kept.feed.scrollTop : 0);
@@ -2783,6 +2761,8 @@
       const at = list.findIndex((post) => post.key === activeRef.current);
       return new Set([...was].filter((key) => list.findIndex((post) => post.key === key) < at));
     }), [limit]);
+    const activeRef = useRef(active);
+    activeRef.current = active;
     const togglePause = useCallback(() => setPausedId((id) => (id === activeRef.current ? null : activeRef.current)), []);
     const setPaused = useCallback((key, on) => setPausedId((id) => (on ? key : (id === key ? null : id))), []);
 
