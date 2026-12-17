@@ -358,6 +358,12 @@
       else localStorage.setItem(LITE_KEY, next);
       setLite(next);
     }, []);
+    const [uiScale, setUiScale] = useState(savedUiScale);
+    const changeUiScale = useCallback((next) => {
+      if (next === 100) localStorage.removeItem(UI_SCALE_KEY);
+      else localStorage.setItem(UI_SCALE_KEY, String(next));
+      setUiScale(next);
+    }, []);
     const [autoScroll, setAutoScroll] = useState(() => back?.autoScroll ?? settings.reelAutoScroll === true);
     useEffect(() => { if (settingsLoaded && !back) setAutoScroll(settings.reelAutoScroll === true); }, [settingsLoaded]);
     useEffect(() => {
@@ -635,7 +641,6 @@
         names.forEach((name) => root.removeProperty(name));
       };
     }, []);
-    const uiScale = uiScaleOf(settings);
     useEffect(() => {
       applyUiScale(uiScale);
       return () => {
@@ -702,7 +707,7 @@
         : h("div", { className: "sg-reel-note" }, LoadingIndicator ? h(LoadingIndicator) : null),
       barReady && tourStep !== null && h(Tour, { steps: tour, index: tourStep, onIndex: moveTour }),
       showSettings && h(SettingsDialog, {
-        settings, onSave: saveSettings, hd, lite, onLite: changeLite, section: tourSection,
+        settings, onSave: saveSettings, hd, lite, onLite: changeLite, uiScale, onUiScale: changeUiScale, section: tourSection,
         onSection: (name) => setTourStep(tour.findIndex((step) => step.section === name)),
         onClose: () => (tourSection ? moveTour(null) : setSettingsOpen(false)),
         onTour: () => { setSettingsOpen(false); setTourStep(0); }, onHd: changeHd, stashNet, update,

@@ -99,7 +99,7 @@
           h(StashNetLink, { className: "sg-callout-action" }, stashNetMissing(net) ? "Get StashNet →" : "Open StashNet →"))));
   }
 
-  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, stashNet, rating, prefs }) {
+  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, uiScale, onUiScale, stashNet, rating, prefs }) {
     const on = (key, fallback) => (settings[key] ?? fallback) === true;
     const save = (key) => (value) => onSave({ [key]: value });
     const sw = (key, label, hint, fallback = false, extra = {}) => ({ key, label, hint, kind: "switch", fallback, ...extra });
@@ -217,8 +217,8 @@
       ]],
       ["Interface", [
         ["Size", [
-          row("uiScale", "UI size", "Sizes the post's buttons, its title, studio and performers, and the search bar. 0% hides them.",
-            () => h(RangeSetting, { value: uiScaleOf(settings), min: 0, max: 200, step: 10, suggested: [80, 120], label: "UI size", onDraft: applyUiScale, onCommit: save("uiScale") })),
+          row("uiScale", "UI size", "Sizes the post's buttons, its title, studio and performers, and the search bar. 0% hides them. Saved in this browser.",
+            () => h(RangeSetting, { value: uiScale, min: 0, max: 200, step: 10, suggested: [80, 120], label: "UI size", onDraft: applyUiScale, onCommit: onUiScale })),
         ]],
         ["Posts", [
           chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts. Drag the buttons to change their order.",

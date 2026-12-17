@@ -280,11 +280,12 @@
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
     "showOCountButton", "showMarkerButton", "showOpenButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
-    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset", "postButtonOrder", "uiScale"];
+    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset", "postButtonOrder"];
 
-  // UI size in percent: 0 hides the buttons, post info and search bar; 100 is normal.
-  const uiScaleOf = (settings) => {
-    const value = Number(settings.uiScale ?? 100);
+  // UI size in percent, saved in this browser: 0 hides the buttons, post info and search bar; 100 is normal.
+  const UI_SCALE_KEY = "stashgifs-page-ui-size";
+  const savedUiScale = () => {
+    const value = Number(localStorage.getItem(UI_SCALE_KEY) ?? 100);
     return Number.isFinite(value) ? Math.min(200, Math.max(0, value)) : 100;
   };
   const applyUiScale = (percent) => {
@@ -4323,7 +4324,7 @@
           h(StashNetLink, { className: "sg-callout-action" }, stashNetMissing(net) ? "Get StashNet →" : "Open StashNet →"))));
   }
 
-  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, stashNet, rating, prefs }) {
+  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, uiScale, onUiScale, stashNet, rating, prefs }) {
     const on = (key, fallback) => (settings[key] ?? fallback) === true;
     const save = (key) => (value) => onSave({ [key]: value });
     const sw = (key, label, hint, fallback = false, extra = {}) => ({ key, label, hint, kind: "switch", fallback, ...extra });
@@ -4441,8 +4442,8 @@
       ]],
       ["Interface", [
         ["Size", [
-          row("uiScale", "UI size", "Sizes the post's buttons, its title, studio and performers, and the search bar. 0% hides them.",
-            () => h(RangeSetting, { value: uiScaleOf(settings), min: 0, max: 200, step: 10, suggested: [80, 120], label: "UI size", onDraft: applyUiScale, onCommit: save("uiScale") })),
+          row("uiScale", "UI size", "Sizes the post's buttons, its title, studio and performers, and the search bar. 0% hides them. Saved in this browser.",
+            () => h(RangeSetting, { value: uiScale, min: 0, max: 200, step: 10, suggested: [80, 120], label: "UI size", onDraft: applyUiScale, onCommit: onUiScale })),
         ]],
         ["Posts", [
           chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts. Drag the buttons to change their order.",
@@ -5034,6 +5035,12 @@
       else localStorage.setItem(LITE_KEY, next);
       setLite(next);
     }, []);
+    const [uiScale, setUiScale] = useState(savedUiScale);
+    const changeUiScale = useCallback((next) => {
+      if (next === 100) localStorage.removeItem(UI_SCALE_KEY);
+      else localStorage.setItem(UI_SCALE_KEY, String(next));
+      setUiScale(next);
+    }, []);
     const [autoScroll, setAutoScroll] = useState(() => back?.autoScroll ?? settings.reelAutoScroll === true);
     useEffect(() => { if (settingsLoaded && !back) setAutoScroll(settings.reelAutoScroll === true); }, [settingsLoaded]);
     useEffect(() => {
@@ -5311,7 +5318,6 @@
         names.forEach((name) => root.removeProperty(name));
       };
     }, []);
-    const uiScale = uiScaleOf(settings);
     useEffect(() => {
       applyUiScale(uiScale);
       return () => {
@@ -5378,7 +5384,7 @@
         : h("div", { className: "sg-reel-note" }, LoadingIndicator ? h(LoadingIndicator) : null),
       barReady && tourStep !== null && h(Tour, { steps: tour, index: tourStep, onIndex: moveTour }),
       showSettings && h(SettingsDialog, {
-        settings, onSave: saveSettings, hd, lite, onLite: changeLite, section: tourSection,
+        settings, onSave: saveSettings, hd, lite, onLite: changeLite, uiScale, onUiScale: changeUiScale, section: tourSection,
         onSection: (name) => setTourStep(tour.findIndex((step) => step.section === name)),
         onClose: () => (tourSection ? moveTour(null) : setSettingsOpen(false)),
         onTour: () => { setSettingsOpen(false); setTourStep(0); }, onHd: changeHd, stashNet, update,

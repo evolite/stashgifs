@@ -53,7 +53,7 @@ function controlOf(item) {
 
 function pageSettings() {
   const sections = page.settingsSections({
-    settings: {}, onSave() {}, hd: true, onHd() {}, lite: 'auto', onLite() {}, stashNet: null, rating: {}, prefs: {},
+    settings: {}, onSave() {}, hd: true, onHd() {}, lite: 'auto', onLite() {}, uiScale: 100, onUiScale() {}, stashNet: null, rating: {}, prefs: {},
   });
   return sections.filter(([name]) => name !== 'Shortcuts').flatMap(([section, groups]) => groups.flatMap(([, items]) => items.flatMap((item) => (
     item.kind === 'chips'

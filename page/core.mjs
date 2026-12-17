@@ -278,11 +278,12 @@
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
     "showOCountButton", "showMarkerButton", "showOpenButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
-    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset", "postButtonOrder", "uiScale"];
+    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset", "postButtonOrder"];
 
-  // UI size in percent: 0 hides the buttons, post info and search bar; 100 is normal.
-  const uiScaleOf = (settings) => {
-    const value = Number(settings.uiScale ?? 100);
+  // UI size in percent, saved in this browser: 0 hides the buttons, post info and search bar; 100 is normal.
+  const UI_SCALE_KEY = "stashgifs-page-ui-size";
+  const savedUiScale = () => {
+    const value = Number(localStorage.getItem(UI_SCALE_KEY) ?? 100);
     return Number.isFinite(value) ? Math.min(200, Math.max(0, value)) : 100;
   };
   const applyUiScale = (percent) => {
