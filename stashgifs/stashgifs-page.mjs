@@ -738,15 +738,20 @@
   const similarTo = (client, item) => askCached(client, { mode: "similar", item, types: SIMILAR_TYPES, limit: SIMILAR_LIMIT, offset: 0 })
     .then((answer) => answer?.results || [], () => []);
 
-  const HEALTH_MS = 5 * 60 * 1000;
+  const HEALTH_MS = 30 * 60 * 1000;
   function useStashNet(client) {
-    const [caps, setCaps] = useState(() => readJSON(CAPS_KEY, null) ?? undefined);
+    const [caps, setCaps] = useState(() => {
+      const kept = readJSON(CAPS_KEY, null);
+      if (!kept) return undefined;
+      return Date.now() - (kept.checkedAt || 0) < HEALTH_MS ? { ...kept, fresh: true } : kept;
+    });
     useEffect(() => {
+      if (caps?.fresh) return undefined;
       let live = true;
       askCached(client, { mode: "health" }, HEALTH_MS)
         .then(readiness, () => readiness(null))
         .then((found) => {
-          localStorage.setItem(CAPS_KEY, JSON.stringify(found));
+          try { localStorage.setItem(CAPS_KEY, JSON.stringify({ ...found, checkedAt: Date.now() })); } catch { }
           if (live) setCaps({ ...found, fresh: true });
         });
       return () => { live = false; };
@@ -1099,14 +1104,10 @@
   const ON_SCREEN_SURE = 0.9;
   const onScreenScore = (score) => (score >= 0.6 ? 0.99 : Math.max(score, ON_SCREEN_SURE));
   const LOOK_AGAIN_MS = 3000;
-  const AUTO_FIRST = 500;
   const AUTO_GAP = 2000;
   const TYPE_AHEAD = 2000;
-  const PACES = {
-    once: { grow: 1, stop: AUTO_FIRST },
-    relaxed: { grow: 2, stop: 30_000 },
-    aggressive: { grow: 1, stop: 60_000 },
-  };
+  const CHECKS = { once: [500], twice: [500, 2500] };
+  const nothingFound = new Set();
   const QUIET_AFTER_CLOSE = 30_000;
 
   function captureFrame(root) {
@@ -1785,14 +1786,14 @@
       }
     };
     useEffect(() => {
-      if (!faces?.auto || !active || held) return undefined;
+      if (!faces?.auto || !active || held || nothingFound.has(post.key)) return undefined;
       let live = true;
       let busy = false;
       let played = 0;
-      let next = AUTO_FIRST;
-      let gap = AUTO_GAP;
+      let round = 0;
+      let found = false;
       let checkedStill = false;
-      const pace = PACES[faces.pace] || PACES.relaxed;
+      const times = CHECKS[faces.pace] || CHECKS.twice;
       const step = 250;
       let shown = null;
       const show = (on) => {
@@ -1806,26 +1807,29 @@
         const playing = Boolean(element && !element.paused && element.readyState >= 2);
         if (hasPlayback ? !playing : checkedStill) return;
         played += step;
-        show(busy || (next <= pace.stop && next - played <= TYPE_AHEAD));
-        if (played < next || busy) return;
-        if (played > pace.stop) {
+        const next = times[round];
+        show(busy || (next !== undefined && next - played <= TYPE_AHEAD));
+        if (busy) return;
+        if (next === undefined) {
           clearInterval(timer);
           show(false);
+          if (!found) nothingFound.add(post.key);
           return;
         }
-        next = played + gap;
-        gap *= pace.grow;
+        if (played < next) return;
+        round += 1;
         if (askingRef.current || editingRef.current || Date.now() < quietUntil.current) return;
         if (!hasPlayback) checkedStill = true;
         busy = true;
         try {
-          const found = await autoFaces(client, box.current, excludedFaces(), faceItemOf(post, element, playbackRef.current), peopleRef.current, faces);
-          if (!live || !found?.length || askingRef.current) return;
+          const faceList = await autoFaces(client, box.current, excludedFaces(), faceItemOf(post, element, playbackRef.current), peopleRef.current, faces);
+          if (!live || !faceList?.length || askingRef.current) return;
+          found = true;
           if (element && !element.paused) {
             autoPaused.current = true;
             onSetPaused(post.key, true);
           }
-          setAsking({ load: () => Promise.resolve(fresh(found)), auto: true });
+          setAsking({ load: () => Promise.resolve(fresh(faceList)), auto: true });
         } catch (error) {
           console.debug("ML auto check failed", error);
         } finally {
@@ -4335,8 +4339,8 @@
           row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the ? after the performers. Auto: it also looks by itself while a post plays.",
             () => select(!on("aiPerformerSuggestions") ? "off" : on("aiAutoSuggestions") ? "auto" : "ask", [["off", "Off"], ["ask", "When I ask"], ["auto", "Auto"]],
               (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), ml("faces")),
-          row("aiCheckPace", "Check frequency", "Once looks when a post starts. Relaxed looks again less and less often for 30 seconds. Aggressive looks every 2 seconds for a minute.",
-            () => select(["once", "relaxed", "aggressive"].includes(settings.aiCheckPace) ? settings.aiCheckPace : "relaxed", [["once", "Once"], ["relaxed", "Relaxed"], ["aggressive", "Aggressive"]],
+          row("aiCheckPace", "Check frequency", "Once looks half a second into a post. Twice looks again 2 seconds later. A post where nothing was found isn't checked again until you reload the page.",
+            () => select(settings.aiCheckPace === "once" ? "once" : "twice", [["once", "Once"], ["twice", "Twice"]],
               (value) => onSave({ aiCheckPace: value }), "Check frequency"), ml("faces", { sub: true, when: on("aiPerformerSuggestions") && on("aiAutoSuggestions") })),
           row("aiAutoThreshold", "Match confidence", "Lower finds more but is wrong more often.",
             () => h(RangeSetting, { value: Math.min(95, Math.max(25, Number(settings.aiAutoThreshold) || 40)), min: 25, max: 95, step: 5, suggested: [40, 60], label: "Match confidence", onCommit: save("aiAutoThreshold") }),

@@ -74,15 +74,20 @@
   const similarTo = (client, item) => askCached(client, { mode: "similar", item, types: SIMILAR_TYPES, limit: SIMILAR_LIMIT, offset: 0 })
     .then((answer) => answer?.results || [], () => []);
 
-  const HEALTH_MS = 5 * 60 * 1000;
+  const HEALTH_MS = 30 * 60 * 1000;
   function useStashNet(client) {
-    const [caps, setCaps] = useState(() => readJSON(CAPS_KEY, null) ?? undefined);
+    const [caps, setCaps] = useState(() => {
+      const kept = readJSON(CAPS_KEY, null);
+      if (!kept) return undefined;
+      return Date.now() - (kept.checkedAt || 0) < HEALTH_MS ? { ...kept, fresh: true } : kept;
+    });
     useEffect(() => {
+      if (caps?.fresh) return undefined;
       let live = true;
       askCached(client, { mode: "health" }, HEALTH_MS)
         .then(readiness, () => readiness(null))
         .then((found) => {
-          localStorage.setItem(CAPS_KEY, JSON.stringify(found));
+          try { localStorage.setItem(CAPS_KEY, JSON.stringify({ ...found, checkedAt: Date.now() })); } catch { }
           if (live) setCaps({ ...found, fresh: true });
         });
       return () => { live = false; };
