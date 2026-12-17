@@ -4637,6 +4637,20 @@
     return sections;
   }
 
+  function useSearchIdeas(found, idle) {
+    const [ideas, setIdeas] = useState([]);
+    const [turn, setTurn] = useState(0);
+    useEffect(() => {
+      if (found.text === "") setIdeas([...found.tags, ...found.performers].map((item) => item.name));
+    }, [found]);
+    useEffect(() => {
+      if (!idle || ideas.length < 2) return undefined;
+      const timer = setInterval(() => { if (!document.hidden) setTurn((value) => value + 1); }, 3500);
+      return () => clearInterval(timer);
+    }, [idle, ideas.length]);
+    return ideas.length ? `Try “${ideas[turn % ideas.length]}”` : "Search";
+  }
+
   function SearchBox({ inputRef, feed, visual, saved, pictureOnly, selected, markerTitles, onPick }) {
     const client = useApolloClient();
     const [text, setText] = useState("");
@@ -4647,6 +4661,7 @@
     const q = text.trim();
     const sections = searchSections({ q, found, titles, saved, visual, lookups: !(visual && pictureOnly), selected });
     const options = sections.flatMap(([, list]) => list);
+    const idea = useSearchIdeas(found, !text && !open);
     useEffect(() => setHighlight(0), [q, options.length]);
 
     const pick = (option) => {
@@ -4681,7 +4696,7 @@
           h(Icon, { icon: Solid.faXmark }))),
       h("input", {
         ref: inputRef, type: "search", className: "sg-search-input", value: text,
-        "aria-label": visual ? "Search anything" : "Search", autoComplete: "off",
+        "aria-label": visual ? "Search anything" : "Search", autoComplete: "off", placeholder: idea,
         role: "combobox", "aria-expanded": String(showMenu), "aria-controls": listId, "aria-autocomplete": "list",
         "aria-activedescendant": showMenu ? `${listId}-${highlight}` : undefined,
         onChange: (event) => { setText(event.target.value); setOpen(true); },

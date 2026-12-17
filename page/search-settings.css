@@ -82,6 +82,12 @@
 .sg-search-feed .sg-chip-remove { margin: 0; color: inherit; opacity: 0.75; }
 .sg-search-feed .sg-chip-remove:is(:hover, :focus-visible) { opacity: 1; }
 
+.sg-search .sg-search-input::placeholder {
+  color: var(--sg-on-video-soft);
+  opacity: 1;
+  text-overflow: ellipsis;
+}
+
 .sg-search-input::-webkit-search-decoration {
   -webkit-appearance: none;
 }
