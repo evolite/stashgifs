@@ -316,7 +316,7 @@
               onMouseEnter: () => setHighlight(mine), onClick: () => pick(option),
             },
             option.image
-              ? h("img", { className: "sg-search-thumb", src: option.image, alt: "" })
+              ? h("img", { className: option.kind === "performer" ? "sg-search-thumb sg-performer-photo" : "sg-search-thumb", src: option.image, alt: "" })
               : h(Icon, { icon: option.icon, className: "sg-search-item-icon" }),
             h("span", { className: option.kind === "find" ? "sg-ml-text" : undefined }, option.label),
             option.on && h(Icon, { icon: Solid.faCheck, className: "sg-search-check" }));

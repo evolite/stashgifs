@@ -344,16 +344,16 @@
 
   function GalleryPicture({ picture, placeholder, loaded, onLoaded, contain, name, empty }) {
     if (picture) {
-      const photoClass = ["sg-gallery-photo", contain && "sg-contain", loaded === picture && "sg-ready"].filter(Boolean).join(" ");
+      const photoClass = ["sg-gallery-photo", "sg-performer-photo", contain && "sg-contain", loaded === picture && "sg-ready"].filter(Boolean).join(" ");
       return [
-        placeholder && loaded !== picture && h("img", { key: "placeholder", src: placeholder, alt: "", className: "sg-gallery-placeholder", draggable: false }),
+        placeholder && loaded !== picture && h("img", { key: "placeholder", src: placeholder, alt: "", className: "sg-gallery-placeholder sg-performer-photo", draggable: false }),
         h("img", {
           key: picture, src: picture, alt: name || "", draggable: false, className: photoClass,
           onLoad: () => onLoaded(picture), onError: () => onLoaded(picture),
         }),
       ];
     }
-    if (placeholder) return h("img", { src: placeholder, alt: "", className: "sg-gallery-placeholder", draggable: false });
+    if (placeholder) return h("img", { src: placeholder, alt: "", className: "sg-gallery-placeholder sg-performer-photo", draggable: false });
     return h("span", { className: empty ? "sg-gallery-letter sg-empty" : "sg-gallery-letter" }, (name || "?").charAt(0).toUpperCase(),
       empty && h("span", { className: "sg-gallery-none" }, "No photo"));
   }

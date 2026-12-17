@@ -116,7 +116,7 @@
     return h("span", { className: "sg-face" },
       h("span", { className: `sg-face-initial sg-drop-media${showPhoto ? "" : " sg-ready"}`, "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
       showPhoto && h("img", {
-        className: `sg-performer-image sg-drop-media${status ? " sg-ready" : ""}`, src: photo, alt: "", fetchpriority: dropped ? "auto" : "low",
+        className: `sg-performer-image sg-performer-photo sg-drop-media${status ? " sg-ready" : ""}`, src: photo, alt: "", fetchpriority: dropped ? "auto" : "low",
         onLoad: () => {
           keepFace(photo);
           setDone({ src: photo, kind: "ready" });

@@ -153,6 +153,8 @@
   transition: opacity 0.25s ease;
 }
 .sg-performer-image.sg-ready { opacity: 1; }
+/* performer photos with a transparent or empty background (cut-outs, Stash's default silhouette) sit on the theme surface, never on the video */
+.sg-performer-photo { background: var(--sg-surface); }
 .sg-face:has(> .sg-performer-image.sg-ready) > .sg-face-initial { visibility: hidden; transition: visibility 0s 0.25s; }
 @media (prefers-reduced-motion: reduce) {
   .sg-performer-image,
@@ -192,7 +194,8 @@
   width: var(--sg-face);
   height: var(--sg-face);
   border-radius: 50%;
-  background: var(--sg-track);
+  background: var(--sg-surface);
+  color: var(--sg-text);
   font-size: calc(var(--sg-face) * 0.4);
   font-weight: 600;
 }

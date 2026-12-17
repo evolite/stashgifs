@@ -1523,16 +1523,16 @@
 
   function GalleryPicture({ picture, placeholder, loaded, onLoaded, contain, name, empty }) {
     if (picture) {
-      const photoClass = ["sg-gallery-photo", contain && "sg-contain", loaded === picture && "sg-ready"].filter(Boolean).join(" ");
+      const photoClass = ["sg-gallery-photo", "sg-performer-photo", contain && "sg-contain", loaded === picture && "sg-ready"].filter(Boolean).join(" ");
       return [
-        placeholder && loaded !== picture && h("img", { key: "placeholder", src: placeholder, alt: "", className: "sg-gallery-placeholder", draggable: false }),
+        placeholder && loaded !== picture && h("img", { key: "placeholder", src: placeholder, alt: "", className: "sg-gallery-placeholder sg-performer-photo", draggable: false }),
         h("img", {
           key: picture, src: picture, alt: name || "", draggable: false, className: photoClass,
           onLoad: () => onLoaded(picture), onError: () => onLoaded(picture),
         }),
       ];
     }
-    if (placeholder) return h("img", { src: placeholder, alt: "", className: "sg-gallery-placeholder", draggable: false });
+    if (placeholder) return h("img", { src: placeholder, alt: "", className: "sg-gallery-placeholder sg-performer-photo", draggable: false });
     return h("span", { className: empty ? "sg-gallery-letter sg-empty" : "sg-gallery-letter" }, (name || "?").charAt(0).toUpperCase(),
       empty && h("span", { className: "sg-gallery-none" }, "No photo"));
   }
@@ -3378,7 +3378,7 @@
     return h("span", { className: "sg-face" },
       h("span", { className: `sg-face-initial sg-drop-media${showPhoto ? "" : " sg-ready"}`, "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
       showPhoto && h("img", {
-        className: `sg-performer-image sg-drop-media${status ? " sg-ready" : ""}`, src: photo, alt: "", fetchpriority: dropped ? "auto" : "low",
+        className: `sg-performer-image sg-performer-photo sg-drop-media${status ? " sg-ready" : ""}`, src: photo, alt: "", fetchpriority: dropped ? "auto" : "low",
         onLoad: () => {
           keepFace(photo);
           setDone({ src: photo, kind: "ready" });
@@ -3694,7 +3694,7 @@
     if (!asking?.later || !suggested?.image_url) return null;
     const label = `Is this ${suggested.name}? Click to answer`;
     return h("button", { type: "button", className: "sg-faces-mini sg-glass", onClick, title: label, "aria-label": label },
-      h("img", { src: suggested.image_url, alt: "" }));
+      h("img", { className: "sg-performer-photo", src: suggested.image_url, alt: "" }));
   }
 
   function Progress({ show, onClick, onPointerDown, onPointerMove, fill }) {
@@ -5275,7 +5275,7 @@
               onMouseEnter: () => setHighlight(mine), onClick: () => pick(option),
             },
             option.image
-              ? h("img", { className: "sg-search-thumb", src: option.image, alt: "" })
+              ? h("img", { className: option.kind === "performer" ? "sg-search-thumb sg-performer-photo" : "sg-search-thumb", src: option.image, alt: "" })
               : h(Icon, { icon: option.icon, className: "sg-search-item-icon" }),
             h("span", { className: option.kind === "find" ? "sg-ml-text" : undefined }, option.label),
             option.on && h(Icon, { icon: Solid.faCheck, className: "sg-search-check" }));

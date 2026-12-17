@@ -75,7 +75,7 @@
     if (!asking?.later || !suggested?.image_url) return null;
     const label = `Is this ${suggested.name}? Click to answer`;
     return h("button", { type: "button", className: "sg-faces-mini sg-glass", onClick, title: label, "aria-label": label },
-      h("img", { src: suggested.image_url, alt: "" }));
+      h("img", { className: "sg-performer-photo", src: suggested.image_url, alt: "" }));
   }
 
   function Progress({ show, onClick, onPointerDown, onPointerMove, fill }) {
