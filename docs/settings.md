@@ -28,9 +28,9 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 | — Tags | Shorts must have at least one of these tags. | None |
 | — Max length (seconds) | Videos up to this length count as Shorts; longer ones go to Random clips and Scene previews (1–600). | 120 |
 | Images | Images, GIFs and image videos. | On |
-| — File types | Comma-separated, e.g. `jpg, png, gif, mp4`. Blank or "all" shows every type. | All |
+| — File types | Comma-separated, e.g. `jpg, png, gif, mp4`. Blank or "all" shows every type. | jpg, png, gif, mp4, m4v |
 | — Source | Anywhere, or Galleries only. | Anywhere |
-| — Galleries | With Galleries only: the galleries to take images from. Blank allows any gallery. | Any |
+| — Galleries | With Galleries only: the galleries to take images from. Blank allows any gallery. | Any gallery |
 | Random clips | Long scenes from a random spot. Tag filters and search do not apply. | Off |
 | — Clips from scenes with markers | Also takes random clips from scenes that have markers. Off: those scenes only show through their markers. | Off |
 | — Clip length (seconds) | How long each random clip plays (1–600). | 20 |
