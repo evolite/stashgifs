@@ -11,6 +11,39 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.10.0] - 2026-12-17
+
+### Highlights
+
+- Auto-scroll can drift: after a post you watch through, it goes on to posts like it. Tap the Drifting chip to steer it
+- A UI size slider, and drag to reorder the post buttons
+- Settings are reorganised, with an Interface tab, clearer names and a shorter tour
+- Bigger performer faces; More like this is gone, now that drift finds look-alikes
+
+### Features
+
+- Auto-scroll drifts (Settings → General, needs StashNet): after a post watched to the end for 10 seconds, auto-scroll goes on to posts like it until you scroll yourself
+- While it drifts, a Drifting chip in the search bar steers it by the post's performers, tags, studio and kind
+- UI size slider in Settings → Interface, saved in each browser: sizes the post buttons, the post info and the search bar, and 0% hides them
+- Drag the post buttons in Show on posts to change their order
+- Performer faces are bigger (64 px, 48 on phones), and Who's this? types its question before guessing
+- The empty search box suggests tags and performers to try; with StashNet it says Search anything
+- When search or the settings search finds nothing, a link asks for it on GitHub
+- Settings: Display is called Interface and sits before Filters & search; Suggest tags and studios are two switches; Match confidence is a slider; Video quality and Sound sit under General
+- New post defaults: rating, O-count and open in Stash on; title, studio, views, bookmark and make a marker off
+- The tour is one line per step and lists only the buttons that are on
+- The More like this button and its S key are gone
+
+### Bug Fixes
+
+- A manual scroll no longer lands on a drift look-alike
+- Watch history no longer saves a resume point, so a scene doesn't jump to where you left the feed when you open it in Stash
+- Search by picture only still finds performers by name
+- UI size keeps the buttons and post info beside portrait videos
+- Phones and tablets no longer show keyboard shortcuts
+- Stash's deprecated GraphQL fields are no longer used
+- Fewer StashNet calls: one look-alike search per post, shared by drift and For you
+
 ## [11.9.0] - 2026-12-16
 
 ### Highlights

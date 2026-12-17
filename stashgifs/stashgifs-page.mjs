@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.9.0","items":["Performers show as a stack of faces, ending in a ? that asks Who's this?","One pen before the tags edits a post's performers and tags","On desktop the buttons sit beside the video, and the sound button is in the top bar","Version, tour, StashNet and Report an issue sit in the settings top bar"]};
+  const WHATS_NEW = {"version":"11.10.0","items":["Auto-scroll can drift: after a post you watch through, it goes on to posts like it. Tap the Drifting chip to steer it","A UI size slider, and drag to reorder the post buttons","Settings are reorganised, with an Interface tab, clearer names and a shorter tour","Bigger performer faces; More like this is gone, now that drift finds look-alikes"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
