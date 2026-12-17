@@ -316,7 +316,9 @@
   function OrderedRows({ children, settings, onSave, searching }) {
     const keys = POST_BUTTONS.map(([key]) => key);
     const saved = orderOf(settings.postButtonOrder, keys);
-    const [drag, setDrag] = useState(null);
+    const [drag, setDragState] = useState(null);
+    const dragging = useRef(null);
+    const setDrag = (next) => { dragging.current = next; setDragState(next); };
     const order = drag?.order ?? saved;
     const move = (list, key, to) => {
       const rest = list.filter((other) => other !== key);
@@ -332,12 +334,14 @@
         setDrag({ key, order: saved });
       },
       onPointerMove: (event) => {
-        if (drag?.key !== key) return;
+        const now = dragging.current;
+        if (now?.key !== key) return;
         const over = document.elementFromPoint(event.clientX, event.clientY)?.closest("[id^='sg-row-']")?.id.slice("sg-row-".length);
-        if (over && over !== key && drag.order.includes(over)) setDrag({ key, order: move(drag.order, key, drag.order.indexOf(over)) });
+        if (over && over !== key && now.order.includes(over)) setDrag({ key, order: move(now.order, key, now.order.indexOf(over)) });
       },
       onPointerUp: () => {
-        if (drag?.key === key && drag.order.join() !== saved.join()) onSave({ postButtonOrder: drag.order });
+        const now = dragging.current;
+        if (now?.key === key && now.order.join() !== saved.join()) onSave({ postButtonOrder: now.order });
         setDrag(null);
       },
       onPointerCancel: () => setDrag(null),
