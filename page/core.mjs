@@ -291,7 +291,7 @@
       rating: settings.showRatingButton !== false,
       views: settings.showViewCountBadge === true,
       age: settings.showProductionAge === true,
-      title: settings.showSceneTitle === true,
+      title: settings.showSceneTitle !== false,
       markerTitles: settings.searchMarkersByName === true,
       tagSuggest: settings.aiTagSuggestions === true,
       studioSuggest: settings.aiStudioSuggestions === true,
