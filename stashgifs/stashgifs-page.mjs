@@ -4161,19 +4161,19 @@
     return [
       ["General", [
         ["Page", [
-          row("fullScreenStart", "Open", "Switch any time with the , key.",
-            () => select(fullScreenMode(settings), [["full", "Full screen"], ["normal", "With Stash's menu"], ["remember", "As I left it"]], save("fullScreenStart"), "Open")),
-          row("fullScreenPhone", "Open on phones", "Phones have little room for Stash's menu.",
-            () => select(settings.fullScreenPhone ?? "full", [["full", "Full screen"], ["same", "Same as above"]], save("fullScreenPhone"), "Open on phones")),
+          row("fullScreenStart", "Start in", "Switch any time with the , key.",
+            () => select(fullScreenMode(settings), [["full", "Full screen"], ["normal", "Stash's page"], ["remember", "Last used"]], save("fullScreenStart"), "Start in")),
+          row("fullScreenPhone", "Start in on phones", "Phones have little room for Stash's menu.",
+            () => select(settings.fullScreenPhone ?? "full", [["full", "Full screen"], ["same", "Same as desktop"]], save("fullScreenPhone"), "Start in on phones")),
           row("liteMode", "Lite mode", "Fewer effects for slow devices. Saved in this browser.",
-            () => select(lite, [["auto", "Automatic"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
+            () => select(lite, [["auto", "Auto"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
         ["Video", [
           row("videoQuality", "Video quality", "", () => select(hd ? String(Number(settings.maxResolution) || 0) : "preview",
-            [["preview", "Preview clips"], ["0", "Original"], ["2160", "HD up to 4K"], ["1080", "HD up to 1080p"], ["720", "HD up to 720p"], ["480", "HD up to 480p"]],
+            [["preview", "Preview (fastest)"], ["0", "Original"], ["2160", "Up to 4K"], ["1080", "Up to 1080p"], ["720", "Up to 720p"], ["480", "Up to 480p"]],
             (value) => { onHd(value !== "preview"); if (value !== "preview") onSave({ maxResolution: Number(value) }); }, "Video quality")),
-          row("startSound", "Sound at start", "Browsers may start muted until you click the page.",
-            () => select(soundMode(settings), [["muted", "Muted"], ["sound", "With sound"], ["remember", "As I left it"]], save("startSound"), "Sound at start")),
+          row("startSound", "Sound", "When the page opens. Browsers may keep it muted until you click the page.",
+            () => select(soundMode(settings), [["muted", "Muted"], ["sound", "On"], ["remember", "Last used"]], save("startSound"), "Sound")),
         ]],
         ["Stash", [
           sw("trackWatchHistory", "Watch history", "Saves what you watch to the scene in Stash, like Stash's own player.", true, { infoTitle: "What gets saved", info: [
@@ -4189,28 +4189,28 @@
       ["Content", [
         ["Types", [
           sw("includeMarkersInFeed", "Markers", "", true),
-          sw("playMarkersToEnd", "Play to scene end", "", false, { sub: true, when: on("includeMarkersInFeed", true) }),
+          sw("playMarkersToEnd", "Play to end of scene", "", false, { sub: true, when: on("includeMarkersInFeed", true) }),
           sw("includeShortForm", "Shorts", "", true),
-          row("shortFormFolder", "Shorts folder", "Shorts must be in this folder or have one of the Shorts tags.",
+          row("shortFormFolder", "Folder", "Shorts must be in this folder or have one of these tags.",
             () => h(TextSetting, { value: settings.shortFormFolder || "", placeholder: "/media/shorts", onCommit: (text) => onSave({ shortFormFolder: text.trim() }) }),
             { sub: true, when: on("includeShortForm", true) }),
-          row("shortFormTags", "Shorts tags", "", () => TagSelect && h(TagSelect, {
+          row("shortFormTags", "Tags", "", () => TagSelect && h(TagSelect, {
             isMulti: true, values: settings.shortFormTags || [], noSelectionString: "None", className: "sg-settings-picker",
             onSelect: (items) => onSave({ shortFormTags: items.map(({ id, name }) => ({ id, name })) }),
           }), { sub: true, when: on("includeShortForm", true) }),
-          number("shortFormMaxDuration", "Short video cutoff (seconds)", "Longer videos go to Random and Scene previews.", DEFAULT_SHORT_MAX, 1, 600, { sub: true, when: on("includeShortForm", true) }),
+          number("shortFormMaxDuration", "Max length (seconds)", "Longer videos go to Random clips and Scene previews.", DEFAULT_SHORT_MAX, 1, 600, { sub: true, when: on("includeShortForm", true) }),
           sw("includeImagesInFeed", "Images", "", true),
           row("enabledFileTypes", "File types", "Comma-separated. Blank shows every type and is fastest.",
             () => h(TextSetting, { value: formatFileTypes(settings.enabledFileTypes), placeholder: "jpg, png, gif, mp4", onCommit: (text) => onSave({ enabledFileTypes: parseFileTypes(text) }) }),
             { sub: true, when: on("includeImagesInFeed", true) }),
-          row("galleryIds", "Images from", "", () => h("div", { className: "sg-settings-stack" },
-            select(on("imagesInGalleryOnly") ? "galleries" : "anywhere", [["anywhere", "Anywhere"], ["galleries", "Galleries only"]], (value) => onSave({ imagesInGalleryOnly: value === "galleries" }), "Images from"),
+          row("galleryIds", "Source", "", () => h("div", { className: "sg-settings-stack" },
+            select(on("imagesInGalleryOnly") ? "galleries" : "anywhere", [["anywhere", "Anywhere"], ["galleries", "Galleries only"]], (value) => onSave({ imagesInGalleryOnly: value === "galleries" }), "Source"),
             on("imagesInGalleryOnly") && GalleryIDSelect && h(GalleryIDSelect, {
               isMulti: true, ids: (settings.galleryIds || []).map(String), noSelectionString: "Any gallery", className: "sg-settings-picker",
               onSelect: (items) => onSave({ galleryIds: items.map((item) => String(item.id)) }),
             })), { sub: true, when: on("includeImagesInFeed", true) }),
           sw("includeRandomInFeed", "Random clips", "Tag filters and search don't apply."),
-          sw("randomIncludeScenesWithMarkers", "Marked scenes too", "", false, { sub: true, when: on("includeRandomInFeed") }),
+          sw("randomIncludeScenesWithMarkers", "Include scenes with markers", "", false, { sub: true, when: on("includeRandomInFeed") }),
           number("randomSnippetDuration", "Clip length (seconds)", "", SNIPPET, 1, 600, { sub: true, when: on("includeRandomInFeed") }),
           sw("includeScenePreviews", "Scene previews", ""),
         ]],
@@ -4228,8 +4228,8 @@
           })),
         ]],
         ["Search", [
-          sw("searchMarkersByName", "Marker title search", ""),
-          sw("searchPictureOnly", "Search only by what's in the picture", "Skips looking up tags, performers, studios and saved filters: what you type, like \"red dress\", finds posts that look like it.", false, ml("search")),
+          sw("searchMarkersByName", "Search marker titles", ""),
+          sw("searchPictureOnly", "Search by picture only", "Skips looking up tags, performers, studios and saved filters: what you type, like \"red dress\", finds posts that look like it.", false, ml("search")),
         ]],
       ]],
       ["Display", [
@@ -4242,16 +4242,16 @@
             [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
         ]],
         ["Suggestions", [
-          row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the empty circle after the performers. Automatically: it also looks by itself while a post plays.",
-            () => select(!on("aiPerformerSuggestions") ? "off" : on("aiAutoSuggestions") ? "auto" : "ask", [["off", "Off"], ["ask", "When I ask"], ["auto", "Automatically"]],
+          row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the ? after the performers. Auto: it also looks by itself while a post plays.",
+            () => select(!on("aiPerformerSuggestions") ? "off" : on("aiAutoSuggestions") ? "auto" : "ask", [["off", "Off"], ["ask", "When I ask"], ["auto", "Auto"]],
               (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), ml("faces")),
-          row("aiCheckPace", "How often it checks", "Once looks when a post starts. Relaxed looks again less and less often for 30 seconds. Aggressive looks every 2 seconds for a minute.",
+          row("aiCheckPace", "Check frequency", "Once looks when a post starts. Relaxed looks again less and less often for 30 seconds. Aggressive looks every 2 seconds for a minute.",
             () => select(["once", "relaxed", "aggressive"].includes(settings.aiCheckPace) ? settings.aiCheckPace : "relaxed", [["once", "Once"], ["relaxed", "Relaxed"], ["aggressive", "Aggressive"]],
-              (value) => onSave({ aiCheckPace: value }), "How often it checks"), ml("faces", { sub: true, off: !on("aiPerformerSuggestions") || !on("aiAutoSuggestions") })),
+              (value) => onSave({ aiCheckPace: value }), "Check frequency"), ml("faces", { sub: true, off: !on("aiPerformerSuggestions") || !on("aiAutoSuggestions") })),
           number("aiAutoThreshold", "Match confidence (%)", "Lower finds more but is wrong more often.", 40, 25, 95,
             ml("faces", { sub: true, off: !on("aiPerformerSuggestions") })),
-          sw("aiTagSuggestions", "Suggest tags and studios while playing", "Tags that fit what's on screen type out after the post's tags, and a studio a watermark names shows next to the studio. Click one to add it.", false, ml("search")),
-          sw("aiAutoStudio", "Set the studio automatically", "From a watermark only. Replaces host studios like RedGifs.", false, ml(null, { sub: true, off: !on("aiTagSuggestions") })),
+          sw("aiTagSuggestions", "Suggest tags and studios", "Tags that fit what's on screen type out after the post's tags, and a studio a watermark names shows next to the studio. Click one to add it.", false, ml("search")),
+          sw("aiAutoStudio", "Auto-set studio", "From a watermark only. Replaces host studios like RedGifs.", false, ml(null, { sub: true, off: !on("aiTagSuggestions") })),
         ]],
       ], h(ThemeNote)],
       ["Advanced", [
