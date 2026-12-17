@@ -4354,6 +4354,7 @@
   const usePlugins = api.GQL?.usePluginsQuery ?? (() => ({}));
 
   const ICON_LINK = "btn btn-secondary minimal sg-icon-button";
+  const mlFirst = (list, isMl) => [...list.filter(isMl), ...list.filter((entry) => !isMl(entry))];
 
   function SettingsDialog(props) {
     const { settings, onSave, onClose, section, onSection, onTour, update } = props;
@@ -4376,7 +4377,8 @@
       return out;
     }, []);
     const shown = (query ? sections : sections.filter(([name]) => name === current))
-      .map(([name, groups, note]) => [name, groups.map(([title, items]) => [title, nest(items).filter(visible).map((item) => ({ ...item, children: shownChildren(item) }))])
+      .map(([name, groups, note]) => [name, mlFirst(groups, ([, items]) => items.every((item) => item.ml))
+        .map(([title, items]) => [title, mlFirst(nest(items), (item) => item.ml).filter(visible).map((item) => ({ ...item, children: shownChildren(item) }))])
         .filter(([, items]) => items.length > 0), note])
       .filter(([, groups]) => groups.length > 0);
     return h(Modal, { show: true, onHide: onClose, size: "xl", scrollable: true, enforceFocus: !section, restoreFocusOptions: { preventScroll: true }, className: section ? "sg-settings sg-settings-touring" : "sg-settings" },

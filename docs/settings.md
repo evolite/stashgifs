@@ -17,6 +17,14 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 
 ## Content
 
+### For you
+
+| Setting | What it does | Default |
+|---|---|---|
+| For you mix (StashNet) | What each page of For you is made of: **Your taste**, **Not seen lately** (your taste, never watched or not in a while) and **Surprise** (anything from your library). Pick Familiar (80 / 10 / 10), Balanced (60 / 20 / 20) or Explore (40 / 30 / 30), or Custom to set Not seen lately and Surprise yourself (0–50 each). | Balanced |
+
+### Types
+
 | Setting | What it does | Default |
 |---|---|---|
 | Markers | Scene marker clips. | On |
@@ -33,12 +41,6 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 | — Clip length (seconds) | How long each random clip plays (1–600). | 20 |
 | Scene previews | Hover-preview clips from long scenes. | Off |
 
-### For you
-
-| Setting | What it does | Default |
-|---|---|---|
-| For you mix (StashNet) | What each page of For you is made of: **Your taste**, **Not seen lately** (your taste, never watched or not in a while) and **Surprise** (anything from your library). Pick Familiar (80 / 10 / 10), Balanced (60 / 20 / 20) or Explore (40 / 30 / 30), or Custom to set Not seen lately and Surprise yourself (0–50 each). | Balanced |
-
 ## Filters & search
 
 | Setting | What it does | Default |
@@ -48,10 +50,24 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 | Excluded tags also checks | The marker's scene tags, and performer tags. Turn them on only if your tags are set up for it: a tag on a scene counts for every marker in it, and a tag on a performer counts for every post they're in, so excluding one can hide far more than you expect. | As Also show tags from was |
 | Also show tags from: the marker's scene | Marker posts also show their scene's tags, after their own. | Off |
 | Also show tags from: performers | Posts also show their performers' tags, after their own. Turn these on only if your tags are set up for it: a scene's tags show on every marker in it and a performer's tags on every post they're in, so posts can show tags that don't fit what's on screen. | Off |
-| Search marker titles | Finds markers by title, and shows the title on marker posts. | Off |
 | Search by picture only (StashNet) | Skips the tag, performer, studio and saved filter lookups, so what you type (like `red dress`) finds posts that look like it. | Off |
+| Search marker titles | Finds markers by title, and shows the title on marker posts. | Off |
 
 ## Interface
+
+### Suggestions
+
+These need ML: see [General](#general).
+
+| Setting | What it does | Default |
+|---|---|---|
+| Suggest performers (StashNet) | Off, When I ask (click the ?), or Auto (also types out guesses next to the ? and asks by itself when it recognizes someone new). | Off |
+| — Check frequency (StashNet) | With Auto: Once (one look when a post starts), Relaxed (again after 2, 4 and 8 seconds, then stops) or Aggressive (every 2 seconds for a minute). Guesses type out only just before a look. | Relaxed |
+| — Match confidence (%) (StashNet) | How sure a face match must be to be suggested (25–95). Try 40–60. | 40 |
+| Suggest tags and studios (StashNet) | Suggests tags from similar posts and the studio a watermark names. | Off |
+| — Auto-set studio (StashNet) | When a post has no studio, or only its host's (like RedGifs), and its watermark names a studio in Stash, sets it without asking. | Off |
+
+### Posts
 
 | Setting | What it does | Default |
 |---|---|---|
@@ -70,20 +86,6 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 | Male | Shows male performers. | On |
 | Female | Shows female performers. | On |
 | Other | Shows trans, intersex and non-binary performers. Performers with no gender set always show. ML performer suggestions skip performers who aren't shown. | On |
-
-### Suggestions
-
-These need ML: see [General](#general).
-
-| Setting | What it does | Default |
-|---|---|---|
-| Suggest performers (StashNet) | Off, When I ask (click the ?), or Auto (also types out guesses next to the ? and asks by itself when it recognizes someone new). | Off |
-| — Check frequency (StashNet) | With Auto: Once (one look when a post starts), Relaxed (again after 2, 4 and 8 seconds, then stops) or Aggressive (every 2 seconds for a minute). Guesses type out only just before a look. | Relaxed |
-| — Match confidence (%) (StashNet) | How sure a face match must be to be suggested (25–95). Try 40–60. | 40 |
-| Suggest tags and studios (StashNet) | Suggests tags from similar posts and the studio a watermark names. | Off |
-| — Auto-set studio (StashNet) | When a post has no studio, or only its host's (like RedGifs), and its watermark names a studio in Stash, sets it without asking. | Off |
-
-
 
 ## Watch history
 
