@@ -826,48 +826,56 @@
   };
 
   function typist(setText, start = "", held = null) {
-    let text = start;
-    let timer = null;
-    let live = true;
-    let guessing = false;
-    const sleep = (ms) => new Promise((resolve) => { timer = setTimeout(resolve, ms); });
+    const state = { text: start, timer: null, live: true, guessing: false };
+    const sleep = (ms) => new Promise((resolve) => { state.timer = setTimeout(resolve, ms); });
+    const whileHeld = async () => {
+      if (!state.live || !state.guessing || !held?.current) return;
+      await sleep(150);
+      return whileHeld();
+    };
     const wait = async (ms) => {
       await sleep(ms);
-      while (live && guessing && held?.current) await sleep(150);
+      await whileHeld();
     };
     const show = (next) => {
-      text = next;
+      state.text = next;
       setText(next);
     };
-    const type = async (word, pace = 60) => {
-      for (let i = 1; i <= word.length && live; i++) {
-        show(word.slice(0, i));
-        await wait(pace + Math.random() * pace);
-      }
+    const type = async (word, pace = 60, length = 1) => {
+      if (length > word.length || !state.live) return;
+      show(word.slice(0, length));
+      await wait(pace + Math.random() * pace);
+      return type(word, pace, length + 1);
     };
     const erase = async () => {
-      for (let i = text.length - 1; i >= 0 && live; i--) {
-        show(text.slice(0, i));
-        await wait(30);
-      }
+      if (state.text.length === 0 || !state.live) return;
+      show(state.text.slice(0, -1));
+      await wait(30);
+      return erase();
     };
-    const guessLoop = async (words, fallback, calm = false) => {
+    const guessRound = async (pool, last, calm) => {
+      const word = pickOther(pool, last);
+      const partly = calm && word.length > 5 && Math.random() < 0.5;
+      await type(partly ? word.slice(0, Math.max(3, Math.round(word.length * (0.35 + Math.random() * 0.45)))) : word, calm ? 110 : 60);
+      await wait(guessPause(calm, partly));
+      await erase();
+      await wait(calm ? 500 + Math.random() * 600 : 250);
+      return word;
+    };
+    const guessLoop = (words, fallback, calm = false) => new Promise((resolve) => {
       const pool = words.length > 0 ? words : [fallback];
-      guessing = true;
-      for (let last = null; live;) {
-        last = pickOther(pool, last);
-        const partly = calm && last.length > 5 && Math.random() < 0.5;
-        await type(partly ? last.slice(0, Math.max(3, Math.round(last.length * (0.35 + Math.random() * 0.45)))) : last, calm ? 110 : 60);
-        await wait(guessPause(calm, partly));
-        await erase();
-        await wait(calm ? 500 + Math.random() * 600 : 250);
-      }
-    };
+      state.guessing = true;
+      const next = (last) => {
+        if (!state.live) return resolve();
+        guessRound(pool, last, calm).then(next, resolve);
+      };
+      next(null);
+    });
     const stop = () => {
-      live = false;
-      clearTimeout(timer);
+      state.live = false;
+      clearTimeout(state.timer);
     };
-    return { live: () => live, wait, show, type, erase, guessLoop, stop };
+    return { live: () => state.live, wait, show, type, erase, guessLoop, stop };
   }
 
   function GuessText({ kind, active, paused = false, still: stillText, target }) {
@@ -958,17 +966,21 @@
           await writer.guessLoop(await loadGuessWords(client, "tag"), "looking");
           return;
         }
-        for (const tag of tagsRef.current) {
-          if (!live()) return;
-          if (revealedRef.current.has(tag.id)) continue;
-          setCursor("hash");
-          await type(tag.name);
-          if (!live()) return;
-          revealedRef.current = new Set([...revealedRef.current, tag.id]);
-          setRevealed(revealedRef.current);
-          show("");
-          await wait(250);
-        }
+        const reveal = async (index) => {
+          const tag = tagsRef.current[index];
+          if (!tag || !live()) return;
+          if (!revealedRef.current.has(tag.id)) {
+            setCursor("hash");
+            await type(tag.name);
+            if (!live()) return;
+            revealedRef.current = new Set([...revealedRef.current, tag.id]);
+            setRevealed(revealedRef.current);
+            show("");
+            await wait(250);
+          }
+          return reveal(index + 1);
+        };
+        await reveal(0);
         if (!live()) return;
         await wait(200);
         if (!live()) return;
