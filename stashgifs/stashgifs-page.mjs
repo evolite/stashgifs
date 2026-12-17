@@ -2811,7 +2811,6 @@
     const [pausedId, setPausedId] = useState(null);
     const sentinel = useRef(null);
     const actions = useRef(new Map());
-    const LoadingIndicator = component("LoadingIndicator");
     const activity = useStashActivity();
     const tracking = settings.trackWatchHistory !== false && activity.track;
     const minimumPercent = activity.minimumPercent;
