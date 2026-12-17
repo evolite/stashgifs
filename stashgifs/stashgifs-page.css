@@ -1296,7 +1296,8 @@ body.sg-reel-full {
   font-size: 0.85rem;
 }
 
-.sg-drift-head, .sg-drift-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+.sg-drift-head { display: flex; flex-direction: column; gap: 0.1rem; }
+.sg-drift-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
 .sg-drift-foot { margin-top: 0.75rem; padding-top: 0.6rem; border-top: 1px solid var(--sg-line); }
 .sg-drift-hint { color: var(--sg-muted); font-size: var(--sg-meta-size); }
 .sg-drift-group { margin-top: 0.6rem; }
