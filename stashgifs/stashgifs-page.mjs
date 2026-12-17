@@ -4193,7 +4193,7 @@
             isMulti: true, values: settings.shortFormTags || [], noSelectionString: "None", className: "sg-settings-picker",
             onSelect: (items) => onSave({ shortFormTags: items.map(({ id, name }) => ({ id, name })) }),
           }), { sub: true, when: on("includeShortForm", true) }),
-          number("shortFormMaxDuration", "Short video cutoff (seconds)", "Longer videos go to Random and Scene previews.", DEFAULT_SHORT_MAX, 1, 600),
+          number("shortFormMaxDuration", "Short video cutoff (seconds)", "Longer videos go to Random and Scene previews.", DEFAULT_SHORT_MAX, 1, 600, { sub: true, when: on("includeShortForm", true) }),
           sw("includeImagesInFeed", "Images", "", true),
           row("enabledFileTypes", "File types", "Comma-separated. Blank shows every type and is fastest.",
             () => h(TextSetting, { value: formatFileTypes(settings.enabledFileTypes), placeholder: "jpg, png, gif, mp4", onCommit: (text) => onSave({ enabledFileTypes: parseFileTypes(text) }) }),
