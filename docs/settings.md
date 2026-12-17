@@ -51,7 +51,7 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 | Search marker titles | Finds markers by title, and shows the title on marker posts. | Off |
 | Search by picture only (StashNet) | Skips the tag, performer, studio and saved filter lookups, so what you type (like `red dress`) finds posts that look like it. | Off |
 
-## Display
+## Interface
 
 | Setting | What it does | Default |
 |---|---|---|

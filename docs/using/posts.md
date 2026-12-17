@@ -7,7 +7,7 @@ Each post has buttons on the right and info at the bottom.
 | Button | What it does | Key |
 |---|---|---|
 | Favorite (heart) | Adds or removes your Favorite tag. | <kbd>F</kbd> |
-| Bookmark | Adds or removes your "Stashgifs bookmark" tag. Turn it on in **Settings → Display**. | <kbd>B</kbd> |
+| Bookmark | Adds or removes your "Stashgifs bookmark" tag. Turn it on in **Settings → Interface**. | <kbd>B</kbd> |
 | Make a marker (pin) | On random clips: pick a tag (your recent ones are listed first) and the clip becomes a scene marker in Stash, tagged "StashGifs Marker". | |
 | More like this (wand) | Fills the feed with posts that look like this one. Needs [ML](ml.md). | <kbd>S</kbd> |
 | Views (eye) | How many times it was played. | |
@@ -15,7 +15,7 @@ Each post has buttons on the right and info at the bottom.
 | Rating (star) | Rate the way your Stash rates (Settings → Interface → Rating system: stars or decimal). With half or finer stars, click a star again to take off a part of it, as in Stash. | <kbd>1</kbd>-<kbd>5</kbd> stars; with decimal ratings <kbd>1</kbd>-<kbd>9</kbd>, <kbd>0</kbd> (0 = 10) |
 | Open in Stash | Opens the scene or image in Stash. | |
 
-Choose which show in **Settings → Display → Show on posts**. The heart is always shown: it's how you like posts.
+Choose which show in **Settings → Interface → Show on posts**. The heart is always shown: it's how you like posts.
 
 ## Info
 

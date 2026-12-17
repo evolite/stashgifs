@@ -40,7 +40,7 @@
       [Solid.faTags, ["Let ", bold("scene and performer tags"), " show on posts and count when hiding tags"]],
       [Solid.faMagnifyingGlass, ["Search by ", bold("names and titles"), ", or by ", bold("what's in the picture"), " ", h(MlBadge)]],
     ]],
-    ["Display", "What sits on top of the video:", [
+    ["Interface", "What sits on top of the video:", [
       [Solid.faTableList, ["Keep posts ", bold("clean"), " or show more: title, studio, counts, rating and ", bold("who's in it")]],
       [Solid.faLightbulb, ["Get ", bold("suggestions"), " for who's on screen and which tags fit, while you watch ", h(MlBadge)]],
     ], true],
@@ -73,7 +73,7 @@
         [Solid.faStar, [bold("Rate"), " it"]],
         [Solid.faLocationDot, ["On a random clip, make a ", bold("marker"), " of it"]],
         ...(display.openButton ? [[Solid.faArrowUpRightFromSquare, [bold("Open"), " it in Stash"]]] : []),
-        ...(display.oCount && display.views ? [] : [[Solid.faSliders, ["Turn on ", bold(sfw ? "Likes" : "O-count"), " and ", bold("views"), " in Settings → Display"]]]),
+        ...(display.oCount && display.views ? [] : [[Solid.faSliders, ["Turn on ", bold(sfw ? "Likes" : "O-count"), " and ", bold("views"), " in Settings → Interface"]]]),
         ...keyPoint("Hover a button to see its key"),
       ] },
       ...(similar ? [{ icon: Solid.faWandMagicSparkles, target: ".sg-similar", placement: "left", title: "More like this", lead: "The wand fills the feed with posts that look like this one.", points: keyPoint("Press ", kbd("S"), " to do the same") }] : []),
