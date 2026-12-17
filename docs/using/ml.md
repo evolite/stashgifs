@@ -47,7 +47,7 @@ Turn it on with **Settings → Interface → Suggest performers**.
 - With **Suggest performers** set to **Automatically**, it types out guesses next to the circle and asks by itself when it recognizes someone new. It looks once a post has played for 2½ seconds, and again at 5 and 9 seconds if it found no one; after that it leaves the post alone until you reload. After you close a suggestion it made by itself, it stays quiet on that post for 30 seconds.
 - **Yes** adds the performer, creating them from StashDB if they're new. **No** closes it and the post plays on; when there's another likely match, it comes up a few seconds later. **Undo** (<kbd>U</kbd>) there brings back the ones you said No to.
 - **Let me check** (<kbd>M</kbd>, or click outside the dialog) puts the suggestion in a small card at the bottom left and lets the post play on. Click the card or the circle to answer.
-- **No one recognised?** Click the **?** to search for them, or type a new name to add them to Stash.
+- **No one recognised?** Click the **?** in the card: it closes and the performer editor opens, where you can pick someone or type a new name (a new performer gets their face from the frame, as below).
 - **Match confidence** sets how sure a match must be before it's suggested.
 - When the suggested performer's handle is written on screen, its profile is among the links above the name (for example **@ann_rose onlyfans**).
 - A face whose name or account handle is written on screen (with StashNet's text reading on) comes first: it counts as 99% sure when the face itself matches at least 60%, and at least 90% otherwise.

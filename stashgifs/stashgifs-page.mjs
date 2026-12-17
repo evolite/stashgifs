@@ -1600,17 +1600,14 @@
     return ["No one recognised", "Think you can do better?"];
   }
 
-  function FacesNobody({ error, declined, tagged, canSearch, searching, onToggle, onPick, PerformerSelect }) {
+  function FacesNobody({ error, declined, tagged, onEdit }) {
     const [title, why] = nobodyText(error, declined, tagged);
-    const ring = canSearch
-      ? h("button", { type: "button", className: searching ? "sg-faces-ring sg-faces-unknown sg-faces-ask sg-on" : "sg-faces-ring sg-faces-unknown sg-faces-ask", onClick: onToggle, title: "Search for them", "aria-label": "Search for them" }, "?")
+    const ring = !error && onEdit
+      ? h("button", { type: "button", className: "sg-faces-ring sg-faces-unknown sg-faces-ask", onClick: onEdit, title: "Add a performer", "aria-label": "Add a performer" }, "?")
       : h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?");
-    const who = searching && canSearch
-      ? h("div", { className: "sg-faces-who sg-faces-find" },
-        h("div", { className: "sg-select" }, h(PerformerSelect, { isMulti: false, values: [], onSelect: (items) => onPick(items[0]), noSelectionString: "Who's this?", menuPlacement: "top", autoFocus: true })))
-      : h("div", { className: "sg-faces-who", role: "status" },
-        h("h2", { className: "sg-faces-name" }, title),
-        h("span", { className: "sg-faces-source sg-faces-why" }, why));
+    const who = h("div", { className: "sg-faces-who", role: "status" },
+      h("h2", { className: "sg-faces-name" }, title),
+      h("span", { className: "sg-faces-source sg-faces-why" }, why));
     return h("div", { className: "sg-faces-caption" }, ring, who);
   }
 
@@ -1641,7 +1638,7 @@
       h("div", { className: "sg-faces-who" },
         h("h2", { className: "sg-faces-name", title: `${matchName(shown)} · ${matchSource(shown)}` }, shown.name,
           shown.disambiguation && h("span", { className: "sg-faces-disambiguation" }, `(${shown.disambiguation})`)),
-        h("div", { className: "sg-faces-chips" }, !shown.picked && scored && h("span", {
+        h("div", { className: "sg-faces-chips" }, scored && h("span", {
           className: "sg-faces-chip", style: { color: scoreText(shown.score) }, tabIndex: 0, title: chipTitle,
         }, `${score}% confidence`),
           h(Button, { variant: "link", className: "sg-faces-check", onClick: onMaybe, title: "Let me check (M)" }, "Let me check"),
@@ -1702,20 +1699,18 @@
       lines && h(FacesTool, { kind: "read", info, onInfo, label: reading ? "Hide what was read on screen" : "Read on screen" }, h(Icon, { icon: readIcon })));
   }
 
-  const matchProfiles = (shown) => (shown && !shown.picked ? shown.profiles : []);
+  const matchProfiles = (shown) => (shown ? shown.profiles : []);
   const flipInfo = (was) => (was === "info" ? false : "info");
 
-  function FaceDialog({ load, preview, genders, onAdd, onReject, onUnreject, onNo, onClose, onLater, tagged = 0, onShown, declinedBefore = [], startAt = null }) {
+  function FaceDialog({ load, preview, genders, onAdd, onReject, onUnreject, onNo, onClose, onLater, onEdit, tagged = 0, onShown, declinedBefore = [], startAt = null }) {
     const client = useApolloClient();
     const [state, setState] = useState({ matches: null, error: null });
     const [frameAt, setFrameAt] = useState(0);
     const startRef = useRef(startAt);
     const [info, setInfo] = useState(false);
     const [declined, setDeclined] = useState(declinedBefore);
-    const [searching, setSearching] = useState(false);
     const [seen, setSeen] = useState([]);
     const [camRead, setCamRead] = useState(false);
-    const PerformerSelect = component("PerformerSelect");
 
     useEffect(() => {
       let live = true;
@@ -1746,16 +1741,8 @@
     useEffect(() => { onShown?.(shown ? { ...shown, image_url: lookUrl || shown.image_url || looks[0], lookUrl } : null); }, [shown, looks, lookUrl]);
 
     const yes = () => shown && onAdd(shown);
-    const pick = (performer) => {
-      if (!performer) return;
-      setSearching(false);
-      setState({ error: null, matches: [{
-        id: performer.id, name: performer.name, image_url: performer.image_path, local: true, picked: true, score: null,
-        frames: preview ? [{ src: preview, whole: true }] : [],
-      }] });
-    };
     const no = () => {
-      if (!shown?.picked && shown) {
+      if (shown) {
         onReject(shown.id);
         return onNo(withSeen(matches.slice(1), seen, camRead), [...declined, shown]);
       }
@@ -1821,16 +1808,14 @@
             h("h2", { className: "sg-faces-name" }, "Looking…"))),
       ], true);
     } else if (!shown) {
-      const canSearch = !state.error && PerformerSelect;
       body = still([!state.error && linkRow, h(FacesNobody, {
-        key: "caption", error: state.error, declined: declined.length > 0, tagged, canSearch, searching,
-        onToggle: () => setSearching((was) => !was), onPick: pick, PerformerSelect,
+        key: "caption", error: state.error, declined: declined.length > 0, tagged, onEdit,
       })
       ]);
     } else {
       const frame = shown.frames[frameAt] ?? shown.frames[0];
       body = card(h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, placeholder, empty: noPhoto, sources: h(MatchSources, { match: shown }) }), [
-        !shown.picked && linkRow,
+        linkRow,
         h(FacesMatchCaption, { key: "caption", shown, frame, noPhoto, onFrame: () => actions.current.frame(1), onMaybe: onLater || onClose, undoButton, onNo: no, onYes: yes }),
       ], tools(Object.keys(details).length > 0), readPanel,
         info === "info" && Object.keys(details).length > 0 && h("div", { key: "details", className: "sg-faces-details" },
@@ -4248,7 +4233,7 @@
       }),
       h(Progress, { show: Boolean(playback), onClick: seek, onPointerDown: grab, onPointerMove: drag, fill }),
       asking && !asking.later && h(FaceDialog, {
-        load: asking.load, preview: asking.preview, genders: faces?.genders, onAdd: addMatch, onClose: () => closeFaces(), onLater: checkLater, onNo: noFace, declinedBefore: asking.declined, tagged: people.length, onShown: setSuggested, startAt: suggested && { id: suggested.id, url: suggested.lookUrl },
+        load: asking.load, preview: asking.preview, genders: faces?.genders, onAdd: addMatch, onClose: () => closeFaces(), onLater: checkLater, onNo: noFace, onEdit: () => { closeFaces(); setEditing(true); }, declinedBefore: asking.declined, tagged: people.length, onShown: setSuggested, startAt: suggested && { id: suggested.id, url: suggested.lookUrl },
         onReject: (id) => rejected.current.add(id),
         onUnreject: (id) => rejected.current.delete(id),
       }));
