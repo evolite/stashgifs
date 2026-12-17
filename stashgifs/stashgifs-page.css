@@ -809,6 +809,15 @@ body.sg-reel-full {
   scrollbar-width: thin;
   scroll-padding: 0.35rem;
 }
+.sg-search-empty {
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  color: var(--sg-muted);
+  font-size: var(--sg-meta-size);
+}
+
+.sg-search-empty a { color: var(--sg-accent); }
+
 :is(.sg-search-menu, .sg-feed-menu) .dropdown-header {
   padding: 0.55rem 0.65rem 0.25rem;
   font-size: 0.7rem;
