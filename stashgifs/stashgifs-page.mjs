@@ -4668,8 +4668,8 @@
 
     let index = -1;
     const listId = "sg-search-list";
-    const nothing = open && q && found.text === q && options.length === 0;
-    const showMenu = open && options.length > 0;
+    const nothing = q && found.text === q && options.every((option) => option.kind === "find");
+    const showMenu = open && (options.length > 0 || nothing);
     return h("div", { className: `sg-search sg-pill${text ? " sg-has-text" : ""}${feed ? " sg-has-feed" : ""}` },
       h(Icon, { icon: Solid.faMagnifyingGlass, className: "sg-search-icon" }),
       feed && h(Badge, { variant: feed.open ? "primary" : "secondary", className: `sg-search-feed${feed.ml ? " sg-ml-chip" : ""}` },
@@ -4706,9 +4706,8 @@
               : h(Icon, { icon: option.icon, className: "sg-search-item-icon" }),
             h("span", { className: option.kind === "find" ? "sg-ml-text" : undefined }, option.label),
             option.on && h(Icon, { icon: Solid.faCheck, className: "sg-search-check" }));
-          })))),
-      nothing && h("div", { className: "dropdown-menu show sg-search-menu sg-glass", onMouseDown: (event) => event.preventDefault() },
-        h("p", { className: "sg-search-empty" }, "Didn't find what you were looking for? ",
+          }))),
+        nothing && h("p", { className: "sg-search-empty" }, "Didn't find what you were looking for? ",
           h("a", { href: NEW_ISSUE_URL, target: "_blank", rel: "noopener noreferrer" }, "Request it"))));
   }
 
