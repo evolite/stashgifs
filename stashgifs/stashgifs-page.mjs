@@ -4645,10 +4645,10 @@
     }, [found]);
     useEffect(() => {
       if (!idle || ideas.length < 2) return undefined;
-      const timer = setInterval(() => { if (!document.hidden) setTurn((value) => value + 1); }, 3500);
+      const timer = setInterval(() => { if (!document.hidden) setTurn((value) => value + 1); }, 6000);
       return () => clearInterval(timer);
     }, [idle, ideas.length]);
-    return ideas.length ? `Try “${ideas[turn % ideas.length]}”` : "Search";
+    return ideas.length ? ideas[turn % ideas.length] : null;
   }
 
   function SearchBox({ inputRef, feed, visual, saved, pictureOnly, selected, markerTitles, onPick }) {
@@ -4694,16 +4694,19 @@
         h("button", { type: "button", className: `sg-search-feed-name${feed.ml && !feed.open ? " sg-ml-text" : ""}`, title: feed.label, onClick: feed.onShow }, feed.label),
         h("button", { type: "button", className: "sg-chip-remove", "aria-label": `Close ${feed.label}`, title: "Close", onClick: feed.onClose },
           h(Icon, { icon: Solid.faXmark }))),
+      h("span", { className: "sg-search-field" },
+      !text && h("span", { className: "sg-search-idea", "aria-hidden": "true" },
+        idea ? h("span", { key: idea, className: "sg-search-idea-word" }, "Try “", h("b", null, idea), "”") : "Search"),
       h("input", {
         ref: inputRef, type: "search", className: "sg-search-input", value: text,
-        "aria-label": visual ? "Search anything" : "Search", autoComplete: "off", placeholder: idea,
+        "aria-label": visual ? "Search anything" : "Search", autoComplete: "off",
         role: "combobox", "aria-expanded": String(showMenu), "aria-controls": listId, "aria-autocomplete": "list",
         "aria-activedescendant": showMenu ? `${listId}-${highlight}` : undefined,
         onChange: (event) => { setText(event.target.value); setOpen(true); },
         onFocus: () => setOpen(true),
         onBlur: () => setOpen(false),
         onKeyDown,
-      }),
+      })),
       showMenu && h("div", { id: listId, role: "listbox", "aria-label": "Search results", className: "dropdown-menu show sg-search-menu sg-glass", onMouseDown: (event) => event.preventDefault() },
         sections.map(([title, list], at) => h(React.Fragment, { key: title },
           at > 0 && SAVED_SECTIONS.has(title) && h("div", { className: "dropdown-divider", role: "separator" }),

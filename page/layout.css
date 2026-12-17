@@ -595,7 +595,8 @@ body.sg-reel-full {
     color: transparent;
     cursor: pointer;
   }
-  .sg-reel-bar .sg-search:not(:focus-within, .sg-has-text, .sg-has-feed) .sg-search-input::placeholder { color: transparent; }
+  .sg-reel-bar .sg-search:not(:focus-within, .sg-has-text, .sg-has-feed) .sg-search-idea { display: none; }
+  .sg-reel-bar .sg-search:not(:focus-within, .sg-has-text, .sg-has-feed) .sg-search-field { position: static; }
 }
 
 @media (min-width: 761px) {
