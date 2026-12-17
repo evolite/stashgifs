@@ -963,15 +963,16 @@
       }, cursor !== "caret" && h("span", { className: "sg-ml-text" }, "#"), h("span", { "aria-hidden": "true" }, still ? "…" : typed), h("span", { className: `sg-tag-caret${paused && looking ? " sg-held" : ""}`, "aria-hidden": "true" }))));
   }
 
+  const firstItem = (answer) => (answer && !answer.problem ? answer.items?.[0] ?? null : null);
+  const readText = (client, item) => askCached(client, { mode: "text", item: { type: item.type, id: item.id }, names: ["performer"] }).then(firstItem, () => null);
+  const readStudio = (client, item) => askCached(client, { mode: "studio", item: { type: item.type, id: item.id } }).then(firstItem, () => null);
+  const hasStudio = (read) => Boolean(read) && "guess" in read;
+
   const readItemOf = (post) => (post.kind === "image" ? { type: "image", id: post.image.id } : post.scene ? { type: "scene", id: post.scene.id } : null);
 
   async function readPost(client, item, studio) {
-    let answer = await askCached(client, { mode: "studio", item }).catch(() => null);
-    let read = answer && !answer.problem ? answer.items?.[0] : null;
-    if (!read) {
-      answer = await askCached(client, { mode: "text", item, names: ["performer"] }).catch(() => null);
-      read = answer && !answer.problem ? answer.items?.[0] : null;
-    }
+    let read = await readText(client, item);
+    if (!hasStudio(read)) read = (await readStudio(client, item)) ?? read;
     let guess = read?.guess?.sure && read.guess.id !== studio?.id ? read.guess : null;
     if (guess) {
       const family = await client.query({ query: STUDIO_FAMILY, variables: { id: guess.id } }).catch(() => null);
@@ -1278,14 +1279,10 @@
 
   async function writtenPerformers(client, item) {
     if (item?.type !== "scene" && item?.type !== "image") return NOTHING_WRITTEN;
-    const asked = { type: item.type, id: item.id };
-    const [answer, studios] = await Promise.all([
-      askCached(client, { mode: "text", item: asked, names: ["performer"] }).catch(() => null),
-      askCached(client, { mode: "studio", item: asked }).catch(() => null),
-    ]);
-    const read = answer?.problem ? null : answer?.items?.[0];
-    const links = [...(read?.links || []), ...(studios?.problem ? [] : studios?.items?.[0]?.links || [])];
+    const read = await readText(client, item);
     if (!read) return NOTHING_WRITTEN;
+    const studioLinks = hasStudio(read) ? [] : (await readStudio(client, item))?.links || [];
+    const links = [...(read.links || []), ...studioLinks];
     const found = (read.found || []).filter((entry) => entry.kind === "performer");
     const fullName = (entry) => entry.key === textKey(entry.name);
     const insideLonger = (entry) => found.some((other) => other !== entry && other.key.length > entry.key.length && other.key.includes(entry.key));

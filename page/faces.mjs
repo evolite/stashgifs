@@ -177,14 +177,10 @@
 
   async function writtenPerformers(client, item) {
     if (item?.type !== "scene" && item?.type !== "image") return NOTHING_WRITTEN;
-    const asked = { type: item.type, id: item.id };
-    const [answer, studios] = await Promise.all([
-      askCached(client, { mode: "text", item: asked, names: ["performer"] }).catch(() => null),
-      askCached(client, { mode: "studio", item: asked }).catch(() => null),
-    ]);
-    const read = answer?.problem ? null : answer?.items?.[0];
-    const links = [...(read?.links || []), ...(studios?.problem ? [] : studios?.items?.[0]?.links || [])];
+    const read = await readText(client, item);
     if (!read) return NOTHING_WRITTEN;
+    const studioLinks = hasStudio(read) ? [] : (await readStudio(client, item))?.links || [];
+    const links = [...(read.links || []), ...studioLinks];
     const found = (read.found || []).filter((entry) => entry.kind === "performer");
     const fullName = (entry) => entry.key === textKey(entry.name);
     const insideLonger = (entry) => found.some((other) => other !== entry && other.key.length > entry.key.length && other.key.includes(entry.key));
