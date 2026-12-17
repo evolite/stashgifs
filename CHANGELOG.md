@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.11.0] - 2026-12-17
+
+### Bug Fixes
+
+- A StashNet that didn't answer once (updating, reloading) isn't shown as missing for 30 minutes
+- Check again is a solid button, readable on dark themes
+
+### Features
+
+- Drift follows the auto-scroll setting instead of a 10-second rule
+- Check again asks StashNet straight away, past the kept answer
+
 ## [11.10.0] - 2026-12-17
 
 ### Bug Fixes
