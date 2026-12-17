@@ -4377,7 +4377,7 @@
       return out;
     }, []);
     const shown = (query ? sections : sections.filter(([name]) => name === current))
-      .map(([name, groups, note]) => [name, mlFirst(groups, ([, items]) => items.every((item) => item.ml))
+      .map(([name, groups, note]) => [name, mlFirst(groups, ([, items]) => items.some((item) => item.ml))
         .map(([title, items]) => [title, mlFirst(nest(items), (item) => item.ml).filter(visible).map((item) => ({ ...item, children: shownChildren(item) }))])
         .filter(([, items]) => items.length > 0), note])
       .filter(([, groups]) => groups.length > 0);

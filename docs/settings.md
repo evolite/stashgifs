@@ -45,13 +45,13 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 
 | Setting | What it does | Default |
 |---|---|---|
+| Search by picture only (StashNet) | Skips the tag, performer, studio and saved filter lookups, so what you type (like `red dress`) finds posts that look like it. | Off |
+| Search marker titles | Finds markers by title, and shows the title on marker posts. | Off |
 | Unrated only | Only shows content without a rating. Markers use their scene's rating. | Off |
 | Excluded tags | Hides posts with any of these tags, comma-separated. | VR |
 | Excluded tags also checks | The marker's scene tags, and performer tags. Turn them on only if your tags are set up for it: a tag on a scene counts for every marker in it, and a tag on a performer counts for every post they're in, so excluding one can hide far more than you expect. | As Also show tags from was |
 | Also show tags from: the marker's scene | Marker posts also show their scene's tags, after their own. | Off |
 | Also show tags from: performers | Posts also show their performers' tags, after their own. Turn these on only if your tags are set up for it: a scene's tags show on every marker in it and a performer's tags on every post they're in, so posts can show tags that don't fit what's on screen. | Off |
-| Search by picture only (StashNet) | Skips the tag, performer, studio and saved filter lookups, so what you type (like `red dress`) finds posts that look like it. | Off |
-| Search marker titles | Finds markers by title, and shows the title on marker posts. | Off |
 
 ## Interface
 
