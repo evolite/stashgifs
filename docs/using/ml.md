@@ -6,6 +6,8 @@ They need [StashNet](https://github.com/evolite/stashnet). Each feature turns on
 
 A feed picked for you. It's the first tab while ML is on.
 
+![For you learns from your hearts, O's, ratings and watch time, and mixes your taste, posts not seen lately and surprises](../foryou.svg)
+
 ### How it learns
 
 - **What you like**: anything you heart here, and scenes and images with an O or in your top quarter of ratings in Stash. Ratings are judged against how you rate, so it works with any rating system.
@@ -29,6 +31,8 @@ Pick **Familiar**, **Balanced** (the default) or **Explore**, or **Custom** to s
 Type anything in search and pick **Find "…"** to find posts by what is in the picture, for example `red dress`.
 
 ## Drift
+
+![Auto-scroll drift goes from a post you watched to one like it, then one like that, and stops when you scroll yourself](../drift.svg)
 
 With **Auto-scroll drifts** on (Settings → General → Playback) and auto-scroll on, a post you stay on for 10 seconds or more makes auto-scroll go on to a post that looks like it, then one like that, and so on. Scrolling yourself stops it.
 
