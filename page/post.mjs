@@ -500,7 +500,9 @@
           return;
         }
         setDroppedId(performer.id);
-        if (await savePerformers([...current, performer]) && created) toast.success(`Created "${performer.name}" in Stash`);
+        const saved = await savePerformers([...current, performer]);
+        if (saved && created) toast.success(`Created "${performer.name}" in Stash`);
+        if (saved && faces && !realImage(performer.image_path)) void picturesFromFrame([performer]);
       } catch (e) {
         toast.error(`Couldn't add ${match.name}: ${e.message}`);
       } finally {
