@@ -277,9 +277,9 @@
     return [settings, save, loaded];
   }
 
-  const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
+  const DISPLAY_KEYS = new Set(["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
     "showOCountButton", "showMarkerButton", "showOpenButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
-    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset", "postButtonOrder"];
+    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset", "postButtonOrder"])
 
   // UI size in percent, saved in this browser: 0 hides the buttons, post info and search bar; 100 is normal.
   const UI_SCALE_KEY = "stashgifs-page-ui-size";
@@ -327,7 +327,7 @@
   }
 
   function useFeedSettings(settings) {
-    const rest = Object.fromEntries(Object.entries(settings).filter(([key]) => !DISPLAY_KEYS.includes(key)));
+    const rest = Object.fromEntries(Object.entries(settings).filter(([key]) => !DISPLAY_KEYS.has(key)));
     const key = JSON.stringify(rest);
     return useMemo(() => rest, [key]);
   }

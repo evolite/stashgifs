@@ -369,6 +369,9 @@
     });
   }
 
+  const CHIP_JOINS = { performer: ["with", "and"], studio: ["by", "or"] };
+  const chipJoin = (before, kind) => before && CHIP_JOINS[kind]?.[before === kind ? 1 : 0];
+
   function FilterChips({ chips, naming, onNaming, onSave }) {
     return h("div", { className: "sg-chips" },
       chips.map(({ item, kind, remove }, index) => {
@@ -382,6 +385,8 @@
       }),
       h(SaveSearch, { naming, onNaming, onSave }));
   }
+
+  const markerChips = (name, remove) => (name ? [{ item: { id: name, name }, kind: "marker", remove }] : []);
 
   function StashGifsPage() {
     const toast = api.hooks.useToast();
@@ -474,7 +479,7 @@
     const faces = useMemo(() => facesOf(settings, caps), [settings, caps]);
     const { sfw } = useStashPrefs();
     const tour = useMemo(() => tourSteps({ similar: Boolean(caps?.similar), search: Boolean(caps?.search), faces: Boolean(faces), sfw, display }), [caps, faces, sfw, display]);
-    const tourSection = tourStep === null ? null : tour[tourStep]?.section ?? null;
+    const tourSection = tour[tourStep ?? -1]?.section ?? null;
     const showSettings = settingsOpen || Boolean(tourSection);
     const moveTour = useCallback((next) => {
       const end = tour.length - 1;
@@ -630,8 +635,8 @@
         setStudios([]);
         setMarkerName(null);
         setSpecial({ kind: "find", text: option.text });
-      } else if (option.kind === "saved") void openSaved(option.key);
-      else if (option.kind === "favorites") toggleFavorites();
+      } else if (option.kind === "saved") openSaved(option.key);
+      else if (option.kind === "favorites") toggleFavorites().catch(() => {});
       else if (option.kind === "marker") filterBy.current("marker", { name: option.key });
       else filterBy.current(`${option.kind}s`, option.item);
     };
@@ -656,13 +661,11 @@
       saveSettings({ savedSearches: same ? existing.map((search) => (search === same ? entry : search)) : [...existing, entry] });
       toast.success(same ? `Updated the saved search “${clean}”` : `Saved “${clean}”`);
     };
-    const CHIP_JOINS = { performer: ["with", "and"], studio: ["by", "or"] };
-    const chipJoin = (before, kind) => before && CHIP_JOINS[kind]?.[before === kind ? 1 : 0];
     const chips = [
       ...tags.map((item) => ({ item, kind: "tag", remove: () => setTags((list) => list.filter((entry) => entry.id !== item.id)) })),
       ...performers.map((item) => ({ item, kind: "performer", remove: () => setPerformers((list) => list.filter((entry) => entry.id !== item.id)) })),
       ...studios.map((item) => ({ item, kind: "studio", remove: () => setStudios((list) => list.filter((entry) => entry.id !== item.id)) })),
-      ...(markerName ? [{ item: { id: markerName, name: markerName }, kind: "marker", remove: () => setMarkerName(null) }] : []),
+      ...markerChips(markerName, () => setMarkerName(null)),
     ];
 
     const LoadingIndicator = component("LoadingIndicator");
@@ -722,8 +725,9 @@
       document.documentElement.classList.add("sg-lite");
       return () => document.documentElement.classList.remove("sg-lite");
     }, [lite]);
-    return h(StashNetMissing.Provider, { value: stashNetMissing(stashNet) }, h("div", { className: `sg-reel${full ? " sg-reel--full" : ""}`, ref: root },
-      h("div", { className: `sg-reel-bar${barHidden && !showSettings && tourStep === null ? " sg-bar-hidden" : ""}` },
+    const barClass = barHidden && !showSettings && tourStep === null ? "sg-reel-bar sg-bar-hidden" : "sg-reel-bar";
+    return h(StashNetMissing.Provider, { value: stashNetMissing(stashNet) }, h("div", { className: full ? "sg-reel sg-reel--full" : "sg-reel", ref: root },
+      h("div", { className: barClass },
         barReady && h("div", { className: "sg-panel sg-panel-in" },
         h("div", { className: "sg-panel-row" },
         h(FeedTabs, {

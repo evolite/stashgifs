@@ -472,47 +472,12 @@
         h(Button, { variant: "primary", className: "sg-faces-yes", onClick: onYes, title: "Yes (Y)", "aria-label": "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }))));
   }
 
-  function FaceDialog({ load, preview, genders, onAdd, onReject, onUnreject, onNo, onClose, onLater, tagged = 0, onShown, declinedBefore = [], startAt = null }) {
-    const client = useApolloClient();
-    const [state, setState] = useState({ matches: null, error: null });
-    const [frameAt, setFrameAt] = useState(0);
+  function useMatchLooks(client, shown, genders, startRef) {
     const [lookUrl, setLookUrl] = useState(null);
     const [looks, setLooks] = useState([]);
     const [lookedAll, setLookedAll] = useState(false);
-    const startRef = useRef(startAt);
-    const lookAt = Math.max(0, looks.indexOf(lookUrl));
     const [details, setDetails] = useState({});
     const [portrait, setPortrait] = useState(null);
-    const [info, setInfo] = useState(false);
-    const [declined, setDeclined] = useState(declinedBefore);
-    const [searching, setSearching] = useState(false);
-    const [seen, setSeen] = useState([]);
-    const [camRead, setCamRead] = useState(false);
-    const PerformerSelect = component("PerformerSelect");
-
-    useEffect(() => {
-      let live = true;
-      load().then((matches) => {
-        if (!live) return;
-        setSeen(matches?.seen || []);
-        setCamRead(matches?.cam === true);
-        setState({ matches, error: null });
-      }, (error) => live && setState({ matches: null, error: error.message }));
-      return () => { live = false; };
-    }, [load]);
-
-    const matches = state.matches || [];
-    const shown = matches[0];
-    const lines = readLines(seen, shown?.name);
-    const linkRow = h(LinkRow, { key: `links:${shown?.id ?? "none"}`, links: readLinks(seen, shown && !shown.picked ? shown.profiles : []) });
-    useEffect(() => {
-      for (const match of matches.slice(1)) {
-        matchLooks(client, match).first.then((found) => {
-          if (found.pictures[0]) new Image().src = found.pictures[0];
-        }, () => {});
-      }
-    }, [client, state.matches]);
-
     useEffect(() => {
       const start = startRef.current;
       setLookUrl(start && shown && start.id === shown.id ? start.url : null);
@@ -540,6 +505,64 @@
       }, () => live && setLookedAll(true));
       return () => { live = false; };
     }, [client, shown]);
+    return { looks, lookUrl, setLookUrl, lookedAll, details, portrait };
+  }
+
+  function FacesTool({ kind, info, onInfo, label, children }) {
+    return h("button", {
+      type: "button", className: info === kind ? "sg-faces-info sg-on" : "sg-faces-info", onClick: () => onInfo((was) => (was === kind ? false : kind)),
+      "aria-expanded": String(info === kind), "aria-label": label, title: label,
+    }, children);
+  }
+
+  function FacesTools({ hasDetails, lines, info, onInfo }) {
+    const reading = info === "read";
+    const readIcon = reading ? Solid.faClosedCaptioning : (Regular.faClosedCaptioning || Solid.faClosedCaptioning);
+    return h("div", { className: "sg-faces-tools" },
+      hasDetails && h(FacesTool, { kind: "info", info, onInfo, label: info === "info" ? "Hide details (I)" : "Details (I)" }, "i"),
+      lines && h(FacesTool, { kind: "read", info, onInfo, label: reading ? "Hide what was read on screen" : "Read on screen" }, h(Icon, { icon: readIcon })));
+  }
+
+  const matchProfiles = (shown) => (shown && !shown.picked ? shown.profiles : []);
+  const flipInfo = (was) => (was === "info" ? false : "info");
+
+  function FaceDialog({ load, preview, genders, onAdd, onReject, onUnreject, onNo, onClose, onLater, tagged = 0, onShown, declinedBefore = [], startAt = null }) {
+    const client = useApolloClient();
+    const [state, setState] = useState({ matches: null, error: null });
+    const [frameAt, setFrameAt] = useState(0);
+    const startRef = useRef(startAt);
+    const [info, setInfo] = useState(false);
+    const [declined, setDeclined] = useState(declinedBefore);
+    const [searching, setSearching] = useState(false);
+    const [seen, setSeen] = useState([]);
+    const [camRead, setCamRead] = useState(false);
+    const PerformerSelect = component("PerformerSelect");
+
+    useEffect(() => {
+      let live = true;
+      load().then((matches) => {
+        if (!live) return;
+        setSeen(matches?.seen || []);
+        setCamRead(matches?.cam === true);
+        setState({ matches, error: null });
+      }, (error) => live && setState({ matches: null, error: error.message }));
+      return () => { live = false; };
+    }, [load]);
+
+    const matches = state.matches || [];
+    const shown = matches[0];
+    const lines = readLines(seen, shown?.name);
+    const linkRow = h(LinkRow, { key: `links:${shown?.id ?? "none"}`, links: readLinks(seen, matchProfiles(shown)) });
+    useEffect(() => {
+      for (const match of matches.slice(1)) {
+        matchLooks(client, match).first.then((found) => {
+          if (found.pictures[0]) new Image().src = found.pictures[0];
+        }, () => {});
+      }
+    }, [client, state.matches]);
+
+    const { looks, lookUrl, setLookUrl, lookedAll, details, portrait } = useMatchLooks(client, shown, genders, startRef);
+    const lookAt = Math.max(0, looks.indexOf(lookUrl));
     useEffect(() => setFrameAt(0), [shown?.frames]);
     useEffect(() => { onShown?.(shown ? { ...shown, image_url: lookUrl || shown.image_url || looks[0], lookUrl } : null); }, [shown, looks, lookUrl]);
 
@@ -553,10 +576,11 @@
       }] });
     };
     const no = () => {
-      if (!shown) return declined.length > 0 && onClose();
-      if (shown.picked) return onClose();
-      onReject(shown.id);
-      return onNo(withSeen(matches.slice(1), seen, camRead), [...declined, shown]);
+      if (!shown?.picked && shown) {
+        onReject(shown.id);
+        return onNo(withSeen(matches.slice(1), seen, camRead), [...declined, shown]);
+      }
+      if (shown || declined.length > 0) onClose();
     };
     const undo = () => {
       const last = declined.at(-1);
@@ -567,7 +591,14 @@
     };
     const away = () => (shown && onLater ? onLater() : onClose());
     const actions = useRef({});
-    actions.current = { yes, no, undo, maybe: onLater || onClose, close: () => (info ? setInfo(false) : away()), info: () => Object.keys(details).length > 0 && setInfo((was) => (was === "info" ? false : "info")), look: (step) => setLookUrl(looks[wrapStep(looks.length, step)(lookAt)] ?? null), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
+    const close = () => {
+      if (info) setInfo(false);
+      else away();
+    };
+    const toggleInfo = () => {
+      if (Object.keys(details).length > 0) setInfo(flipInfo);
+    };
+    actions.current = { yes, no, undo, maybe: onLater || onClose, close, info: toggleInfo, look: (step) => setLookUrl(looks[wrapStep(looks.length, step)(lookAt)] ?? null), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
 
     useEffect(() => {
       const onKey = (event) => {
@@ -592,13 +623,7 @@
       title: `Undo No on ${matchName(declined.at(-1))} (U)`, "aria-label": `Undo No on ${matchName(declined.at(-1))} (U)`,
     }, h(Icon, { icon: Solid.faRotateLeft }), " Undo");
     const footer = shown && !loading ? null : h(FacesFooter, { answering, loading, undoButton, onMaybe: onLater || onClose, onClose, onNo: no, onYes: yes });
-    const tool = (kind, icon, label) => h("button", {
-      type: "button", className: `sg-faces-info${info === kind ? " sg-on" : ""}`, onClick: () => setInfo((was) => (was === kind ? false : kind)),
-      "aria-expanded": String(info === kind), "aria-label": label, title: label,
-    }, icon);
-    const tools = (hasDetails) => (hasDetails || lines) && h("div", { key: "tools", className: "sg-faces-tools" },
-      hasDetails && tool("info", "i", info === "info" ? "Hide details (I)" : "Details (I)"),
-      lines && tool("read", h(Icon, { icon: info === "read" ? Solid.faClosedCaptioning : (Regular.faClosedCaptioning || Solid.faClosedCaptioning) }), info === "read" ? "Hide what was read on screen" : "Read on screen"));
+    const tools = (hasDetails) => (hasDetails || lines) && h(FacesTools, { key: "tools", hasDetails, lines, info, onInfo: setInfo });
     const readPanel = info === "read" && lines && h("div", { key: "read", className: "sg-faces-details sg-faces-read" }, h("h3", null, "Read on screen"), lines);
     const card = (photo, bottom, ...overlays) => h("div", { className: "sg-faces-card" },
       preview && h("img", { key: "backdrop", className: "sg-faces-backdrop", src: preview, alt: "", "aria-hidden": "true", draggable: false }),
@@ -606,6 +631,8 @@
     const still = (bottom, scanning = false) => card(h("div", { className: "sg-faces-still" },
       preview && h("img", { src: preview, alt: "", draggable: false }),
       scanning && h("div", { className: "sg-faces-sweep", "aria-hidden": "true" })), bottom, tools(false), readPanel);
+    const noPhoto = lookedAll && looks.length === 0;
+    const placeholder = noPhoto ? null : portrait;
     let body;
     if (loading) {
       body = still([
@@ -623,9 +650,7 @@
       ]);
     } else {
       const frame = shown.frames[frameAt] ?? shown.frames[0];
-      const score = shown.score == null ? 100 : Math.round(shown.score * 100);
-      const noPhoto = lookedAll && looks.length === 0;
-      body = card(h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, placeholder: noPhoto ? null : portrait, empty: noPhoto, sources: h(MatchSources, { match: shown }) }), [
+      body = card(h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, placeholder, empty: noPhoto, sources: h(MatchSources, { match: shown }) }), [
         !shown.picked && linkRow,
         h(FacesMatchCaption, { key: "caption", shown, frame, noPhoto, onFrame: () => actions.current.frame(1), onMaybe: onLater || onClose, undoButton, onNo: no, onYes: yes }),
       ], tools(Object.keys(details).length > 0), readPanel,

@@ -537,20 +537,22 @@
         else return false;
         return true;
       };
-      const onKey = (event) => {
-        if (held || typing(event.target) || event.metaKey) return;
-        const current = actions.current.get(active);
+      const sequenceKey = (event, current) => {
         if (seq.key === "r" && /^[\d`]$/.test(event.key)) {
           event.preventDefault();
           if (rateKey(current, event.key)) finish();
-          return;
+          return true;
         }
-        if (seq.key === "p" && (event.key === "n" || event.key === "p")) {
-          event.preventDefault();
-          finish();
-          move(event.key === "n" ? 1 : -1);
-          return;
-        }
+        if (seq.key !== "p" || (event.key !== "n" && event.key !== "p")) return false;
+        event.preventDefault();
+        finish();
+        move(event.key === "n" ? 1 : -1);
+        return true;
+      };
+      const onKey = (event) => {
+        if (held || typing(event.target) || event.metaKey) return;
+        const current = actions.current.get(active);
+        if (sequenceKey(event, current)) return;
         finish();
         if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
           current?.seekBy(event.key === "ArrowLeft" ? -seekStep(event) : seekStep(event));

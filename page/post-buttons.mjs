@@ -130,6 +130,8 @@
     return h(Link, { className: "btn btn-secondary minimal sg-round sg-open", to: post.link, title: label, "aria-label": label }, h(AppIcon, { icon: Solid.faUpRightFromSquare }));
   }
 
+  const oLabelOf = (sfw) => (sfw ? "Like" : "Add O");
+
   function ActionButtons(props) {
     const { post, display, number } = props;
     const buttons = {
@@ -140,7 +142,7 @@
       }, h(AppIcon, { icon: props.bookmarked ? Solid.faBookmark : Regular.faBookmark })),
       marker: () => display.markerButton && post.kind === "snippet" && h(MarkerButton, { post }),
       views: () => display.views && props.views != null && h(ViewsButton, { views: props.views, number }),
-      oCount: () => display.oCount && h(Button, { variant: "secondary", className: "minimal sg-round sg-o", onClick: props.onO, title: `${props.oLabel} (O)`, "aria-label": props.oLabel },
+      oCount: () => display.oCount && h(Button, { variant: "secondary", className: "minimal sg-round sg-o", onClick: props.onO, title: `${oLabelOf(props.sfw)} (O)`, "aria-label": oLabelOf(props.sfw) },
         h(OCountIcon, { sfw: props.sfw }), counted(props.oCount, number)),
       rating: () => display.rating && h(RatingButton, { value100: props.rating, onChange: props.onRate }),
       open: () => display.openButton && h(OpenButton, { post, isImage: props.isImage }),

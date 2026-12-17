@@ -279,9 +279,9 @@
     return [settings, save, loaded];
   }
 
-  const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
+  const DISPLAY_KEYS = new Set(["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
     "showOCountButton", "showMarkerButton", "showOpenButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
-    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset", "postButtonOrder"];
+    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset", "postButtonOrder"])
 
   // UI size in percent, saved in this browser: 0 hides the buttons, post info and search bar; 100 is normal.
   const UI_SCALE_KEY = "stashgifs-page-ui-size";
@@ -329,7 +329,7 @@
   }
 
   function useFeedSettings(settings) {
-    const rest = Object.fromEntries(Object.entries(settings).filter(([key]) => !DISPLAY_KEYS.includes(key)));
+    const rest = Object.fromEntries(Object.entries(settings).filter(([key]) => !DISPLAY_KEYS.has(key)));
     const key = JSON.stringify(rest);
     return useMemo(() => rest, [key]);
   }
@@ -1623,47 +1623,12 @@
         h(Button, { variant: "primary", className: "sg-faces-yes", onClick: onYes, title: "Yes (Y)", "aria-label": "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }))));
   }
 
-  function FaceDialog({ load, preview, genders, onAdd, onReject, onUnreject, onNo, onClose, onLater, tagged = 0, onShown, declinedBefore = [], startAt = null }) {
-    const client = useApolloClient();
-    const [state, setState] = useState({ matches: null, error: null });
-    const [frameAt, setFrameAt] = useState(0);
+  function useMatchLooks(client, shown, genders, startRef) {
     const [lookUrl, setLookUrl] = useState(null);
     const [looks, setLooks] = useState([]);
     const [lookedAll, setLookedAll] = useState(false);
-    const startRef = useRef(startAt);
-    const lookAt = Math.max(0, looks.indexOf(lookUrl));
     const [details, setDetails] = useState({});
     const [portrait, setPortrait] = useState(null);
-    const [info, setInfo] = useState(false);
-    const [declined, setDeclined] = useState(declinedBefore);
-    const [searching, setSearching] = useState(false);
-    const [seen, setSeen] = useState([]);
-    const [camRead, setCamRead] = useState(false);
-    const PerformerSelect = component("PerformerSelect");
-
-    useEffect(() => {
-      let live = true;
-      load().then((matches) => {
-        if (!live) return;
-        setSeen(matches?.seen || []);
-        setCamRead(matches?.cam === true);
-        setState({ matches, error: null });
-      }, (error) => live && setState({ matches: null, error: error.message }));
-      return () => { live = false; };
-    }, [load]);
-
-    const matches = state.matches || [];
-    const shown = matches[0];
-    const lines = readLines(seen, shown?.name);
-    const linkRow = h(LinkRow, { key: `links:${shown?.id ?? "none"}`, links: readLinks(seen, shown && !shown.picked ? shown.profiles : []) });
-    useEffect(() => {
-      for (const match of matches.slice(1)) {
-        matchLooks(client, match).first.then((found) => {
-          if (found.pictures[0]) new Image().src = found.pictures[0];
-        }, () => {});
-      }
-    }, [client, state.matches]);
-
     useEffect(() => {
       const start = startRef.current;
       setLookUrl(start && shown && start.id === shown.id ? start.url : null);
@@ -1691,6 +1656,64 @@
       }, () => live && setLookedAll(true));
       return () => { live = false; };
     }, [client, shown]);
+    return { looks, lookUrl, setLookUrl, lookedAll, details, portrait };
+  }
+
+  function FacesTool({ kind, info, onInfo, label, children }) {
+    return h("button", {
+      type: "button", className: info === kind ? "sg-faces-info sg-on" : "sg-faces-info", onClick: () => onInfo((was) => (was === kind ? false : kind)),
+      "aria-expanded": String(info === kind), "aria-label": label, title: label,
+    }, children);
+  }
+
+  function FacesTools({ hasDetails, lines, info, onInfo }) {
+    const reading = info === "read";
+    const readIcon = reading ? Solid.faClosedCaptioning : (Regular.faClosedCaptioning || Solid.faClosedCaptioning);
+    return h("div", { className: "sg-faces-tools" },
+      hasDetails && h(FacesTool, { kind: "info", info, onInfo, label: info === "info" ? "Hide details (I)" : "Details (I)" }, "i"),
+      lines && h(FacesTool, { kind: "read", info, onInfo, label: reading ? "Hide what was read on screen" : "Read on screen" }, h(Icon, { icon: readIcon })));
+  }
+
+  const matchProfiles = (shown) => (shown && !shown.picked ? shown.profiles : []);
+  const flipInfo = (was) => (was === "info" ? false : "info");
+
+  function FaceDialog({ load, preview, genders, onAdd, onReject, onUnreject, onNo, onClose, onLater, tagged = 0, onShown, declinedBefore = [], startAt = null }) {
+    const client = useApolloClient();
+    const [state, setState] = useState({ matches: null, error: null });
+    const [frameAt, setFrameAt] = useState(0);
+    const startRef = useRef(startAt);
+    const [info, setInfo] = useState(false);
+    const [declined, setDeclined] = useState(declinedBefore);
+    const [searching, setSearching] = useState(false);
+    const [seen, setSeen] = useState([]);
+    const [camRead, setCamRead] = useState(false);
+    const PerformerSelect = component("PerformerSelect");
+
+    useEffect(() => {
+      let live = true;
+      load().then((matches) => {
+        if (!live) return;
+        setSeen(matches?.seen || []);
+        setCamRead(matches?.cam === true);
+        setState({ matches, error: null });
+      }, (error) => live && setState({ matches: null, error: error.message }));
+      return () => { live = false; };
+    }, [load]);
+
+    const matches = state.matches || [];
+    const shown = matches[0];
+    const lines = readLines(seen, shown?.name);
+    const linkRow = h(LinkRow, { key: `links:${shown?.id ?? "none"}`, links: readLinks(seen, matchProfiles(shown)) });
+    useEffect(() => {
+      for (const match of matches.slice(1)) {
+        matchLooks(client, match).first.then((found) => {
+          if (found.pictures[0]) new Image().src = found.pictures[0];
+        }, () => {});
+      }
+    }, [client, state.matches]);
+
+    const { looks, lookUrl, setLookUrl, lookedAll, details, portrait } = useMatchLooks(client, shown, genders, startRef);
+    const lookAt = Math.max(0, looks.indexOf(lookUrl));
     useEffect(() => setFrameAt(0), [shown?.frames]);
     useEffect(() => { onShown?.(shown ? { ...shown, image_url: lookUrl || shown.image_url || looks[0], lookUrl } : null); }, [shown, looks, lookUrl]);
 
@@ -1704,10 +1727,11 @@
       }] });
     };
     const no = () => {
-      if (!shown) return declined.length > 0 && onClose();
-      if (shown.picked) return onClose();
-      onReject(shown.id);
-      return onNo(withSeen(matches.slice(1), seen, camRead), [...declined, shown]);
+      if (!shown?.picked && shown) {
+        onReject(shown.id);
+        return onNo(withSeen(matches.slice(1), seen, camRead), [...declined, shown]);
+      }
+      if (shown || declined.length > 0) onClose();
     };
     const undo = () => {
       const last = declined.at(-1);
@@ -1718,7 +1742,14 @@
     };
     const away = () => (shown && onLater ? onLater() : onClose());
     const actions = useRef({});
-    actions.current = { yes, no, undo, maybe: onLater || onClose, close: () => (info ? setInfo(false) : away()), info: () => Object.keys(details).length > 0 && setInfo((was) => (was === "info" ? false : "info")), look: (step) => setLookUrl(looks[wrapStep(looks.length, step)(lookAt)] ?? null), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
+    const close = () => {
+      if (info) setInfo(false);
+      else away();
+    };
+    const toggleInfo = () => {
+      if (Object.keys(details).length > 0) setInfo(flipInfo);
+    };
+    actions.current = { yes, no, undo, maybe: onLater || onClose, close, info: toggleInfo, look: (step) => setLookUrl(looks[wrapStep(looks.length, step)(lookAt)] ?? null), frame: (step) => setFrameAt(wrapStep(shown?.frames.length ?? 0, step)) };
 
     useEffect(() => {
       const onKey = (event) => {
@@ -1743,13 +1774,7 @@
       title: `Undo No on ${matchName(declined.at(-1))} (U)`, "aria-label": `Undo No on ${matchName(declined.at(-1))} (U)`,
     }, h(Icon, { icon: Solid.faRotateLeft }), " Undo");
     const footer = shown && !loading ? null : h(FacesFooter, { answering, loading, undoButton, onMaybe: onLater || onClose, onClose, onNo: no, onYes: yes });
-    const tool = (kind, icon, label) => h("button", {
-      type: "button", className: `sg-faces-info${info === kind ? " sg-on" : ""}`, onClick: () => setInfo((was) => (was === kind ? false : kind)),
-      "aria-expanded": String(info === kind), "aria-label": label, title: label,
-    }, icon);
-    const tools = (hasDetails) => (hasDetails || lines) && h("div", { key: "tools", className: "sg-faces-tools" },
-      hasDetails && tool("info", "i", info === "info" ? "Hide details (I)" : "Details (I)"),
-      lines && tool("read", h(Icon, { icon: info === "read" ? Solid.faClosedCaptioning : (Regular.faClosedCaptioning || Solid.faClosedCaptioning) }), info === "read" ? "Hide what was read on screen" : "Read on screen"));
+    const tools = (hasDetails) => (hasDetails || lines) && h(FacesTools, { key: "tools", hasDetails, lines, info, onInfo: setInfo });
     const readPanel = info === "read" && lines && h("div", { key: "read", className: "sg-faces-details sg-faces-read" }, h("h3", null, "Read on screen"), lines);
     const card = (photo, bottom, ...overlays) => h("div", { className: "sg-faces-card" },
       preview && h("img", { key: "backdrop", className: "sg-faces-backdrop", src: preview, alt: "", "aria-hidden": "true", draggable: false }),
@@ -1757,6 +1782,8 @@
     const still = (bottom, scanning = false) => card(h("div", { className: "sg-faces-still" },
       preview && h("img", { src: preview, alt: "", draggable: false }),
       scanning && h("div", { className: "sg-faces-sweep", "aria-hidden": "true" })), bottom, tools(false), readPanel);
+    const noPhoto = lookedAll && looks.length === 0;
+    const placeholder = noPhoto ? null : portrait;
     let body;
     if (loading) {
       body = still([
@@ -1774,9 +1801,7 @@
       ]);
     } else {
       const frame = shown.frames[frameAt] ?? shown.frames[0];
-      const score = shown.score == null ? 100 : Math.round(shown.score * 100);
-      const noPhoto = lookedAll && looks.length === 0;
-      body = card(h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, placeholder: noPhoto ? null : portrait, empty: noPhoto, sources: h(MatchSources, { match: shown }) }), [
+      body = card(h(Gallery, { pictures: looks, index: lookAt, onStep: actions.current.look, name: shown.name, placeholder, empty: noPhoto, sources: h(MatchSources, { match: shown }) }), [
         !shown.picked && linkRow,
         h(FacesMatchCaption, { key: "caption", shown, frame, noPhoto, onFrame: () => actions.current.frame(1), onMaybe: onLater || onClose, undoButton, onNo: no, onYes: yes }),
       ], tools(Object.keys(details).length > 0), readPanel,
@@ -3054,20 +3079,22 @@
         else return false;
         return true;
       };
-      const onKey = (event) => {
-        if (held || typing(event.target) || event.metaKey) return;
-        const current = actions.current.get(active);
+      const sequenceKey = (event, current) => {
         if (seq.key === "r" && /^[\d`]$/.test(event.key)) {
           event.preventDefault();
           if (rateKey(current, event.key)) finish();
-          return;
+          return true;
         }
-        if (seq.key === "p" && (event.key === "n" || event.key === "p")) {
-          event.preventDefault();
-          finish();
-          move(event.key === "n" ? 1 : -1);
-          return;
-        }
+        if (seq.key !== "p" || (event.key !== "n" && event.key !== "p")) return false;
+        event.preventDefault();
+        finish();
+        move(event.key === "n" ? 1 : -1);
+        return true;
+      };
+      const onKey = (event) => {
+        if (held || typing(event.target) || event.metaKey) return;
+        const current = actions.current.get(active);
+        if (sequenceKey(event, current)) return;
         finish();
         if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
           current?.seekBy(event.key === "ArrowLeft" ? -seekStep(event) : seekStep(event));
@@ -3487,6 +3514,8 @@
     return h(Link, { className: "btn btn-secondary minimal sg-round sg-open", to: post.link, title: label, "aria-label": label }, h(AppIcon, { icon: Solid.faUpRightFromSquare }));
   }
 
+  const oLabelOf = (sfw) => (sfw ? "Like" : "Add O");
+
   function ActionButtons(props) {
     const { post, display, number } = props;
     const buttons = {
@@ -3497,7 +3526,7 @@
       }, h(AppIcon, { icon: props.bookmarked ? Solid.faBookmark : Regular.faBookmark })),
       marker: () => display.markerButton && post.kind === "snippet" && h(MarkerButton, { post }),
       views: () => display.views && props.views != null && h(ViewsButton, { views: props.views, number }),
-      oCount: () => display.oCount && h(Button, { variant: "secondary", className: "minimal sg-round sg-o", onClick: props.onO, title: `${props.oLabel} (O)`, "aria-label": props.oLabel },
+      oCount: () => display.oCount && h(Button, { variant: "secondary", className: "minimal sg-round sg-o", onClick: props.onO, title: `${oLabelOf(props.sfw)} (O)`, "aria-label": oLabelOf(props.sfw) },
         h(OCountIcon, { sfw: props.sfw }), counted(props.oCount, number)),
       rating: () => display.rating && h(RatingButton, { value100: props.rating, onChange: props.onRate }),
       open: () => display.openButton && h(OpenButton, { post, isImage: props.isImage }),
@@ -3555,8 +3584,9 @@
     return soon ? "auto" : "metadata";
   };
 
-  function PostMedia({ post, poster, playing, failed, still, playback, videoRef, preload, onClick, onTimeUpdate, onEnded, onPlaying, onError }) {
-    if (playing) {
+  function PostMedia({ post, poster, near, active, upNext, failed, still, playback, videoRef, frozenPaused, onClick, onTimeUpdate, onEnded, onPlaying, onError }) {
+    if (playback && near && (active || !playback.transcoded)) {
+      const preload = preloadOf(frozenPaused, active || upNext);
       return h(React.Fragment, null, h("img", { className: "sg-poster sg-under", src: poster, alt: "" }), h("video", {
         ref: videoRef, key: playback.src, src: playback.src, poster, loop: playback.native, playsInline: true, muted: true, preload,
         onClick, onTimeUpdate, onEnded, onPlaying, onError,
@@ -3567,7 +3597,7 @@
         h("img", { className: "sg-poster", src: post.poster, alt: "" }),
         h("div", { className: "sg-failed" }, "This video can't be played here."));
     }
-    if (still) return h("img", { className: "sg-poster sg-image", src: post.media, alt: post.title });
+    if (still && near) return h("img", { className: "sg-poster sg-image", src: post.media, alt: post.title });
     return h("img", { className: "sg-poster", src: post.poster, alt: "", loading: "lazy" });
   }
 
@@ -3596,6 +3626,104 @@
         }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }))));
   }
 
+  const guessedStudio = (readOut, studio) => {
+    const guess = readOut?.studio;
+    if (!guess || guess.id === studio?.id || sameName(guess.name, studio?.name)) return null;
+    return guess;
+  };
+  const newStudioSiteOf = (guess) => (guess && !guess.id && guess.stash_id ? siteOf(guess.endpoint) : null);
+  const bookmarkOf = (post, display, tags, sceneTags, bookmarkId) => {
+    const bookmarkTags = post.target.type === "scene" ? tags : sceneTags;
+    return {
+      bookmarkable: display.bookmark && Boolean(post.scene),
+      bookmarkTags,
+      bookmarked: Boolean(bookmarkId) && bookmarkTags.some((tag) => tag.id === bookmarkId),
+    };
+  };
+  const tagsBusy = (suggested, active) => suggested === "busy" || (suggested === null && active);
+  const newTagsOf = (suggested, kept, haveTags) => {
+    if (!Array.isArray(suggested)) return [];
+    return suggested.filter((tag) => kept(tag) || (!haveTags.has(String(tag.id)) && tag.share >= TAG_MIN_SHARE)).slice(0, TAG_SHOWN)
+      .map((tag) => (kept(tag) ? { ...tag, added: true } : tag));
+  };
+
+  function PausedButton({ show, onClick }) {
+    if (!show) return null;
+    return h("button", { type: "button", className: "sg-paused", onClick, "aria-label": "Play" }, h(Icon, { icon: Solid.faPlay }));
+  }
+
+  function LaterFace({ asking, suggested, onClick }) {
+    if (!asking?.later || !suggested?.image_url) return null;
+    const label = `Is this ${suggested.name}? Click to answer`;
+    return h("button", { type: "button", className: "sg-faces-mini sg-glass", onClick, title: label, "aria-label": label },
+      h("img", { src: suggested.image_url, alt: "" }));
+  }
+
+  function Progress({ show, onClick, onPointerDown, onPointerMove, fill }) {
+    if (!show) return null;
+    return h("div", { className: "sg-progress", onClick, onPointerDown, onPointerMove, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
+      h("div", { className: "sg-progress-fill", ref: fill }));
+  }
+
+  function PostHeading({ post, editing, display, studio, studioGuess, studioAdded, newStudioSite, onFilter, onTakeStudio, title, shownTitle, onTitle, canSetStudio, StudioSelect, onStudio }) {
+    if (editing) {
+      return h("div", { className: "sg-post-title sg-editing" },
+        canSetStudio && StudioSelect && h(SelectBox, {
+          Select: StudioSelect, values: studio ? [studio] : [], onChange: (items) => onStudio(items[0] ?? null), placeholder: "Set studio", className: "sg-edit sg-edit-inline sg-edit-studio",
+        }),
+        display.title && h(TitleBox, { value: title, placeholder: post.target.type === "marker" ? "Marker title" : "Title", onSave: onTitle }));
+    }
+    const markerTitle = post.target.type === "marker" ? title : null;
+    return h("div", { className: "sg-post-title" },
+      h(PostStudio, { display, studio, studioGuess, studioAdded, onFilter, onTake: onTakeStudio, newStudioSite }),
+      h("div", { className: "sg-post-heading" },
+        display.title && shownTitle && h(Link, { to: post.link }, shownTitle),
+        display.markerTitles && markerTitle && h("button", {
+          type: "button", className: "sg-marker-title", onClick: () => onFilter?.("marker", { name: markerTitle }),
+          title: `Show markers named ${markerTitle}`,
+        }, h(Icon, { icon: Solid.faPlay }), markerTitle)));
+  }
+
+  function AskPerformer({ faces, onAsk, active, paused, suggestedName }) {
+    if (!faces) return h("button", { type: "button", onClick: onAsk, title: "Add performer (E)", "aria-label": "Add performer" }, "Add performer");
+    return h("button", { type: "button", onClick: onAsk, title: "Who's this?", "aria-label": "Who's this?" },
+      h(GuessText, { kind: "performer", active, paused, still: "Who's this?", target: suggestedName }));
+  }
+
+  function PerformerRow({ post, editing, display, performers, people, onFilter, droppedId, allPeople, onMore, faces, onAsk, placeholderKey, active, looking, paused, suggestedName, PerformerSelect, onPick }) {
+    if (editing) {
+      return h("div", { className: "sg-post-row" },
+        PerformerSelect && h(SelectBox, {
+          Select: PerformerSelect, multi: true, people: true, values: people, onChange: onPick, placeholder: "Add performers", className: "sg-edit sg-edit-inline",
+        }));
+    }
+    return h("div", { className: "sg-post-row" },
+      h(PerformerGroup, {
+        performers, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, droppedId, all: allPeople, onMore, onAsk, ml: Boolean(faces),
+      }),
+      (people.length === 0 || Boolean(faces && (suggestedName || looking))) && h("span", { key: `placeholder:${placeholderKey}`, className: placeholderKey > 0 ? "sg-performer sg-placeholder sg-appear" : "sg-performer sg-placeholder" },
+        h(AskPerformer, { faces, onAsk, active: active && looking, paused, suggestedName })));
+  }
+
+  function TagRow({ editing, onEdit, shownTags, allTags, onAllTags, tagChip, addedTagIds, TagSelect, tags, onTags, suggestions }) {
+    if (editing) {
+      return h("div", { className: "sg-post-row" },
+        TagSelect && h(SelectBox, {
+          Select: TagSelect, multi: true, values: tags, onChange: onTags, placeholder: "Add tags", className: "sg-edit sg-edit-inline",
+        }),
+        suggestions);
+    }
+    const hidden = allTags ? 0 : Math.max(0, shownTags.length - TAG_LIMIT);
+    return h("div", { className: "sg-post-row" },
+      h(Button, {
+        variant: "secondary", size: "sm", className: "minimal sg-edit-pen", onClick: onEdit,
+        title: "Edit tags, performers and studio (E)", "aria-label": "Edit tags, performers and studio",
+      }, h(Icon, { icon: Solid.faPen })),
+      shownTags.slice(0, shownTags.length - hidden).map((tag) => tagChip(tag, addedTagIds.has(String(tag.id)))),
+      hidden > 0 && h("button", { type: "button", className: "sg-show-all", onClick: onAllTags, title: `Show ${hidden} more tags` }, `${hidden} more`),
+      suggestions);
+  }
+
   function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
     bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onSoundBlocked, onSimilar, onDone, onUnplayable, register, actions }) {
     const client = useApolloClient();
@@ -3604,7 +3732,6 @@
     const prefs = useStashPrefs();
     const numberFormat = numberFormatOf(prefs);
     const number = (value) => (intl ? intl.formatNumber(value ?? 0, numberFormat) : Number(value ?? 0).toLocaleString(undefined, numberFormat));
-    const oLabel = prefs.sfw ? "Like" : "Add O";
     const [rating, setRating] = useState(post.rating100);
     const [oCount, setOCount] = useState(post.oCount);
     const [tags, setTags] = useState(post.ownTags);
@@ -3674,7 +3801,7 @@
       }, 2000);
       return () => clearTimeout(timer);
     }, [reading, active, paused, readOut]);
-    const studioGuess = display.studioSuggest && readOut?.studio && readOut.studio.id !== studio?.id && !sameName(readOut.studio.name, studio?.name) ? readOut.studio : null;
+    const studioGuess = display.studioSuggest ? guessedStudio(readOut, studio) : null;
     const [studioAdded, setStudioAdded] = useState(false);
 
     const optimistic = async (set, before, next, save) => {
@@ -3689,7 +3816,6 @@
       }
     };
     const [title, setTitle] = useState(() => (post.target.type === "marker" ? post.markerTitle : (post.scene ?? post.image)?.title) || "");
-    const markerTitle = post.target.type === "marker" ? title : null;
     const fallbackTitle = { marker: post.scene?.title || post.shownTags[0]?.name, image: "" }[post.target.type] ?? "Untitled";
     const shownTitle = title || fallbackTitle;
     const saveTitle = (next) => {
@@ -3701,7 +3827,7 @@
       const result = await client.mutate({ mutation: isImage ? IMAGE_STUDIO : SCENE_STUDIO, variables: { id: readItem.id, studio: next?.id ?? null } });
       setStudio(keepImage((isImage ? result.data.imageUpdate : result.data.sceneUpdate).studio, next));
     };
-    const newStudioSite = studioGuess && !studioGuess.id && studioGuess.stash_id ? siteOf(studioGuess.endpoint) : null;
+    const newStudioSite = newStudioSiteOf(studioGuess);
     const takeStudio = async () => {
       const before = studio;
       try {
@@ -3973,9 +4099,7 @@
         toast.error(e);
       }
     };
-    const bookmarkable = display.bookmark && Boolean(post.scene);
-    const bookmarkTags = post.target.type === "scene" ? tags : sceneTags;
-    const bookmarked = Boolean(bookmarkId) && bookmarkTags.some((tag) => tag.id === bookmarkId);
+    const { bookmarkable, bookmarkTags, bookmarked } = bookmarkOf(post, display, tags, sceneTags, bookmarkId);
     const toggleBookmark = async () => {
       if (!post.scene) return;
       try {
@@ -4016,10 +4140,8 @@
     const kept = (tag) => adopted.has(String(tag.id)) && ownTagIds.has(String(tag.id));
     const shownTags = postTags(post, tags, display, favoriteId).filter((tag) => !kept(tag));
     const haveTags = new Set([...tags, ...shownTags].map((tag) => String(tag.id)));
-    const tagsLooking = tagSuggest && (suggestedTags === "busy" || (suggestedTags === null && active));
-    const newTags = Array.isArray(suggestedTags)
-      ? suggestedTags.filter((tag) => kept(tag) || (!haveTags.has(String(tag.id)) && tag.share >= TAG_MIN_SHARE)).slice(0, TAG_SHOWN)
-        .map((tag) => (kept(tag) ? { ...tag, added: true } : tag)) : [];
+    const tagsLooking = tagSuggest && tagsBusy(suggestedTags, active);
+    const newTags = newTagsOf(suggestedTags, kept, haveTags);
     const suggesting = tagsLooking || Array.isArray(suggestedTags);
     const tagChip = (tag, added = false) => h("span", { key: tag.id, className: added ? "sg-tag sg-added" : "sg-tag", onClickCapture: filterOnClick(onFilter, "tags", tag) },
       h(TagChip, { tag, linkType: post.tagLinkType }));
@@ -4038,73 +4160,41 @@
     const views = post.playCount;
 
     const poster = frozen?.src ?? post.poster;
-    const playing = Boolean(playback && near && (active || !playback.transcoded));
     const onMediaError = () => {
       if (playback.clip) setBroken(true);
       else if (post.kind === "image" || post.kind === "preview") setDead(true);
       else setSourceIndex((index) => index + 1);
     };
     const media = h(PostMedia, {
-      post, poster, playing, failed, still: still && near, playback, videoRef, preload: preloadOf(frozen && paused, active || upNext),
+      post, poster, near, active, upNext, failed, still, playback, videoRef, frozenPaused: frozen && paused,
       onClick: tapPause, onTimeUpdate, onEnded, onPlaying, onError: onMediaError,
     });
 
-    const showPlaceholder = people.length === 0 || Boolean(faces && (suggestedName || searchingAgain || checking));
     if (far) return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key });
 
     return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key },
       media,
-      paused && playback && !held && h("button", { type: "button", className: "sg-paused", onClick: tapPause, "aria-label": "Play" },
-        h(Icon, { icon: Solid.faPlay })),
+      h(PausedButton, { show: paused && playback && !held, onClick: tapPause }),
       h("div", { className: "sg-reel-info" },
-        asking?.later && suggested?.image_url && h("button", {
-          type: "button", className: "sg-faces-mini sg-glass", onClick: askFaces, title: `Is this ${suggested.name}? Click to answer`, "aria-label": `Is this ${suggested.name}? Click to answer`,
-        }, h("img", { src: suggested.image_url, alt: "" })),
+        h(LaterFace, { asking, suggested, onClick: askFaces }),
         h("div", { className: "sg-reel-meta" },
-        h("div", { className: `sg-post-title${editing ? " sg-editing" : ""}` },
-          editing && StudioSelect && readItem && h(SelectBox, {
-            Select: StudioSelect, values: studio ? [studio] : [], onChange: (items) => pickStudio(items[0] ?? null), placeholder: "Set studio", className: "sg-edit sg-edit-inline sg-edit-studio",
-          }),
-          editing && display.title && h(TitleBox, { value: title, placeholder: post.target.type === "marker" ? "Marker title" : "Title", onSave: saveTitle }),
-          !editing && h(PostStudio, { display, studio, studioGuess, studioAdded, onFilter, onTake: takeStudio, newStudioSite }),
-          !editing && h("div", { className: "sg-post-heading" },
-            display.title && shownTitle && h(Link, { to: post.link }, shownTitle),
-            display.markerTitles && markerTitle && h("button", {
-              type: "button", className: "sg-marker-title", onClick: () => onFilter?.("marker", { name: markerTitle }),
-              title: `Show markers named ${markerTitle}`,
-            }, h(Icon, { icon: Solid.faPlay }), markerTitle))),
-        h("div", { className: "sg-post-row" },
-          !editing && h(PerformerGroup, {
-            performers, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, droppedId, all: allPeople, onMore: () => setAllPeople(true),
-            onAsk: faces ? askFaces : toggleEdit, ml: Boolean(faces),
-          }),
-          !editing && showPlaceholder && h("span", { key: `placeholder:${placeholderKey}`, className: placeholderKey > 0 ? "sg-performer sg-placeholder sg-appear" : "sg-performer sg-placeholder" },
-            h("button", {
-              type: "button", onClick: faces ? askFaces : toggleEdit,
-              title: faces ? "Who's this?" : "Add performer (E)", "aria-label": faces ? "Who's this?" : "Add performer",
-            }, faces ? h(GuessText, { kind: "performer", active: active && (checking || searchingAgain), paused, still: "Who's this?", target: suggestedName }) : "Add performer")),
-          editing && PerformerSelect && h(SelectBox, {
-            Select: PerformerSelect, multi: true, people: true, values: people, onChange: (items) => addPicked(pick(items)), placeholder: "Add performers", className: "sg-edit sg-edit-inline",
-          })),
-        h("div", { className: "sg-post-row" },
-          !editing && h(Button, {
-            variant: "secondary", size: "sm", className: "minimal sg-edit-pen", onClick: toggleEdit,
-            title: "Edit tags, performers and studio (E)", "aria-label": "Edit tags, performers and studio",
-          }, h(Icon, { icon: Solid.faPen })),
-          !editing && (allTags ? shownTags : shownTags.slice(0, TAG_LIMIT)).map((tag) => tagChip(tag, addedTagIds.has(String(tag.id)))),
-          !editing && !allTags && shownTags.length > TAG_LIMIT && h("button", {
-            type: "button", className: "sg-show-all", onClick: () => setAllTags(true), title: `Show ${shownTags.length - TAG_LIMIT} more tags`,
-          }, `${shownTags.length - TAG_LIMIT} more`),
-          editing && TagSelect && h(SelectBox, {
-            Select: TagSelect, multi: true, values: tags, onChange: (items) => addTags(pick(items)), placeholder: "Add tags", className: "sg-edit sg-edit-inline",
-          }),
-          suggesting && suggestions))),
+        h(PostHeading, {
+          post, editing, display, studio, studioGuess, studioAdded, newStudioSite, onFilter, onTakeStudio: takeStudio, title, shownTitle,
+          onTitle: saveTitle, canSetStudio: Boolean(readItem), StudioSelect, onStudio: pickStudio,
+        }),
+        h(PerformerRow, {
+          post, editing, display, performers, people, onFilter, droppedId, allPeople, onMore: () => setAllPeople(true), faces, onAsk: faces ? askFaces : toggleEdit,
+          placeholderKey, active, looking: checking || searchingAgain, paused, suggestedName, PerformerSelect, onPick: (items) => addPicked(pick(items)),
+        }),
+        h(TagRow, {
+          editing, onEdit: toggleEdit, shownTags, allTags, onAllTags: () => setAllTags(true), tagChip, addedTagIds, TagSelect, tags,
+          onTags: (items) => addTags(pick(items)), suggestions: suggesting && suggestions,
+        }))),
       h(ActionButtons, {
         post, display, isImage, number, favorite, onFavorite: toggleFavorite, canSimilar, onSimilar: similar, bookmarkable, bookmarked, onBookmark: toggleBookmark,
-        views, oCount, oLabel, sfw: prefs.sfw, onO: addO, rating, onRate: rate,
+        views, oCount, sfw: prefs.sfw, onO: addO, rating, onRate: rate,
       }),
-      playback && h("div", { className: "sg-progress", onClick: seek, onPointerDown: grab, onPointerMove: drag, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
-        h("div", { className: "sg-progress-fill", ref: fill })),
+      h(Progress, { show: Boolean(playback), onClick: seek, onPointerDown: grab, onPointerMove: drag, fill }),
       asking && !asking.later && h(FaceDialog, {
         load: asking.load, preview: asking.preview, genders: faces?.genders, onAdd: addMatch, onClose: () => closeFaces(), onLater: checkLater, onNo: noFace, declinedBefore: asking.declined, tagged: people.length, onShown: setSuggested, startAt: suggested && { id: suggested.id, url: suggested.lookUrl },
         onReject: (id) => rejected.current.add(id),
@@ -5232,6 +5322,9 @@
     });
   }
 
+  const CHIP_JOINS = { performer: ["with", "and"], studio: ["by", "or"] };
+  const chipJoin = (before, kind) => before && CHIP_JOINS[kind]?.[before === kind ? 1 : 0];
+
   function FilterChips({ chips, naming, onNaming, onSave }) {
     return h("div", { className: "sg-chips" },
       chips.map(({ item, kind, remove }, index) => {
@@ -5245,6 +5338,8 @@
       }),
       h(SaveSearch, { naming, onNaming, onSave }));
   }
+
+  const markerChips = (name, remove) => (name ? [{ item: { id: name, name }, kind: "marker", remove }] : []);
 
   function StashGifsPage() {
     const toast = api.hooks.useToast();
@@ -5337,7 +5432,7 @@
     const faces = useMemo(() => facesOf(settings, caps), [settings, caps]);
     const { sfw } = useStashPrefs();
     const tour = useMemo(() => tourSteps({ similar: Boolean(caps?.similar), search: Boolean(caps?.search), faces: Boolean(faces), sfw, display }), [caps, faces, sfw, display]);
-    const tourSection = tourStep === null ? null : tour[tourStep]?.section ?? null;
+    const tourSection = tour[tourStep ?? -1]?.section ?? null;
     const showSettings = settingsOpen || Boolean(tourSection);
     const moveTour = useCallback((next) => {
       const end = tour.length - 1;
@@ -5493,8 +5588,8 @@
         setStudios([]);
         setMarkerName(null);
         setSpecial({ kind: "find", text: option.text });
-      } else if (option.kind === "saved") void openSaved(option.key);
-      else if (option.kind === "favorites") toggleFavorites();
+      } else if (option.kind === "saved") openSaved(option.key);
+      else if (option.kind === "favorites") toggleFavorites().catch(() => {});
       else if (option.kind === "marker") filterBy.current("marker", { name: option.key });
       else filterBy.current(`${option.kind}s`, option.item);
     };
@@ -5519,13 +5614,11 @@
       saveSettings({ savedSearches: same ? existing.map((search) => (search === same ? entry : search)) : [...existing, entry] });
       toast.success(same ? `Updated the saved search “${clean}”` : `Saved “${clean}”`);
     };
-    const CHIP_JOINS = { performer: ["with", "and"], studio: ["by", "or"] };
-    const chipJoin = (before, kind) => before && CHIP_JOINS[kind]?.[before === kind ? 1 : 0];
     const chips = [
       ...tags.map((item) => ({ item, kind: "tag", remove: () => setTags((list) => list.filter((entry) => entry.id !== item.id)) })),
       ...performers.map((item) => ({ item, kind: "performer", remove: () => setPerformers((list) => list.filter((entry) => entry.id !== item.id)) })),
       ...studios.map((item) => ({ item, kind: "studio", remove: () => setStudios((list) => list.filter((entry) => entry.id !== item.id)) })),
-      ...(markerName ? [{ item: { id: markerName, name: markerName }, kind: "marker", remove: () => setMarkerName(null) }] : []),
+      ...markerChips(markerName, () => setMarkerName(null)),
     ];
 
     const LoadingIndicator = component("LoadingIndicator");
@@ -5585,8 +5678,9 @@
       document.documentElement.classList.add("sg-lite");
       return () => document.documentElement.classList.remove("sg-lite");
     }, [lite]);
-    return h(StashNetMissing.Provider, { value: stashNetMissing(stashNet) }, h("div", { className: `sg-reel${full ? " sg-reel--full" : ""}`, ref: root },
-      h("div", { className: `sg-reel-bar${barHidden && !showSettings && tourStep === null ? " sg-bar-hidden" : ""}` },
+    const barClass = barHidden && !showSettings && tourStep === null ? "sg-reel-bar sg-bar-hidden" : "sg-reel-bar";
+    return h(StashNetMissing.Provider, { value: stashNetMissing(stashNet) }, h("div", { className: full ? "sg-reel sg-reel--full" : "sg-reel", ref: root },
+      h("div", { className: barClass },
         barReady && h("div", { className: "sg-panel sg-panel-in" },
         h("div", { className: "sg-panel-row" },
         h(FeedTabs, {
