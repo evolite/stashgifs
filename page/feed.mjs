@@ -1,6 +1,7 @@
   const LIKES_KEY = "stashgifs-foryou-likes";
   const LIKES_MAX = 200;
   const ECHO_SHARE = 0.3;
+  const DRIFT_AFTER_MS = 10000;
 
   function engagement(seconds, duration) {
     if (seconds < 1) return 0;
@@ -642,7 +643,24 @@
       (current.echo ||= []).push(...hits);
     }, [client, feed, content]);
 
-    return { items, loading, done, error, retry: () => setError(null), loadMore, liked, signature, restored: Boolean(restored) };
+    const lookAlike = useCallback(async (post) => {
+      const current = state.current;
+      if (!current || !post.similar) return false;
+      const types = mlTypes(content);
+      const answer = await askStashNet(client, { mode: "similar", item: post.similar, types, limit: 8, offset: 0 }).catch(() => null);
+      const hits = (answer?.results || []).filter((hit) => types.includes(hit.type) && !current.shown.has(`${hit.type}:${hit.id}`)).slice(0, 4);
+      const found = hits.length && state.current === current ? await byIds(hits).catch(() => []) : [];
+      const next = found.find((item) => !current.shown.has(item.key) && !isExcluded(item, content));
+      if (!next || state.current !== current) return false;
+      current.shown.add(next.key);
+      setItems((list) => {
+        const at = list.findIndex((item) => item.key === post.key);
+        return at < 0 ? list : [...list.slice(0, at + 1), next, ...list.slice(at + 1)];
+      });
+      return true;
+    }, [client, content, byIds]);
+
+    return { items, loading, done, error, retry: () => setError(null), loadMore, liked, lookAlike, signature, restored: Boolean(restored) };
   }
 
   function useActivePost(rootRef) {
@@ -744,7 +762,7 @@
 
   function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, sound, settings, display, excluded, canSimilar, canRead, onSimilar, onFilter, held, faces }) {
     const client = useApolloClient();
-    const { items, loading, done, error, retry, loadMore, liked, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
+    const { items, loading, done, error, retry, loadMore, liked, lookAlike, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
     const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
     const scroller = useRef(null);
@@ -832,6 +850,27 @@
       scroller.current?.scrollBy({ top: direction * page, behavior: isLiteDevice() ? "instant" : "smooth" });
     }, []);
     const goNext = useCallback(() => move(1), [move]);
+    const drift = useRef({ on: false, auto: false, ready: null });
+    const drifts = canSimilar && settings.autoScrollDrift === true && Boolean(autoScroll);
+    useEffect(() => {
+      const state = drift.current;
+      if (!state.auto) state.on = false;
+      state.auto = false;
+      state.ready = null;
+      const post = itemsRef.current.find((item) => item.key === active);
+      if (!drifts || !post?.similar) return undefined;
+      let gone = false;
+      const timer = setTimeout(async () => {
+        if (await lookAlike(post) && !gone) state.ready = post.key;
+      }, state.on ? 0 : DRIFT_AFTER_MS);
+      return () => { gone = true; clearTimeout(timer); };
+    }, [active, drifts, lookAlike]);
+    const autoNext = useCallback(() => {
+      const state = drift.current;
+      state.on = state.ready === activeRef.current;
+      state.auto = true;
+      goNext();
+    }, [goNext]);
     const [unplayable, setUnplayable] = useState(() => new Set());
     const itemsRef = useRef(items);
     itemsRef.current = items;
@@ -930,7 +969,7 @@
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
         hd, maxRes: limit, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
         favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
-        onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onSimilar, onDone: goNext, onUnplayable: skipUnplayable, register, actions,
+        onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onSimilar, onDone: autoNext, onUnplayable: skipUnplayable, register, actions,
       })),
       (error || done || loading) && h("div", { className: "sg-reel-note" },
         error ? h(React.Fragment, null, h("span", { className: "text-danger" }, withStashNetLinks(error)), " ", h(Button, { variant: "link", size: "sm", onClick: retry }, "Try again"))
