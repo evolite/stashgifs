@@ -291,16 +291,20 @@
         .slice(0, steer.length ? DRIFT_STEERED : DRIFT_LOOKALIKES);
       const found = hits.length && state.current === current ? await byIds(hits).catch(() => []) : [];
       const next = pickSteered(found.filter((item) => !current.shown.has(item.key) && !isExcluded(item, content)), steer);
-      if (!next || state.current !== current) return false;
+      return next && state.current === current ? next : null;
+    }, [client, content, kinds, byIds]);
+    const placeAfter = useCallback((key, next) => {
+      const current = state.current;
+      if (!current || current.shown.has(next.key)) return false;
       current.shown.add(next.key);
       setItems((list) => {
-        const at = list.findIndex((item) => item.key === post.key);
+        const at = list.findIndex((item) => item.key === key);
         return at < 0 ? list : [...list.slice(0, at + 1), next, ...list.slice(at + 1)];
       });
       return true;
-    }, [client, content, kinds, byIds]);
+    }, []);
 
-    return { items, loading, done, error, retry: () => setError(null), loadMore, liked, lookAlike, kinds, signature, restored: Boolean(restored) };
+    return { items, loading, done, error, retry: () => setError(null), loadMore, liked, lookAlike, placeAfter, kinds, signature, restored: Boolean(restored) };
   }
 
   function useActivePost(rootRef) {
@@ -379,7 +383,7 @@
 
   function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, sound, settings, display, excluded, canSimilar, canRead, onFilter, held, faces, steer, onDrift }) {
     const client = useApolloClient();
-    const { items, loading, done, error, retry, loadMore, liked, lookAlike, kinds, signature, restored } = useFeed(client, feed, { tags, performers, studios, markerName, seed, settings, excluded });
+    const { items, loading, done, error, retry, loadMore, liked, lookAlike, placeAfter, kinds, signature, restored } = useFeed(client, feed, { tags, performers, studios, markerName, seed, settings, excluded });
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
     const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
     const scroller = useRef(null);
@@ -471,7 +475,7 @@
     const activeRef = useRef(active);
     activeRef.current = active;
     const drifts = canSimilar && settings.autoScrollDrift === true && Boolean(autoScroll);
-    const autoNext = useDrift({ active, activeRef, itemsRef, drifts, lookAlike, kinds, steer, onDrift, goNext });
+    const autoNext = useDrift({ active, activeRef, itemsRef, drifts, lookAlike, placeAfter, kinds, steer, onDrift, goNext });
     const [unplayable, setUnplayable] = useState(() => new Set());
     const skipUnplayable = useCallback((key) => {
       const list = itemsRef.current;

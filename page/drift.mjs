@@ -94,7 +94,12 @@
           }, choice.way === "to" ? `→ ${choice.name}` : choice.name)))))));
   }
 
-  function useDrift({ active, activeRef, itemsRef, drifts, lookAlike, kinds, steer, onDrift, goNext }) {
+  const readyFor = (post, next) => {
+    if (next.poster) new Image().src = next.poster;
+    return { key: post.key, next };
+  };
+
+  function useDrift({ active, activeRef, itemsRef, drifts, lookAlike, placeAfter, kinds, steer, onDrift, goNext }) {
     const drift = useRef({ on: false, auto: false, ready: null });
     const steerRef = useRef(steer);
     steerRef.current = steer;
@@ -112,7 +117,8 @@
       if (!drifts || !post?.similar) return undefined;
       let gone = false;
       const timer = setTimeout(async () => {
-        if (await lookAlike(post, steerRef.current) && !gone) state.ready = post.key;
+        const next = await lookAlike(post, steerRef.current);
+        if (next && !gone) state.ready = readyFor(post, next);
       }, state.on ? 0 : DRIFT_AFTER_MS);
       return () => { gone = true; clearTimeout(timer); };
     }, [active, drifts, lookAlike, kinds]);
@@ -120,12 +126,14 @@
       const state = drift.current;
       const post = itemsRef.current.find((item) => item.key === activeRef.current);
       if (!state.on || !post?.similar || !steer?.length) return;
-      lookAlike(post, steer).then((found) => { if (found && activeRef.current === post.key) state.ready = post.key; });
+      lookAlike(post, steer).then((next) => { if (next && activeRef.current === post.key) state.ready = readyFor(post, next); });
     }, [steer]);
     return useCallback(() => {
       const state = drift.current;
-      state.on = state.ready === activeRef.current;
+      const ready = state.ready?.key === activeRef.current ? state.ready : null;
+      state.on = Boolean(ready) && placeAfter(ready.key, ready.next);
       state.auto = true;
-      goNext();
-    }, [goNext]);
+      if (state.on) requestAnimationFrame(goNext);
+      else goNext();
+    }, [goNext, placeAfter]);
   }

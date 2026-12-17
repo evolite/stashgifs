@@ -21,68 +21,36 @@
   const ThemeNote = () => h("div", { className: "sg-callout" }, h(Icon, { icon: Solid.faPalette, className: "sg-callout-icon" }), h("span", null, themeNoteText()));
 
   const bold = (text) => h("strong", null, text);
-  const kbd = (text) => h("kbd", { className: "sg-kbd" }, text);
   const hasKeys = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-  const keyPoint = (...text) => (hasKeys() ? [[Solid.faKeyboard, text]] : []);
 
   const SETTINGS_TOUR = [
-    ["General", "How the page fits into Stash and how posts play:", [
-      [Solid.faDoorOpen, ["Open it ", bold("full screen"), " or inside Stash, and go ", bold("lighter"), " on slow devices"]],
-      [Solid.faSliders, ["Trade ", bold("quality"), " for speed, and decide whether posts start ", bold("with sound")]],
-      [Solid.faClockRotateLeft, ["Choose whether what you watch ", bold("counts in Stash")]],
-      [Solid.faBrain, ["Settings that use StashNet are marked ", h(MlBadge), "; each turns on once StashNet has what it needs"]],
-    ]],
-    ["Content", "What goes into the feeds:", [
-      [Solid.faShuffle, ["Mix ", bold("short moments"), ", ", bold("whole short videos"), ", ", bold("pictures"), " and ", bold("bits of long scenes"), " the way you like"]],
-      [Solid.faStar, ["Tune how much ", bold("For you"), " leans on what you like ", h(MlBadge)]],
-    ]],
-    ["Interface", "What sits on top of the video:", [
-      [Solid.faTableList, ["Keep posts ", bold("clean"), " or show more: title, studio, counts, rating and ", bold("who's in it")]],
-      [Solid.faLightbulb, ["Get ", bold("suggestions"), " for who's on screen and which tags fit, while you watch ", h(MlBadge)]],
-    ], true],
-    ["Filters & search", "What never shows up, and how search finds things:", [
-      [Solid.faBan, [bold("Hide"), " tags you never want to see, or keep to posts you haven't ", bold("rated"), " yet"]],
-      [Solid.faTags, ["Let ", bold("scene and performer tags"), " show on posts and count when hiding tags"]],
-      [Solid.faMagnifyingGlass, ["Search by ", bold("names and titles"), ", or by ", bold("what's in the picture"), " ", h(MlBadge)]],
-    ]],
-    ["Shortcuts", "Every keyboard shortcut, at the bottom of the list on the left.", [
-      [Solid.faKeyboard, ["Click ", bold("Shortcuts"), " to see them again"]],
-      [Solid.faArrowPointer, ["Buttons show theirs when you ", bold("hover"), " them"]],
-    ]],
+    ["General", "How the page opens and plays, and whether what you watch counts in Stash."],
+    ["Content", "What goes into the feeds."],
+    ["Interface", "What sits on top of the video, and how big.", true],
+    ["Filters & search", "What never shows up, and how search finds things."],
+    ["Shortcuts", "Every keyboard shortcut in one list."],
   ];
 
+  const wordList = (words) => {
+    const text = words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words[0];
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  };
+  const buttonWords = (display, sfw) => ["favorite",
+    ...(display.rating ? ["rate"] : []),
+    ...(display.oCount ? [sfw ? "like" : "add an O"] : []),
+    ...(display.openButton ? ["open in Stash"] : [])];
+
   function tourSteps({ search, faces, sfw, display = {} }) {
-    const O = component("SweatDrops");
     return [
-      { intro: true, icon: Solid.faHandSparkles, title: "Welcome to the new StashGifs", lead: "StashGifs now runs inside Stash.", points: [
-        [Solid.faPuzzlePiece, ["Open it any time from ", bold("GIFs"), " in Stash's menu"]],
-        [Solid.faFlask, [bold("Still in development"), ": if anything looks weird, report it on ", outLink(DISCOURSE_URL, "Discourse"), " or ", outLink(ISSUES_URL, "GitHub")]],
-      ], note: h("p", { className: "sg-tour-ask" }, "Take a quick tour of the feeds, search, posts and settings? It takes about a minute."), skip: "No thanks", next: "Show me" },
-      { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", lead: "Switch feeds here. Click the open tab again for a fresh shuffle.", points: [
-        [Solid.faPlus, [bold("Your two feeds"), " come first: ", bold("＋ Add feed"), " picks a favorite, saved search or Stash filter; ▾ swaps or removes it"]],
-        [Solid.faWandMagicSparkles, [bold("For you"), " learns what you like, once StashNet is set up ", h(MlBadge)]],
-        [Solid.faLayerGroup, [bold("Feed"), " mixes everything"]],
-      ] },
-      { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", lead: "Find tags, performers, studios and saved filters.", points: [
-        ...(search ? [[Solid.faWandMagicSparkles, ["Type what you're looking for, like ", bold("red dress"), ", and pick ", bold("Find"), " to search by what's in the picture ", h(MlBadge)]]] : []),
-        [Solid.faFilter, ["A ", bold("visual search"), " or a ", bold("Stash filter"), " shows here: click it to go back, × to close it"]],
-        ...keyPoint("Press ", kbd("/"), " to jump here"),
-      ] },
-      { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", lead: "Interact with the post:", points: [
-        [Solid.faHeart, [bold("Favorite"), " it"]],
-        ...(display.oCount ? [sfw ? [Solid.faThumbsUp, [bold("Like"), " it"]] : [O ? h(O) : Solid.faDroplet, ["Add an ", bold("O")]]] : []),
-        [Solid.faStar, [bold("Rate"), " it"]],
-        [Solid.faLocationDot, ["On a random clip, make a ", bold("marker"), " of it"]],
-        ...(display.openButton ? [[Solid.faArrowUpRightFromSquare, [bold("Open"), " it in Stash"]]] : []),
-        ...(display.oCount && display.views ? [] : [[Solid.faSliders, ["Turn on ", bold(sfw ? "Likes" : "O-count"), " and ", bold("views"), " in Settings → Interface"]]]),
-        ...keyPoint("Hover a button to see its key"),
-      ] },
-      { icon: Solid.faTags, target: ".sg-reel-meta", placement: "top", title: "Performers and tags", lead: "Click a performer, tag or studio to fill the feed with it.", points: [
-        [Solid.faPen, ["The ", bold("pen"), " before the tags edits tags, performers and studio", ...(hasKeys() ? [" (or press ", kbd("E"), ")"] : [])]],
-        ...(faces ? [[Solid.faCircleQuestion, ["Click ", bold("Who's this?"), " after the performers and StashNet suggests who's in the post ", h(MlBadge)]]] : []),
-      ] },
-      { icon: Solid.faGear, target: ".sg-settings-button", placement: "bottom", title: "Settings", lead: "Everything else lives in Settings.", points: [[Solid.faHandPointer, ["Click the ", bold("gear"), " to go on"]]], click: true },
-      ...SETTINGS_TOUR.filter(([section]) => section !== "Shortcuts" || hasKeys()).map(([section, lead, points, theme]) => ({ icon: Solid.faSliders, section, target: ".sg-settings-content", anchor: ".sg-settings .modal-content", placement: "left", title: section, lead, points, note: theme ? h(ThemeNote) : null })),
+      { intro: true, icon: Solid.faHandSparkles, title: "Welcome to the new StashGifs", lead: h(React.Fragment, null,
+        "It now lives under ", bold("GIFs"), " in Stash's menu, and is still in development: report anything odd on ", outLink(DISCOURSE_URL, "Discourse"), " or ", outLink(ISSUES_URL, "GitHub"), "."),
+      note: h("p", { className: "sg-tour-ask" }, "Take a quick tour? It takes about a minute."), skip: "No thanks", next: "Show me" },
+      { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", lead: h(React.Fragment, null, "Endless feeds from your Stash: everything, your favorites and saved searches, and ", bold("For you"), ", which learns what you like.") },
+      { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", lead: search ? "Turns the feed into any tag, performer, studio or saved filter, or anything you describe." : "Turns the feed into any tag, performer, studio or saved filter." },
+      { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", lead: `${wordList(buttonWords(display, sfw))}, right on the post.` },
+      { icon: Solid.faTags, target: ".sg-reel-meta", placement: "top", title: "Performers and tags", lead: faces ? "Who and what is in the post, each a feed of its own, and Who's this? to fill in who's missing." : "Who and what is in the post, each a feed of its own." },
+      { icon: Solid.faGear, target: ".sg-settings-button", placement: "bottom", title: "Settings", lead: "Everything else lives here: open the gear to go on.", click: true },
+      ...SETTINGS_TOUR.filter(([section]) => section !== "Shortcuts" || hasKeys()).map(([section, lead, theme]) => ({ icon: Solid.faSliders, section, target: ".sg-settings-content", anchor: ".sg-settings .modal-content", placement: "left", title: section, lead, note: theme ? h(ThemeNote) : null })),
       { icon: Solid.faCheck, finale: true, title: "Thanks for using StashGifs!", skip: null, next: "Enjoy!",
         lead: h(React.Fragment, null, "Suggestions, praise or complaints? Tell us on ", outLink(DISCOURSE_URL, "Discourse"), " or ", outLink(ISSUES_URL, "GitHub"), ".") },
     ];
