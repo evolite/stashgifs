@@ -4089,7 +4089,7 @@
           type: "range", min, max, step, value: draft, "aria-label": label,
           onChange: (event) => setDraft(Number(event.target.value)), onPointerUp: commit, onKeyUp: commit, onBlur: commit,
         }),
-        h("span", { className: "sg-range-suggested", style: { "--from": at(low), "--to": at(high) }, title: `Suggested: ${low}–${high}%` }, "Suggested")),
+        h("span", { className: "sg-range-suggested", style: { "--from": at(low), "--to": at(high) }, title: `Suggested: ${low}–${high}%` }, h("span", null, "Suggested"))),
       h("output", { className: "sg-range-value" }, `${draft}%`));
   }
 

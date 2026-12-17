@@ -1068,7 +1068,7 @@ body.sg-reel-full {
 .sg-settings-number { width: 6rem; }
 .sg-range { display: flex; align-items: center; gap: 0.75rem; width: 16rem; max-width: 100%; }
 .sg-range-track { position: relative; flex: 1; padding-bottom: 1.1rem; }
-.sg-range-track input { display: block; width: 100%; cursor: pointer; }
+.sg-range-track input { display: block; width: 100%; cursor: pointer; accent-color: var(--sg-ml-solid); }
 .sg-range-suggested {
   position: absolute;
   bottom: 0;
@@ -1081,8 +1081,10 @@ body.sg-reel-full {
   line-height: 0.9rem;
   color: var(--sg-muted);
   text-align: center;
+  white-space: nowrap;
   pointer-events: none;
 }
+.sg-range-suggested > span { position: relative; left: 50%; display: inline-block; transform: translateX(-50%); }
 .sg-range-value { min-width: 2.5rem; font-variant-numeric: tabular-nums; text-align: right; }
 .sg-settings-picker { width: 20rem; max-width: 100%; color: var(--sg-black); }
 .sg-settings-stack { display: grid; gap: 0.5rem; }
