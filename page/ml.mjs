@@ -75,22 +75,31 @@
     .then((answer) => answer?.results || [], () => []);
 
   const HEALTH_MS = 30 * 60 * 1000;
+  const HEALTH_RETRY_MS = 15 * 1000;
   function useStashNet(client) {
     const [caps, setCaps] = useState(() => {
       const kept = readJSON(CAPS_KEY, null);
       if (!kept) return undefined;
-      return Date.now() - (kept.checkedAt || 0) < HEALTH_MS ? { ...kept, fresh: true } : kept;
+      const missing = kept.problems?.all === "missing";  // kept by an older StashGifs: ask again
+      return !missing && Date.now() - (kept.checkedAt || 0) < HEALTH_MS ? { ...kept, fresh: true } : kept;
     });
     useEffect(() => {
       if (caps?.fresh) return undefined;
       let live = true;
-      askCached(client, { mode: "health" }, HEALTH_MS)
-        .then(readiness, () => readiness(null))
-        .then((found) => {
-          try { localStorage.setItem(CAPS_KEY, JSON.stringify({ ...found, checkedAt: Date.now() })); } catch { }
-          if (live) setCaps({ ...found, fresh: true });
-        });
-      return () => { live = false; };
+      let timer;
+      // no answer (StashNet updating or reloading, Stash busy) is shown but never kept, and asked again soon
+      const check = (wait) => askCached(client, { mode: "health" }, HEALTH_MS).then((health) => {
+        if (!health) throw new Error("no answer");
+        const found = readiness(health);
+        try { localStorage.setItem(CAPS_KEY, JSON.stringify({ ...found, checkedAt: Date.now() })); } catch { }
+        if (live) setCaps({ ...found, fresh: true });
+      }).catch(() => {
+        if (!live) return;
+        setCaps({ ...readiness(null), fresh: true });
+        timer = setTimeout(() => check(Math.min(wait * 2, HEALTH_MS)), wait);
+      });
+      check(HEALTH_RETRY_MS);
+      return () => { live = false; clearTimeout(timer); };
     }, [client]);
     return caps;
   }
