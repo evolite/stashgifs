@@ -210,7 +210,6 @@
     }
     if (settings.aiStudioSuggestions === undefined && settings.aiTagSuggestions !== undefined) settings.aiStudioSuggestions = settings.aiTagSuggestions;
     if (!settings.postButtonsOff) {
-      settings.showStudioChips = false;
       settings.showViewCountBadge = false;
       settings.showOCountButton = false;
       settings.postButtonsOff = true;
@@ -281,7 +280,7 @@
 
   function displayOf(settings) {
     return {
-      studio: settings.showStudioChips === true,
+      studio: settings.showStudioChips !== false,
       male: settings.showMalePerformers !== false,
       female: settings.showFemalePerformers !== false,
       other: settings.showOtherGenderPerformers !== false,

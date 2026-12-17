@@ -68,7 +68,7 @@ These need ML: see [General](#general).
 |---|---|---|
 | Heart | Always shown, can't be turned off: it's how you like posts. | On |
 | Title | Shows the scene or image title above the performers. | On |
-| Studio | Shows the studio on posts. | Off |
+| Studio | Shows the studio on posts. | On |
 | Bookmark | Shows the bookmark button (your "Stashgifs bookmark" tag). | Off |
 | O-count | Shows the O-count button on posts. | Off |
 | View count | Shows the view count badge on posts. | Off |
