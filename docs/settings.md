@@ -17,16 +17,9 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 
 ## Content
 
-### For you
-
 | Setting | What it does | Default |
 |---|---|---|
 | For you mix (StashNet) | What each page of For you is made of: **Your taste**, **Not seen lately** (your taste, never watched or not in a while) and **Surprise** (anything from your library). Pick Familiar (80 / 10 / 10), Balanced (60 / 20 / 20) or Explore (40 / 30 / 30), or Custom to set Not seen lately and Surprise yourself (0–50 each). | Balanced |
-
-### Types
-
-| Setting | What it does | Default |
-|---|---|---|
 | Markers | Scene marker clips. | On |
 | — Play to end of scene | Keeps playing after the marker until the scene ends. | Off |
 | Shorts | Short videos, played in full. | On |
@@ -35,7 +28,8 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 | — Max length (seconds) | Videos up to this length count as Shorts; longer ones go to Random clips and Scene previews (1–600). | 120 |
 | Images | Images, GIFs and image videos. | On |
 | — File types | Comma-separated, e.g. `jpg, png, gif, mp4`. Blank or "all" shows every type. | All |
-| — Source | Anywhere, or Galleries only (optionally picked galleries). | Anywhere |
+| — Source | Anywhere, or Galleries only. | Anywhere |
+| — Galleries | With Galleries only: the galleries to take images from. Blank allows any gallery. | Any |
 | Random clips | Long scenes from a random spot. Tag filters and search do not apply. | Off |
 | — Include scenes with markers | Also picks scenes that have markers. | Off |
 | — Clip length (seconds) | How long each random clip plays (1–600). | 20 |
@@ -65,7 +59,7 @@ These need ML: see [General](#general).
 |---|---|---|
 | Suggest performers (StashNet) | Off, When I ask (click the ?), or Auto (also types out guesses next to the ? and asks by itself when it recognizes someone new). | Off |
 | — Check frequency (StashNet) | With Auto: Once (one look when a post starts), Relaxed (again after 2, 4 and 8 seconds, then stops) or Aggressive (every 2 seconds for a minute). Guesses type out only just before a look. | Relaxed |
-| — Match confidence (%) (StashNet) | How sure a face match must be to be suggested (25–95). Try 40–60. | 40 |
+| — Match confidence (StashNet) | A slider: how sure a face match must be to be suggested (25–95%). 40–60% is marked as suggested. | 40% |
 | Suggest tags and studios (StashNet) | Suggests tags from similar posts and the studio a watermark names. | Off |
 | — Auto-set studio (StashNet) | When a post has no studio, or only its host's (like RedGifs), and its watermark names a studio in Stash, sets it without asking. | Off |
 

@@ -144,14 +144,12 @@
           row("liteMode", "Lite mode", "Fewer effects for slow devices. Saved in this browser.",
             () => select(lite, [["auto", "Auto"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
-        ["Video", [
+        ["Playback", [
           row("videoQuality", "Video quality", "", () => select(hd ? String(Number(settings.maxResolution) || 0) : "preview",
             [["preview", "Preview (fastest)"], ["0", "Original"], ["2160", "Up to 4K"], ["1080", "Up to 1080p"], ["720", "Up to 720p"], ["480", "Up to 480p"]],
             (value) => { onHd(value !== "preview"); if (value !== "preview") onSave({ maxResolution: Number(value) }); }, "Video quality")),
           row("startSound", "Sound", "When the page opens. Browsers may keep it muted until you click the page.",
             () => select(soundMode(settings), [["muted", "Muted"], ["sound", "On"], ["remember", "Last used"]], save("startSound"), "Sound")),
-        ]],
-        ["Stash", [
           sw("trackWatchHistory", "Watch history", "Saves what you watch to the scene in Stash. Where you stopped isn't saved.", true, { infoTitle: "What gets saved", info: [
             "Times watched: +1 after 3 seconds, or after Stash's minimum play % if you set one",
             "Time watched: only while the video actually plays, not paused or loading",
@@ -162,7 +160,9 @@
         ]],
       ], h(MlNote, { net: stashNet })],
       ["Content", [
-        ["Types", [
+        ["Feeds", [
+          row("forYouMix", "For you mix", "For you learns what you like from what you watch, heart and rate. This sets what its pages are made of: posts like the ones you like, ones you haven't seen in a while, and surprises so it learns more.",
+            () => h(ForYouMix, { settings, onSave }), ml("search")),
           sw("includeMarkersInFeed", "Markers", "", true),
           sw("playMarkersToEnd", "Play to end of scene", "", false, { sub: true, when: on("includeMarkersInFeed", true) }),
           sw("includeShortForm", "Shorts", "", true),
@@ -178,31 +178,26 @@
           row("enabledFileTypes", "File types", "Comma-separated. Blank shows every type and is fastest.",
             () => h(TextSetting, { value: formatFileTypes(settings.enabledFileTypes), placeholder: "jpg, png, gif, mp4", onCommit: (text) => onSave({ enabledFileTypes: parseFileTypes(text) }) }),
             { sub: true, when: on("includeImagesInFeed", true) }),
-          row("galleryIds", "Source", "", () => h("div", { className: "sg-settings-stack" },
-            select(on("imagesInGalleryOnly") ? "galleries" : "anywhere", [["anywhere", "Anywhere"], ["galleries", "Galleries only"]], (value) => onSave({ imagesInGalleryOnly: value === "galleries" }), "Source"),
-            on("imagesInGalleryOnly") && GalleryIDSelect && h(GalleryIDSelect, {
-              isMulti: true, ids: (settings.galleryIds || []).map(String), noSelectionString: "Any gallery", className: "sg-settings-picker",
-              onSelect: (items) => onSave({ galleryIds: items.map((item) => String(item.id)) }),
-            })), { sub: true, when: on("includeImagesInFeed", true) }),
+          row("imagesInGalleryOnly", "Source", "",
+            () => select(on("imagesInGalleryOnly") ? "galleries" : "anywhere", [["anywhere", "Anywhere"], ["galleries", "Galleries only"]], (value) => onSave({ imagesInGalleryOnly: value === "galleries" }), "Source"),
+            { sub: true, when: on("includeImagesInFeed", true) }),
+          row("galleryIds", "Galleries", "Blank allows any gallery.", () => GalleryIDSelect && h(GalleryIDSelect, {
+            isMulti: true, ids: (settings.galleryIds || []).map(String), noSelectionString: "Any gallery", className: "sg-settings-picker",
+            onSelect: (items) => onSave({ galleryIds: items.map((item) => String(item.id)) }),
+          }), { sub: true, when: on("includeImagesInFeed", true) && on("imagesInGalleryOnly") }),
           sw("includeRandomInFeed", "Random clips", "Tag filters and search don't apply."),
           sw("randomIncludeScenesWithMarkers", "Include scenes with markers", "", false, { sub: true, when: on("includeRandomInFeed") }),
           number("randomSnippetDuration", "Clip length (seconds)", "", SNIPPET, 1, 600, { sub: true, when: on("includeRandomInFeed") }),
           sw("includeScenePreviews", "Scene previews", ""),
         ]],
-        ["For you", [
-          row("forYouMix", "For you mix", "For you learns what you like from what you watch, heart and rate. This sets what its pages are made of: posts like the ones you like, ones you haven't seen in a while, and surprises so it learns more.",
-            () => h(ForYouMix, { settings, onSave }), ml("search")),
-        ]],
       ]],
       ["Filters & search", [
-        ["Show", [
+        ["Hide", [
           sw("unratedOnly", "Unrated only", "Markers use their scene’s rating."),
           row("excludedTagNames", "Excluded tags", "", () => h(TextSetting, {
             value: (Array.isArray(settings.excludedTagNames) ? settings.excludedTagNames : ["VR"]).join(", "), placeholder: "VR, POV",
             onCommit: (text) => onSave({ excludedTagNames: text.split(",").map((name) => name.trim()).filter(Boolean) }),
           })),
-        ]],
-        ["Tags", [
           chips("sceneAndPerformerTags", "Scene and performer tags", "Lets a marker use its scene's tags, and every post its performers' tags, as well as its own. Nothing changes in your Stash.",
             [["excludeSceneTags", "Hide by the marker's scene tags", true], ["excludePerformerTags", "Hide by performer tags", false], ["showSceneTags", "Show the marker's scene tags", false], ["showPerformerTags", "Show performer tags", false]],
             { warn: keptApart() }),
@@ -227,12 +222,12 @@
               (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), ml("faces")),
           row("aiCheckPace", "Check frequency", "Once looks when a post starts. Relaxed looks again less and less often for 30 seconds. Aggressive looks every 2 seconds for a minute.",
             () => select(["once", "relaxed", "aggressive"].includes(settings.aiCheckPace) ? settings.aiCheckPace : "relaxed", [["once", "Once"], ["relaxed", "Relaxed"], ["aggressive", "Aggressive"]],
-              (value) => onSave({ aiCheckPace: value }), "Check frequency"), ml("faces", { sub: true, off: !on("aiPerformerSuggestions") || !on("aiAutoSuggestions") })),
+              (value) => onSave({ aiCheckPace: value }), "Check frequency"), ml("faces", { sub: true, when: on("aiPerformerSuggestions") && on("aiAutoSuggestions") })),
           row("aiAutoThreshold", "Match confidence", "Lower finds more but is wrong more often.",
             () => h(RangeSetting, { value: Math.min(95, Math.max(25, Number(settings.aiAutoThreshold) || 40)), min: 25, max: 95, step: 5, suggested: [40, 60], label: "Match confidence", onCommit: save("aiAutoThreshold") }),
-            ml("faces", { sub: true, off: !on("aiPerformerSuggestions") })),
+            ml("faces", { sub: true, when: on("aiPerformerSuggestions") })),
           sw("aiTagSuggestions", "Suggest tags and studios", "Tags that fit what's on screen type out after the post's tags, and a studio a watermark names shows next to the studio. Click one to add it.", false, ml("search")),
-          sw("aiAutoStudio", "Auto-set studio", "From a watermark only. Fills in a missing studio, or replaces a host like RedGifs. A real studio is never changed.", false, ml(null, { sub: true, off: !on("aiTagSuggestions") })),
+          sw("aiAutoStudio", "Auto-set studio", "From a watermark only. Fills in a missing studio, or replaces a host like RedGifs. A real studio is never changed.", false, ml(null, { sub: true, when: on("aiTagSuggestions") })),
         ]],
       ], h(ThemeNote)],
       [SHORTCUTS, SHORTCUT_KEYS.map(([group, keys]) => [group, keys.flatMap((key) => ({ rating: ratingKeys(rating), o: [["O", prefs.sfw ? "Like" : "Add to o-count"]] }[key] ?? [key])).map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
