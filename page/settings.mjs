@@ -330,21 +330,25 @@
       onClick: (event) => event.stopPropagation(),
       onPointerDown: (event) => {
         event.preventDefault();
-        event.currentTarget.setPointerCapture(event.pointerId);
         setDrag({ key, order: saved });
+        // Followed on the window: a row moved down is taken out and put back, which would drop a pointer capture.
+        const follow = (moved) => {
+          const now = dragging.current;
+          const over = document.elementFromPoint(moved.clientX, moved.clientY)?.closest("[id^='sg-row-']")?.id.slice("sg-row-".length);
+          if (now && over && over !== key && now.order.includes(over)) setDrag({ key, order: move(now.order, key, now.order.indexOf(over)) });
+        };
+        const stop = (ended) => {
+          window.removeEventListener("pointermove", follow);
+          window.removeEventListener("pointerup", stop);
+          window.removeEventListener("pointercancel", stop);
+          const now = dragging.current;
+          if (ended.type === "pointerup" && now && now.order.join() !== saved.join()) onSave({ postButtonOrder: now.order });
+          setDrag(null);
+        };
+        window.addEventListener("pointermove", follow);
+        window.addEventListener("pointerup", stop);
+        window.addEventListener("pointercancel", stop);
       },
-      onPointerMove: (event) => {
-        const now = dragging.current;
-        if (now?.key !== key) return;
-        const over = document.elementFromPoint(event.clientX, event.clientY)?.closest("[id^='sg-row-']")?.id.slice("sg-row-".length);
-        if (over && over !== key && now.order.includes(over)) setDrag({ key, order: move(now.order, key, now.order.indexOf(over)) });
-      },
-      onPointerUp: () => {
-        const now = dragging.current;
-        if (now?.key === key && now.order.join() !== saved.join()) onSave({ postButtonOrder: now.order });
-        setDrag(null);
-      },
-      onPointerCancel: () => setDrag(null),
       onKeyDown: (event) => {
         const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
         if (!step) return;
