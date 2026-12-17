@@ -1925,6 +1925,20 @@
   const LIKES_MAX = 200;
   const ECHO_SHARE = 0.3;
   const DRIFT_AFTER_MS = 10000;
+  const SIMILAR_LIMIT = 40;
+  const SIMILAR_KEEP = 100;
+  const similarAnswers = new Map();
+
+  function similarTo(client, item, types) {
+    const key = JSON.stringify([item.type, String(item.id), item.at ?? null, types]);
+    if (!similarAnswers.has(key)) {
+      similarAnswers.set(key, askStashNet(client, { mode: "similar", item, types, limit: SIMILAR_LIMIT, offset: 0 })
+        .then((answer) => answer?.results || [])
+        .catch(() => { similarAnswers.delete(key); return []; }));
+      if (similarAnswers.size > SIMILAR_KEEP) similarAnswers.delete(similarAnswers.keys().next().value);
+    }
+    return similarAnswers.get(key);
+  }
 
   function engagement(seconds, duration) {
     if (seconds < 1) return 0;
@@ -2560,9 +2574,9 @@
       const current = state.current;
       if (feed?.key !== "foryou" || !current?.hits || !post.similar) return;
       const types = mlTypes(content);
-      const answer = await askStashNet(client, { mode: "similar", item: post.similar, types, limit: 6, offset: 0 }).catch(() => null);
+      const results = await similarTo(client, post.similar, types);
       if (state.current !== current) return;
-      const hits = (answer?.results || []).filter((hit) => types.includes(hit.type) && !current.shown.has(`${hit.type}:${hit.id}`));
+      const hits = results.filter((hit) => types.includes(hit.type) && !current.shown.has(`${hit.type}:${hit.id}`)).slice(0, 6);
       (current.echo ||= []).push(...hits);
     }, [client, feed, content]);
 
@@ -2570,8 +2584,8 @@
       const current = state.current;
       if (!current || !post.similar) return false;
       const types = mlTypes(content);
-      const answer = await askStashNet(client, { mode: "similar", item: post.similar, types, limit: 8, offset: 0 }).catch(() => null);
-      const hits = (answer?.results || []).filter((hit) => types.includes(hit.type) && !current.shown.has(`${hit.type}:${hit.id}`)).slice(0, 4);
+      const results = await similarTo(client, post.similar, types);
+      const hits = results.filter((hit) => types.includes(hit.type) && !current.shown.has(`${hit.type}:${hit.id}`)).slice(0, 4);
       const found = hits.length && state.current === current ? await byIds(hits).catch(() => []) : [];
       const next = found.find((item) => !current.shown.has(item.key) && !isExcluded(item, content));
       if (!next || state.current !== current) return false;
