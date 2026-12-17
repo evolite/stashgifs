@@ -3852,15 +3852,13 @@
     ]],
     ["Filters & search", "What never shows up, and how search finds things:", [
       [Solid.faBan, [bold("Hide"), " tags you never want to see, or keep to posts you haven't ", bold("rated"), " yet"]],
+      [Solid.faTags, ["Let ", bold("scene and performer tags"), " show on posts and count when hiding tags"]],
       [Solid.faMagnifyingGlass, ["Search by ", bold("names and titles"), ", or by ", bold("what's in the picture"), " ", h(MlBadge)]],
     ]],
     ["Display", "What sits on top of the video:", [
       [Solid.faTableList, ["Keep posts ", bold("clean"), " or show more: title, studio, counts, rating and ", bold("who's in it")]],
       [Solid.faLightbulb, ["Get ", bold("suggestions"), " for who's on screen and which tags fit, while you watch ", h(MlBadge)]],
     ], true],
-    ["Advanced", "For tags kept apart by scene and performer:", [
-      [Solid.faTags, ["Let ", bold("scene and performer tags"), " show on posts and count when hiding tags"]],
-    ]],
     ["Shortcuts", "Every keyboard shortcut.", [
       [Solid.faArrowPointer, ["Buttons show theirs when you ", bold("hover"), " them"]],
     ]],
@@ -4223,6 +4221,14 @@
             onCommit: (text) => onSave({ excludedTagNames: text.split(",").map((name) => name.trim()).filter(Boolean) }),
           })),
         ]],
+        ["Tags", [
+          chips("excludeAlso", "Excluded tags also checks", "Hides a marker when its scene has an excluded tag, and any post when one of its performers has one, not only posts tagged with it themselves.",
+            [["excludeSceneTags", "The marker's scene tags", true], ["excludePerformerTags", "Performer tags", false]],
+            { warn: keptApart() }),
+          chips("showMoreTags", "Also show tags from", "A marker also shows its scene's tags, and every post also shows its performers' tags, after its own. Each tag shows once, and nothing changes in your Stash.",
+            [["showSceneTags", "The marker's scene", false], ["showPerformerTags", "Performers", false]],
+            { warn: keptApart() }),
+        ]],
         ["Search", [
           sw("searchMarkersByName", "Search marker titles", ""),
           sw("searchPictureOnly", "Search by picture only", "Skips looking up tags, performers, studios and saved filters: what you type, like \"red dress\", finds posts that look like it.", false, ml("search")),
@@ -4250,16 +4256,6 @@
           sw("aiAutoStudio", "Auto-set studio", "From a watermark only. Replaces host studios like RedGifs.", false, ml(null, { sub: true, off: !on("aiTagSuggestions") })),
         ]],
       ], h(ThemeNote)],
-      ["Advanced", [
-        ["Tags", [
-          chips("excludeAlso", "Excluded tags also checks", "Hides a marker when its scene has an excluded tag, and any post when one of its performers has one, not only posts tagged with it themselves.",
-            [["excludeSceneTags", "The marker's scene tags", true], ["excludePerformerTags", "Performer tags", false]],
-            { warn: keptApart() }),
-          chips("showMoreTags", "Also show tags from", "A marker also shows its scene's tags, and every post also shows its performers' tags, after its own. Each tag shows once, and nothing changes in your Stash.",
-            [["showSceneTags", "The marker's scene", false], ["showPerformerTags", "Performers", false]],
-            { warn: keptApart() }),
-        ]],
-      ]],
       ["Shortcuts", SHORTCUTS.map(([group, keys]) => [group, keys.flatMap((key) => ({ rating: ratingKeys(rating), o: [["O", prefs.sfw ? "Like" : "Add to o-count"]] }[key] ?? [key])).map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
     ];
   }

@@ -187,6 +187,14 @@
             onCommit: (text) => onSave({ excludedTagNames: text.split(",").map((name) => name.trim()).filter(Boolean) }),
           })),
         ]],
+        ["Tags", [
+          chips("excludeAlso", "Excluded tags also checks", "Hides a marker when its scene has an excluded tag, and any post when one of its performers has one, not only posts tagged with it themselves.",
+            [["excludeSceneTags", "The marker's scene tags", true], ["excludePerformerTags", "Performer tags", false]],
+            { warn: keptApart() }),
+          chips("showMoreTags", "Also show tags from", "A marker also shows its scene's tags, and every post also shows its performers' tags, after its own. Each tag shows once, and nothing changes in your Stash.",
+            [["showSceneTags", "The marker's scene", false], ["showPerformerTags", "Performers", false]],
+            { warn: keptApart() }),
+        ]],
         ["Search", [
           sw("searchMarkersByName", "Search marker titles", ""),
           sw("searchPictureOnly", "Search by picture only", "Skips looking up tags, performers, studios and saved filters: what you type, like \"red dress\", finds posts that look like it.", false, ml("search")),
@@ -214,16 +222,6 @@
           sw("aiAutoStudio", "Auto-set studio", "From a watermark only. Replaces host studios like RedGifs.", false, ml(null, { sub: true, off: !on("aiTagSuggestions") })),
         ]],
       ], h(ThemeNote)],
-      ["Advanced", [
-        ["Tags", [
-          chips("excludeAlso", "Excluded tags also checks", "Hides a marker when its scene has an excluded tag, and any post when one of its performers has one, not only posts tagged with it themselves.",
-            [["excludeSceneTags", "The marker's scene tags", true], ["excludePerformerTags", "Performer tags", false]],
-            { warn: keptApart() }),
-          chips("showMoreTags", "Also show tags from", "A marker also shows its scene's tags, and every post also shows its performers' tags, after its own. Each tag shows once, and nothing changes in your Stash.",
-            [["showSceneTags", "The marker's scene", false], ["showPerformerTags", "Performers", false]],
-            { warn: keptApart() }),
-        ]],
-      ]],
       ["Shortcuts", SHORTCUTS.map(([group, keys]) => [group, keys.flatMap((key) => ({ rating: ratingKeys(rating), o: [["O", prefs.sfw ? "Like" : "Add to o-count"]] }[key] ?? [key])).map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
     ];
   }

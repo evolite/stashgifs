@@ -37,15 +37,13 @@
     ]],
     ["Filters & search", "What never shows up, and how search finds things:", [
       [Solid.faBan, [bold("Hide"), " tags you never want to see, or keep to posts you haven't ", bold("rated"), " yet"]],
+      [Solid.faTags, ["Let ", bold("scene and performer tags"), " show on posts and count when hiding tags"]],
       [Solid.faMagnifyingGlass, ["Search by ", bold("names and titles"), ", or by ", bold("what's in the picture"), " ", h(MlBadge)]],
     ]],
     ["Display", "What sits on top of the video:", [
       [Solid.faTableList, ["Keep posts ", bold("clean"), " or show more: title, studio, counts, rating and ", bold("who's in it")]],
       [Solid.faLightbulb, ["Get ", bold("suggestions"), " for who's on screen and which tags fit, while you watch ", h(MlBadge)]],
     ], true],
-    ["Advanced", "For tags kept apart by scene and performer:", [
-      [Solid.faTags, ["Let ", bold("scene and performer tags"), " show on posts and count when hiding tags"]],
-    ]],
     ["Shortcuts", "Every keyboard shortcut.", [
       [Solid.faArrowPointer, ["Buttons show theirs when you ", bold("hover"), " them"]],
     ]],
