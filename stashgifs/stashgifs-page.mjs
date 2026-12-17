@@ -405,7 +405,10 @@
 
   const once = (run, keep) => {
     let found;
-    return () => (found ??= run()).then(keep);
+    return () => {
+      found ??= run();
+      return found.then(keep);
+    };
   };
   const wrapStep = (length, step) => (index) => (length < 2 ? index : (index + step + length) % length);
 
@@ -422,7 +425,7 @@
     const c = channels(colour);
     return c ? `rgb(${c.r}, ${c.g}, ${c.b})` : null;
   };
-  const firstStop = (image) => String(image).match(/rgba?\([^)]*\)/)?.[0];
+  const firstStop = (image) => /rgba?\([^)]*\)/.exec(String(image))?.[0];
   const readableOn = (colour) => {
     const c = channels(colour);
     return c && 0.299 * c.r + 0.587 * c.g + 0.114 * c.b > 150 ? "#000" : "#fff";
@@ -464,7 +467,7 @@
       "--sg-text": visible(found.text) && found.text,
       "--sg-muted": visible(found.muted) && found.muted,
       "--sg-danger": colourful(found.danger) && solid(found.danger),
-      "--sg-radius": Number.isFinite(parseFloat(found.radius)) && found.radius,
+      "--sg-radius": Number.isFinite(Number.parseFloat(found.radius)) && found.radius,
     }).filter(([, value]) => value));
   }
 
@@ -484,7 +487,8 @@
     try {
       const gl = document.createElement("canvas").getContext("webgl");
       const info = gl?.getExtension("WEBGL_debug_renderer_info");
-      const renderer = gl ? String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : "";
+      const name = info ? info.UNMASKED_RENDERER_WEBGL : gl?.RENDERER;
+      const renderer = gl ? String(gl.getParameter(name)) : "";
       software = !gl || /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
       gl?.getExtension("WEBGL_lose_context")?.loseContext();
     } catch {
@@ -1039,13 +1043,22 @@
     eyes: (p) => p.eye_color,
     ethnicity: (p) => p.ethnicity,
     breasts: (p) => p.fake_tits,
-    height: (p) => (p.height_cm ? `${p.height_cm} cm` : p.height && (/^\d+$/.test(p.height) ? `${p.height} cm` : p.height)),
+    height: (p) => {
+      if (p.height_cm) return `${p.height_cm} cm`;
+      return p.height && /^\d+$/.test(p.height) ? `${p.height} cm` : p.height;
+    },
     measurements: (p) => p.measurements,
     born: (p) => p.birthdate,
     country: (p) => p.country,
     active: (p) => (p.career_start || p.career_end) && `${p.career_start || "?"}–${p.career_end || ""}`,
     aliases: (p) => (Array.isArray(p.alias_list) ? p.alias_list.join(", ") : p.aliases),
   };
+  const breastsOf = (value) => {
+    if (/^(true|yes|fake|augmented)$/i.test(value)) return "fake";
+    if (/^(false|no|natural)$/i.test(value)) return "natural";
+    return value;
+  };
+
   function performerDetails(sources) {
     return Object.fromEntries(Object.entries(DETAIL_FIELDS).flatMap(([field, read]) => {
       const value = sources.map((source) => read(source)).find((found) => found != null && String(found).trim() !== "");
@@ -1074,10 +1087,13 @@
     return parts.map((part) => part.trim()).filter(Boolean).map((part) => {
       const lower = part.toLowerCase();
       const spot = SPOTS.find(([pattern]) => pattern.test(lower));
-      const side = /\bleft\b/.test(lower) ? 1 : /\bright\b/.test(lower) ? 0 : null;
-      const points = spot ? (side == null || spot[1].length === 1 ? spot[1] : [spot[1][side]]) : [];
+      let side = null;
+      if (/\bleft\b/.test(lower)) side = 1;
+      else if (/\bright\b/.test(lower)) side = 0;
+      let points = [];
+      if (spot) points = side == null || spot[1].length === 1 ? spot[1] : [spot[1][side]];
       const [where, ...what] = part.split(/,\s*|:\s*/);
-      const label = what.length > 0 && spot && spot[0].test(where.toLowerCase()) ? `${where} · ${what.join(", ")}` : part;
+      const label = what.length > 0 && spot?.[0].test(where.toLowerCase()) ? `${where} · ${what.join(", ")}` : part;
       return { label: label.charAt(0).toUpperCase() + label.slice(1), points };
     });
   }
@@ -1086,7 +1102,7 @@
     const text = String(code).trim();
     if (!/^[A-Za-z]{2}$/.test(text)) return text;
     const upper = text.toUpperCase();
-    const flag = String.fromCodePoint(...[...upper].map((letter) => 0x1f1a5 + letter.charCodeAt(0)));
+    const flag = String.fromCodePoint(...[...upper].map((letter) => 0x1f1a5 + letter.codePointAt(0)));
     let name = upper;
     try { name = new Intl.DisplayNames([navigator.language || "en"], { type: "region" }).of(upper) || upper; } catch { }
     return `${flag} ${name}`;
@@ -1103,7 +1119,7 @@
 
   function PerformerSheet({ title, source, details }) {
     const age = details.born ? yearsSince(details.born) : null;
-    const body = [details.measurements, details.breasts && (/^(true|yes|fake|augmented)$/i.test(details.breasts) ? "fake" : /^(false|no|natural)$/i.test(details.breasts) ? "natural" : details.breasts)].filter(Boolean).join(" · ");
+    const body = [details.measurements, details.breasts && breastsOf(details.breasts)].filter(Boolean).join(" · ");
     const stats = [["Age", age != null ? String(age) : details.born], ["From", details.country && countryOf(details.country)], ["Height", details.height], ["Body", body], ["Ethnicity", details.ethnicity], ["Active", details.active]]
       .filter(([, value]) => value);
     const looks = [["Hair", details.hair], ["Eyes", details.eyes]].filter(([, value]) => value);
@@ -1871,9 +1887,14 @@
   const isPlainObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
   const isNestedFilter = (key) => key === "AND" || key === "OR" || key === "NOT" || key.endsWith("_filter");
 
+  const listOf = (saved) => {
+    if (Array.isArray(saved?.items)) return saved.items;
+    if (Array.isArray(saved)) return saved;
+    return saved == null ? [] : [saved];
+  };
+
   function idsIn(saved) {
-    const list = Array.isArray(saved?.items) ? saved.items : Array.isArray(saved) ? saved : saved == null ? [] : [saved];
-    return list.map((item) => Number.parseInt(String(item?.id ?? item?.value ?? item), 10)).filter((id) => !Number.isNaN(id));
+    return listOf(saved).map((item) => Number.parseInt(String(item?.id ?? item?.value ?? item), 10)).filter((id) => !Number.isNaN(id));
   }
 
   function idCriterion(key, saved) {
@@ -1900,7 +1921,11 @@
   const STRING_CRITERIA = new Set(["has_markers", "is_missing"]);
   const DUPLICATION_FIELDS = ["duplicated", "distance", "phash", "url", "stash_id", "title"];
   const bareValue = (saved) => (isPlainObject(saved) && "value" in saved ? saved.value : saved);
-  const asBoolean = (value) => (value === true || value === "true" ? true : value === false || value === "false" ? false : undefined);
+  const asBoolean = (value) => {
+    if (value === true || value === "true") return true;
+    if (value === false || value === "false") return false;
+    return undefined;
+  };
 
   function plainCriterion(key, saved) {
     const value = bareValue(saved);
@@ -1918,6 +1943,14 @@
     return legacy === undefined ? undefined : { duplicated: legacy };
   }
 
+  function rangeCriterion(key, base, value) {
+    if (!("value" in value)) return undefined;
+    const blank = value.value == null;
+    if (blank && base.modifier !== "IS_NULL" && base.modifier !== "NOT_NULL") return undefined;
+    const empty = TEXT_CRITERIA.has(key) ? "" : 0;
+    return { ...base, value: blank ? empty : value.value, ...(value.value2 != null && { value2: value.value2 }) };
+  }
+
   function valueCriterion(key, saved) {
     if (saved == null) return undefined;
     if (BOOLEAN_CRITERIA.has(key) || STRING_CRITERIA.has(key) || key === "orientation" || key === "duplicated") return plainCriterion(key, saved);
@@ -1925,14 +1958,15 @@
     if (!isPlainObject(saved) || !("modifier" in saved || "value" in saved)) return saved;
     const { modifier, value } = saved;
     const base = modifier ? { modifier } : {};
-    if (isPlainObject(value)) {
-      if (!("value" in value)) return undefined;
-      const blank = value.value == null;
-      if (blank && modifier !== "IS_NULL" && modifier !== "NOT_NULL") return undefined;
-      return { ...base, value: blank ? (TEXT_CRITERIA.has(key) ? "" : 0) : value.value, ...(value.value2 != null && { value2: value.value2 }) };
-    }
+    if (isPlainObject(value)) return rangeCriterion(key, base, value);
     if (key === "resolution" && typeof value === "string") return { ...base, value: SAVED_RESOLUTIONS[value.toLowerCase()] ?? value };
     return { ...base, value };
+  }
+
+  function criterionFor(key, value) {
+    if (ID_CRITERIA.has(key)) return idCriterion(key, value);
+    if (!isNestedFilter(key)) return valueCriterion(key, value);
+    return isPlainObject(value) ? savedObjectFilter(value) : undefined;
   }
 
   function savedObjectFilter(saved) {
@@ -1941,9 +1975,7 @@
     const input = folder ? { ...rest, files_filter: { ...rest.files_filter, parent_folder: folder } } : rest;
     const out = {};
     for (const [key, value] of Object.entries(input)) {
-      const next = ID_CRITERIA.has(key) ? idCriterion(key, value)
-        : isNestedFilter(key) ? (isPlainObject(value) ? savedObjectFilter(value) : undefined)
-          : valueCriterion(key, value);
+      const next = criterionFor(key, value);
       if (next !== undefined) out[key] = next;
     }
     return out;
@@ -4043,7 +4075,8 @@
       const box = element.getBoundingClientRect();
       return Math.max(0, Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0)) * Math.max(0, Math.min(box.right, window.innerWidth) - Math.max(box.left, 0));
     };
-    return [...document.querySelectorAll(selector)].reduce((top, element) => (shown(element) > (top ? shown(top) : 0) ? element : top), null);
+    const area = (element) => (element ? shown(element) : 0);
+    return [...document.querySelectorAll(selector)].reduce((top, element) => (shown(element) > area(top) ? element : top), null);
   };
 
   const outLink = (href, text) => h("a", { href, target: "_blank", rel: "noopener noreferrer" }, text);

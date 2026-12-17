@@ -8,9 +8,14 @@
   const isPlainObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
   const isNestedFilter = (key) => key === "AND" || key === "OR" || key === "NOT" || key.endsWith("_filter");
 
+  const listOf = (saved) => {
+    if (Array.isArray(saved?.items)) return saved.items;
+    if (Array.isArray(saved)) return saved;
+    return saved == null ? [] : [saved];
+  };
+
   function idsIn(saved) {
-    const list = Array.isArray(saved?.items) ? saved.items : Array.isArray(saved) ? saved : saved == null ? [] : [saved];
-    return list.map((item) => Number.parseInt(String(item?.id ?? item?.value ?? item), 10)).filter((id) => !Number.isNaN(id));
+    return listOf(saved).map((item) => Number.parseInt(String(item?.id ?? item?.value ?? item), 10)).filter((id) => !Number.isNaN(id));
   }
 
   function idCriterion(key, saved) {
@@ -37,7 +42,11 @@
   const STRING_CRITERIA = new Set(["has_markers", "is_missing"]);
   const DUPLICATION_FIELDS = ["duplicated", "distance", "phash", "url", "stash_id", "title"];
   const bareValue = (saved) => (isPlainObject(saved) && "value" in saved ? saved.value : saved);
-  const asBoolean = (value) => (value === true || value === "true" ? true : value === false || value === "false" ? false : undefined);
+  const asBoolean = (value) => {
+    if (value === true || value === "true") return true;
+    if (value === false || value === "false") return false;
+    return undefined;
+  };
 
   function plainCriterion(key, saved) {
     const value = bareValue(saved);
@@ -55,6 +64,14 @@
     return legacy === undefined ? undefined : { duplicated: legacy };
   }
 
+  function rangeCriterion(key, base, value) {
+    if (!("value" in value)) return undefined;
+    const blank = value.value == null;
+    if (blank && base.modifier !== "IS_NULL" && base.modifier !== "NOT_NULL") return undefined;
+    const empty = TEXT_CRITERIA.has(key) ? "" : 0;
+    return { ...base, value: blank ? empty : value.value, ...(value.value2 != null && { value2: value.value2 }) };
+  }
+
   function valueCriterion(key, saved) {
     if (saved == null) return undefined;
     if (BOOLEAN_CRITERIA.has(key) || STRING_CRITERIA.has(key) || key === "orientation" || key === "duplicated") return plainCriterion(key, saved);
@@ -62,14 +79,15 @@
     if (!isPlainObject(saved) || !("modifier" in saved || "value" in saved)) return saved;
     const { modifier, value } = saved;
     const base = modifier ? { modifier } : {};
-    if (isPlainObject(value)) {
-      if (!("value" in value)) return undefined;
-      const blank = value.value == null;
-      if (blank && modifier !== "IS_NULL" && modifier !== "NOT_NULL") return undefined;
-      return { ...base, value: blank ? (TEXT_CRITERIA.has(key) ? "" : 0) : value.value, ...(value.value2 != null && { value2: value.value2 }) };
-    }
+    if (isPlainObject(value)) return rangeCriterion(key, base, value);
     if (key === "resolution" && typeof value === "string") return { ...base, value: SAVED_RESOLUTIONS[value.toLowerCase()] ?? value };
     return { ...base, value };
+  }
+
+  function criterionFor(key, value) {
+    if (ID_CRITERIA.has(key)) return idCriterion(key, value);
+    if (!isNestedFilter(key)) return valueCriterion(key, value);
+    return isPlainObject(value) ? savedObjectFilter(value) : undefined;
   }
 
   function savedObjectFilter(saved) {
@@ -78,9 +96,7 @@
     const input = folder ? { ...rest, files_filter: { ...rest.files_filter, parent_folder: folder } } : rest;
     const out = {};
     for (const [key, value] of Object.entries(input)) {
-      const next = ID_CRITERIA.has(key) ? idCriterion(key, value)
-        : isNestedFilter(key) ? (isPlainObject(value) ? savedObjectFilter(value) : undefined)
-          : valueCriterion(key, value);
+      const next = criterionFor(key, value);
       if (next !== undefined) out[key] = next;
     }
     return out;

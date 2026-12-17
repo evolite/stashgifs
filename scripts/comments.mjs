@@ -53,7 +53,9 @@ export function stripComments(text, comments) {
     if (!before.trim() && !after.trim()) {
       out = out.slice(0, ls) + out.slice(Math.min(le + 1, out.length));
     } else if (!after.trim()) {
-      out = out.slice(0, c.start).replace(/[ \t]+$/, '') + out.slice(c.end);
+      let head = out.slice(0, c.start);
+      while (head.endsWith(' ') || head.endsWith('\t')) head = head.slice(0, -1);
+      out = head + out.slice(c.end);
     } else {
       out = out.slice(0, c.start) + out.slice(c.end).replace(/^[ \t]+/, before.trim() ? ' ' : '');
     }

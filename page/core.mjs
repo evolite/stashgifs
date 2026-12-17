@@ -403,7 +403,10 @@
 
   const once = (run, keep) => {
     let found;
-    return () => (found ??= run()).then(keep);
+    return () => {
+      found ??= run();
+      return found.then(keep);
+    };
   };
   const wrapStep = (length, step) => (index) => (length < 2 ? index : (index + step + length) % length);
 
@@ -420,7 +423,7 @@
     const c = channels(colour);
     return c ? `rgb(${c.r}, ${c.g}, ${c.b})` : null;
   };
-  const firstStop = (image) => String(image).match(/rgba?\([^)]*\)/)?.[0];
+  const firstStop = (image) => /rgba?\([^)]*\)/.exec(String(image))?.[0];
   const readableOn = (colour) => {
     const c = channels(colour);
     return c && 0.299 * c.r + 0.587 * c.g + 0.114 * c.b > 150 ? "#000" : "#fff";
@@ -462,7 +465,7 @@
       "--sg-text": visible(found.text) && found.text,
       "--sg-muted": visible(found.muted) && found.muted,
       "--sg-danger": colourful(found.danger) && solid(found.danger),
-      "--sg-radius": Number.isFinite(parseFloat(found.radius)) && found.radius,
+      "--sg-radius": Number.isFinite(Number.parseFloat(found.radius)) && found.radius,
     }).filter(([, value]) => value));
   }
 
@@ -482,7 +485,8 @@
     try {
       const gl = document.createElement("canvas").getContext("webgl");
       const info = gl?.getExtension("WEBGL_debug_renderer_info");
-      const renderer = gl ? String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : "";
+      const name = info ? info.UNMASKED_RENDERER_WEBGL : gl?.RENDERER;
+      const renderer = gl ? String(gl.getParameter(name)) : "";
       software = !gl || /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
       gl?.getExtension("WEBGL_lose_context")?.loseContext();
     } catch {

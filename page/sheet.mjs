@@ -11,13 +11,22 @@
     eyes: (p) => p.eye_color,
     ethnicity: (p) => p.ethnicity,
     breasts: (p) => p.fake_tits,
-    height: (p) => (p.height_cm ? `${p.height_cm} cm` : p.height && (/^\d+$/.test(p.height) ? `${p.height} cm` : p.height)),
+    height: (p) => {
+      if (p.height_cm) return `${p.height_cm} cm`;
+      return p.height && /^\d+$/.test(p.height) ? `${p.height} cm` : p.height;
+    },
     measurements: (p) => p.measurements,
     born: (p) => p.birthdate,
     country: (p) => p.country,
     active: (p) => (p.career_start || p.career_end) && `${p.career_start || "?"}–${p.career_end || ""}`,
     aliases: (p) => (Array.isArray(p.alias_list) ? p.alias_list.join(", ") : p.aliases),
   };
+  const breastsOf = (value) => {
+    if (/^(true|yes|fake|augmented)$/i.test(value)) return "fake";
+    if (/^(false|no|natural)$/i.test(value)) return "natural";
+    return value;
+  };
+
   function performerDetails(sources) {
     return Object.fromEntries(Object.entries(DETAIL_FIELDS).flatMap(([field, read]) => {
       const value = sources.map((source) => read(source)).find((found) => found != null && String(found).trim() !== "");
@@ -46,10 +55,13 @@
     return parts.map((part) => part.trim()).filter(Boolean).map((part) => {
       const lower = part.toLowerCase();
       const spot = SPOTS.find(([pattern]) => pattern.test(lower));
-      const side = /\bleft\b/.test(lower) ? 1 : /\bright\b/.test(lower) ? 0 : null;
-      const points = spot ? (side == null || spot[1].length === 1 ? spot[1] : [spot[1][side]]) : [];
+      let side = null;
+      if (/\bleft\b/.test(lower)) side = 1;
+      else if (/\bright\b/.test(lower)) side = 0;
+      let points = [];
+      if (spot) points = side == null || spot[1].length === 1 ? spot[1] : [spot[1][side]];
       const [where, ...what] = part.split(/,\s*|:\s*/);
-      const label = what.length > 0 && spot && spot[0].test(where.toLowerCase()) ? `${where} · ${what.join(", ")}` : part;
+      const label = what.length > 0 && spot?.[0].test(where.toLowerCase()) ? `${where} · ${what.join(", ")}` : part;
       return { label: label.charAt(0).toUpperCase() + label.slice(1), points };
     });
   }
@@ -58,7 +70,7 @@
     const text = String(code).trim();
     if (!/^[A-Za-z]{2}$/.test(text)) return text;
     const upper = text.toUpperCase();
-    const flag = String.fromCodePoint(...[...upper].map((letter) => 0x1f1a5 + letter.charCodeAt(0)));
+    const flag = String.fromCodePoint(...[...upper].map((letter) => 0x1f1a5 + letter.codePointAt(0)));
     let name = upper;
     try { name = new Intl.DisplayNames([navigator.language || "en"], { type: "region" }).of(upper) || upper; } catch { }
     return `${flag} ${name}`;
@@ -75,7 +87,7 @@
 
   function PerformerSheet({ title, source, details }) {
     const age = details.born ? yearsSince(details.born) : null;
-    const body = [details.measurements, details.breasts && (/^(true|yes|fake|augmented)$/i.test(details.breasts) ? "fake" : /^(false|no|natural)$/i.test(details.breasts) ? "natural" : details.breasts)].filter(Boolean).join(" · ");
+    const body = [details.measurements, details.breasts && breastsOf(details.breasts)].filter(Boolean).join(" · ");
     const stats = [["Age", age != null ? String(age) : details.born], ["From", details.country && countryOf(details.country)], ["Height", details.height], ["Body", body], ["Ethnicity", details.ethnicity], ["Active", details.active]]
       .filter(([, value]) => value);
     const looks = [["Hair", details.hair], ["Eyes", details.eyes]].filter(([, value]) => value);

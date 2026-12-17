@@ -12,15 +12,19 @@ export function whatsNew(markdown) {
   const head = markdown.match(/^## \[(\d+\.\d+\.\d+)\][^\n]*$/m);
   if (!head) return null;
   const rest = markdown.slice(head.index + head[0].length);
-  const section = rest.slice(0, rest.search(/^## \[/m) === -1 ? undefined : rest.search(/^## \[/m));
-  const highlights = section.match(/^### Highlights\s*\n([\s\S]*?)(?=^### |(?![\s\S]))/m);
-  const items = (highlights?.[1] ?? '').split('\n').filter((line) => line.startsWith('- ')).map((line) => line.slice(2).trim());
+  const next = rest.search(/^## \[/m);
+  const lines = (next === -1 ? rest : rest.slice(0, next)).split('\n');
+  const start = lines.findIndex((line) => line.trim() === '### Highlights');
+  const after = start === -1 ? [] : lines.slice(start + 1);
+  const end = after.findIndex((line) => line.startsWith('### '));
+  const items = (end === -1 ? after : after.slice(0, end)).filter((line) => line.startsWith('- ')).map((line) => line.slice(2).trim());
   return { version: head[1], items };
 }
 
 export function buildPage() {
   const notes = whatsNew(fs.readFileSync(path.join(root, 'RELEASE_NOTES.md'), 'utf8'));
-  const script = `(function () {\n  const WHATS_NEW = ${JSON.stringify(notes)};\n${SCRIPT_PARTS.map((part) => read(`${part}.mjs`).replace(/\n+$/, '')).join('\n\n')}\n})();\n`;
+  const parts = SCRIPT_PARTS.map((part) => read(part + '.mjs').trimEnd()).join('\n\n');
+  const script = `(function () {\n  const WHATS_NEW = ${JSON.stringify(notes)};\n${parts}\n})();\n`;
   const style = STYLE_PARTS.map((part) => read(`${part}.css`)).join('\n');
   return { 'stashgifs/stashgifs-page.mjs': script, 'stashgifs/stashgifs-page.css': style };
 }

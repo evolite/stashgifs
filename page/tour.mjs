@@ -11,7 +11,8 @@
       const box = element.getBoundingClientRect();
       return Math.max(0, Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0)) * Math.max(0, Math.min(box.right, window.innerWidth) - Math.max(box.left, 0));
     };
-    return [...document.querySelectorAll(selector)].reduce((top, element) => (shown(element) > (top ? shown(top) : 0) ? element : top), null);
+    const area = (element) => (element ? shown(element) : 0);
+    return [...document.querySelectorAll(selector)].reduce((top, element) => (shown(element) > area(top) ? element : top), null);
   };
 
   const outLink = (href, text) => h("a", { href, target: "_blank", rel: "noopener noreferrer" }, text);
