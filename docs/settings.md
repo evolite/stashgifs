@@ -70,7 +70,7 @@ These need ML: see [General](#general).
 | Title | Shows the scene or image title above the performers. | On |
 | Studio | Shows the studio on posts. | On |
 | Bookmark | Shows the bookmark button (your "Stashgifs bookmark" tag). | Off |
-| O-count | Shows the O-count button on posts. | Off |
+| O-count | Shows the O-count button on posts. | On |
 | View count | Shows the view count badge on posts. | Off |
 | Make a marker | Shows the button that makes a Stash marker from a clip post. | Off |
 | Rating | Shows the rating button on posts. | On |

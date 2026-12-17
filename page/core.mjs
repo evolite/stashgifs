@@ -211,7 +211,6 @@
     if (settings.aiStudioSuggestions === undefined && settings.aiTagSuggestions !== undefined) settings.aiStudioSuggestions = settings.aiTagSuggestions;
     if (!settings.postButtonsOff) {
       settings.showViewCountBadge = false;
-      settings.showOCountButton = false;
       settings.postButtonsOff = true;
     }
     return settings;
@@ -284,7 +283,7 @@
       male: settings.showMalePerformers !== false,
       female: settings.showFemalePerformers !== false,
       other: settings.showOtherGenderPerformers !== false,
-      oCount: settings.showOCountButton === true,
+      oCount: settings.showOCountButton !== false,
       markerButton: settings.showMarkerButton === true,
       openButton: settings.showOpenButton !== false,
       rating: settings.showRatingButton !== false,
