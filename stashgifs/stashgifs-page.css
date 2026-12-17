@@ -1167,6 +1167,8 @@ body.sg-reel-full {
 }
 .sg-settings-empty { margin: 0; padding: 1rem; color: var(--sg-muted); font-size: 0.85rem; text-align: center; }
 
+.sg-settings-request { display: block; margin-top: 0.5rem; font-size: 1rem; }
+
 .sg-settings .sg-settings-slot .btn { white-space: nowrap; }
 
 @media not ((hover: hover) and (pointer: fine)) {
