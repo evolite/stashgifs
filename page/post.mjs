@@ -109,7 +109,7 @@
       h(GuessText, { kind: "performer", active, paused, still: "Who's this?", target: suggestedName }));
   }
 
-  function PerformerRow({ post, editing, display, performers, people, onFilter, droppedId, allPeople, onMore, faces, onAsk, placeholderKey, active, looking, paused, suggestedName, PerformerSelect, onPick }) {
+  function PerformerRow({ post, editing, display, performers, people, onFilter, droppedId, allPeople, onMore, faces, onAsk, onAdd, placeholderKey, active, looking, paused, suggestedName, PerformerSelect, onPick }) {
     if (editing) {
       return h("div", { className: "sg-post-row" },
         PerformerSelect && h(SelectBox, {
@@ -118,7 +118,7 @@
     }
     return h("div", { className: "sg-post-row" },
       h(PerformerGroup, {
-        performers, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, droppedId, all: allPeople, onMore, onAsk, ml: Boolean(faces),
+        performers, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, droppedId, all: allPeople, onMore, onAdd,
       }),
       (people.length === 0 || Boolean(faces && (suggestedName || looking))) && h("span", { key: `placeholder:${placeholderKey}`, className: placeholderKey > 0 ? "sg-performer sg-placeholder sg-appear" : "sg-performer sg-placeholder" },
         h(AskPerformer, { faces, onAsk, active: active && looking, paused, suggestedName })));
@@ -603,7 +603,7 @@
           onTitle: saveTitle, canSetStudio: Boolean(readItem), StudioSelect, onStudio: pickStudio,
         }),
         h(PerformerRow, {
-          post, editing, display, performers, people, onFilter, droppedId, allPeople, onMore: () => setAllPeople(true), faces, onAsk: faces ? askFaces : toggleEdit,
+          post, editing, display, performers, people, onFilter, droppedId, allPeople, onMore: () => setAllPeople(true), faces, onAsk: faces ? askFaces : toggleEdit, onAdd: toggleEdit,
           placeholderKey, active, looking: checking || searchingAgain, paused, suggestedName, PerformerSelect, onPick: (items) => addPicked(pick(items)),
         }),
         h(TagRow, {
