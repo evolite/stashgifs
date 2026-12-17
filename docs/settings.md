@@ -1,6 +1,6 @@
 # Settings
 
-Open them with the gear button in the top bar. They're saved in Stash. Use the search box at the top to find one. A row with a chevron opens to show its sub-settings, and closes the one that was open. Next to it are your version (opens what's new) and small buttons; hover one to see its name: an arrow when an update is out, the route icon to start the [tour](getting-started/installation.md#take-the-tour) again, the keyboard to list the [shortcuts](using/shortcuts.md), StashNet, Discourse (speech bubbles) and the bug to report an issue.
+Open them with the gear button in the top bar. They're saved in Stash. Use the search box at the top to find one. A row with a chevron opens to show its sub-settings, and closes the one that was open. Next to it are your version (opens what's new) and small buttons; hover one to see its name: an arrow when an update is out, the bug to report an issue, Discourse (speech bubbles) and StashNet. **Take the tour** on the right starts the [tour](getting-started/installation.md#take-the-tour) again, and **Shortcuts** at the bottom of the tabs lists the [keyboard shortcuts](using/shortcuts.md).
 
 ## General
 

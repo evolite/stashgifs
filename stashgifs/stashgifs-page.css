@@ -980,14 +980,15 @@ body.sg-reel-full {
 .sg-settings-links .sg-icon-button { color: var(--sg-muted); }
 .sg-settings-links .sg-icon-button:hover { color: var(--sg-text); background: var(--sg-hover); }
 .sg-settings-links .sg-settings-update { color: var(--sg-accent); }
-.sg-settings-links .sg-icon-button.active { color: var(--sg-accent); }
 .sg-settings-version { margin-right: 0.4rem; padding: 0.1rem 0.5rem; border-radius: var(--sg-radius-small); background: var(--sg-hover); color: var(--sg-muted); font-size: var(--sg-meta-size); white-space: nowrap; }
 .sg-settings-version:hover { color: var(--sg-accent); text-decoration: none; }
-.sg-settings .modal-header .close { margin-left: auto; }
+.sg-settings .modal-header .close { margin-left: 0.25rem; }
+.sg-settings-tour { margin-left: auto; white-space: nowrap; }
 .sg-settings .modal-body { padding: 0; }
 .sg-settings-layout { display: flex; min-height: 100%; }
 .sg-settings-nav { flex: 0 0 10rem; padding: 0.75rem 0.5rem; border-right: 1px solid var(--sg-pill-bg); }
 .sg-settings-nav .nav-link { cursor: pointer; }
+.sg-settings-nav .sg-settings-keys { margin-top: auto; padding-top: 0.75rem; }
 .sg-settings-content { flex: 1 1 auto; min-width: 0; padding: 0.75rem 1.25rem; }
 .sg-settings-content .setting-section { margin: 0 0 0.9rem; }
 .sg-settings-content .setting-section h1 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.6; margin: 0 0 0.2rem; }
@@ -1111,6 +1112,7 @@ body.sg-reel-full {
     border-bottom: 1px solid var(--sg-pill-bg);
   }
   .sg-settings-nav .nav-link { white-space: nowrap; }
+  .sg-settings-nav .sg-settings-keys { margin: 0 0 0 auto; padding: 0; }
   .sg-settings-content { padding: 0.75rem 1rem; }
 }
 

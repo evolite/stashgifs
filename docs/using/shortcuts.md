@@ -1,6 +1,6 @@
 # Keyboard shortcuts
 
-Also listed in the page's settings: click the keyboard button at the top.
+Also listed in the page's settings: click **Shortcuts** at the bottom of the list of tabs.
 
 ## Move
 
