@@ -838,7 +838,6 @@
         ref: videoRef,
         key: playback.src,
         src: playback.src,
-        "data-scene-offset": playback.clip || post.kind === "preview" ? undefined : playback.offset,
         poster,
         loop: playback.native,
         playsInline: true,

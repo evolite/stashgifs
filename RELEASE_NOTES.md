@@ -46,7 +46,7 @@ A version without a section gets a one-line "maintenance release" note.
 - Clicking a top bar button no longer keeps the bar from hiding or leaves it looking pressed
 - The page goes edge to edge outside full screen
 - The open search chip uses the theme's accent, not Stash's default blue
-- Watch history explains times watched, time watched and where you stopped in plain words
+- Watch history explains times watched and time watched in plain words, and no longer changes where a scene resumes in Stash
 - Smaller performer pictures, names, tags and buttons on phones
 
 ## [11.7.0] - 2026-12-16

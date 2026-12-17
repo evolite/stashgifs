@@ -137,10 +137,9 @@
             () => select(soundMode(settings), [["muted", "Muted"], ["sound", "On"], ["remember", "Last used"]], save("startSound"), "Sound")),
         ]],
         ["Stash", [
-          sw("trackWatchHistory", "Watch history", "Saves what you watch to the scene in Stash, like Stash's own player.", true, { infoTitle: "What gets saved", info: [
+          sw("trackWatchHistory", "Watch history", "Saves what you watch to the scene in Stash. Where you stopped isn't saved.", true, { infoTitle: "What gets saved", info: [
             "Times watched: +1 after 3 seconds, or after Stash's minimum play % if you set one",
             "Time watched: only while the video actually plays, not paused or loading",
-            "Where you stopped, so the scene resumes there in Stash",
             "Markers add time watched to their scene, but not a +1",
             "Images: nothing, Stash doesn't keep this for images",
             "Nothing at all when Stash's Track activity setting is off",

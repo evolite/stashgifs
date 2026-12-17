@@ -91,8 +91,8 @@
   }`);
   const ADD_O = gql(`mutation StashGifsAddO($id: ID!) { sceneAddO(id: $id) { count } }`);
   const ADD_PLAY = gql(`mutation StashGifsAddPlay($id: ID!) { sceneAddPlay(id: $id) { count } }`);
-  const SAVE_ACTIVITY = gql(`mutation StashGifsSaveActivity($id: ID!, $resume: Float, $played: Float) {
-    sceneSaveActivity(id: $id, resume_time: $resume, playDuration: $played) }`);
+  const SAVE_ACTIVITY = gql(`mutation StashGifsSaveActivity($id: ID!, $played: Float) {
+    sceneSaveActivity(id: $id, playDuration: $played) }`);
   const IMAGE_O = gql(`mutation StashGifsImageO($id: ID!) { imageIncrementO(id: $id) }`);
   const SCENE_TAGS = gql(`mutation StashGifsSceneTags($id: ID!, $tags: [ID!]) {
     sceneUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }

@@ -93,8 +93,8 @@
   }`);
   const ADD_O = gql(`mutation StashGifsAddO($id: ID!) { sceneAddO(id: $id) { count } }`);
   const ADD_PLAY = gql(`mutation StashGifsAddPlay($id: ID!) { sceneAddPlay(id: $id) { count } }`);
-  const SAVE_ACTIVITY = gql(`mutation StashGifsSaveActivity($id: ID!, $resume: Float, $played: Float) {
-    sceneSaveActivity(id: $id, resume_time: $resume, playDuration: $played) }`);
+  const SAVE_ACTIVITY = gql(`mutation StashGifsSaveActivity($id: ID!, $played: Float) {
+    sceneSaveActivity(id: $id, playDuration: $played) }`);
   const IMAGE_O = gql(`mutation StashGifsImageO($id: ID!) { imageIncrementO(id: $id) }`);
   const SCENE_TAGS = gql(`mutation StashGifsSceneTags($id: ID!, $tags: [ID!]) {
     sceneUpdate(input: { id: $id, tag_ids: $tags }) { id tags { id name } }
@@ -2681,13 +2681,13 @@
       const post = activePost;
       const watch = { seconds: 0, duration: post.end ? post.end - post.start : null };
       const sceneId = post.kind === "image" ? null : post.scene?.id;
-      const history = { played: 0, sent: 0, counted: false, resume: null, at: null };
+      const history = { played: 0, sent: 0, counted: false, at: null };
       const needed = Math.max((sceneDuration(post.scene || {}) * minimumPercent) / 100, Math.min(PLAY_AFTER, (watch.duration || PLAY_AFTER * 2) / 2));
       const save = () => {
         const played = history.played - history.sent;
         if (!sceneId || played <= 0) return;
         history.sent = history.played;
-        client.mutate({ mutation: SAVE_ACTIVITY, variables: { id: sceneId, resume: history.resume, played } }).catch(() => {});
+        client.mutate({ mutation: SAVE_ACTIVITY, variables: { id: sceneId, played } }).catch(() => {});
       };
       const timer = setInterval(() => {
         if (document.hidden) return;
@@ -2700,8 +2700,6 @@
         history.at = video.currentTime;
         if (!moved) return;
         history.played += 1;
-        const offset = video.dataset.sceneOffset;
-        if (offset !== undefined) history.resume = Number(offset) + video.currentTime;
         if (sceneId && post.kind !== "marker" && !history.counted && history.played >= needed) {
           history.counted = true;
           client.mutate({ mutation: ADD_PLAY, variables: { id: sceneId } }).catch(() => {});
@@ -3694,7 +3692,6 @@
         ref: videoRef,
         key: playback.src,
         src: playback.src,
-        "data-scene-offset": playback.clip || post.kind === "preview" ? undefined : playback.offset,
         poster,
         loop: playback.native,
         playsInline: true,
@@ -4176,10 +4173,9 @@
             () => select(soundMode(settings), [["muted", "Muted"], ["sound", "On"], ["remember", "Last used"]], save("startSound"), "Sound")),
         ]],
         ["Stash", [
-          sw("trackWatchHistory", "Watch history", "Saves what you watch to the scene in Stash, like Stash's own player.", true, { infoTitle: "What gets saved", info: [
+          sw("trackWatchHistory", "Watch history", "Saves what you watch to the scene in Stash. Where you stopped isn't saved.", true, { infoTitle: "What gets saved", info: [
             "Times watched: +1 after 3 seconds, or after Stash's minimum play % if you set one",
             "Time watched: only while the video actually plays, not paused or loading",
-            "Where you stopped, so the scene resumes there in Stash",
             "Markers add time watched to their scene, but not a +1",
             "Images: nothing, Stash doesn't keep this for images",
             "Nothing at all when Stash's Track activity setting is off",
