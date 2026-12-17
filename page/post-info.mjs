@@ -35,7 +35,8 @@
     if (Number.isNaN(at.getTime())) return null;
     const beforeBirthday = at < new Date(at.getFullYear(), born.getMonth(), born.getDate());
     const age = at.getFullYear() - born.getFullYear() - Number(beforeBirthday);
-    return age >= 0 ? `${age}${date ? "*" : ""}` : null;
+    if (age < 0) return null;
+    return date ? `${age}*` : String(age);
   }
 
   function MoreToggle({ count, noun, onClick }) {
