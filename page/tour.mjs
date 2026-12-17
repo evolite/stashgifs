@@ -44,7 +44,8 @@
       [Solid.faTableList, ["Keep posts ", bold("clean"), " or show more: title, studio, counts, rating and ", bold("who's in it")]],
       [Solid.faLightbulb, ["Get ", bold("suggestions"), " for who's on screen and which tags fit, while you watch ", h(MlBadge)]],
     ], true],
-    ["Shortcuts", "Every keyboard shortcut.", [
+    ["Shortcuts", "Every keyboard shortcut, behind the keyboard button at the top.", [
+      [Solid.faKeyboard, ["Click the ", bold("keyboard"), " next to the tour button to see them again"]],
       [Solid.faArrowPointer, ["Buttons show theirs when you ", bold("hover"), " them"]],
     ]],
   ];

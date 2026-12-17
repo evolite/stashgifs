@@ -1,6 +1,6 @@
 # Keyboard shortcuts
 
-Also listed in the page's settings.
+Also listed in the page's settings: click the keyboard button at the top.
 
 ## Move
 

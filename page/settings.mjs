@@ -6,7 +6,8 @@
     return tokens.map((ext) => (ext.startsWith(".") ? ext : `.${ext}`));
   };
 
-  const SHORTCUTS = [
+  const SHORTCUTS = "Shortcuts";
+  const SHORTCUT_KEYS = [
     ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"], ["P N / P P", "Next / previous post"]]],
     ["Play", [["Space / Enter", "Play / pause"], ["M", "Mute / unmute"], ["← / →", "Seek 10 seconds"], ["Shift + ← / →", "Seek 5 seconds"], ["Ctrl + ← / →", "Seek 1 minute"]]],
     ["Post", [["F", "Favorite"], ["B", "Bookmark"], "o", "rating", ["R `", "Clear the rating"], ["E", "Edit tags and performers"], ["S", "More like this"]]],
@@ -222,7 +223,7 @@
           sw("aiAutoStudio", "Auto-set studio", "From a watermark only. Replaces host studios like RedGifs.", false, ml(null, { sub: true, off: !on("aiTagSuggestions") })),
         ]],
       ], h(ThemeNote)],
-      ["Shortcuts", SHORTCUTS.map(([group, keys]) => [group, keys.flatMap((key) => ({ rating: ratingKeys(rating), o: [["O", prefs.sfw ? "Like" : "Add to o-count"]] }[key] ?? [key])).map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
+      [SHORTCUTS, SHORTCUT_KEYS.map(([group, keys]) => [group, keys.flatMap((key) => ({ rating: ratingKeys(rating), o: [["O", prefs.sfw ? "Like" : "Add to o-count"]] }[key] ?? [key])).map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
     ];
   }
 
@@ -327,7 +328,7 @@
     const [current, setCurrent] = useState(() => (sections.some(([name]) => name === lastSection) ? lastSection : sections[0][0]));
     const [search, setSearch] = useState("");
     const query = search.trim().toLowerCase();
-    const show = (name) => { lastSection = name; setCurrent(name); setSearch(""); };
+    const show = (name) => { if (name !== SHORTCUTS) lastSection = name; setCurrent(name); setSearch(""); };
     const open = (name) => { show(name); if (section) onSection(name); };
     useEffect(() => { if (section) show(section); }, [section]);
     const hit = (item) => !query || matches(item, query);
@@ -353,21 +354,22 @@
           version && h("a", { className: "sg-settings-version", href: releaseUrl(version), target: "_blank", rel: "noopener noreferrer", title: "What's new in this version" }, `v${version}`),
           update && h(Link, { className: `${ICON_LINK} sg-settings-update`, to: STASH_PLUGINS_PATH, onClick: onClose, title: `Update to ${update}`, "aria-label": `Update to ${update}` }, h(Icon, { icon: Solid.faCircleArrowUp })),
           h(Button, { variant: "secondary", className: "minimal sg-icon-button", onClick: onTour, title: "Take the tour", "aria-label": "Take the tour" }, h(Icon, { icon: Solid.faRoute })),
+          h(Button, { variant: "secondary", className: `minimal sg-icon-button sg-settings-keys${!query && current === SHORTCUTS ? " active" : ""}`, onClick: () => open(SHORTCUTS), title: "Keyboard shortcuts", "aria-label": "Keyboard shortcuts", "aria-pressed": !query && current === SHORTCUTS }, h(Icon, { icon: Solid.faKeyboard })),
           h(StashNetLink, { className: ICON_LINK, onClick: onClose, title: "StashNet", "aria-label": "StashNet" }, h(Icon, { icon: Solid.faWandMagicSparkles })),
           h("a", { className: ICON_LINK, href: DISCOURSE_URL, target: "_blank", rel: "noopener noreferrer", title: "Discourse forum", "aria-label": "Discourse forum" }, h(Icon, { icon: Solid.faComments })),
           h("a", { className: ICON_LINK, href: NEW_ISSUE_URL, target: "_blank", rel: "noopener noreferrer", title: "Report an issue", "aria-label": "Report an issue" }, h(Icon, { icon: Solid.faBug })))),
       h(Modal.Body, null,
         h("div", { className: "sg-settings-layout" },
-          h(Nav, { variant: "pills", className: "flex-column sg-settings-nav" }, sections.map(([name]) => h(Nav.Item, { key: name },
+          h(Nav, { variant: "pills", className: "flex-column sg-settings-nav" }, sections.filter(([name]) => name !== SHORTCUTS).map(([name]) => h(Nav.Item, { key: name },
             h(Nav.Link, { "data-section": name, active: !query && name === current, onClick: () => open(name) }, name)))),
-          h("div", { className: !query && current === "Shortcuts" ? "sg-settings-content sg-settings-shortcuts" : "sg-settings-content" }, h(GroupList, { key: current },
+          h("div", { className: !query && current === SHORTCUTS ? "sg-settings-content sg-settings-shortcuts" : "sg-settings-content" }, h(GroupList, { key: current },
             shown.length === 0 && h("p", { className: "sg-settings-empty" }, `No settings match “${search.trim()}”`),
             shown.map(([name, groups, note]) => h(React.Fragment, { key: name },
               query && h("h4", { className: "sg-settings-section" }, name),
               !query && note && h("div", { className: "sg-settings-note" }, note),
               groups.map(([title, items]) => h("div", { key: title, className: "setting-section" },
                 h("h1", null, title),
-                name === "Shortcuts"
+                name === SHORTCUTS
                   ? h("dl", { className: "sg-shortcuts" }, items.map((item) => h(React.Fragment, { key: item.key }, h("dt", null, item.render()), h("dd", null, item.label))))
                   : h(Card, null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave, searching: Boolean(query) }))))))))))));
   }
