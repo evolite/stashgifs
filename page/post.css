@@ -71,7 +71,7 @@
 }
 
 .sg-face-stack > span + span {
-  margin-left: calc(var(--sg-face) * -0.3);
+  margin-left: calc(var(--sg-face) * -0.28);
 }
 
 .sg-face-stack a {
@@ -269,7 +269,7 @@
 
 @media (max-width: 760px) {
   .sg-reel-info {
-    --sg-face: 32px;
+    --sg-face: 48px;
     --sg-performer-size: 14px;
     --sg-meta-size: 13px;
   }

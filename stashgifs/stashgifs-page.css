@@ -29,7 +29,7 @@
   --sg-fade-bottom: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
   --sg-fade-card: linear-gradient(transparent, rgba(0, 0, 0, 0.8) 40%, rgba(0, 0, 0, 0.92));
   --sg-soft-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
-  --sg-face-edge: 0 0 0 2px var(--sg-black);
+  --sg-face-edge: 0 0 0 2px var(--sg-black), 0 4px 14px rgba(0, 0, 0, 0.5);
   --sg-success-glow: 0 0 0 0 color-mix(in srgb, var(--sg-accent) 75%, transparent);
   --sg-success-glow-out: 0 0 0 14px transparent;
   --sg-added-glow: 0 0 10px color-mix(in srgb, var(--sg-accent) 85%, transparent);
@@ -63,7 +63,7 @@
   --sg-action-icon: 1.9rem;
   --sg-action-size: 1.35rem;
   --sg-pop-gap: 8px;
-  --sg-face: 40px;
+  --sg-face: 64px;
   --sg-face-large: 88px;
   --sg-face-compact: 52px;
   --sg-piercing: #ffc857;
@@ -1437,7 +1437,7 @@ body.sg-reel-full {
 }
 
 .sg-face-stack > span + span {
-  margin-left: calc(var(--sg-face) * -0.3);
+  margin-left: calc(var(--sg-face) * -0.28);
 }
 
 .sg-face-stack a {
@@ -1635,7 +1635,7 @@ body.sg-reel-full {
 
 @media (max-width: 760px) {
   .sg-reel-info {
-    --sg-face: 32px;
+    --sg-face: 48px;
     --sg-performer-size: 14px;
     --sg-meta-size: 13px;
   }
