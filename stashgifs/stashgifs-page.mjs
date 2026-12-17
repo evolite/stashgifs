@@ -2792,7 +2792,10 @@
   function FeedNote({ error, loading, empty, filtered, onRetry }) {
     let note = "You've seen everything here.";
     if (error) note = h(React.Fragment, null, h("span", { className: "text-danger" }, withStashNetLinks(error)), " ", h(Button, { variant: "link", size: "sm", onClick: onRetry }, "Try again"));
-    else if (loading) note = LoadingIndicator ? h(LoadingIndicator, { message: "" }) : null;
+    else if (loading) {
+      const LoadingIndicator = component("LoadingIndicator");
+      note = LoadingIndicator ? h(LoadingIndicator, { message: "" }) : null;
+    }
     else if (empty) note = filtered ? "Nothing matches these filters. Remove one above to see more." : "Nothing here yet.";
     return h("div", { className: "sg-reel-note" }, note);
   }
