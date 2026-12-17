@@ -224,6 +224,13 @@
           return;
         }
         const words = await loadGuessWords(client, kind);
+        if (kind === "performer" && writer.live()) {
+          await writer.wait(150);
+          await writer.type(stillText.replace(/\?$/, ""), 70);
+          await writer.wait(1400);
+          await writer.erase();
+          await writer.wait(400);
+        }
         if (writer.live()) await writer.guessLoop(words, stillText, kind === "performer");
       })();
       return writer.stop;
