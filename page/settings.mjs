@@ -43,6 +43,21 @@
     });
   }
 
+  function RangeSetting({ value, min, max, step, suggested: [low, high], label, onCommit }) {
+    const [draft, setDraft] = useState(value);
+    useEffect(() => setDraft(value), [value]);
+    const commit = () => { if (draft !== value) onCommit(draft); };
+    const at = (number) => (number - min) / (max - min);
+    return h("div", { className: "sg-range" },
+      h("div", { className: "sg-range-track" },
+        h(Form.Control, {
+          type: "range", min, max, step, value: draft, "aria-label": label,
+          onChange: (event) => setDraft(Number(event.target.value)), onPointerUp: commit, onKeyUp: commit, onBlur: commit,
+        }),
+        h("span", { className: "sg-range-suggested", style: { "--from": at(low), "--to": at(high) }, title: `Suggested: ${low}–${high}%` }, "Suggested")),
+      h("output", { className: "sg-range-value" }, `${draft}%`));
+  }
+
   const MIX_PRESETS = [["familiar", "Familiar", 10, 10], ["balanced", "Balanced", 20, 20], ["explore", "Explore", 30, 30]];
   const mixShare = (settings, key) => Math.min(50, Math.max(0, Number(settings[key] ?? 20) || 0));
 
@@ -214,7 +229,8 @@
           row("aiCheckPace", "Check frequency", "Once looks when a post starts. Relaxed looks again less and less often for 30 seconds. Aggressive looks every 2 seconds for a minute.",
             () => select(["once", "relaxed", "aggressive"].includes(settings.aiCheckPace) ? settings.aiCheckPace : "relaxed", [["once", "Once"], ["relaxed", "Relaxed"], ["aggressive", "Aggressive"]],
               (value) => onSave({ aiCheckPace: value }), "Check frequency"), ml("faces", { sub: true, off: !on("aiPerformerSuggestions") || !on("aiAutoSuggestions") })),
-          number("aiAutoThreshold", "Match confidence (%)", "Lower finds more but is wrong more often.", 40, 25, 95,
+          row("aiAutoThreshold", "Match confidence", "Lower finds more but is wrong more often.",
+            () => h(RangeSetting, { value: Math.min(95, Math.max(25, Number(settings.aiAutoThreshold) || 40)), min: 25, max: 95, step: 5, suggested: [40, 60], label: "Match confidence", onCommit: save("aiAutoThreshold") }),
             ml("faces", { sub: true, off: !on("aiPerformerSuggestions") })),
           sw("aiTagSuggestions", "Suggest tags and studios", "Tags that fit what's on screen type out after the post's tags, and a studio a watermark names shows next to the studio. Click one to add it.", false, ml("search")),
           sw("aiAutoStudio", "Auto-set studio", "From a watermark only. Fills in a missing studio, or replaces a host like RedGifs. A real studio is never changed.", false, ml(null, { sub: true, off: !on("aiTagSuggestions") })),
