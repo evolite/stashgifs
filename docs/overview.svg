@@ -6,7 +6,7 @@
     .f{fill:#f5f8fa}
   </style>
   <defs>
-    <marker id="tan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#A18169"/></marker>
+    <marker id="tan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#ff3d81"/></marker>
     <marker id="vio" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#9179f2"/></marker>
     <symbol id="pin" viewBox="0 0 24 24"><path class="i" d="M12 21s-7-7.2-7-12a7 7 0 0 1 14 0c0 4.8-7 12-7 12z"/><circle class="i" cx="12" cy="9" r="2.5"/></symbol>
     <symbol id="film" viewBox="0 0 24 24"><rect class="i" x="6" y="2.5" width="12" height="19" rx="2.5"/><path class="f" d="M10.5 9 L15 12 L10.5 15 Z"/></symbol>
@@ -23,7 +23,7 @@
   </defs>
   <rect x="1" y="1" width="1108" height="378" rx="14" fill="#202b33" stroke="#394b59"/>
 
-  <text x="40" y="44" class="k" fill="#A18169">YOUR STASH</text>
+  <text x="40" y="44" class="k" fill="#ff3d81">YOUR STASH</text>
   <g transform="translate(40 62)">
     <g><rect width="250" height="232" rx="12" fill="#30404d"/></g>
     <g transform="translate(22 24)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#pin" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Markers</text></g>
@@ -33,27 +33,27 @@
     <g transform="translate(141 128)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#eye" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Previews</text></g>
   </g>
 
-  <path d="M302 178 H344" stroke="#A18169" stroke-width="3" fill="none"/>
-  <g transform="translate(350 154)"><circle cx="24" cy="24" r="24" fill="#30404d" stroke="#A18169" stroke-width="2"/><use href="#funnel" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Filters</text></g>
-  <path d="M404 178 H446" stroke="#A18169" stroke-width="3" fill="none" marker-end="url(#tan)"/>
+  <path d="M302 178 H344" stroke="#ff3d81" stroke-width="3" fill="none"/>
+  <g transform="translate(350 154)"><circle cx="24" cy="24" r="24" fill="#30404d" stroke="#ff3d81" stroke-width="2"/><use href="#funnel" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Filters</text></g>
+  <path d="M404 178 H446" stroke="#ff3d81" stroke-width="3" fill="none" marker-end="url(#tan)"/>
 
-  <text x="555" y="44" class="k" fill="#A18169" text-anchor="middle">STASHGIFS</text>
+  <text x="555" y="44" class="k" fill="#ff3d81" text-anchor="middle">STASHGIFS</text>
   <g transform="translate(480 58)">
-    <rect width="150" height="240" rx="22" fill="#30404d" stroke="#A18169" stroke-width="3"/>
+    <rect width="150" height="240" rx="22" fill="#30404d" stroke="#ff3d81" stroke-width="3"/>
     <rect x="60" y="10" width="30" height="5" rx="2.5" fill="#202b33"/>
     <rect x="14" y="24" width="122" height="44" rx="8" fill="#202b33" opacity=".6"/>
-    <rect x="14" y="78" width="122" height="96" rx="8" fill="#202b33" stroke="#A18169" stroke-width="2"/>
-    <path d="M65 106 L65 146 L97 126 Z" fill="#A18169"/>
+    <rect x="14" y="78" width="122" height="96" rx="8" fill="#202b33" stroke="#ff3d81" stroke-width="2"/>
+    <path d="M65 106 L65 146 L97 126 Z" fill="#ff3d81"/>
     <rect x="14" y="184" width="122" height="44" rx="8" fill="#202b33" opacity=".6"/>
   </g>
-  <g transform="translate(646 150)" fill="none" stroke="#A18169" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(646 150)" fill="none" stroke="#ff3d81" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
     <path d="M0 0 L9 9 L18 0"/><path d="M0 16 L9 25 L18 16" opacity=".55"/><path d="M0 32 L9 41 L18 32" opacity=".25"/>
   </g>
   <g transform="translate(520 316)">
-    <path d="M10 12 C10 2 25 2 35 12 C45 22 60 22 60 12 C60 2 45 2 35 12 C25 22 10 22 10 12" fill="none" stroke="#A18169" stroke-width="3" stroke-linecap="round"/>
+    <path d="M10 12 C10 2 25 2 35 12 C45 22 60 22 60 12 C60 2 45 2 35 12 C25 22 10 22 10 12" fill="none" stroke="#ff3d81" stroke-width="3" stroke-linecap="round"/>
   </g>
 
-  <path d="M680 178 H808" stroke="#A18169" stroke-width="3" fill="none" marker-end="url(#tan)"/>
+  <path d="M680 178 H808" stroke="#ff3d81" stroke-width="3" fill="none" marker-end="url(#tan)"/>
 
   <g transform="translate(600 4)">
     <rect x="96" y="44" width="118" height="34" rx="17" fill="#9179f2" fill-opacity=".12" stroke="#9179f2" stroke-dasharray="5 4"/>
@@ -62,7 +62,7 @@
     <path d="M96 61 H48" stroke="#9179f2" stroke-width="2" stroke-dasharray="4 4" fill="none" marker-end="url(#vio)"/>
   </g>
 
-  <text x="820" y="44" class="k" fill="#A18169">YOU</text>
+  <text x="820" y="44" class="k" fill="#ff3d81">YOU</text>
   <g transform="translate(820 62)">
     <rect width="250" height="232" rx="12" fill="#30404d"/>
     <g transform="translate(22 24)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#heart" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Favorite</text></g>
@@ -73,7 +73,7 @@
     <g transform="translate(180 128)"><circle cx="24" cy="24" r="24" fill="#202b33"/><use href="#person" x="10" y="10" width="28" height="28"/><text x="24" y="70" class="l">Performer</text></g>
   </g>
 
-  <path d="M945 300 V352 H165 V304" stroke="#A18169" stroke-width="2" stroke-dasharray="6 5" fill="none" marker-end="url(#tan)"/>
+  <path d="M945 300 V352 H165 V304" stroke="#ff3d81" stroke-width="2" stroke-dasharray="6 5" fill="none" marker-end="url(#tan)"/>
   <rect x="790" y="342" width="110" height="20" fill="#202b33"/>
   <text x="845" y="357" class="l">saved to Stash</text>
 </svg>

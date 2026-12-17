@@ -8,7 +8,7 @@ edit_uri: edit/master/docs/
 theme:
   name: material
   variant: classic
-  logo: assets/slashdir/mark.svg
+  logo: assets/mark.svg
   favicon: favicon.svg
   font: false
   palette:
@@ -38,8 +38,7 @@ nav:
   - Troubleshooting: troubleshooting.md
 
 extra_css:
-  - assets/slashdir/slashdir.css
-  - stylesheets/slashdir-docs.css
+  - stylesheets/feed.css
 
 markdown_extensions:
   - admonition
