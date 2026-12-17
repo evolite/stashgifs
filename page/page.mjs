@@ -211,7 +211,7 @@
 
   function useSearchIdeas(found, idle, visual) {
     const [names, setNames] = useState([]);
-    const ideas = visual ? [ANYTHING, ...names] : names;
+    const ideas = visual ? [ANYTHING] : names;
     const [turn, setTurn] = useState(0);
     useEffect(() => {
       if (found.text === "") setNames([...found.tags, ...found.performers].map((item) => item.name));
