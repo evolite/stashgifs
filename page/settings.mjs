@@ -217,7 +217,7 @@
           number("aiAutoThreshold", "Match confidence (%)", "Lower finds more but is wrong more often.", 40, 25, 95,
             ml("faces", { sub: true, off: !on("aiPerformerSuggestions") })),
           sw("aiTagSuggestions", "Suggest tags and studios", "Tags that fit what's on screen type out after the post's tags, and a studio a watermark names shows next to the studio. Click one to add it.", false, ml("search")),
-          sw("aiAutoStudio", "Auto-set studio", "From a watermark only. Replaces host studios like RedGifs.", false, ml(null, { sub: true, off: !on("aiTagSuggestions") })),
+          sw("aiAutoStudio", "Auto-set studio", "From a watermark only. Fills in a missing studio, or replaces a host like RedGifs. A real studio is never changed.", false, ml(null, { sub: true, off: !on("aiTagSuggestions") })),
         ]],
       ], h(ThemeNote)],
       [SHORTCUTS, SHORTCUT_KEYS.map(([group, keys]) => [group, keys.flatMap((key) => ({ rating: ratingKeys(rating), o: [["O", prefs.sfw ? "Like" : "Add to o-count"]] }[key] ?? [key])).map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
