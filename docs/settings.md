@@ -56,8 +56,7 @@ These need ML: see [General](#general).
 
 | Setting | What it does | Default |
 |---|---|---|
-| Suggest performers (StashNet) | Off, When I ask (click the ?), or Auto (also types out guesses next to the ? and asks by itself when it recognizes someone new). | Off |
-| — Check frequency (StashNet) | With Auto: Once (one look half a second into a post) or Twice (again 2 seconds later). A post where nothing was found isn't checked again until you reload the page. Guesses type out only just before a look. | Twice |
+| Suggest performers (StashNet) | Off, When I ask (click the ?), or Auto (types out guesses next to the ? from the start of each post, looks once a second in, and asks by itself when it recognizes someone new; a post where nothing was found isn't looked at again until you reload the page). | Off |
 | — Match confidence (StashNet) | A slider: how sure a face match must be to be suggested (25–95%). 40–60% is marked as suggested. | 40% |
 | Suggest tags (StashNet) | Suggests tags that fit what's on screen, from similar posts. | Off |
 | Suggest studios (StashNet) | Reads watermarks and suggests the studio named on screen. | Off |

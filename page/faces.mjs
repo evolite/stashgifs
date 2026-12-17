@@ -4,8 +4,7 @@
   const onScreenScore = (score) => (score >= 0.6 ? 0.99 : Math.max(score, ON_SCREEN_SURE));
   const LOOK_AGAIN_MS = 3000;
   const AUTO_GAP = 2000;
-  const TYPE_AHEAD = 2000;
-  const CHECKS = { once: [500], twice: [500, 2500] };
+  const AUTO_AT = 1000;
   const nothingFound = new Set();
   const QUIET_AFTER_CLOSE = 30_000;
 
@@ -687,43 +686,28 @@
     useEffect(() => {
       if (!faces?.auto || !active || held || nothingFound.has(post.key)) return undefined;
       let live = true;
-      let busy = false;
       let played = 0;
-      let round = 0;
-      let found = false;
-      let checkedStill = false;
-      const times = CHECKS[faces.pace] || CHECKS.twice;
       const step = 250;
-      let shown = null;
-      const show = (on) => {
-        if (shown === on) return;
-        shown = on;
-        setChecking(on);
-      };
-      show(true);
+      setChecking(true);
       const timer = setInterval(async () => {
         const element = video.current;
-        const playing = Boolean(element && !element.paused && element.readyState >= 2);
-        if (hasPlayback ? !playing : checkedStill) return;
+        if (hasPlayback && !(element && !element.paused && element.readyState >= 2)) return;
         played += step;
-        const next = times[round];
-        show(busy || (next !== undefined && next - played <= TYPE_AHEAD));
-        if (busy) return;
-        if (next === undefined) {
-          clearInterval(timer);
-          show(false);
-          if (!found) nothingFound.add(post.key);
+        if (played < AUTO_AT) return;
+        clearInterval(timer);
+        if (askingRef.current || editingRef.current || Date.now() < quietUntil.current) {
+          setChecking(false);
           return;
         }
-        if (played < next) return;
-        round += 1;
-        if (askingRef.current || editingRef.current || Date.now() < quietUntil.current) return;
-        if (!hasPlayback) checkedStill = true;
-        busy = true;
         try {
           const faceList = await autoFaces(client, box.current, excludedFaces(), faceItemOf(post, element, playbackRef.current), peopleRef.current, faces);
-          if (!live || !faceList?.length || askingRef.current) return;
-          found = true;
+          if (!live) return;
+          setChecking(false);
+          if (!faceList?.length) {
+            nothingFound.add(post.key);
+            return;
+          }
+          if (askingRef.current) return;
           if (element && !element.paused) {
             autoPaused.current = true;
             onSetPaused(post.key, true);
@@ -731,8 +715,7 @@
           setAsking({ load: () => Promise.resolve(fresh(faceList)), auto: true });
         } catch (error) {
           console.debug("ML auto check failed", error);
-        } finally {
-          busy = false;
+          if (live) setChecking(false);
         }
       }, step);
       return () => {

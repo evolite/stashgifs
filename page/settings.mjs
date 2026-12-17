@@ -225,12 +225,9 @@
             [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
         ]],
         ["Suggestions", [
-          row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the ? after the performers. Auto: it also looks by itself while a post plays.",
+          row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the ? after the performers. Auto: it also looks once by itself, a second into each post.",
             () => select(!on("aiPerformerSuggestions") ? "off" : on("aiAutoSuggestions") ? "auto" : "ask", [["off", "Off"], ["ask", "When I ask"], ["auto", "Auto"]],
               (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), ml("faces")),
-          row("aiCheckPace", "Check frequency", "Once looks half a second into a post. Twice looks again 2 seconds later. A post where nothing was found isn't checked again until you reload the page.",
-            () => select(settings.aiCheckPace === "once" ? "once" : "twice", [["once", "Once"], ["twice", "Twice"]],
-              (value) => onSave({ aiCheckPace: value }), "Check frequency"), ml("faces", { sub: true, when: on("aiPerformerSuggestions") && on("aiAutoSuggestions") })),
           row("aiAutoThreshold", "Match confidence", "Lower finds more but is wrong more often.",
             () => h(RangeSetting, { value: Math.min(95, Math.max(25, Number(settings.aiAutoThreshold) || 40)), min: 25, max: 95, step: 5, suggested: [40, 60], label: "Match confidence", onCommit: save("aiAutoThreshold") }),
             ml("faces", { sub: true, when: on("aiPerformerSuggestions") })),
@@ -381,7 +378,6 @@
     const threshold = Number(settings.aiAutoThreshold);
     return {
       auto: settings.aiAutoSuggestions === true,
-      pace: settings.aiCheckPace,
       threshold: Math.min(95, Math.max(25, Number.isFinite(threshold) && threshold > 0 ? threshold : 40)) / 100,
       text: Boolean(caps.text),
       genders: shownGenders(settings),
