@@ -3507,6 +3507,52 @@
         h("circle", { r: RING_RADIUS, className: "sg-rating-fill", strokeDasharray: `${filled.toFixed(2)} ${RING_LENGTH.toFixed(2)}` })));
   }
 
+  const preloadOf = (frozenPaused, soon) => {
+    if (frozenPaused) return "none";
+    return soon ? "auto" : "metadata";
+  };
+
+  function PostMedia({ post, poster, playing, failed, still, playback, videoRef, preload, onClick, onTimeUpdate, onEnded, onPlaying, onError }) {
+    if (playing) {
+      return h(React.Fragment, null, h("img", { className: "sg-poster sg-under", src: poster, alt: "" }), h("video", {
+        ref: videoRef, key: playback.src, src: playback.src, poster, loop: playback.native, playsInline: true, muted: true, preload,
+        onClick, onTimeUpdate, onEnded, onPlaying, onError,
+      }));
+    }
+    if (failed) {
+      return h(React.Fragment, null,
+        h("img", { className: "sg-poster", src: post.poster, alt: "" }),
+        h("div", { className: "sg-failed" }, "This video can't be played here."));
+    }
+    if (still) return h("img", { className: "sg-poster sg-image", src: post.media, alt: post.title });
+    return h("img", { className: "sg-poster", src: post.poster, alt: "", loading: "lazy" });
+  }
+
+  function PostStudio({ display, studio, studioGuess, studioAdded, onFilter, onTake, newStudioSite }) {
+    const instead = studio ? `make it the studio instead of ${studio.name}` : "set it as the studio";
+    const studioClass = ["sg-studio", studioGuess && "sg-studio-doubted", studioAdded && "sg-added sg-drop"].filter(Boolean).join(" ");
+    return h("div", { className: "sg-post-studio" },
+      display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
+        className: studioClass, to: stashPath.studio(studio.id), onClickCapture: filterOnClick(onFilter, "studios", studio),
+      }, h(StudioLogo, { studio }))),
+      studioGuess?.id && h("button", {
+        type: "button", className: "sg-studio-suggested", onClick: onTake,
+        title: `The watermark says ${studioGuess.name}. Click to ${instead}.`,
+        "aria-label": `Set studio to ${studioGuess.name}`,
+      }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"),
+        h(StudioLogo, { studio: studioGuess, pop: true })),
+      studioGuess && !studioGuess.id && h("span", { className: "sg-studio-pitch" },
+        h("button", {
+          type: "button", onClick: onTake, "aria-label": `Add ${studioGuess.name} to Stash and set it as the studio`,
+          title: `The watermark says ${studioGuess.name}, not in your Stash yet. Click to add it and ${instead}.`,
+        }, `+ ${studioGuess.name}`),
+        h("span", { className: "sg-studio-pitch-new" }, "New"),
+        newStudioSite && h("a", {
+          className: "sg-studio-pitch-link", href: stashBoxUrl(newStudioSite.origin, "studios", studioGuess.stash_id), target: "_blank", rel: "noopener noreferrer",
+          title: `Open ${studioGuess.name} on ${newStudioSite.label}`, "aria-label": `Open ${studioGuess.name} on ${newStudioSite.label}`,
+        }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }))));
+  }
+
   function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
     bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onSoundBlocked, onSimilar, onDone, onUnplayable, register, actions }) {
     const client = useApolloClient();
@@ -3827,10 +3873,10 @@
     }, [editing]);
     const addPicked = (next) => {
       const had = new Set(peopleRef.current.map((person) => person.id));
-      const added = next.filter((person) => !had.has(person.id)).at(-1);
+      const added = next.findLast((person) => !had.has(person.id));
       if (added) setDroppedId(added.id);
       const bare = next.filter((person) => !had.has(person.id) && !realImage(person.image_path));
-      if (faces && bare.length > 0) picturesFromFrame(bare);
+      if (faces && bare.length > 0) void picturesFromFrame(bare);
       return savePerformers(next);
     };
     const usedFaces = useRef([]);
@@ -3938,7 +3984,7 @@
       looking: tagsLooking, paused, tags: newTags, renderAdded: (tag) => tagChip(tag, true), divided: shownTags.length > 0,
       onAdd: (tag) => {
         setAdopted((was) => new Set([...was, String(tag.id)]));
-        saveTags([...tags, { id: tag.id, name: tag.name }]);
+        void saveTags([...tags, { id: tag.id, name: tag.name }]);
       },
     });
     const performers = shownPerformers(people, display, droppedId);
@@ -3948,38 +3994,19 @@
     const pick = (items) => items.map(({ id, name, gender, image_path: imagePath, birthdate, tags: performerTags }) => ({ id, name, gender, image_path: imagePath, birthdate, tags: performerTags }));
     const views = post.playCount;
 
-    let media;
     const poster = frozen?.src ?? post.poster;
-    if (playback && near && (active || !playback.transcoded)) {
-      media = h(React.Fragment, null, h("img", { className: "sg-poster sg-under", src: poster, alt: "" }), h("video", {
-        ref: videoRef,
-        key: playback.src,
-        src: playback.src,
-        poster,
-        loop: playback.native,
-        playsInline: true,
-        muted: true,
-        preload: frozen && paused ? "none" : active || upNext ? "auto" : "metadata",
-        onClick: tapPause,
-        onTimeUpdate,
-        onEnded,
-        onPlaying,
-        onError: () => {
-          if (playback.clip) setBroken(true);
-          else if (post.kind === "image" || post.kind === "preview") setDead(true);
-          else setSourceIndex((index) => index + 1);
-        },
-      }));
-    } else if (failed) {
-      media = h(React.Fragment, null,
-        h("img", { className: "sg-poster", src: post.poster, alt: "" }),
-        h("div", { className: "sg-failed" }, "This video can't be played here."));
-    } else if (still && near) {
-      media = h("img", { className: "sg-poster sg-image", src: post.media, alt: post.title });
-    } else {
-      media = h("img", { className: "sg-poster", src: post.poster, alt: "", loading: "lazy" });
-    }
+    const playing = Boolean(playback && near && (active || !playback.transcoded));
+    const onMediaError = () => {
+      if (playback.clip) setBroken(true);
+      else if (post.kind === "image" || post.kind === "preview") setDead(true);
+      else setSourceIndex((index) => index + 1);
+    };
+    const media = h(PostMedia, {
+      post, poster, playing, failed, still: still && near, playback, videoRef, preload: preloadOf(frozen && paused, active || upNext),
+      onClick: tapPause, onTimeUpdate, onEnded, onPlaying, onError: onMediaError,
+    });
 
+    const showPlaceholder = people.length === 0 || Boolean(faces && (suggestedName || searchingAgain || checking));
     if (far) return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key });
 
     return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key },
@@ -3996,26 +4023,7 @@
             Select: StudioSelect, values: studio ? [studio] : [], onChange: (items) => pickStudio(items[0] ?? null), placeholder: "Set studio", className: "sg-edit sg-edit-inline sg-edit-studio",
           }),
           editing && display.title && h(TitleBox, { value: title, placeholder: post.target.type === "marker" ? "Marker title" : "Title", onSave: saveTitle }),
-          !editing && h("div", { className: "sg-post-studio" },
-            display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
-              className: `sg-studio${studioGuess ? " sg-studio-doubted" : ""}${studioAdded ? " sg-added sg-drop" : ""}`, to: stashPath.studio(studio.id), onClickCapture: filterOnClick(onFilter, "studios", studio),
-            }, h(StudioLogo, { studio }))),
-            studioGuess?.id && h("button", {
-              type: "button", className: "sg-studio-suggested", onClick: takeStudio,
-              title: `The watermark says ${studioGuess.name}. Click to ${studio ? `make it the studio instead of ${studio.name}` : "set it as the studio"}.`,
-              "aria-label": `Set studio to ${studioGuess.name}`,
-            }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"),
-              h(StudioLogo, { studio: studioGuess, pop: true })),
-            studioGuess && !studioGuess.id && h("span", { className: "sg-studio-pitch" },
-              h("button", {
-                type: "button", onClick: takeStudio, "aria-label": `Add ${studioGuess.name} to Stash and set it as the studio`,
-                title: `The watermark says ${studioGuess.name}, not in your Stash yet. Click to add it and ${studio ? `make it the studio instead of ${studio.name}` : "set it as the studio"}.`,
-              }, `+ ${studioGuess.name}`),
-              h("span", { className: "sg-studio-pitch-new" }, "New"),
-              newStudioSite && h("a", {
-                className: "sg-studio-pitch-link", href: stashBoxUrl(newStudioSite.origin, "studios", studioGuess.stash_id), target: "_blank", rel: "noopener noreferrer",
-                title: `Open ${studioGuess.name} on ${newStudioSite.label}`, "aria-label": `Open ${studioGuess.name} on ${newStudioSite.label}`,
-              }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt })))),
+          !editing && h(PostStudio, { display, studio, studioGuess, studioAdded, onFilter, onTake: takeStudio, newStudioSite }),
           !editing && h("div", { className: "sg-post-heading" },
             display.title && shownTitle && h(Link, { to: post.link }, shownTitle),
             display.markerTitles && markerTitle && h("button", {
@@ -4027,7 +4035,7 @@
             performers, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, droppedId, all: allPeople, onMore: () => setAllPeople(true),
             onAsk: faces ? askFaces : toggleEdit, ml: Boolean(faces),
           }),
-          !editing && (faces ? people.length === 0 || suggestedName || searchingAgain || checking : people.length === 0) && h("span", { key: `placeholder:${placeholderKey}`, className: `sg-performer sg-placeholder${placeholderKey > 0 ? " sg-appear" : ""}` },
+          !editing && showPlaceholder && h("span", { key: `placeholder:${placeholderKey}`, className: placeholderKey > 0 ? "sg-performer sg-placeholder sg-appear" : "sg-performer sg-placeholder" },
             h("button", {
               type: "button", onClick: faces ? askFaces : toggleEdit,
               title: faces ? "Who's this?" : "Add performer (E)", "aria-label": faces ? "Who's this?" : "Add performer",
