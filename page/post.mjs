@@ -931,25 +931,26 @@
             Select: TagSelect, multi: true, values: tags, onChange: (items) => addTags(pick(items)), placeholder: "Add tags", className: "sg-edit sg-edit-inline",
           }),
           suggesting && suggestions))),
-      h("div", { className: "sg-reel-actions" },
-        h(Button, {
+      h("div", { className: "sg-reel-actions" }, display.order.map((name) => h(React.Fragment, { key: name }, {
+        heart: [h(Button, {
           variant: "secondary", className: `minimal sg-round sg-favorite${favorite ? " sg-on" : ""}`, onClick: toggleFavorite,
           title: favorite ? "Remove from favorites (F)" : "Add to favorites (F)", "aria-label": favorite ? "Remove from favorites" : "Add to favorites", "aria-pressed": String(favorite),
         }, h(AppIcon, { icon: favorite ? Solid.faHeart : Regular.faHeart })),
-        bookmarkable && h(Button, {
+        canSimilar && h(Button, { variant: "secondary", className: "minimal sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)", "aria-label": "More like this" },
+          h(AppIcon, { icon: Solid.faWandMagicSparkles }))],
+        bookmark: bookmarkable && h(Button, {
           variant: "secondary", className: `minimal sg-round sg-bookmark${bookmarked ? " sg-on" : ""}`, onClick: toggleBookmark,
           title: bookmarked ? "Remove from bookmarks (B)" : "Add to bookmarks (B)", "aria-label": bookmarked ? "Remove from bookmarks" : "Add to bookmarks", "aria-pressed": String(bookmarked),
         }, h(AppIcon, { icon: bookmarked ? Solid.faBookmark : Regular.faBookmark })),
-        display.markerButton && post.kind === "snippet" && h(MarkerButton, { post }),
-        canSimilar && h(Button, { variant: "secondary", className: "minimal sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)", "aria-label": "More like this" },
-          h(AppIcon, { icon: Solid.faWandMagicSparkles })),
-        display.views && views != null && h(Button, { variant: "secondary", className: "minimal sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} time${views === 1 ? "" : "s"}` },
+        marker: display.markerButton && post.kind === "snippet" && h(MarkerButton, { post }),
+        views: display.views && views != null && h(Button, { variant: "secondary", className: "minimal sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} time${views === 1 ? "" : "s"}` },
           h(AppIcon, { icon: Regular.faEye }), h(Badge, { pill: true, variant: "primary", className: "sg-count" }, views > 0 ? number(views) : "")),
-        display.oCount && h(Button, { variant: "secondary", className: "minimal sg-round sg-o", onClick: addO, title: `${oLabel} (O)`, "aria-label": oLabel },
+        oCount: display.oCount && h(Button, { variant: "secondary", className: "minimal sg-round sg-o", onClick: addO, title: `${oLabel} (O)`, "aria-label": oLabel },
           h(OCountIcon, { sfw: prefs.sfw }), h(Badge, { pill: true, variant: "primary", className: "sg-count" }, oCount > 0 ? number(oCount) : "")),
-        display.rating && h(RatingButton, { value100: rating, onChange: rate }),
-        display.openButton && h(Link, { className: "btn btn-secondary minimal sg-round sg-open", to: post.link, title: isImage ? "Open the image in Stash" : "Open the scene in Stash", "aria-label": isImage ? "Open the image in Stash" : "Open the scene in Stash" },
-          h(AppIcon, { icon: Solid.faUpRightFromSquare }))),
+        rating: display.rating && h(RatingButton, { value100: rating, onChange: rate }),
+        open: display.openButton && h(Link, { className: "btn btn-secondary minimal sg-round sg-open", to: post.link, title: isImage ? "Open the image in Stash" : "Open the scene in Stash", "aria-label": isImage ? "Open the image in Stash" : "Open the scene in Stash" },
+          h(AppIcon, { icon: Solid.faUpRightFromSquare })),
+      }[name]))),
       playback && h("div", { className: "sg-progress", onClick: seek, onPointerDown: grab, onPointerMove: drag, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
         h("div", { className: "sg-progress-fill", ref: fill })),
       asking && !asking.later && h(FaceDialog, {

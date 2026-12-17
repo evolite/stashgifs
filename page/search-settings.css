@@ -513,6 +513,23 @@
 
 .sg-settings .sg-settings-slot .btn { white-space: nowrap; }
 
+.sg-drag-handle {
+  margin: 0 0.5rem 0 -0.25rem;
+  padding: 0.1rem 0.3rem;
+  border: 0;
+  border-radius: var(--sg-radius-small);
+  background: transparent;
+  color: var(--sg-muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.sg-drag-handle:hover,
+.sg-drag-handle:focus-visible { color: var(--sg-text); background: var(--sg-hover); }
+.sg-dragging { background: var(--sg-hover); }
+.sg-dragging .sg-drag-handle { cursor: grabbing; }
+
+
 @media not ((hover: hover) and (pointer: fine)) {
   .sg-settings-nav .sg-settings-keys { display: none; }
 }

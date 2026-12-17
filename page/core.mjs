@@ -278,7 +278,15 @@
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
     "showOCountButton", "showMarkerButton", "showOpenButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
-    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
+    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset", "postButtonOrder"];
+
+  // The post's button column, by the setting that shows each, in the default order.
+  const POST_BUTTONS = [["heart", "heart"], ["showBookmarkButton", "bookmark"], ["showMarkerButton", "marker"], ["showViewCountBadge", "views"],
+    ["showOCountButton", "oCount"], ["showRatingButton", "rating"], ["showOpenButton", "open"]];
+  const orderOf = (saved, keys) => [...(Array.isArray(saved) ? saved.filter((key) => keys.includes(key)) : []), ...keys]
+    .filter((key, at, all) => all.indexOf(key) === at);
+  const buttonOrder = (settings) => orderOf(settings.postButtonOrder, POST_BUTTONS.map(([key]) => key))
+    .map((key) => POST_BUTTONS.find(([setting]) => setting === key)[1]);
 
   function displayOf(settings) {
     return {
@@ -293,6 +301,7 @@
       views: settings.showViewCountBadge === true,
       age: settings.showProductionAge === true,
       title: settings.showSceneTitle !== false,
+      order: buttonOrder(settings),
       markerTitles: settings.searchMarkersByName === true,
       tagSuggest: settings.aiTagSuggestions === true,
       studioSuggest: settings.aiStudioSuggestions === true,

@@ -280,7 +280,15 @@
 
   const DISPLAY_KEYS = ["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
     "showOCountButton", "showMarkerButton", "showOpenButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
-    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset"];
+    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset", "postButtonOrder"];
+
+  // The post's button column, by the setting that shows each, in the default order.
+  const POST_BUTTONS = [["heart", "heart"], ["showBookmarkButton", "bookmark"], ["showMarkerButton", "marker"], ["showViewCountBadge", "views"],
+    ["showOCountButton", "oCount"], ["showRatingButton", "rating"], ["showOpenButton", "open"]];
+  const orderOf = (saved, keys) => [...(Array.isArray(saved) ? saved.filter((key) => keys.includes(key)) : []), ...keys]
+    .filter((key, at, all) => all.indexOf(key) === at);
+  const buttonOrder = (settings) => orderOf(settings.postButtonOrder, POST_BUTTONS.map(([key]) => key))
+    .map((key) => POST_BUTTONS.find(([setting]) => setting === key)[1]);
 
   function displayOf(settings) {
     return {
@@ -295,6 +303,7 @@
       views: settings.showViewCountBadge === true,
       age: settings.showProductionAge === true,
       title: settings.showSceneTitle !== false,
+      order: buttonOrder(settings),
       markerTitles: settings.searchMarkersByName === true,
       tagSuggest: settings.aiTagSuggestions === true,
       studioSuggest: settings.aiStudioSuggestions === true,
@@ -3825,25 +3834,26 @@
             Select: TagSelect, multi: true, values: tags, onChange: (items) => addTags(pick(items)), placeholder: "Add tags", className: "sg-edit sg-edit-inline",
           }),
           suggesting && suggestions))),
-      h("div", { className: "sg-reel-actions" },
-        h(Button, {
+      h("div", { className: "sg-reel-actions" }, display.order.map((name) => h(React.Fragment, { key: name }, {
+        heart: [h(Button, {
           variant: "secondary", className: `minimal sg-round sg-favorite${favorite ? " sg-on" : ""}`, onClick: toggleFavorite,
           title: favorite ? "Remove from favorites (F)" : "Add to favorites (F)", "aria-label": favorite ? "Remove from favorites" : "Add to favorites", "aria-pressed": String(favorite),
         }, h(AppIcon, { icon: favorite ? Solid.faHeart : Regular.faHeart })),
-        bookmarkable && h(Button, {
+        canSimilar && h(Button, { variant: "secondary", className: "minimal sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)", "aria-label": "More like this" },
+          h(AppIcon, { icon: Solid.faWandMagicSparkles }))],
+        bookmark: bookmarkable && h(Button, {
           variant: "secondary", className: `minimal sg-round sg-bookmark${bookmarked ? " sg-on" : ""}`, onClick: toggleBookmark,
           title: bookmarked ? "Remove from bookmarks (B)" : "Add to bookmarks (B)", "aria-label": bookmarked ? "Remove from bookmarks" : "Add to bookmarks", "aria-pressed": String(bookmarked),
         }, h(AppIcon, { icon: bookmarked ? Solid.faBookmark : Regular.faBookmark })),
-        display.markerButton && post.kind === "snippet" && h(MarkerButton, { post }),
-        canSimilar && h(Button, { variant: "secondary", className: "minimal sg-round sg-similar sg-ml", onClick: similar, title: "More like this (S)", "aria-label": "More like this" },
-          h(AppIcon, { icon: Solid.faWandMagicSparkles })),
-        display.views && views != null && h(Button, { variant: "secondary", className: "minimal sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} time${views === 1 ? "" : "s"}` },
+        marker: display.markerButton && post.kind === "snippet" && h(MarkerButton, { post }),
+        views: display.views && views != null && h(Button, { variant: "secondary", className: "minimal sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} time${views === 1 ? "" : "s"}` },
           h(AppIcon, { icon: Regular.faEye }), h(Badge, { pill: true, variant: "primary", className: "sg-count" }, views > 0 ? number(views) : "")),
-        display.oCount && h(Button, { variant: "secondary", className: "minimal sg-round sg-o", onClick: addO, title: `${oLabel} (O)`, "aria-label": oLabel },
+        oCount: display.oCount && h(Button, { variant: "secondary", className: "minimal sg-round sg-o", onClick: addO, title: `${oLabel} (O)`, "aria-label": oLabel },
           h(OCountIcon, { sfw: prefs.sfw }), h(Badge, { pill: true, variant: "primary", className: "sg-count" }, oCount > 0 ? number(oCount) : "")),
-        display.rating && h(RatingButton, { value100: rating, onChange: rate }),
-        display.openButton && h(Link, { className: "btn btn-secondary minimal sg-round sg-open", to: post.link, title: isImage ? "Open the image in Stash" : "Open the scene in Stash", "aria-label": isImage ? "Open the image in Stash" : "Open the scene in Stash" },
-          h(AppIcon, { icon: Solid.faUpRightFromSquare }))),
+        rating: display.rating && h(RatingButton, { value100: rating, onChange: rate }),
+        open: display.openButton && h(Link, { className: "btn btn-secondary minimal sg-round sg-open", to: post.link, title: isImage ? "Open the image in Stash" : "Open the scene in Stash", "aria-label": isImage ? "Open the image in Stash" : "Open the scene in Stash" },
+          h(AppIcon, { icon: Solid.faUpRightFromSquare })),
+      }[name]))),
       playback && h("div", { className: "sg-progress", onClick: seek, onPointerDown: grab, onPointerMove: drag, role: "slider", "aria-label": "Seek", "aria-valuemin": 0, "aria-valuemax": 100 },
         h("div", { className: "sg-progress-fill", ref: fill })),
       asking && !asking.later && h(FaceDialog, {
@@ -4292,7 +4302,7 @@
       ]],
       ["Interface", [
         ["Posts", [
-          chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts.",
+          chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts. Drag the buttons to change their order.",
             [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", true], ["showStudioChips", "Studio", true], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true], ["showOpenButton", "Open in Stash", true]]),
           chips("performerExtras", "Performer extras", "Age is at the time of the scene (marked *).",
             [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false]]),
@@ -4355,7 +4365,8 @@
   }
 
   function rowHeading(item) {
-    const title = item.heading ?? item.label;
+    const label = item.heading ?? item.label;
+    const title = item.handle ? h(React.Fragment, null, item.handle, label) : label;
     return item.ml ? h(React.Fragment, null, title, " ", h(MlBadge)) : title;
   }
 
@@ -4363,7 +4374,7 @@
     const Setting = component("Setting");
     const hint = rowHint(item);
     const heading = rowHeading(item);
-    const className = [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off"].filter(Boolean).join(" ");
+    const className = [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off", item.dragging && "sg-dragging"].filter(Boolean).join(" ");
     const checked = item.locked || ((settings[item.key] ?? item.fallback) === true) !== Boolean(item.inverted);
     const flip = (value) => onSave({ [item.key]: value !== Boolean(item.inverted) });
     const control = () => h("fieldset", { className: "sg-settings-control", disabled: item.off || item.locked, onClick: (event) => event.stopPropagation() }, item.kind === "switch"
@@ -4373,7 +4384,9 @@
       ? item.items.map(([key, label, fallback, inverted = false, locked = false]) => ({ key, label, kind: "switch", fallback, inverted, locked, sub: item.sub ? 2 : true, off: item.off }))
       : item.children;
     if (children?.length) {
-      const rows = h(GroupList, null, children.map((child) => h(SettingsRow, { key: child.key, item: child, settings, onSave, searching })));
+      const rows = item.key === "showOnPosts"
+        ? h(OrderedRows, { children, settings, onSave, searching })
+        : h(GroupList, null, children.map((child) => h(SettingsRow, { key: child.key, item: child, settings, onSave, searching })));
       const top = item.kind === "chips" ? null : control();
       return Setting && Collapse
         ? h(SettingsGroup, { key: searching ? "open" : "shut", id: `sg-row-${item.key}`, className, heading, label: item.label, hint, top, open: searching }, rows)
@@ -4382,6 +4395,51 @@
     return Setting
       ? h(Setting, { id: `sg-row-${item.key}`, className, heading, subHeading: hint || undefined }, controlSlot(control()))
       : h("div", { className: `setting ${className}` }, h("div", null, h("h3", null, heading), hint && h("div", { className: "sub-heading" }, hint)), h("div", null, controlSlot(control())));
+  }
+
+  // The post buttons' rows, dragged by their grip (or moved with the arrow keys) into the order the post shows them.
+  function OrderedRows({ children, settings, onSave, searching }) {
+    const keys = POST_BUTTONS.map(([key]) => key);
+    const saved = orderOf(settings.postButtonOrder, keys);
+    const [drag, setDrag] = useState(null);
+    const order = drag?.order ?? saved;
+    const move = (list, key, to) => {
+      const rest = list.filter((other) => other !== key);
+      rest.splice(Math.max(0, Math.min(rest.length, to)), 0, key);
+      return rest;
+    };
+    const handle = (key, label) => h("button", {
+      type: "button", className: "sg-drag-handle", title: "Drag to change the order", "aria-label": `Move ${label} (arrow keys)`,
+      onClick: (event) => event.stopPropagation(),
+      onPointerDown: (event) => {
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        setDrag({ key, order: saved });
+      },
+      onPointerMove: (event) => {
+        if (drag?.key !== key) return;
+        const over = document.elementFromPoint(event.clientX, event.clientY)?.closest("[id^='sg-row-']")?.id.slice("sg-row-".length);
+        if (over && over !== key && drag.order.includes(over)) setDrag({ key, order: move(drag.order, key, drag.order.indexOf(over)) });
+      },
+      onPointerUp: () => {
+        if (drag?.key === key && drag.order.join() !== saved.join()) onSave({ postButtonOrder: drag.order });
+        setDrag(null);
+      },
+      onPointerCancel: () => setDrag(null),
+      onKeyDown: (event) => {
+        const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        const to = saved.indexOf(key) + step;
+        if (to < 0 || to >= saved.length) return;
+        onSave({ postButtonOrder: move(saved, key, to) });
+        requestAnimationFrame(() => document.querySelector(`#sg-row-${key} .sg-drag-handle`)?.focus());
+      },
+    }, h(Icon, { icon: Solid.faGripVertical }));
+    const fixed = children.filter((child) => !keys.includes(child.key));
+    const buttons = order.map((key) => children.find((child) => child.key === key)).filter(Boolean)
+      .map((child) => ({ ...child, handle: handle(child.key, child.label), dragging: drag?.key === child.key }));
+    return h(GroupList, null, [...fixed, ...buttons].map((child) => h(SettingsRow, { key: child.key, item: child, settings, onSave, searching })));
   }
 
   const matches = (item, query) => `${item.label} ${item.hint || ""} ${(item.items || []).map(([, label]) => label).join(" ")}`.toLowerCase().includes(query);
