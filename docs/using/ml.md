@@ -32,7 +32,7 @@ Type anything in search and pick **Find "…"** to find posts by what is in the 
 
 With **Auto-scroll drifts** on (Settings → General → Playback) and auto-scroll on, a post you stay on for 10 seconds or more makes auto-scroll go on to a post that looks like it, then one like that, and so on. Scrolling yourself stops it.
 
-While it drifts, a **Drifting** chip sits in the search bar (it hides with the bar). Tap it to steer the drift by the playing post's performers, tags, studio and kind (markers, scenes or images): tap a choice once to drift towards it, again to drift away from it, and a third time to let it go. Steering prefers what you picked and never stalls: when no look-alike has it, the drift takes the closest one anyway. Kind is the exception: towards Markers means only markers. Scrolling yourself ends the drift and forgets the steering. **What's drift?** at the bottom of the panel links here.
+While it drifts, a **Drifting** chip sits in the search bar (it hides with the bar). Tap it to steer the drift by the playing post's performers, tags, studio and kind (markers, scenes or images): tap a choice once to drift towards it, again to drift away from it, and a third time to let it go. Steering prefers what you picked and never stalls: when no look-alike has it, the drift takes the closest one anyway. Kind is the exception: towards Markers means only markers. Scrolling yourself ends the drift and forgets the steering, and never lands on a look-alike: one is only put in the feed when auto-scroll moves on.
 
 ## Who's this?
 
