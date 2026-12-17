@@ -225,7 +225,7 @@
     return { turn, now: ideas[turn % ideas.length], before: turn > 0 ? ideas[(turn - 1) % ideas.length] : null };
   }
 
-  function SearchBox({ inputRef, feed, visual, saved, pictureOnly, selected, markerTitles, onPick }) {
+  function SearchBox({ inputRef, feed, visual, saved, pictureOnly, selected, markerTitles, onPick, after }) {
     const client = useApolloClient();
     const [text, setText] = useState("");
     const [open, setOpen] = useState(false);
@@ -309,7 +309,8 @@
             option.on && h(Icon, { icon: Solid.faCheck, className: "sg-search-check" }));
           }))),
         nothing && h("p", { className: "sg-search-empty" }, "Didn't find what you were looking for? ",
-          h("a", { href: NEW_ISSUE_URL, target: "_blank", rel: "noopener noreferrer" }, "Request it"))));
+          h("a", { href: NEW_ISSUE_URL, target: "_blank", rel: "noopener noreferrer" }, "Request it"))),
+      after);
   }
 
 
@@ -474,6 +475,12 @@
       if (tabKey === "all" && !shownSpecial) setChosen(back || "all");
     }, [filtering]);
     const [barHidden, setBarHidden] = useState(false);
+    const [drift, setDrift] = useState(null);
+    const [steer, setSteer] = useState([]);
+    const onDrift = useCallback((value) => {
+      setDrift(value);
+      if (!value) setSteer((was) => (was.length ? [] : was));
+    }, []);
     useEffect(() => {
       const element = root.current;
       setBarHidden(false);
@@ -640,7 +647,8 @@
         h(FeedTabs, {
           tabs, settings: feedSettings, savedFilters, feedKey: shownSpecial ? null : feed?.key, onOpen: openFeed, onPick: pickFeed,
         }),
-        h(SearchBox, { inputRef: searchInput, feed: specialFeed, visual: Boolean(caps?.search), saved: savedOptions, pictureOnly: settings.searchPictureOnly === true, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch }),
+        h(SearchBox, { inputRef: searchInput, feed: specialFeed, visual: Boolean(caps?.search), saved: savedOptions, pictureOnly: settings.searchPictureOnly === true, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch,
+          after: h(DriftChip, { drift, steer, onSteer: setSteer }) }),
         h("div", { className: "sg-panel-actions" },
             h(SoundButton, { sound }),
             h(Button, {
@@ -681,6 +689,7 @@
         feed, tags, performers, studios, markerName, seed, hd, sound, settings: feedSettings, display, excluded,
         autoScroll: autoScrollSetting,
         canSimilar: Boolean(caps?.similar), canRead: Boolean(caps?.studio || caps?.text), onSimilar: showSimilar, onFilter, held: showSettings || interacting, faces,
+        steer, onDrift,
       })
         : h("div", { className: "sg-reel-note" }, LoadingIndicator ? h(LoadingIndicator) : null),
       barReady && tourStep !== null && h(Tour, { steps: tour, index: tourStep, onIndex: moveTour }),

@@ -1,7 +1,6 @@
   const LIKES_KEY = "stashgifs-foryou-likes";
   const LIKES_MAX = 200;
   const ECHO_SHARE = 0.3;
-  const DRIFT_AFTER_MS = 10000;
 
   function engagement(seconds, duration) {
     if (seconds < 1) return 0;
@@ -643,14 +642,16 @@
       (current.echo ||= []).push(...hits);
     }, [client, feed, content]);
 
-    const lookAlike = useCallback(async (post) => {
+    const kinds = useMemo(() => mlTypes(content), [content]);
+    const lookAlike = useCallback(async (post, steer = []) => {
       const current = state.current;
       if (!current || !post.similar) return false;
-      const types = mlTypes(content);
+      const types = steerTypes(kinds, steer);
       const results = await similarTo(client, post.similar);
-      const hits = results.filter((hit) => types.includes(hit.type) && !current.shown.has(`${hit.type}:${hit.id}`)).slice(0, 4);
+      const hits = results.filter((hit) => types.includes(hit.type) && !current.shown.has(`${hit.type}:${hit.id}`))
+        .slice(0, steer.length ? DRIFT_STEERED : DRIFT_LOOKALIKES);
       const found = hits.length && state.current === current ? await byIds(hits).catch(() => []) : [];
-      const next = found.find((item) => !current.shown.has(item.key) && !isExcluded(item, content));
+      const next = pickSteered(found.filter((item) => !current.shown.has(item.key) && !isExcluded(item, content)), steer);
       if (!next || state.current !== current) return false;
       current.shown.add(next.key);
       setItems((list) => {
@@ -658,9 +659,9 @@
         return at < 0 ? list : [...list.slice(0, at + 1), next, ...list.slice(at + 1)];
       });
       return true;
-    }, [client, content, byIds]);
+    }, [client, content, kinds, byIds]);
 
-    return { items, loading, done, error, retry: () => setError(null), loadMore, liked, lookAlike, signature, restored: Boolean(restored) };
+    return { items, loading, done, error, retry: () => setError(null), loadMore, liked, lookAlike, kinds, signature, restored: Boolean(restored) };
   }
 
   function useActivePost(rootRef) {
@@ -760,9 +761,9 @@
 
   const MemoFeed = React.memo(Feed);
 
-  function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, sound, settings, display, excluded, canSimilar, canRead, onSimilar, onFilter, held, faces }) {
+  function Feed({ feed, tags, performers, studios, markerName, seed, hd, autoScroll, sound, settings, display, excluded, canSimilar, canRead, onSimilar, onFilter, held, faces, steer, onDrift }) {
     const client = useApolloClient();
-    const { items, loading, done, error, retry, loadMore, liked, lookAlike, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
+    const { items, loading, done, error, retry, loadMore, liked, lookAlike, kinds, signature, restored } = useFeed(client, feed, tags, performers, studios, markerName, seed, settings, excluded);
     const { favoriteId, ensureFavorite } = useFavoriteTag(client);
     const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
     const scroller = useRef(null);
@@ -850,30 +851,13 @@
       scroller.current?.scrollBy({ top: direction * page, behavior: isLiteDevice() ? "instant" : "smooth" });
     }, []);
     const goNext = useCallback(() => move(1), [move]);
-    const drift = useRef({ on: false, auto: false, ready: null });
-    const drifts = canSimilar && settings.autoScrollDrift === true && Boolean(autoScroll);
-    useEffect(() => {
-      const state = drift.current;
-      if (!state.auto) state.on = false;
-      state.auto = false;
-      state.ready = null;
-      const post = itemsRef.current.find((item) => item.key === active);
-      if (!drifts || !post?.similar) return undefined;
-      let gone = false;
-      const timer = setTimeout(async () => {
-        if (await lookAlike(post) && !gone) state.ready = post.key;
-      }, state.on ? 0 : DRIFT_AFTER_MS);
-      return () => { gone = true; clearTimeout(timer); };
-    }, [active, drifts, lookAlike]);
-    const autoNext = useCallback(() => {
-      const state = drift.current;
-      state.on = state.ready === activeRef.current;
-      state.auto = true;
-      goNext();
-    }, [goNext]);
-    const [unplayable, setUnplayable] = useState(() => new Set());
     const itemsRef = useRef(items);
     itemsRef.current = items;
+    const activeRef = useRef(active);
+    activeRef.current = active;
+    const drifts = canSimilar && settings.autoScrollDrift === true && Boolean(autoScroll);
+    const autoNext = useDrift({ active, activeRef, itemsRef, drifts, lookAlike, kinds, steer, onDrift, goNext });
+    const [unplayable, setUnplayable] = useState(() => new Set());
     const skipUnplayable = useCallback((key) => {
       const list = itemsRef.current;
       const passed = list.findIndex((post) => post.key === key) < list.findIndex((post) => post.key === activeRef.current);
@@ -886,8 +870,6 @@
       const at = list.findIndex((post) => post.key === activeRef.current);
       return new Set([...was].filter((key) => list.findIndex((post) => post.key === key) < at));
     }), [limit]);
-    const activeRef = useRef(active);
-    activeRef.current = active;
     const togglePause = useCallback(() => setPausedId((id) => (id === activeRef.current ? null : activeRef.current)), []);
     const setPaused = useCallback((key, on) => setPausedId((id) => (on ? key : (id === key ? null : id))), []);
 
