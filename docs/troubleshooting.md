@@ -4,7 +4,7 @@ Quick fixes for common problems.
 
 ## Why is there no sound when the page opens?
 
-Posts start muted. Press <kbd>M</kbd> to turn sound on, or set **Settings → Playback → Sound at start** to **With sound** or **As I left it**.
+Posts start muted. Press <kbd>M</kbd> to turn sound on, or set **Settings → General → Sound** to **On** or **Last used**.
 
 ## Why is the feed empty?
 
@@ -20,7 +20,7 @@ Install [StashNet](https://github.com/evolite/stashnet). A setting marked StashN
 
 ## Why are some scenes missing from the feed?
 
-A scene that can't play is skipped instead of shown with an error: usually Stash couldn't transcode it to your HD limit. Pick another **Video quality** in Settings → Playback to see it again.
+A scene that can't play is skipped instead of shown with an error: usually Stash couldn't transcode it to your HD limit. Pick another **Video quality** in Settings → General to see it again.
 
 ## Why does For you look like Feed?
 
@@ -28,7 +28,7 @@ For you picks posts that look like the ones you like, from StashNet's visual sea
 
 ## How do I get Stash's menu back?
 
-Press <kbd>,</kbd> or click the full screen button. To change how the page opens, set **Settings → Display → Page → Open**.
+Press <kbd>,</kbd> or click the full screen button. To change how the page opens, set **Settings → General → Start in**.
 
 ## How do I see the tour again?
 

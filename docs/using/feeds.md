@@ -46,4 +46,4 @@ Press <kbd>A</kbd> or the auto-scroll button to move on to the next post by itse
 
 ## Sound
 
-The speaker in the top bar turns sound on or off for every post. Hover it for the volume, or press <kbd>M</kbd>. **Settings → Playback → Sound at start** sets how the page starts.
+The speaker in the top bar turns sound on or off for every post. Hover it for the volume, or press <kbd>M</kbd>. **Settings → General → Sound** sets how the page starts.
