@@ -244,7 +244,7 @@
         h(Icon, { icon: Solid.faXmark })));
   }
 
-  function SearchBox({ inputRef, feed, visual, saved, pictureOnly, selected, markerTitles, onPick, after }) {
+  function SearchBox({ inputRef, feed, visual, saved, pictureOnly, selected, markerTitles, onPick, after, quiet }) {
     const client = useApolloClient();
     const [text, setText] = useState("");
     const [open, setOpen] = useState(false);
@@ -289,7 +289,7 @@
       h(Icon, { icon: Solid.faMagnifyingGlass, className: "sg-search-icon" }),
       feed && h(SearchFeedChip, { feed }),
       h("span", { className: "sg-search-field" },
-      !text && h(SearchIdea, { idea }),
+      !text && !quiet && h(SearchIdea, { idea }),
       h("input", {
         ref: inputRef, type: "search", className: "sg-search-input", value: text,
         "aria-label": visual ? "Search anything" : "Search", autoComplete: "off",
@@ -732,7 +732,7 @@
           tabs, settings: feedSettings, savedFilters, feedKey: shownSpecial ? null : feed?.key, onOpen: openFeed, onPick: pickFeed,
         }),
         h(SearchBox, { inputRef: searchInput, feed: specialFeed, visual: Boolean(caps?.search), saved: savedOptions, pictureOnly: settings.searchPictureOnly === true, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch,
-          after: h(DriftChip, { drift, steer, onSteer: setSteer }) }),
+          quiet: Boolean(drift), after: h(DriftChip, { drift, steer, onSteer: setSteer }) }),
         h(PanelActions, {
           sound, full, onFull: toggleFull, autoScroll, onAuto: toggleAuto, update, whatsNew, showSettings,
           onSettings: () => setSettingsOpen(true), onTour: () => setTourStep(0),
