@@ -57,3 +57,27 @@
         key: tab.key, type: "button", role: "tab", className: "sg-tab", title: tab.name, "aria-selected": String(feedKey === tab.key), onClick: () => onOpen(tab.key),
       }, h("span", { className: "sg-tab-label" }, tab.name))));
   }
+
+  function chosenFeeds(settings) {
+    const extra = (keys) => [...new Set(keys)].filter((key) => key && key !== "all" && key !== "foryou").slice(0, EXTRA_FEEDS);
+    if (Array.isArray(settings.feeds) && settings.feeds.length > 0) return extra(settings.feeds);
+    return extra([settings.defaultFilter]);
+  }
+
+  function feedTab(settings, savedFilters, favorite, key) {
+    if (key === "favorites") return favorite ? { key, name: "Favorites", search: { tags: [[favorite.id, favorite.name]] } } : null;
+    if (key.startsWith("search:")) {
+      const search = (settings.savedSearches || []).find((saved) => `search:${saved.id}` === key);
+      return search ? { key, name: search.name, search } : null;
+    }
+    if (key.startsWith("filter:")) {
+      const saved = (savedFilters || []).find((filter) => `filter:${filter.id}` === key);
+      return saved ? { key, name: saved.name, savedFilter: { id: saved.id, mode: saved.mode } } : null;
+    }
+    return null;
+  }
+
+  function feedTabs(settings, forYou, savedFilters, favorite) {
+    const mine = chosenFeeds(settings).map((key, slot) => ({ ...feedTab(settings, savedFilters, favorite, key), slot })).filter((tab) => tab.key);
+    return [...mine, ...(forYou ? [{ key: "foryou", name: "For you" }] : []), { key: "all", name: "Feed" }];
+  }
