@@ -208,6 +208,7 @@
       delete settings.defaultFilter;
       settings.feedsEmptied = true;
     }
+    if (settings.aiStudioSuggestions === undefined && settings.aiTagSuggestions !== undefined) settings.aiStudioSuggestions = settings.aiTagSuggestions;
     if (!settings.postButtonsOff) {
       settings.showStudioChips = false;
       settings.showViewCountBadge = false;
@@ -293,8 +294,8 @@
       title: settings.showSceneTitle === true,
       markerTitles: settings.searchMarkersByName === true,
       tagSuggest: settings.aiTagSuggestions === true,
-      studioSuggest: settings.aiTagSuggestions === true,
-      studioAuto: settings.aiTagSuggestions === true && settings.aiAutoStudio === true,
+      studioSuggest: settings.aiStudioSuggestions === true,
+      studioAuto: settings.aiStudioSuggestions === true && settings.aiAutoStudio === true,
       bookmark: settings.showBookmarkButton === true,
       tiers: settings.showPerformerEmbellishment === true,
       sceneTags: settings.showSceneTags === true,

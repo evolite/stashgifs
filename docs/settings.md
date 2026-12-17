@@ -58,7 +58,8 @@ These need ML: see [General](#general).
 | Suggest performers (StashNet) | Off, When I ask (click the ?), or Auto (also types out guesses next to the ? and asks by itself when it recognizes someone new). | Off |
 | — Check frequency (StashNet) | With Auto: Once (one look when a post starts), Relaxed (again after 2, 4 and 8 seconds, then stops) or Aggressive (every 2 seconds for a minute). Guesses type out only just before a look. | Relaxed |
 | — Match confidence (StashNet) | A slider: how sure a face match must be to be suggested (25–95%). 40–60% is marked as suggested. | 40% |
-| Suggest tags and studios (StashNet) | Suggests tags from similar posts and the studio a watermark names. | Off |
+| Suggest tags (StashNet) | Suggests tags that fit what's on screen, from similar posts. | Off |
+| Suggest studios (StashNet) | Reads watermarks and suggests the studio named on screen. | Off |
 | — Auto-set studio (StashNet) | When a post has no studio, or only its host's (like RedGifs), and its watermark names a studio in Stash, sets it without asking. | Off |
 
 ### Posts
