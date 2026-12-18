@@ -75,7 +75,7 @@
   }
 
   function MobilePost(model) {
-    const { post, box, mediaProps, paused, held, playback, active, display, setEditing, toggleFavorite, favorite, tapPause, asking, askFaces, suggested,
+    const { post, box, mediaProps, paused, held, playback, active, setEditing, toggleFavorite, favorite, tapPause, asking, askFaces, suggested,
       seek, grab, drag, fill, closeFaces, checkLater, noFace, addMatch, setSuggested, rejected, faces, people } = model;
     const [details, setDetails] = useState(false);
     const [burst, setBurst] = useState(null);
