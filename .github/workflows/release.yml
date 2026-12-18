@@ -167,4 +167,9 @@ jobs:
           cd /tmp/pages
           git add index.yml
           git diff --staged --quiet || git commit -m "Update stashgifs to v${VERSION}"
-          git push
+          for try in 1 2 3; do
+            git push && break
+            git fetch -q origin main && git diff --quiet origin/main -- index.yml && break
+            [ "$try" = 3 ] && exit 1
+            sleep 15
+          done
