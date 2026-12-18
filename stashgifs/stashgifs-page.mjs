@@ -2990,7 +2990,7 @@
     const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
     const scroller = useRef(null);
     const { active, register } = useActivePost(scroller);
-    const { muted, volume, toggleMute } = sound;
+    const { muted, volume, toggleMute, soundBlocked } = sound;
     const [pausedId, setPausedId] = useState(null);
     const sentinel = useRef(null);
     const actions = useRef(new Map());
@@ -3190,7 +3190,7 @@
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
         hd, maxRes: limit, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
         favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
-        onTogglePause: togglePause, onSetPaused: setPaused, onDone: autoNext, onUnplayable: skipUnplayable, register, actions,
+        onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onDone: autoNext, onUnplayable: skipUnplayable, register, actions,
       })),
       (error || done || loading) && h(FeedNote, { error, loading, empty: items.length === 0, filtered: tags.length + performers.length + studios.length > 0 || Boolean(markerName), onRetry: retry }),
       !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));
@@ -3639,8 +3639,6 @@
         h("circle", { r: RING_RADIUS, className: "sg-rating-fill", strokeDasharray: `${filled.toFixed(2)} ${RING_LENGTH.toFixed(2)}` })));
   }
 
-  const UNLOCK_EVENTS = ["pointerup", "keydown"];
-
   const preloadOf = (frozenPaused, soon) => {
     if (frozenPaused) return "none";
     return soon ? "auto" : "metadata";
@@ -3787,7 +3785,7 @@
   }
 
   function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
-    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onDone, onUnplayable, register, actions }) {
+    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onSoundBlocked, onDone, onUnplayable, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const intl = useIntl();
@@ -3946,25 +3944,13 @@
         return undefined;
       }
       let live = true;
-      let unlock = null;
       element.play().catch((error) => {
         if (!live || error?.name !== "NotAllowedError" || element.muted) return;
-        // Browsers refuse sound until you click, tap or press a key: after a reload too, and swiping or auto-scroll
-        // isn't one. This post plays silently and the next click, tap or key turns its sound on; the sound setting
-        // stays as it is, so later posts don't all end up muted.
         element.muted = true;
         element.play().catch(() => {});
-        unlock = () => {
-          UNLOCK_EVENTS.forEach((type) => document.removeEventListener(type, unlock, { capture: true }));
-          element.muted = false;
-          element.play().catch(() => {});
-        };
-        UNLOCK_EVENTS.forEach((type) => document.addEventListener(type, unlock, { capture: true }));
+        onSoundBlocked?.();
       });
-      return () => {
-        live = false;
-        if (unlock) UNLOCK_EVENTS.forEach((type) => document.removeEventListener(type, unlock, { capture: true }));
-      };
+      return () => { live = false; };
     }, [active, paused, muted, volume, playback?.src, near]);
 
     useEffect(() => {
@@ -4281,9 +4267,13 @@
       }));
   }
 
-  // Browsers keep a page silent until you click, tap or press a key on it (after a reload too). Until then the page
-  // shows sound as off; the first click, tap or key turns it on, without changing the sound setting.
-  const silentUntilClick = () => navigator.userActivation?.hasBeenActive === false;
+  // Browsers may keep a page silent until you click, tap or press a key on it (after a reload too). Posts try sound
+  // first; when the browser refuses (or says up front it will), sound shows as off until the first click, tap or
+  // key, which turns it on. The sound setting isn't changed.
+  const silentUntilClick = () => {
+    const policy = navigator.getAutoplayPolicy?.("mediaelement");
+    return Boolean(policy) && policy !== "allowed" && navigator.userActivation?.hasBeenActive !== true;
+  };
   const OWN_SOUND_KEYS = ["m", "M"];
 
   function useSound(settings) {
@@ -4327,8 +4317,9 @@
         return !value;
       });
     }, []);
+    const soundBlocked = useCallback(() => setSilent(true), []);
     const muted = wanted || silent;
-    return useMemo(() => ({ muted, volume, changeVolume, toggleMute }), [muted, volume, changeVolume, toggleMute]);
+    return useMemo(() => ({ muted, volume, changeVolume, toggleMute, soundBlocked }), [muted, volume, changeVolume, toggleMute, soundBlocked]);
   }
 
   function SoundButton({ sound }) {

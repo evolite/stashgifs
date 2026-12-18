@@ -388,7 +388,7 @@
     const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
     const scroller = useRef(null);
     const { active, register } = useActivePost(scroller);
-    const { muted, volume, toggleMute } = sound;
+    const { muted, volume, toggleMute, soundBlocked } = sound;
     const [pausedId, setPausedId] = useState(null);
     const sentinel = useRef(null);
     const actions = useRef(new Map());
@@ -588,7 +588,7 @@
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
         hd, maxRes: limit, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
         favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
-        onTogglePause: togglePause, onSetPaused: setPaused, onDone: autoNext, onUnplayable: skipUnplayable, register, actions,
+        onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onDone: autoNext, onUnplayable: skipUnplayable, register, actions,
       })),
       (error || done || loading) && h(FeedNote, { error, loading, empty: items.length === 0, filtered: tags.length + performers.length + studios.length > 0 || Boolean(markerName), onRetry: retry }),
       !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));

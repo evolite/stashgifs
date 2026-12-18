@@ -1,6 +1,10 @@
-  // Browsers keep a page silent until you click, tap or press a key on it (after a reload too). Until then the page
-  // shows sound as off; the first click, tap or key turns it on, without changing the sound setting.
-  const silentUntilClick = () => navigator.userActivation?.hasBeenActive === false;
+  // Browsers may keep a page silent until you click, tap or press a key on it (after a reload too). Posts try sound
+  // first; when the browser refuses (or says up front it will), sound shows as off until the first click, tap or
+  // key, which turns it on. The sound setting isn't changed.
+  const silentUntilClick = () => {
+    const policy = navigator.getAutoplayPolicy?.("mediaelement");
+    return Boolean(policy) && policy !== "allowed" && navigator.userActivation?.hasBeenActive !== true;
+  };
   const OWN_SOUND_KEYS = ["m", "M"];
 
   function useSound(settings) {
@@ -44,8 +48,9 @@
         return !value;
       });
     }, []);
+    const soundBlocked = useCallback(() => setSilent(true), []);
     const muted = wanted || silent;
-    return useMemo(() => ({ muted, volume, changeVolume, toggleMute }), [muted, volume, changeVolume, toggleMute]);
+    return useMemo(() => ({ muted, volume, changeVolume, toggleMute, soundBlocked }), [muted, volume, changeVolume, toggleMute, soundBlocked]);
   }
 
   function SoundButton({ sound }) {

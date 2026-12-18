@@ -1,5 +1,3 @@
-  const UNLOCK_EVENTS = ["pointerup", "keydown"];
-
   const preloadOf = (frozenPaused, soon) => {
     if (frozenPaused) return "none";
     return soon ? "auto" : "metadata";
@@ -146,7 +144,7 @@
   }
 
   function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
-    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onDone, onUnplayable, register, actions }) {
+    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onSoundBlocked, onDone, onUnplayable, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const intl = useIntl();
@@ -305,25 +303,13 @@
         return undefined;
       }
       let live = true;
-      let unlock = null;
       element.play().catch((error) => {
         if (!live || error?.name !== "NotAllowedError" || element.muted) return;
-        // Browsers refuse sound until you click, tap or press a key: after a reload too, and swiping or auto-scroll
-        // isn't one. This post plays silently and the next click, tap or key turns its sound on; the sound setting
-        // stays as it is, so later posts don't all end up muted.
         element.muted = true;
         element.play().catch(() => {});
-        unlock = () => {
-          UNLOCK_EVENTS.forEach((type) => document.removeEventListener(type, unlock, { capture: true }));
-          element.muted = false;
-          element.play().catch(() => {});
-        };
-        UNLOCK_EVENTS.forEach((type) => document.addEventListener(type, unlock, { capture: true }));
+        onSoundBlocked?.();
       });
-      return () => {
-        live = false;
-        if (unlock) UNLOCK_EVENTS.forEach((type) => document.removeEventListener(type, unlock, { capture: true }));
-      };
+      return () => { live = false; };
     }, [active, paused, muted, volume, playback?.src, near]);
 
     useEffect(() => {
