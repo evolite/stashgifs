@@ -10,7 +10,7 @@
     "lint:comments": "node scripts/comments.mjs"
   },
   "devDependencies": {
-    "@babel/parser": "7.28.5",
+    "@babel/parser": "8.1.7",
     "stylelint": "^18.2.0"
   }
 }
