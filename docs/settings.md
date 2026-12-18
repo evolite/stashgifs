@@ -8,6 +8,7 @@ Open them with the gear button in the top bar. They're saved in Stash. Use the s
 |---|---|---|
 | Start in | Full screen, Inside Stash, or Last used. | Inside Stash |
 | Start (Mobile) | Full screen, or Same as desktop (the **Start in** setting). | Full screen |
+| Layout | **Phone** is made for touch: the feed picker at the top left, search, sound and controls in a bar at the bottom, the post buttons in one column on the right, and details in sheets that slide up. **Desktop** is the bar across the top. **Auto** picks Phone on touch screens up to 760 px wide (or 500 px high). Saved in each browser. | Auto |
 | Lite mode | Turns off blur and animations so the page runs smoothly on slow devices. **Auto** turns it on for slow devices and when your system asks for less motion; **On** and **Off** force it. Saved in each browser. | Auto |
 | Video quality | Original plays full scenes from Stash at their own resolution. Preview (fastest) plays Stash's preview clips. Choose Preview (fastest), Original, or Up to 4K, 1080p, 720p or 480p (Stash converts larger videos, so they take a few seconds to start). | Original |
 | Sound | When the page opens: Muted, On, or Last used (muted or not, the way it was when you last left; saved in each browser). If the browser blocks sound, posts start muted. | Muted |

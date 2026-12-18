@@ -3,8 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SCRIPT_PARTS = ['core', 'select', 'stashnet', 'ml', 'sheet', 'faces', 'saved-filters', 'foryou', 'query', 'drift', 'feed', 'playback', 'post-info', 'post-buttons', 'post', 'sound', 'tour', 'tabs', 'settings', 'page'];
-const STYLE_PARTS = ['tokens', 'layout', 'search-settings', 'post', 'ml', 'faces', 'edit-hover', 'tour', 'theme-fixes', 'lite'];
+const SCRIPT_PARTS = ['core', 'select', 'stashnet', 'ml', 'sheet', 'faces', 'saved-filters', 'foryou', 'query', 'drift', 'feed', 'playback', 'post-info', 'post-buttons', 'post', 'desktop-post', 'mobile-post', 'mobile-details', 'sound', 'tour', 'tabs', 'settings', 'search', 'desktop-page', 'mobile-search', 'mobile-page', 'page'];
+const STYLE_PARTS = ['tokens', 'layout', 'search-settings', 'post', 'ml', 'faces', 'edit-hover', 'tour', 'mobile', 'theme-fixes', 'lite'];
 
 const read = (name) => fs.readFileSync(path.join(root, 'page', name), 'utf8');
 

@@ -41,16 +41,22 @@
     ...(display.oCount ? [sfw ? "like" : "add an O"] : []),
     ...(display.openButton ? ["open in Stash"] : [])];
 
-  function tourSteps({ search, faces, sfw, display = {} }) {
+  const TOUR_TARGETS = {
+    desktop: { feeds: ".sg-tabs", search: ".sg-search", buttons: ".sg-reel-actions", info: ".sg-reel-meta", settings: ".sg-settings-button" },
+    phone: { feeds: ".sg-m-feed-button", search: ".sg-m-search", buttons: ".sg-m-rail", info: ".sg-m-info", settings: ".sg-m-controls-button" },
+  };
+
+  function tourSteps({ search, faces, sfw, display = {}, phone = false }) {
+    const at = TOUR_TARGETS[phone ? "phone" : "desktop"];
     return [
       { intro: true, icon: Solid.faHandSparkles, title: "Welcome to the new StashGifs", lead: h(React.Fragment, null,
         "It now lives under ", bold("GIFs"), " in Stash's menu, and is still in development: report anything odd on ", outLink(DISCOURSE_URL, "Discourse"), " or ", outLink(ISSUES_URL, "GitHub"), "."),
       note: h("p", { className: "sg-tour-ask" }, "Take a quick tour? It takes about a minute."), skip: "No thanks", next: "Show me" },
-      { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", lead: h(React.Fragment, null, "Endless feeds from your Stash: everything, your favorites and saved searches, and ", bold("For you"), ", which learns what you like.") },
-      { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", lead: search ? "Turns the feed into any tag, performer, studio or saved filter, or anything you describe." : "Turns the feed into any tag, performer, studio or saved filter." },
-      { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", lead: `${wordList(buttonWords(display, sfw))}, right on the post.` },
-      { icon: Solid.faTags, target: ".sg-reel-meta", placement: "top", title: "Performers and tags", lead: faces ? "Who and what is in the post, each a feed of its own, and Who's this? to fill in who's missing." : "Who and what is in the post, each a feed of its own." },
-      { icon: Solid.faGear, target: ".sg-settings-button", placement: "bottom", title: "Settings", lead: "Everything else lives here: open the gear to go on.", click: true },
+      { icon: Solid.faLayerGroup, target: at.feeds, placement: "bottom", title: "Feeds", lead: h(React.Fragment, null, "Endless feeds from your Stash: everything, your favorites and saved searches, and ", bold("For you"), ", which learns what you like.") },
+      { icon: Solid.faMagnifyingGlass, target: at.search, placement: phone ? "top" : "bottom", title: "Search", lead: search ? "Turns the feed into any tag, performer, studio or saved filter, or anything you describe." : "Turns the feed into any tag, performer, studio or saved filter." },
+      { icon: Solid.faHandPointer, target: at.buttons, placement: "left", title: "Your buttons", lead: `${wordList(buttonWords(display, sfw))}, right on the post.` },
+      { icon: Solid.faTags, target: at.info, placement: "top", title: "Performers and tags", lead: faces ? "Who and what is in the post, each a feed of its own, and Who's this? to fill in who's missing." : "Who and what is in the post, each a feed of its own." },
+      { icon: Solid.faGear, target: at.settings, placement: phone ? "top" : "bottom", title: "Settings", lead: phone ? "Everything else lives here: open it to go on." : "Everything else lives here: open the gear to go on.", click: true },
       ...SETTINGS_TOUR.filter(([section]) => section !== "Shortcuts" || hasKeys()).map(([section, lead, theme]) => ({ icon: Solid.faSliders, section, target: ".sg-settings-content", anchor: ".sg-settings .modal-content", placement: "left", title: section, lead, note: theme ? h(ThemeNote) : null })),
       { icon: Solid.faCheck, finale: true, title: "Thanks for using StashGifs!", skip: null, next: "Enjoy!",
         lead: h(React.Fragment, null, "Suggestions, praise or complaints? Tell us on ", outLink(DISCOURSE_URL, "Discourse"), " or ", outLink(ISSUES_URL, "GitHub"), ".") },

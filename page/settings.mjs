@@ -104,7 +104,7 @@
           h(Icon, { icon: Solid.faRotateRight }), " Check again")));
   }
 
-  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, uiScale, onUiScale, stashNet, rating, prefs }) {
+  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, layout, onLayout, uiScale, onUiScale, stashNet, rating, prefs }) {
     const on = (key, fallback) => (settings[key] ?? fallback) === true;
     const save = (key) => (value) => onSave({ [key]: value });
     const sw = (key, label, hint, fallback = false, extra = {}) => ({ key, label, hint, kind: "switch", fallback, ...extra });
@@ -156,6 +156,8 @@
             () => select(fullScreenMode(settings), [["full", "Full screen"], ["normal", "Inside Stash"], ["remember", "Last used"]], save("fullScreenStart"), "Start in")),
           row("fullScreenPhone", "Start (Mobile)", "Phones have little room for Stash's menu.",
             () => select(settings.fullScreenPhone ?? "full", [["full", "Full screen"], ["same", "Same as desktop"]], save("fullScreenPhone"), "Start (Mobile)")),
+          row("layout", "Layout", "Phone: made for touch, with search and controls at the bottom. Saved in this browser.",
+            () => select(layout ?? "auto", [["auto", "Auto"], ["phone", "Phone"], ["desktop", "Desktop"]], onLayout, "Layout")),
           row("liteMode", "Lite mode", "Fewer effects for slow devices. Saved in this browser.",
             () => select(lite, [["auto", "Auto"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],

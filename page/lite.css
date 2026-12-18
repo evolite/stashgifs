@@ -40,3 +40,6 @@
 .sg-lite .sg-tour-body,
 .sg-lite .sg-tour-icon { animation: none; }
 .sg-lite .sg-burst { display: none; }
+
+.sg-lite .sg-m-bar { background: var(--sg-surface); }
+.sg-lite .sg-m-sheet.sg-glass { animation: none; }

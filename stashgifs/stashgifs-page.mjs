@@ -4,7 +4,7 @@
   if (!api) return;
   const React = api.React;
   const h = React.createElement;
-  const { useState, useEffect, useRef, useCallback, useMemo } = React;
+  const { useState, useEffect, useRef, useCallback, useMemo, useContext } = React;
   const { Link, useLocation } = api.libraries.ReactRouterDOM;
   const { Button, Nav, Badge, Overlay, Popover, Modal, Form, Card, Collapse } = api.libraries.Bootstrap;
   const { gql, useApolloClient } = api.libraries.Apollo;
@@ -486,6 +486,31 @@
 
   const LITE_KEY = "stashgifs-page-lite";
   const liteChoice = () => ["on", "off"].find((choice) => choice === localStorage.getItem(LITE_KEY)) ?? "auto";
+  const LAYOUT_KEY = "stashgifs-page-layout";
+  const PHONE_QUERY = "(pointer: coarse) and (max-width: 760px), (pointer: coarse) and (max-height: 500px)";
+  const layoutChoice = () => ["phone", "desktop"].find((choice) => choice === localStorage.getItem(LAYOUT_KEY)) ?? "auto";
+  const LayoutMode = React.createContext("desktop");
+  const onPhone = () => Boolean(window.matchMedia?.(PHONE_QUERY).matches);
+
+  function useLayout() {
+    const [choice, setChoice] = useState(layoutChoice);
+    const [touch, setTouch] = useState(onPhone);
+    useEffect(() => {
+      const query = window.matchMedia?.(PHONE_QUERY);
+      if (!query) return undefined;
+      const changed = () => setTouch(query.matches);
+      query.addEventListener("change", changed);
+      return () => query.removeEventListener("change", changed);
+    }, []);
+    const change = useCallback((next) => {
+      if (next === "auto") localStorage.removeItem(LAYOUT_KEY);
+      else localStorage.setItem(LAYOUT_KEY, next);
+      setChoice(next);
+    }, []);
+    const auto = touch ? "phone" : "desktop";
+    return { layout: choice === "auto" ? auto : choice, layoutChoice: choice, onLayout: change };
+  }
+
   function isLiteDevice() {
     const choice = liteChoice();
     return choice === "on" || (choice === "auto" && slowDevice());
@@ -3665,31 +3690,6 @@
     return h("img", { className: "sg-poster", src: post.poster, alt: "", loading: "lazy" });
   }
 
-  function PostStudio({ display, studio, studioGuess, studioAdded, onFilter, onTake, newStudioSite }) {
-    const instead = studio ? `make it the studio instead of ${studio.name}` : "set it as the studio";
-    const studioClass = ["sg-studio", studioGuess && "sg-studio-doubted", studioAdded && "sg-added sg-drop"].filter(Boolean).join(" ");
-    return h("div", { className: "sg-post-studio" },
-      display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
-        className: studioClass, to: stashPath.studio(studio.id), onClickCapture: filterOnClick(onFilter, "studios", studio),
-      }, h(StudioLogo, { studio }))),
-      studioGuess?.id && h("button", {
-        type: "button", className: "sg-studio-suggested", onClick: onTake,
-        title: `The watermark says ${studioGuess.name}. Click to ${instead}.`,
-        "aria-label": `Set studio to ${studioGuess.name}`,
-      }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"),
-        h(StudioLogo, { studio: studioGuess, pop: true })),
-      studioGuess && !studioGuess.id && h("span", { className: "sg-studio-pitch" },
-        h("button", {
-          type: "button", onClick: onTake, "aria-label": `Add ${studioGuess.name} to Stash and set it as the studio`,
-          title: `The watermark says ${studioGuess.name}, not in your Stash yet. Click to add it and ${instead}.`,
-        }, `+ ${studioGuess.name}`),
-        h("span", { className: "sg-studio-pitch-new" }, "New"),
-        newStudioSite && h("a", {
-          className: "sg-studio-pitch-link", href: stashBoxUrl(newStudioSite.origin, "studios", studioGuess.stash_id), target: "_blank", rel: "noopener noreferrer",
-          title: `Open ${studioGuess.name} on ${newStudioSite.label}`, "aria-label": `Open ${studioGuess.name} on ${newStudioSite.label}`,
-        }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }))));
-  }
-
   const guessedStudio = (readOut, studio) => {
     const guess = readOut?.studio;
     if (!guess || guess.id === studio?.id || sameName(guess.name, studio?.name)) return null;
@@ -3729,66 +3729,7 @@
       h("div", { className: "sg-progress-fill", ref: fill }));
   }
 
-  function PostHeading({ post, editing, display, studio, studioGuess, studioAdded, newStudioSite, onFilter, onTakeStudio, title, shownTitle, onTitle, canSetStudio, StudioSelect, onStudio }) {
-    if (editing) {
-      return h("div", { className: "sg-post-title sg-editing" },
-        canSetStudio && StudioSelect && h(SelectBox, {
-          Select: StudioSelect, values: studio ? [studio] : [], onChange: (items) => onStudio(items[0] ?? null), placeholder: "Set studio", className: "sg-edit sg-edit-inline sg-edit-studio",
-        }),
-        display.title && h(TitleBox, { value: title, placeholder: post.target.type === "marker" ? "Marker title" : "Title", onSave: onTitle }));
-    }
-    const markerTitle = post.target.type === "marker" ? title : null;
-    return h("div", { className: "sg-post-title" },
-      h(PostStudio, { display, studio, studioGuess, studioAdded, onFilter, onTake: onTakeStudio, newStudioSite }),
-      h("div", { className: "sg-post-heading" },
-        display.title && shownTitle && h(Link, { to: post.link }, shownTitle),
-        display.markerTitles && markerTitle && h("button", {
-          type: "button", className: "sg-marker-title", onClick: () => onFilter?.("marker", { name: markerTitle }),
-          title: `Show markers named ${markerTitle}`,
-        }, h(Icon, { icon: Solid.faPlay }), markerTitle)));
-  }
-
-  function AskPerformer({ faces, onAsk, active, paused, suggestedName }) {
-    if (!faces) return h("button", { type: "button", onClick: onAsk, title: "Add performer (E)", "aria-label": "Add performer" }, "Add performer");
-    return h("button", { type: "button", onClick: onAsk, title: "Who's this?", "aria-label": "Who's this?" },
-      h(GuessText, { kind: "performer", active, paused, still: "Who's this?", target: suggestedName }));
-  }
-
-  function PerformerRow({ post, editing, display, performers, people, onFilter, droppedId, allPeople, onMore, faces, onAsk, placeholderKey, active, looking, paused, suggestedName, PerformerSelect, onPick }) {
-    if (editing) {
-      return h("div", { className: "sg-post-row" },
-        PerformerSelect && h(SelectBox, {
-          Select: PerformerSelect, multi: true, people: true, values: people, onChange: onPick, placeholder: "Add performers", className: "sg-edit sg-edit-inline",
-        }));
-    }
-    return h("div", { className: "sg-post-row" },
-      h(PerformerGroup, {
-        performers, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, droppedId, all: allPeople, onMore, onAsk, ml: Boolean(faces),
-      }),
-      (people.length === 0 || Boolean(faces && (suggestedName || looking))) && h("span", { key: `placeholder:${placeholderKey}`, className: placeholderKey > 0 ? "sg-performer sg-placeholder sg-appear" : "sg-performer sg-placeholder" },
-        h(AskPerformer, { faces, onAsk, active: active && looking, paused, suggestedName })));
-  }
-
-  function TagRow({ editing, onEdit, shownTags, allTags, onAllTags, tagChip, addedTagIds, TagSelect, tags, onTags, suggestions }) {
-    if (editing) {
-      return h("div", { className: "sg-post-row" },
-        TagSelect && h(SelectBox, {
-          Select: TagSelect, multi: true, values: tags, onChange: onTags, placeholder: "Add tags", className: "sg-edit sg-edit-inline",
-        }),
-        suggestions);
-    }
-    const hidden = allTags ? 0 : Math.max(0, shownTags.length - TAG_LIMIT);
-    return h("div", { className: "sg-post-row" },
-      h(Button, {
-        variant: "secondary", size: "sm", className: "minimal sg-edit-pen", onClick: onEdit,
-        title: "Edit tags, performers and studio (E)", "aria-label": "Edit tags, performers and studio",
-      }, h(Icon, { icon: Solid.faPen })),
-      shownTags.slice(0, shownTags.length - hidden).map((tag) => tagChip(tag, addedTagIds.has(String(tag.id)))),
-      hidden > 0 && h("button", { type: "button", className: "sg-show-all", onClick: onAllTags, title: `Show ${hidden} more tags` }, `${hidden} more`),
-      suggestions);
-  }
-
-  function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
+  function usePost({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
     bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onSoundBlocked, onDone, onUnplayable, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
@@ -4101,7 +4042,7 @@
     useEffect(() => {
       if (!editing) return undefined;
       const away = (event) => {
-        if (event.target.closest?.(".sg-edit, .react-select__menu, .modal, .popover")) return;
+        if (event.target.closest?.(".sg-edit, .react-select__menu, .modal, .popover, .sg-m-sheet")) return;
         closedAt.current = Date.now();
         setEditing(false);
       };
@@ -4234,15 +4175,121 @@
       else if (post.kind === "image" || post.kind === "preview") setDead(true);
       else setSourceIndex((index) => index + 1);
     };
-    const media = h(PostMedia, {
+    const mediaProps = {
       post, poster, near, active, upNext, failed, still, playback, videoRef, frozenPaused: frozen && paused,
-      onClick: tapPause, onTimeUpdate, onEnded, onPlaying, onError: onMediaError,
-    });
+      onTimeUpdate, onEnded, onPlaying, onError: onMediaError,
+    };
+    return {
+      post, box, mediaProps, paused, held, playback, active, display, editing, setEditing, toggleEdit, onFilter, faces,
+      asking, askFaces, closeFaces, checkLater, noFace, addMatch, suggested, setSuggested, rejected, checking, searchingAgain, suggestedName,
+      studio, studioGuess, studioAdded, newStudioSite, takeStudio, pickStudio, readItem, title, shownTitle, saveTitle,
+      performers, people, droppedId, allPeople, setAllPeople, placeholderKey, addPicked, pick,
+      tags, shownTags, allTags, setAllTags, tagChip, addedTagIds, addTags, suggesting, suggestions,
+      TagSelect, PerformerSelect, StudioSelect, isImage, number, favorite, toggleFavorite, bookmarkable, bookmarked, toggleBookmark,
+      views, oCount, sfw: prefs.sfw, addO, rating, rate, seek, grab, drag, fill, tapPause,
+    };
+  }
 
-    if (far) return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key });
+  function Post(props) {
+    const model = usePost(props);
+    const phone = useContext(LayoutMode) === "phone";
+    if (props.far) return h("section", { className: `sg-reel-post sg-kind-${props.post.kind}`, ref: model.box, "data-post": props.post.key });
+    return h(phone ? MobilePost : DesktopPost, model);
+  }
 
+  function PostStudio({ display, studio, studioGuess, studioAdded, onFilter, onTake, newStudioSite }) {
+    const instead = studio ? `make it the studio instead of ${studio.name}` : "set it as the studio";
+    const studioClass = ["sg-studio", studioGuess && "sg-studio-doubted", studioAdded && "sg-added sg-drop"].filter(Boolean).join(" ");
+    return h("div", { className: "sg-post-studio" },
+      display.studio && studio && h(HoverCard, { kind: "studio", id: studio.id }, h(Link, {
+        className: studioClass, to: stashPath.studio(studio.id), onClickCapture: filterOnClick(onFilter, "studios", studio),
+      }, h(StudioLogo, { studio }))),
+      studioGuess?.id && h("button", {
+        type: "button", className: "sg-studio-suggested", onClick: onTake,
+        title: `The watermark says ${studioGuess.name}. Click to ${instead}.`,
+        "aria-label": `Set studio to ${studioGuess.name}`,
+      }, h("span", { className: "sg-ml-text" }, studio ? "→" : "+"),
+        h(StudioLogo, { studio: studioGuess, pop: true })),
+      studioGuess && !studioGuess.id && h("span", { className: "sg-studio-pitch" },
+        h("button", {
+          type: "button", onClick: onTake, "aria-label": `Add ${studioGuess.name} to Stash and set it as the studio`,
+          title: `The watermark says ${studioGuess.name}, not in your Stash yet. Click to add it and ${instead}.`,
+        }, `+ ${studioGuess.name}`),
+        h("span", { className: "sg-studio-pitch-new" }, "New"),
+        newStudioSite && h("a", {
+          className: "sg-studio-pitch-link", href: stashBoxUrl(newStudioSite.origin, "studios", studioGuess.stash_id), target: "_blank", rel: "noopener noreferrer",
+          title: `Open ${studioGuess.name} on ${newStudioSite.label}`, "aria-label": `Open ${studioGuess.name} on ${newStudioSite.label}`,
+        }, h(Icon, { icon: Solid.faArrowUpRightFromSquare || Solid.faExternalLinkAlt }))));
+  }
+
+  function PostHeading({ post, editing, display, studio, studioGuess, studioAdded, newStudioSite, onFilter, onTakeStudio, title, shownTitle, onTitle, canSetStudio, StudioSelect, onStudio }) {
+    if (editing) {
+      return h("div", { className: "sg-post-title sg-editing" },
+        canSetStudio && StudioSelect && h(SelectBox, {
+          Select: StudioSelect, values: studio ? [studio] : [], onChange: (items) => onStudio(items[0] ?? null), placeholder: "Set studio", className: "sg-edit sg-edit-inline sg-edit-studio",
+        }),
+        display.title && h(TitleBox, { value: title, placeholder: post.target.type === "marker" ? "Marker title" : "Title", onSave: onTitle }));
+    }
+    const markerTitle = post.target.type === "marker" ? title : null;
+    return h("div", { className: "sg-post-title" },
+      h(PostStudio, { display, studio, studioGuess, studioAdded, onFilter, onTake: onTakeStudio, newStudioSite }),
+      h("div", { className: "sg-post-heading" },
+        display.title && shownTitle && h(Link, { to: post.link }, shownTitle),
+        display.markerTitles && markerTitle && h("button", {
+          type: "button", className: "sg-marker-title", onClick: () => onFilter?.("marker", { name: markerTitle }),
+          title: `Show markers named ${markerTitle}`,
+        }, h(Icon, { icon: Solid.faPlay }), markerTitle)));
+  }
+
+  function AskPerformer({ faces, onAsk, active, paused, suggestedName }) {
+    if (!faces) return h("button", { type: "button", onClick: onAsk, title: "Add performer (E)", "aria-label": "Add performer" }, "Add performer");
+    return h("button", { type: "button", onClick: onAsk, title: "Who's this?", "aria-label": "Who's this?" },
+      h(GuessText, { kind: "performer", active, paused, still: "Who's this?", target: suggestedName }));
+  }
+
+  function PerformerRow({ post, editing, display, performers, people, onFilter, droppedId, allPeople, onMore, faces, onAsk, placeholderKey, active, looking, paused, suggestedName, PerformerSelect, onPick }) {
+    if (editing) {
+      return h("div", { className: "sg-post-row" },
+        PerformerSelect && h(SelectBox, {
+          Select: PerformerSelect, multi: true, people: true, values: people, onChange: onPick, placeholder: "Add performers", className: "sg-edit sg-edit-inline",
+        }));
+    }
+    return h("div", { className: "sg-post-row" },
+      h(PerformerGroup, {
+        performers, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, droppedId, all: allPeople, onMore, onAsk, ml: Boolean(faces),
+      }),
+      (people.length === 0 || Boolean(faces && (suggestedName || looking))) && h("span", { key: `placeholder:${placeholderKey}`, className: placeholderKey > 0 ? "sg-performer sg-placeholder sg-appear" : "sg-performer sg-placeholder" },
+        h(AskPerformer, { faces, onAsk, active: active && looking, paused, suggestedName })));
+  }
+
+  function TagRow({ editing, onEdit, shownTags, allTags, onAllTags, tagChip, addedTagIds, TagSelect, tags, onTags, suggestions }) {
+    if (editing) {
+      return h("div", { className: "sg-post-row" },
+        TagSelect && h(SelectBox, {
+          Select: TagSelect, multi: true, values: tags, onChange: onTags, placeholder: "Add tags", className: "sg-edit sg-edit-inline",
+        }),
+        suggestions);
+    }
+    const hidden = allTags ? 0 : Math.max(0, shownTags.length - TAG_LIMIT);
+    return h("div", { className: "sg-post-row" },
+      h(Button, {
+        variant: "secondary", size: "sm", className: "minimal sg-edit-pen", onClick: onEdit,
+        title: "Edit tags, performers and studio (E)", "aria-label": "Edit tags, performers and studio",
+      }, h(Icon, { icon: Solid.faPen })),
+      shownTags.slice(0, shownTags.length - hidden).map((tag) => tagChip(tag, addedTagIds.has(String(tag.id)))),
+      hidden > 0 && h("button", { type: "button", className: "sg-show-all", onClick: onAllTags, title: `Show ${hidden} more tags` }, `${hidden} more`),
+      suggestions);
+  }
+
+  function DesktopPost({ post, box, mediaProps, paused, held, playback, active, display, editing, setEditing, toggleEdit, onFilter, faces,
+    asking, askFaces, closeFaces, checkLater, noFace, addMatch, suggested, setSuggested, rejected, checking, searchingAgain, suggestedName,
+    studio, studioGuess, studioAdded, newStudioSite, takeStudio, pickStudio, readItem, title, shownTitle, saveTitle,
+    performers, people, droppedId, allPeople, setAllPeople, placeholderKey, addPicked, pick,
+    tags, shownTags, allTags, setAllTags, tagChip, addedTagIds, addTags, suggesting, suggestions,
+    TagSelect, PerformerSelect, StudioSelect, isImage, number, favorite, toggleFavorite, bookmarkable, bookmarked, toggleBookmark,
+    views, oCount, sfw, addO, rating, rate, seek, grab, drag, fill, tapPause }) {
     return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key },
-      media,
+      h(PostMedia, { ...mediaProps, onClick: tapPause }),
       h(PausedButton, { show: paused && playback && !held, onClick: tapPause }),
       h("div", { className: "sg-reel-info" },
         h(LaterFace, { asking, suggested, onClick: askFaces }),
@@ -4261,7 +4308,7 @@
         }))),
       h(ActionButtons, {
         post, display, isImage, number, favorite, onFavorite: toggleFavorite, bookmarkable, bookmarked, onBookmark: toggleBookmark,
-        views, oCount, sfw: prefs.sfw, onO: addO, rating, onRate: rate,
+        views, oCount, sfw, onO: addO, rating, onRate: rate,
       }),
       h(Progress, { show: Boolean(playback), onClick: seek, onPointerDown: grab, onPointerMove: drag, fill }),
       asking && !asking.later && h(FaceDialog, {
@@ -4269,6 +4316,176 @@
         onReject: (id) => rejected.current.add(id),
         onUnreject: (id) => rejected.current.delete(id),
       }));
+  }
+
+  const DOUBLE_TAP_MS = 280;
+  const SWIPE_PX = 70;
+  const MOBILE_TAGS = 3;
+  const MOBILE_FACES = 3;
+
+  function useTaps({ onTap, onDoubleTap, onSwipeLeft }) {
+    const last = useRef(0);
+    const single = useRef(null);
+    const start = useRef(null);
+    useEffect(() => () => clearTimeout(single.current), []);
+    const own = (event) => !event.target.closest?.("button, a, input, label, .sg-m-rail, .sg-m-info, .sg-progress, .sg-faces-mini");
+    return {
+      onClick: (event) => {
+        if (!own(event)) return;
+        const now = Date.now();
+        clearTimeout(single.current);
+        if (now - last.current < DOUBLE_TAP_MS) {
+          last.current = 0;
+          onDoubleTap(event);
+          return;
+        }
+        last.current = now;
+        single.current = setTimeout(onTap, DOUBLE_TAP_MS);
+      },
+      onPointerDown: (event) => { start.current = own(event) ? { x: event.clientX, y: event.clientY } : null; },
+      onPointerUp: (event) => {
+        const from = start.current;
+        start.current = null;
+        if (!from) return;
+        const dx = event.clientX - from.x;
+        if (dx < -SWIPE_PX && Math.abs(event.clientY - from.y) < SWIPE_PX / 2) onSwipeLeft();
+      },
+    };
+  }
+
+  function HeartBurst({ at }) {
+    if (!at) return null;
+    return h("span", { key: at.key, className: "sg-m-burst", style: { left: at.x, top: at.y }, "aria-hidden": "true" }, h(Icon, { icon: Solid.faHeart }));
+  }
+
+  function RailButton({ icon, glyph, label, count, on, className = "", onClick }) {
+    return h("button", { type: "button", className: `sg-m-rail-button${on ? " sg-on" : ""} ${className}`, onClick, "aria-label": label, "aria-pressed": on === undefined ? undefined : String(on) },
+      h("span", { className: "sg-m-rail-icon" }, glyph ?? h(Icon, { icon })),
+      h("span", { className: "sg-m-rail-count" }, count));
+  }
+
+  function MobileRail({ display, number, favorite, toggleFavorite, rating, rate, oCount, sfw, addO, bookmarkable, bookmarked, toggleBookmark, onMore }) {
+    return h("div", { className: "sg-m-rail" },
+      h(RailButton, { icon: favorite ? Solid.faHeart : Regular.faHeart, label: favorite ? "Remove from favorites" : "Add to favorites", on: favorite, className: "sg-favorite", onClick: toggleFavorite }),
+      display.rating && h("div", { className: "sg-m-rail-rate" }, h(RatingButton, { value100: rating, onChange: rate })),
+      display.oCount && h(RailButton, { glyph: h(OCountIcon, { sfw }), label: oLabelOf(sfw), count: oCount > 0 ? number(oCount) : "", onClick: addO }),
+      bookmarkable && h(RailButton, { icon: bookmarked ? Solid.faBookmark : Regular.faBookmark, label: bookmarked ? "Remove from bookmarks" : "Add to bookmarks", on: bookmarked, onClick: toggleBookmark }),
+      h(RailButton, { icon: Solid.faEllipsis, label: "More about this post", count: "More", onClick: onMore }));
+  }
+
+  function MobileFaces({ performers, faces, onAsk, onFilter, droppedId }) {
+    return h("div", { className: "sg-m-faces" },
+      performers.slice(0, MOBILE_FACES).map((performer) => h("button", {
+        key: performer.id, type: "button", className: "sg-m-face", "aria-label": `Show more of ${performer.name}`, onClick: () => onFilter("performers", performer),
+      }, h(PerformerFace, { performer, dropped: performer.id === droppedId }))),
+      faces && h("button", { type: "button", className: "sg-m-face sg-m-ask", onClick: onAsk, "aria-label": "Who's this?" }, "?"));
+  }
+
+  function MobileInfo({ post, display, performers, faces, askFaces, onFilter, droppedId, studio, shownTitle, shownTags, onMore }) {
+    const names = performers.map((performer) => performer.name).join(", ");
+    const hidden = Math.max(0, shownTags.length - MOBILE_TAGS);
+    const when = [display.studio && studio?.name, post.date].filter(Boolean).join(" · ");
+    return h("div", { className: "sg-m-info" },
+      (performers.length > 0 || faces) && h(MobileFaces, { performers, faces, onAsk: askFaces, onFilter, droppedId }),
+      names && h("button", { type: "button", className: "sg-m-line sg-m-names", onClick: onMore }, names),
+      when && h("button", { type: "button", className: "sg-m-line sg-m-when", onClick: () => (studio ? onFilter("studios", studio) : onMore()) }, when),
+      display.title && shownTitle && h("button", { type: "button", className: "sg-m-line sg-m-title", onClick: onMore }, shownTitle),
+      shownTags.length > 0 && h("div", { className: "sg-m-tags" },
+        shownTags.slice(0, MOBILE_TAGS).map((tag) => h("button", { key: tag.id, type: "button", className: "sg-m-tag", onClick: () => onFilter("tags", tag) }, tag.name)),
+        hidden > 0 && h("button", { type: "button", className: "sg-m-tag", onClick: onMore, "aria-label": `${hidden} more tags` }, `+${hidden}`)));
+  }
+
+  function MobilePost(model) {
+    const { post, box, mediaProps, paused, held, playback, active, display, setEditing, toggleFavorite, favorite, tapPause, asking, askFaces, suggested,
+      seek, grab, drag, fill, closeFaces, checkLater, noFace, addMatch, setSuggested, rejected, faces, people } = model;
+    const [details, setDetails] = useState(false);
+    const [burst, setBurst] = useState(null);
+    useEffect(() => { if (!active) setDetails(false); }, [active]);
+    const closeDetails = useCallback(() => {
+      setDetails(false);
+      setEditing(false);
+    }, [setEditing]);
+    const taps = useTaps({
+      onTap: tapPause,
+      onDoubleTap: (event) => {
+        const rect = box.current.getBoundingClientRect();
+        setBurst({ key: Date.now(), x: event.clientX - rect.left, y: event.clientY - rect.top });
+        if (!favorite) toggleFavorite();
+      },
+      onSwipeLeft: () => setDetails(true),
+    });
+    return h("section", { className: `sg-reel-post sg-m-post sg-kind-${post.kind}`, ref: box, "data-post": post.key, ...taps },
+      h(PostMedia, mediaProps),
+      h(PausedButton, { show: paused && playback && !held, onClick: tapPause }),
+      h(HeartBurst, { at: burst }),
+      h(LaterFace, { asking, suggested, onClick: askFaces }),
+      h("div", { className: "sg-m-fade", "aria-hidden": "true" }),
+      h(MobileInfo, { ...model, onMore: () => setDetails(true) }),
+      h(MobileRail, { ...model, onMore: () => setDetails(true) }),
+      h(Progress, { show: Boolean(playback), onClick: seek, onPointerDown: grab, onPointerMove: drag, fill }),
+      asking && !asking.later && h(FaceDialog, {
+        load: asking.load, preview: asking.preview, genders: faces?.genders, onAdd: addMatch, onClose: () => closeFaces(), onLater: checkLater, onNo: noFace,
+        onEdit: () => { closeFaces(); setDetails(true); setEditing(true); }, declinedBefore: asking.declined, tagged: people.length, onShown: setSuggested,
+        startAt: suggested && { id: suggested.id, url: suggested.lookUrl },
+        onReject: (id) => rejected.current.add(id),
+        onUnreject: (id) => rejected.current.delete(id),
+      }),
+      h(MobileDetails, { ...model, open: details, onClose: closeDetails }));
+  }
+
+  function DetailsPerson({ performer, date, showAge, onPick }) {
+    const age = showAge ? ageOf(performer.birthdate, date) : null;
+    return h("button", { type: "button", className: "sg-m-row", onClick: onPick },
+      h("span", { className: "sg-m-row-face" }, h(PerformerFace, { performer })),
+      h("span", { className: "sg-m-row-text" }, performer.name, age && h("small", null, `Age ${age}`)),
+      h(Icon, { icon: Solid.faChevronRight, className: "sg-m-row-go" }));
+  }
+
+  function DetailsEdit({ post, display, studio, title, saveTitle, readItem, StudioSelect, pickStudio, PerformerSelect, people, addPicked, pick, TagSelect, tags, addTags, suggesting, suggestions, onDone }) {
+    return h("div", { className: "sg-m-edit" },
+      h(PostHeading, { post, editing: true, display, studio, title, onTitle: saveTitle, canSetStudio: Boolean(readItem), StudioSelect, onStudio: pickStudio }),
+      h(PerformerRow, { post, editing: true, display, people, PerformerSelect, onPick: (items) => addPicked(pick(items)) }),
+      h(TagRow, { editing: true, TagSelect, tags, onTags: (items) => addTags(pick(items)), suggestions: suggesting && suggestions }),
+      h(Button, { variant: "primary", className: "sg-m-done", onClick: onDone }, "Done"));
+  }
+
+  function StudioGuess({ studio, studioGuess, takeStudio }) {
+    if (!studioGuess) return null;
+    const words = studio ? `Make ${studioGuess.name} the studio` : `Set studio to ${studioGuess.name}`;
+    return h("button", { type: "button", className: "sg-m-suggest", onClick: takeStudio },
+      h("span", { className: "sg-ml-text" }, "Watermark"), studioGuess.id ? words : `Add ${studioGuess.name} to Stash as the studio`);
+  }
+
+  function MobileDetails(model) {
+    const { open, onClose, post, display, editing, setEditing, onFilter, faces, askFaces, studio, shownTitle, performers, shownTags, suggesting, suggestions } = model;
+    const filter = (kind, item) => {
+      onClose();
+      onFilter(kind, item);
+    };
+    const when = [studio?.name, post.date].filter(Boolean).join(" · ");
+    const marker = display.markerButton && post.kind === "snippet";
+    return h(MobileSheet, { open, onClose, label: "About this post", className: "sg-m-details" },
+      editing ? h(DetailsEdit, { ...model, onDone: () => setEditing(false) }) : h(React.Fragment, null,
+        h("div", { className: "sg-m-details-head" },
+          h("h2", { className: "sg-m-details-title" }, shownTitle || "Untitled"),
+          when && h("div", { className: "sg-m-muted" }, when)),
+        h(StudioGuess, model),
+        (performers.length > 0 || faces) && h("div", { className: "sg-m-section" },
+          h("div", { className: "sg-m-heading" }, "Performers"),
+          performers.map((performer) => h(DetailsPerson, { key: performer.id, performer, date: post.date, showAge: display.age, onPick: () => filter("performers", performer) })),
+          faces && h("button", { type: "button", className: "sg-m-row", onClick: () => { onClose(); askFaces(); } },
+            h("span", { className: "sg-m-row-face sg-m-ask" }, "?"),
+            h("span", { className: "sg-m-row-text" }, "Who's this?"))),
+        h("div", { className: "sg-m-section" },
+          h("div", { className: "sg-m-heading" }, "Tags",
+            h("button", { type: "button", className: "sg-m-link", onClick: () => setEditing(true) }, "Edit")),
+          h("div", { className: "sg-m-tags sg-m-wrap" },
+            shownTags.map((tag) => h("button", { key: tag.id, type: "button", className: "sg-m-tag", onClick: () => filter("tags", tag) }, tag.name))),
+          suggesting && suggestions),
+        h("div", { className: "sg-m-actions" },
+          h(Button, { variant: "secondary", onClick: () => setEditing(true) }, h(Icon, { icon: Solid.faPen }), " Edit post"),
+          h(Link, { className: "btn btn-secondary", to: post.link, onClick: onClose }, h(Icon, { icon: Solid.faUpRightFromSquare }), " Open in Stash"),
+          marker && h("div", { className: "sg-m-marker" }, h(MarkerButton, { post })))));
   }
 
   // Browsers may keep a page silent until you click, tap or press a key on it (after a reload too). Posts try sound
@@ -4383,16 +4600,22 @@
     ...(display.oCount ? [sfw ? "like" : "add an O"] : []),
     ...(display.openButton ? ["open in Stash"] : [])];
 
-  function tourSteps({ search, faces, sfw, display = {} }) {
+  const TOUR_TARGETS = {
+    desktop: { feeds: ".sg-tabs", search: ".sg-search", buttons: ".sg-reel-actions", info: ".sg-reel-meta", settings: ".sg-settings-button" },
+    phone: { feeds: ".sg-m-feed-button", search: ".sg-m-search", buttons: ".sg-m-rail", info: ".sg-m-info", settings: ".sg-m-controls-button" },
+  };
+
+  function tourSteps({ search, faces, sfw, display = {}, phone = false }) {
+    const at = TOUR_TARGETS[phone ? "phone" : "desktop"];
     return [
       { intro: true, icon: Solid.faHandSparkles, title: "Welcome to the new StashGifs", lead: h(React.Fragment, null,
         "It now lives under ", bold("GIFs"), " in Stash's menu, and is still in development: report anything odd on ", outLink(DISCOURSE_URL, "Discourse"), " or ", outLink(ISSUES_URL, "GitHub"), "."),
       note: h("p", { className: "sg-tour-ask" }, "Take a quick tour? It takes about a minute."), skip: "No thanks", next: "Show me" },
-      { icon: Solid.faLayerGroup, target: ".sg-tabs", placement: "bottom", title: "Feeds", lead: h(React.Fragment, null, "Endless feeds from your Stash: everything, your favorites and saved searches, and ", bold("For you"), ", which learns what you like.") },
-      { icon: Solid.faMagnifyingGlass, target: ".sg-search", placement: "bottom", title: "Search", lead: search ? "Turns the feed into any tag, performer, studio or saved filter, or anything you describe." : "Turns the feed into any tag, performer, studio or saved filter." },
-      { icon: Solid.faHandPointer, target: ".sg-reel-actions", placement: "left", title: "Your buttons", lead: `${wordList(buttonWords(display, sfw))}, right on the post.` },
-      { icon: Solid.faTags, target: ".sg-reel-meta", placement: "top", title: "Performers and tags", lead: faces ? "Who and what is in the post, each a feed of its own, and Who's this? to fill in who's missing." : "Who and what is in the post, each a feed of its own." },
-      { icon: Solid.faGear, target: ".sg-settings-button", placement: "bottom", title: "Settings", lead: "Everything else lives here: open the gear to go on.", click: true },
+      { icon: Solid.faLayerGroup, target: at.feeds, placement: "bottom", title: "Feeds", lead: h(React.Fragment, null, "Endless feeds from your Stash: everything, your favorites and saved searches, and ", bold("For you"), ", which learns what you like.") },
+      { icon: Solid.faMagnifyingGlass, target: at.search, placement: phone ? "top" : "bottom", title: "Search", lead: search ? "Turns the feed into any tag, performer, studio or saved filter, or anything you describe." : "Turns the feed into any tag, performer, studio or saved filter." },
+      { icon: Solid.faHandPointer, target: at.buttons, placement: "left", title: "Your buttons", lead: `${wordList(buttonWords(display, sfw))}, right on the post.` },
+      { icon: Solid.faTags, target: at.info, placement: "top", title: "Performers and tags", lead: faces ? "Who and what is in the post, each a feed of its own, and Who's this? to fill in who's missing." : "Who and what is in the post, each a feed of its own." },
+      { icon: Solid.faGear, target: at.settings, placement: phone ? "top" : "bottom", title: "Settings", lead: phone ? "Everything else lives here: open it to go on." : "Everything else lives here: open the gear to go on.", click: true },
       ...SETTINGS_TOUR.filter(([section]) => section !== "Shortcuts" || hasKeys()).map(([section, lead, theme]) => ({ icon: Solid.faSliders, section, target: ".sg-settings-content", anchor: ".sg-settings .modal-content", placement: "left", title: section, lead, note: theme ? h(ThemeNote) : null })),
       { icon: Solid.faCheck, finale: true, title: "Thanks for using StashGifs!", skip: null, next: "Enjoy!",
         lead: h(React.Fragment, null, "Suggestions, praise or complaints? Tell us on ", outLink(DISCOURSE_URL, "Discourse"), " or ", outLink(ISSUES_URL, "GitHub"), ".") },
@@ -4659,7 +4882,7 @@
           h(Icon, { icon: Solid.faRotateRight }), " Check again")));
   }
 
-  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, uiScale, onUiScale, stashNet, rating, prefs }) {
+  function settingsSections({ settings, onSave, hd, onHd, lite, onLite, layout, onLayout, uiScale, onUiScale, stashNet, rating, prefs }) {
     const on = (key, fallback) => (settings[key] ?? fallback) === true;
     const save = (key) => (value) => onSave({ [key]: value });
     const sw = (key, label, hint, fallback = false, extra = {}) => ({ key, label, hint, kind: "switch", fallback, ...extra });
@@ -4711,6 +4934,8 @@
             () => select(fullScreenMode(settings), [["full", "Full screen"], ["normal", "Inside Stash"], ["remember", "Last used"]], save("fullScreenStart"), "Start in")),
           row("fullScreenPhone", "Start (Mobile)", "Phones have little room for Stash's menu.",
             () => select(settings.fullScreenPhone ?? "full", [["full", "Full screen"], ["same", "Same as desktop"]], save("fullScreenPhone"), "Start (Mobile)")),
+          row("layout", "Layout", "Phone: made for touch, with search and controls at the bottom. Saved in this browser.",
+            () => select(layout ?? "auto", [["auto", "Auto"], ["phone", "Phone"], ["desktop", "Desktop"]], onLayout, "Layout")),
           row("liteMode", "Lite mode", "Fewer effects for slow devices. Saved in this browser.",
             () => select(lite, [["auto", "Auto"], ["on", "On"], ["off", "Off"]], onLite, "Lite mode")),
         ]],
@@ -5042,46 +5267,6 @@
                   : h(Card, null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave, searching: Boolean(query) }))))))))))));
   }
 
-  const NEEDED = ["Scenes", "SceneMarkerList", "Tags", "Performers", "Studios", "TagLink", "PerformerSelect", "StudioSelect"];
-
-  const fullScreenMode = (settings) => settings.fullScreenStart ?? (settings.openFullScreen === true ? "full" : "normal");
-  const onPhone = () => Boolean(window.matchMedia?.("(pointer: coarse) and (max-width: 760px), (pointer: coarse) and (max-height: 500px)").matches);
-  const phoneFullScreen = (settings) => (settings.fullScreenPhone ?? "full") === "full" && onPhone();
-
-  function useFullScreen(start, onChange) {
-    const [full, setFull] = useState(false);
-    const toggle = useCallback(() => {
-      setFull(!full);
-      onChange(!full);
-    }, [full, onChange]);
-    useEffect(() => { if (start !== null) setFull(start); }, [start]);
-    useEffect(() => {
-      document.body.classList.toggle("sg-reel-full", full);
-      return () => document.body.classList.remove("sg-reel-full");
-    }, [full]);
-    return [full, toggle];
-  }
-
-  function useFitBelowNav(ref, full) {
-    useEffect(() => {
-      const el = ref.current;
-      if (!el) return undefined;
-      const fit = () => {
-        el.style.height = full ? "" : `${Math.max(240, window.innerHeight - el.getBoundingClientRect().top)}px`;
-      };
-      fit();
-      window.addEventListener("resize", fit);
-      return () => window.removeEventListener("resize", fit);
-    }, [ref, full]);
-  }
-
-  function autoScrollOf(settings) {
-    const seconds = Math.min(600, Math.max(1, Number(settings.reelAutoScrollInterval) || 10));
-    return { mode: settings.reelAutoScrollMode === "interval" ? "interval" : "loop", seconds };
-  }
-
-  const pairsToItems = (pairs) => (pairs || []).map(([id, name]) => ({ id: String(id), name }));
-
   const pickRandom = (list, count) => [...list].sort(() => Math.random() - 0.5).slice(0, count);
 
   function bestFirst(list, text, count) {
@@ -5122,80 +5307,6 @@
     return found;
   }
 
-
-  const SEEN_VERSION_KEY = "stashgifs-last-seen-version";
-  const versionAbove = (a, b) => {
-    const [pa, pb] = [a, b].map((version) => String(version).split(".").map((part) => Number.parseInt(part, 10) || 0));
-    const at = [0, 1, 2].find((index) => (pa[index] ?? 0) !== (pb[index] ?? 0));
-    return at !== undefined && (pa[at] ?? 0) > (pb[at] ?? 0);
-  };
-  const readSeenVersion = () => {
-    try { return localStorage.getItem(SEEN_VERSION_KEY); } catch { return null; }
-  };
-  const writeSeenVersion = (version) => {
-    try { localStorage.setItem(SEEN_VERSION_KEY, version); } catch { }
-  };
-
-  function useWhatsNew() {
-    const notes = WHATS_NEW;
-    const [seen, setSeen] = useState(readSeenVersion);
-    useEffect(() => {
-      if (notes && !seen) {
-        writeSeenVersion(notes.version);
-        setSeen(notes.version);
-      }
-    }, [notes, seen]);
-    const pending = Boolean(notes?.items.length && seen && versionAbove(notes.version, seen));
-    const markSeen = () => {
-      writeSeenVersion(notes.version);
-      setSeen(notes.version);
-    };
-    return { notes, pending, markSeen };
-  }
-
-  function WhatsNew({ whatsNew, update, onTour }) {
-    const { notes, pending, markSeen } = whatsNew;
-    const [open, setOpen] = useState(false);
-    const target = useRef(null);
-    if (!pending) return null;
-    const done = () => {
-      setOpen(false);
-      markSeen();
-    };
-    return h(React.Fragment, null,
-      h(Button, {
-        ref: target, variant: "secondary", className: "minimal sg-icon-button sg-whats-new-button", active: open,
-        onClick: () => (open ? done() : setOpen(true)), title: `What's new in StashGifs ${notes.version}`, "aria-label": "What's new", "aria-expanded": String(open),
-      }, h(Icon, { icon: Solid.faGift })),
-      h(Overlay, { target: target.current, show: open, placement: "bottom", rootClose: true, onHide: done },
-        (props) => h(Popover, { ...props, id: "sg-whats-new", className: "sg-whats-new sg-glass" },
-          h(Popover.Content, null,
-            h("div", { className: "sg-whats-new-title" }, "What's new in ", h("strong", null, notes.version)),
-            h("ul", null, notes.items.map((item) => h("li", { key: item }, withStashNetLinks(item)))),
-            update && h("p", { className: "sg-whats-new-update" }, "StashGifs ", h("strong", null, update), " is out too: ",
-              h(Link, { to: STASH_PLUGINS_PATH, onClick: done }, "update it in Settings → Plugins"), "."),
-            h("div", { className: "sg-whats-new-foot" },
-              h("a", { href: releaseUrl(notes.version), target: "_blank", rel: "noopener noreferrer" }, "All release notes"),
-              h("span", { className: "sg-whats-new-actions" },
-                h(Button, { variant: "link", size: "sm", onClick: () => { done(); onTour(); } }, "Take the tour"),
-                h(Button, { variant: "primary", size: "sm", onClick: done }, "Got it")))))));
-  }
-
-  const SOURCE_VERSION = gql(`query StashGifsSourceVersion {
-    installedPackages(type: Plugin) { package_id source_package { version } }
-  }`);
-
-  function useUpdate(client, running) {
-    const [latest, setLatest] = useState(null);
-    useEffect(() => {
-      let live = true;
-      client.query({ query: SOURCE_VERSION, fetchPolicy: "network-only" })
-        .then(({ data }) => live && setLatest((data?.installedPackages || []).find((p) => p.package_id === "stashgifs")?.source_package?.version || null))
-        .catch(() => {});
-      return () => { live = false; };
-    }, [client]);
-    return running && latest && versionAbove(latest, running) ? latest : null;
-  }
 
   function useMarkerTitles(client, text, on) {
     const [found, setFound] = useState({ text: null, titles: [] });
@@ -5273,6 +5384,34 @@
     ? ["Search ", h("b", { key: "b", className: "sg-ml-text" }, "anything")]
     : ["Try “", h("b", { key: "b" }, value), "”"]);
 
+  const STAYS_OPEN = new Set(["tag", "performer", "studio", "marker", "favorites"]);
+
+  function useSearch({ inputRef, visual, saved, pictureOnly, selected, markerTitles, onPick }) {
+    const client = useApolloClient();
+    const [text, setText] = useState("");
+    const [open, setOpen] = useState(false);
+    const [highlight, setHighlight] = useState(0);
+    const found = useSuggestions(client, text);
+    const titles = useMarkerTitles(client, text, markerTitles);
+    const q = text.trim();
+    const sections = searchSections({ q, found, titles, saved, visual, lookups: !(visual && pictureOnly), selected });
+    const options = sections.flatMap(([, list]) => list);
+    const idea = useSearchIdeas(found, !text && !open, visual);
+    useEffect(() => setHighlight(0), [q, options.length]);
+    const close = () => {
+      setText("");
+      setOpen(false);
+      inputRef.current?.blur();
+    };
+    const pick = (option) => {
+      if (!option) return;
+      onPick(option);
+      if (!STAYS_OPEN.has(option.kind)) close();
+    };
+    const nothing = Boolean(q) && found.text === q && options.every((option) => option.kind === "find");
+    return { text, setText, open, setOpen, highlight, setHighlight, sections, options, idea, pick, close, nothing };
+  }
+
   function SearchIdea({ idea }) {
     if (idea.now === null) return h("span", { className: "sg-search-idea", "aria-hidden": "true" }, "Search");
     return h("span", { className: "sg-search-idea", "aria-hidden": "true" },
@@ -5289,35 +5428,12 @@
   }
 
   function SearchBox({ inputRef, feed, visual, saved, pictureOnly, selected, markerTitles, onPick, after, quiet }) {
-    const client = useApolloClient();
-    const [text, setText] = useState("");
-    const [open, setOpen] = useState(false);
-    const [highlight, setHighlight] = useState(0);
-    const found = useSuggestions(client, text);
-    const titles = useMarkerTitles(client, text, markerTitles);
-    const q = text.trim();
-    const sections = searchSections({ q, found, titles, saved, visual, lookups: !(visual && pictureOnly), selected });
-    const options = sections.flatMap(([, list]) => list);
-    const idea = useSearchIdeas(found, !text && !open, visual);
-    useEffect(() => setHighlight(0), [q, options.length]);
-
-    const pick = (option) => {
-      if (!option) return;
-      onPick(option);
-      if (["tag", "performer", "studio", "marker", "favorites"].includes(option.kind)) return;
-      setText("");
-      setOpen(false);
-      inputRef.current?.blur();
-    };
+    const { text, setText, open, setOpen, highlight, setHighlight, sections, options, idea, pick, close, nothing } = useSearch({ inputRef, visual, saved, pictureOnly, selected, markerTitles, onPick });
     const keys = {
       ArrowDown: () => setHighlight((index) => Math.min(options.length - 1, index + 1)),
       ArrowUp: () => setHighlight((index) => Math.max(0, index - 1)),
       Enter: () => pick(options[highlight]),
-      Escape: () => {
-        setText("");
-        setOpen(false);
-        inputRef.current?.blur();
-      },
+      Escape: close,
     };
     const onKeyDown = (event) => {
       if (!Object.hasOwn(keys, event.key)) return;
@@ -5327,7 +5443,6 @@
 
     let index = -1;
     const listId = "sg-search-list";
-    const nothing = q && found.text === q && options.every((option) => option.kind === "find");
     const showMenu = open && (options.length > 0 || nothing);
     return h("div", { className: `sg-search sg-pill${text ? " sg-has-text" : ""}${feed ? " sg-has-feed" : ""}` },
       h(Icon, { icon: Solid.faMagnifyingGlass, className: "sg-search-icon" }),
@@ -5370,12 +5485,6 @@
       after);
   }
 
-
-  function startModeOf(settings) {
-    if (phoneFullScreen(settings)) return "full";
-    return settings.openReset === 1 ? fullScreenMode(settings) : "normal";
-  }
-  const startsFull = (mode, settings) => (mode === "remember" ? settings.fullScreenLast !== false : mode === "full");
 
   function PanelActions({ sound, full, onFull, autoScroll, onAuto, update, whatsNew, showSettings, onSettings, onTour }) {
     const settingsClass = update && !whatsNew.pending ? "minimal sg-icon-button sg-settings-button sg-has-update" : "minimal sg-icon-button sg-settings-button";
@@ -5430,10 +5539,371 @@
       h(SaveSearch, { naming, onNaming, onSave }));
   }
 
+  function WhatsNew({ whatsNew, update, onTour }) {
+    const { notes, pending, markSeen } = whatsNew;
+    const [open, setOpen] = useState(false);
+    const target = useRef(null);
+    if (!pending) return null;
+    const done = () => {
+      setOpen(false);
+      markSeen();
+    };
+    return h(React.Fragment, null,
+      h(Button, {
+        ref: target, variant: "secondary", className: "minimal sg-icon-button sg-whats-new-button", active: open,
+        onClick: () => (open ? done() : setOpen(true)), title: `What's new in StashGifs ${notes.version}`, "aria-label": "What's new", "aria-expanded": String(open),
+      }, h(Icon, { icon: Solid.faGift })),
+      h(Overlay, { target: target.current, show: open, placement: "bottom", rootClose: true, onHide: done },
+        (props) => h(Popover, { ...props, id: "sg-whats-new", className: "sg-whats-new sg-glass" },
+          h(Popover.Content, null,
+            h("div", { className: "sg-whats-new-title" }, "What's new in ", h("strong", null, notes.version)),
+            h("ul", null, notes.items.map((item) => h("li", { key: item }, withStashNetLinks(item)))),
+            update && h("p", { className: "sg-whats-new-update" }, "StashGifs ", h("strong", null, update), " is out too: ",
+              h(Link, { to: STASH_PLUGINS_PATH, onClick: done }, "update it in Settings → Plugins"), "."),
+            h("div", { className: "sg-whats-new-foot" },
+              h("a", { href: releaseUrl(notes.version), target: "_blank", rel: "noopener noreferrer" }, "All release notes"),
+              h("span", { className: "sg-whats-new-actions" },
+                h(Button, { variant: "link", size: "sm", onClick: () => { done(); onTour(); } }, "Take the tour"),
+                h(Button, { variant: "primary", size: "sm", onClick: done }, "Got it")))))));
+  }
+
+  function DesktopPage({ root, full, toggleFull, barReady, barHidden, tabs, feedSettings, savedFilters, feedKey, openFeed, pickFeed, specialFeed,
+    searchInput, visual, savedOptions, pictureOnly, selected, markerTitles, pickSearch, drift, steer, setSteer,
+    sound, autoScroll, toggleAuto, update, whatsNew, showSettings, openSettings, startTour, chips, naming, setNaming, saveSearch, feedView, overlays }) {
+    return h("div", { className: full ? "sg-reel sg-reel--full" : "sg-reel", ref: root },
+      h("div", { className: barHidden ? "sg-reel-bar sg-bar-hidden" : "sg-reel-bar" },
+        barReady && h("div", { className: "sg-panel sg-panel-in" },
+        h("div", { className: "sg-panel-row" },
+        h(FeedTabs, { tabs, settings: feedSettings, savedFilters, feedKey, onOpen: openFeed, onPick: pickFeed }),
+        h(SearchBox, { inputRef: searchInput, feed: specialFeed, visual, saved: savedOptions, pictureOnly, selected, markerTitles, onPick: pickSearch,
+          quiet: Boolean(drift), after: h(DriftChip, { drift, steer, onSteer: setSteer }) }),
+        h(PanelActions, {
+          sound, full, onFull: toggleFull, autoScroll, onAuto: toggleAuto, update, whatsNew, showSettings,
+          onSettings: openSettings, onTour: startTour,
+        })),
+        chips.length > 0 && h(FilterChips, { chips, naming, onNaming: setNaming, onSave: saveSearch }))),
+      feedView,
+      overlays);
+  }
+
+  function useKeyboardInset(on) {
+    const [inset, setInset] = useState(0);
+    useEffect(() => {
+      const view = window.visualViewport;
+      if (!on || !view) return undefined;
+      const fit = () => setInset(Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop)));
+      fit();
+      view.addEventListener("resize", fit);
+      view.addEventListener("scroll", fit);
+      return () => {
+        view.removeEventListener("resize", fit);
+        view.removeEventListener("scroll", fit);
+        setInset(0);
+      };
+    }, [on]);
+    return inset;
+  }
+
+  function SearchOption({ option, onPick }) {
+    const performer = option.kind === "performer";
+    return h("button", { type: "button", className: `sg-m-option${option.on ? " sg-on" : ""}${performer ? " sg-m-option-face" : ""}`, onClick: () => onPick(option), "aria-pressed": String(Boolean(option.on)) },
+      option.image
+        ? h("img", { className: performer ? "sg-m-option-image sg-performer-photo" : "sg-m-option-image", src: option.image, alt: "" })
+        : h("span", { className: "sg-m-option-icon" }, h(Icon, { icon: option.icon })),
+      h("span", { className: option.kind === "find" ? "sg-m-option-name sg-ml-text" : "sg-m-option-name" }, option.label),
+      option.on && h(Icon, { icon: Solid.faCheck, className: "sg-m-option-check" }));
+  }
+
+  function MobileChips({ chips, naming, setNaming, saveSearch }) {
+    if (chips.length === 0) return null;
+    return h("div", { className: "sg-m-chips" },
+      chips.map(({ item, kind, remove }) => h("span", { key: `${kind}:${item.id}`, className: "sg-m-chip" },
+        kind === "marker" && h(Icon, { icon: Solid.faPlay }), item.name,
+        h("button", { type: "button", className: "sg-m-chip-remove", onClick: remove, "aria-label": `Remove ${item.name}` }, h(Icon, { icon: Solid.faXmark })))),
+      naming
+        ? h("input", {
+          type: "text", className: "sg-m-save-name", placeholder: "Name this search", autoFocus: true, "aria-label": "Name this search", enterKeyHint: "done",
+          onKeyDown: (event) => { if (event.key === "Enter") saveSearch(event.currentTarget.value); },
+          onBlur: (event) => (event.currentTarget.value.trim() ? saveSearch(event.currentTarget.value) : setNaming(false)),
+        })
+        : h("button", { type: "button", className: "sg-m-chip sg-m-chip-save", onClick: () => setNaming(true) }, h(Icon, { icon: Solid.faBookmark }), "Save"));
+  }
+
+  function MobileSearch({ open, onClose, inputRef, visual, saved, pictureOnly, selected, markerTitles, onPick, chips, naming, setNaming, saveSearch }) {
+    const leave = (option) => {
+      onPick(option);
+      if (!STAYS_OPEN.has(option.kind)) onClose();
+    };
+    const { text, setText, sections, pick, nothing } = useSearch({ inputRef, visual, saved, pictureOnly, selected, markerTitles, onPick: leave });
+    const inset = useKeyboardInset(open);
+    useEffect(() => {
+      if (!open) {
+        setText("");
+        return undefined;
+      }
+      const timer = setTimeout(() => inputRef.current?.focus(), 50);
+      return () => clearTimeout(timer);
+    }, [open]);
+    return h(MobileSheet, { open, onClose, label: "Search", className: "sg-m-search-sheet", style: { bottom: inset } },
+      h("div", { className: "sg-m-results" }, h("div", { className: "sg-m-results-list" },
+        sections.map(([title, list]) => h("div", { key: title, className: "sg-m-section" },
+          h("div", { className: "sg-m-heading" }, title),
+          h("div", { className: "sg-m-options" }, list.map((option) => h(SearchOption, { key: `${option.kind}:${option.item?.id ?? option.key ?? option.text}`, option, onPick: pick }))))),
+        nothing && h("p", { className: "sg-m-muted" }, "Didn't find what you were looking for? ",
+          h("a", { href: NEW_ISSUE_URL, target: "_blank", rel: "noopener noreferrer" }, "Request it")))),
+      h(MobileChips, { chips, naming, setNaming, saveSearch }),
+      h("form", { className: "sg-m-search-row", role: "search", onSubmit: (event) => { event.preventDefault(); pick(sections[0]?.[1][0]); } },
+        h("label", { className: "sg-m-search-field" },
+          h(Icon, { icon: Solid.faMagnifyingGlass }),
+          h("input", {
+            ref: inputRef, type: "search", value: text, enterKeyHint: "search", autoComplete: "off", placeholder: visual ? "Search anything" : "Search tags, people, studios",
+            "aria-label": "Search", onChange: (event) => setText(event.target.value),
+          })),
+        h(Button, { variant: "link", className: "sg-m-done", onClick: onClose }, "Done")));
+  }
+
+  const SHEET_CLOSE_PX = 80;
+
+  function MobileSheet({ open, onClose, label, className = "", style, children }) {
+    const drag = useRef(null);
+    const [pull, setPull] = useState(0);
+    useEffect(() => {
+      if (!open) return undefined;
+      setPull(0);
+      const escape = (event) => { if (event.key === "Escape") onClose(); };
+      document.addEventListener("keydown", escape);
+      return () => document.removeEventListener("keydown", escape);
+    }, [open, onClose]);
+    if (!open) return null;
+    const grip = {
+      onPointerDown: (event) => {
+        drag.current = event.clientY;
+        event.currentTarget.setPointerCapture(event.pointerId);
+      },
+      onPointerMove: (event) => { if (drag.current !== null) setPull(Math.max(0, event.clientY - drag.current)); },
+      onPointerUp: () => {
+        drag.current = null;
+        if (pull > SHEET_CLOSE_PX) onClose();
+        else setPull(0);
+      },
+    };
+    const sheet = h("div", { className: "sg-m-layer", style },
+      h("button", { type: "button", className: "sg-m-scrim", "aria-label": "Close", onClick: onClose }),
+      h("div", { className: `sg-m-sheet sg-glass ${className}`, role: "dialog", "aria-modal": "true", "aria-label": label, style: pull ? { transform: `translateY(${pull}px)` } : undefined },
+        h("div", { className: "sg-m-grip", "aria-hidden": "true", ...grip }),
+        h("div", { className: "sg-m-sheet-body" }, children)));
+    return api.ReactDOM?.createPortal ? api.ReactDOM.createPortal(sheet, document.body) : sheet;
+  }
+
+  function FeedItem({ name, on, onClick, onRemove }) {
+    const item = h("button", { type: "button", role: "menuitemradio", "aria-checked": String(Boolean(on)), className: `sg-m-feed-item${on ? " sg-on" : ""}`, onClick },
+      h("span", { className: "sg-m-feed-item-name" }, name), on && h(Icon, { icon: Solid.faCheck, className: "sg-m-feed-check" }));
+    if (!onRemove) return item;
+    return h("div", { className: "sg-m-feed-row" }, item,
+      h("button", { type: "button", className: "sg-m-icon", "aria-label": `Close ${name}`, onClick: onRemove }, h(Icon, { icon: Solid.faXmark })));
+  }
+
+  function FeedSlots({ tabs, feedSettings, savedFilters, pickFeed }) {
+    const groups = feedGroups(feedSettings, savedFilters);
+    return h("div", { className: "sg-m-slots" }, Array.from({ length: EXTRA_FEEDS }, (_, index) => {
+      const tab = tabs.find((candidate) => candidate.slot === index);
+      return h(Form.Control, {
+        key: index, as: "select", className: "sg-m-slot", value: tab?.key ?? "", "aria-label": `Feed ${index + 1}`,
+        onChange: (event) => pickFeed(index, event.target.value),
+      },
+      h("option", { value: "" }, "None"),
+      groups.map(([title, list]) => h("optgroup", { key: title, label: title }, list.map(([key, name]) => h("option", { key, value: key }, name)))));
+    }));
+  }
+
+  function MobileFeedPicker({ open, onOpen, onClose, tabs, feedKey, specialFeed, feedSettings, savedFilters, openFeed, pickFeed, savedOptions, pickSearch }) {
+    const [changing, setChanging] = useState(false);
+    useEffect(() => { if (!open) setChanging(false); }, [open]);
+    const shown = specialFeed?.open ? specialFeed.label : tabs.find((tab) => tab.key === feedKey)?.name ?? "Feed";
+    const go = (key) => {
+      onClose();
+      openFeed(key);
+    };
+    const mine = tabs.filter((tab) => tab.slot !== undefined);
+    const fixed = tabs.filter((tab) => tab.slot === undefined);
+    const saved = savedOptions.filter((option) => !tabs.some((tab) => tab.key === option.key));
+    return h(React.Fragment, null,
+      h("button", { type: "button", className: `sg-m-feed-button${specialFeed?.ml && specialFeed.open ? " sg-ml-text" : ""}`, "aria-haspopup": "menu", "aria-expanded": String(open), onClick: open ? onClose : onOpen },
+        h("span", { className: "sg-m-feed-name" }, shown), h(Icon, { icon: open ? Solid.faChevronUp : Solid.faChevronDown })),
+      open && h("button", { type: "button", className: "sg-m-scrim sg-m-scrim-feeds", "aria-label": "Close", onClick: onClose }),
+      open && h("div", { className: "sg-m-feeds sg-glass", role: "menu", "aria-label": "Feeds" },
+        specialFeed && h(FeedItem, { name: specialFeed.label, on: specialFeed.open, onClick: () => { onClose(); specialFeed.onShow(); }, onRemove: specialFeed.onClose }),
+        mine.length > 0 && h("div", { className: "sg-m-heading" }, "Your feeds"),
+        mine.map((tab) => h(FeedItem, { key: tab.key, name: tab.name, on: tab.key === feedKey, onClick: () => go(tab.key) })),
+        h("div", { className: "sg-m-divider", role: "separator" }),
+        fixed.map((tab) => h(FeedItem, { key: tab.key, name: tab.name, on: tab.key === feedKey, onClick: () => go(tab.key) })),
+        saved.length > 0 && h(React.Fragment, null,
+          h("div", { className: "sg-m-divider", role: "separator" }),
+          h("div", { className: "sg-m-heading" }, "Saved"),
+          saved.map((option) => h(FeedItem, { key: option.key, name: option.name, onClick: () => { onClose(); pickSearch({ kind: "saved", key: option.key }); } }))),
+        h("div", { className: "sg-m-divider", role: "separator" }),
+        changing ? h(FeedSlots, { tabs, feedSettings, savedFilters, pickFeed })
+          : h("button", { type: "button", className: "sg-m-feed-item sg-m-muted", onClick: () => setChanging(true) }, h(Icon, { icon: Solid.faPen }), " Change your feeds")));
+  }
+
+  function MobileBar({ chips, visual, drift, steer, setSteer, sound, attention, onSearch, onControls }) {
+    const label = chips.length ? chips.map((chip) => chip.item.name).join(", ") : null;
+    return h("div", { className: "sg-m-bar" },
+      h("button", { type: "button", className: `sg-m-search${label ? " sg-on" : ""}`, onClick: onSearch, "aria-label": label ? `Search, filtered by ${label}` : "Search" },
+        h(Icon, { icon: Solid.faMagnifyingGlass }),
+        h("span", { className: "sg-m-search-text" }, label ?? (visual ? "Search anything" : "Search"))),
+      h(DriftChip, { drift, steer, onSteer: setSteer }),
+      h("span", { className: "sg-volume sg-m-sound" }, h("button", {
+        type: "button", className: "sg-m-icon", onClick: sound.toggleMute, "aria-label": "Sound", "aria-pressed": String(!sound.muted),
+      }, h(Icon, { icon: sound.muted ? Solid.faVolumeXmark : Solid.faVolumeHigh }))),
+      h("button", { type: "button", className: `sg-m-icon sg-m-controls-button${attention ? " sg-has-update" : ""}`, onClick: onControls, "aria-label": "Controls and settings" },
+        h(Icon, { icon: Solid.faSliders })));
+  }
+
+  function MobileSwitch({ id, label, hint, checked, onChange }) {
+    return h("div", { className: "sg-m-row sg-m-switch" },
+      h("label", { className: "sg-m-row-text", htmlFor: id }, label, hint && h("small", null, hint)),
+      h(Form.Check, { type: "switch", id, checked, onChange, label: "", "aria-label": label }));
+  }
+
+  function MobileWhatsNew({ whatsNew, update, onClose }) {
+    const { notes, pending, markSeen } = whatsNew;
+    if (!pending && !update) return null;
+    return h("div", { className: "sg-m-section sg-m-news" },
+      pending && h("div", { className: "sg-m-heading" }, "What's new in ", notes.version),
+      pending && h("ul", null, notes.items.map((item) => h("li", { key: item }, withStashNetLinks(item)))),
+      update && h("p", null, "StashGifs ", h("strong", null, update), " is out: ", h(Link, { to: STASH_PLUGINS_PATH, onClick: onClose }, "update it in Settings → Plugins"), "."),
+      pending && h(Button, { variant: "primary", size: "sm", onClick: markSeen }, "Got it"));
+  }
+
+  function MobileControls({ open, onClose, autoScroll, toggleAuto, every, hd, toggleHd, full, toggleFull, update, whatsNew, openSettings, startTour }) {
+    const autoHint = every.mode === "loop" ? "Next post after each one plays" : `Next post every ${every.seconds} s`;
+    return h(MobileSheet, { open, onClose, label: "Controls", className: "sg-m-controls" },
+      h(MobileSwitch, { id: "sg-m-auto", label: "Auto-scroll", hint: autoHint, checked: autoScroll, onChange: toggleAuto }),
+      h(MobileSwitch, { id: "sg-m-hd", label: "HD", hint: "Full quality, uses more data", checked: hd, onChange: toggleHd }),
+      h(MobileSwitch, { id: "sg-m-full", label: "Full screen", hint: "Hide Stash's menu", checked: full, onChange: toggleFull }),
+      h(MobileWhatsNew, { whatsNew, update, onClose }),
+      h("button", { type: "button", className: "sg-m-row", onClick: openSettings },
+        h(Icon, { icon: Solid.faGear, className: "sg-m-row-icon" }), h("span", { className: "sg-m-row-text" }, "Settings"), h(Icon, { icon: Solid.faChevronRight, className: "sg-m-row-go" })),
+      h("button", { type: "button", className: "sg-m-row", onClick: startTour },
+        h(Icon, { icon: Solid.faCircleQuestion, className: "sg-m-row-icon" }), h("span", { className: "sg-m-row-text" }, "Take the tour"), h(Icon, { icon: Solid.faChevronRight, className: "sg-m-row-go" })));
+  }
+
+  function MobilePage(page) {
+    const { root, full, toggleFull, barReady, feedSettings, specialFeed, searchInput, savedOptions, pickSearch, chips,
+      autoScroll, toggleAuto, hd, toggleHd, update, whatsNew, showSettings, openSettings, startTour, feedView, overlays } = page;
+    const [sheet, setSheet] = useState(null);
+    const close = useCallback(() => setSheet(null), []);
+    useEffect(() => { if (showSettings) setSheet(null); }, [showSettings]);
+    return h("div", { className: `sg-reel sg-m${full ? " sg-reel--full" : ""}`, ref: root },
+      feedView,
+      barReady && h(MobileFeedPicker, { ...page, open: sheet === "feeds", onOpen: () => setSheet("feeds"), onClose: close }),
+      barReady && h(MobileBar, {
+        ...page, attention: Boolean(update) || whatsNew.pending, onSearch: () => setSheet("search"), onControls: () => setSheet("controls"),
+      }),
+      h(MobileSearch, { ...page, open: sheet === "search", onClose: close, inputRef: searchInput, saved: savedOptions, onPick: pickSearch, chips, specialFeed }),
+      h(MobileControls, {
+        open: sheet === "controls", onClose: close, autoScroll, toggleAuto, every: autoScrollOf(feedSettings), hd, toggleHd, full, toggleFull, update, whatsNew,
+        openSettings: () => { close(); openSettings(); }, startTour: () => { close(); startTour(); },
+      }),
+      overlays);
+  }
+
+  const NEEDED = ["Scenes", "SceneMarkerList", "Tags", "Performers", "Studios", "TagLink", "PerformerSelect", "StudioSelect"];
+
+  const fullScreenMode = (settings) => settings.fullScreenStart ?? (settings.openFullScreen === true ? "full" : "normal");
+  const phoneFullScreen = (settings, phone) => (settings.fullScreenPhone ?? "full") === "full" && phone;
+
+  function useFullScreen(start, onChange) {
+    const [full, setFull] = useState(false);
+    const toggle = useCallback(() => {
+      setFull(!full);
+      onChange(!full);
+    }, [full, onChange]);
+    useEffect(() => { if (start !== null) setFull(start); }, [start]);
+    useEffect(() => {
+      document.body.classList.toggle("sg-reel-full", full);
+      return () => document.body.classList.remove("sg-reel-full");
+    }, [full]);
+    return [full, toggle];
+  }
+
+  function useFitBelowNav(ref, full) {
+    useEffect(() => {
+      const el = ref.current;
+      if (!el) return undefined;
+      const fit = () => {
+        el.style.height = full ? "" : `${Math.max(240, window.innerHeight - el.getBoundingClientRect().top)}px`;
+      };
+      fit();
+      window.addEventListener("resize", fit);
+      return () => window.removeEventListener("resize", fit);
+    }, [ref, full]);
+  }
+
+  function autoScrollOf(settings) {
+    const seconds = Math.min(600, Math.max(1, Number(settings.reelAutoScrollInterval) || 10));
+    return { mode: settings.reelAutoScrollMode === "interval" ? "interval" : "loop", seconds };
+  }
+
+  const pairsToItems = (pairs) => (pairs || []).map(([id, name]) => ({ id: String(id), name }));
+
+  const SEEN_VERSION_KEY = "stashgifs-last-seen-version";
+  const versionAbove = (a, b) => {
+    const [pa, pb] = [a, b].map((version) => String(version).split(".").map((part) => Number.parseInt(part, 10) || 0));
+    const at = [0, 1, 2].find((index) => (pa[index] ?? 0) !== (pb[index] ?? 0));
+    return at !== undefined && (pa[at] ?? 0) > (pb[at] ?? 0);
+  };
+  const readSeenVersion = () => {
+    try { return localStorage.getItem(SEEN_VERSION_KEY); } catch { return null; }
+  };
+  const writeSeenVersion = (version) => {
+    try { localStorage.setItem(SEEN_VERSION_KEY, version); } catch { }
+  };
+
+  function useWhatsNew() {
+    const notes = WHATS_NEW;
+    const [seen, setSeen] = useState(readSeenVersion);
+    useEffect(() => {
+      if (notes && !seen) {
+        writeSeenVersion(notes.version);
+        setSeen(notes.version);
+      }
+    }, [notes, seen]);
+    const pending = Boolean(notes?.items.length && seen && versionAbove(notes.version, seen));
+    const markSeen = () => {
+      writeSeenVersion(notes.version);
+      setSeen(notes.version);
+    };
+    return { notes, pending, markSeen };
+  }
+
+  const SOURCE_VERSION = gql(`query StashGifsSourceVersion {
+    installedPackages(type: Plugin) { package_id source_package { version } }
+  }`);
+
+  function useUpdate(client, running) {
+    const [latest, setLatest] = useState(null);
+    useEffect(() => {
+      let live = true;
+      client.query({ query: SOURCE_VERSION, fetchPolicy: "network-only" })
+        .then(({ data }) => live && setLatest((data?.installedPackages || []).find((p) => p.package_id === "stashgifs")?.source_package?.version || null))
+        .catch(() => {});
+      return () => { live = false; };
+    }, [client]);
+    return running && latest && versionAbove(latest, running) ? latest : null;
+  }
+
+  function startModeOf(settings, phone) {
+    if (phoneFullScreen(settings, phone)) return "full";
+    return settings.openReset === 1 ? fullScreenMode(settings) : "normal";
+  }
+  const startsFull = (mode, settings) => (mode === "remember" ? settings.fullScreenLast !== false : mode === "full");
+
   const specialLabel = (special) => (special.kind === "filter" ? special.name : special.text);
   const markerChips = (name, remove) => (name ? [{ item: { id: name, name }, kind: "marker", remove }] : []);
 
-  function StashGifsPage() {
+  function useGifsPage({ layoutChoice, onLayout, phone }) {
     const toast = api.hooks.useToast();
     const loadable = api.loadableComponents;
     const loadingComponents = api.hooks.useLoadComponents(NEEDED.map((name) => loadable[name]).filter(Boolean));
@@ -5494,7 +5964,7 @@
       if (kept.feed) kept.feed.at = left;
     }, []);
     const autoScrollSetting = useMemo(() => (autoScroll ? autoScrollOf(feedSettings) : null), [autoScroll, feedSettings]);
-    const startMode = startModeOf(settings);
+    const startMode = startModeOf(settings, phone);
     useEffect(() => { if (settingsLoaded && settings.openReset !== 1) saveSettings({ fullScreenStart: "normal", openReset: 1 }); }, [settingsLoaded]);
     const rememberFull = useCallback((next) => { if (startMode === "remember") saveSettings({ fullScreenLast: next }); }, [startMode, saveSettings]);
     const [full, toggleFull] = useFullScreen(settingsLoaded ? startsFull(startMode, settings) : null, rememberFull);
@@ -5523,7 +5993,7 @@
     const caps = stashNet;
     const faces = useMemo(() => facesOf(settings, caps), [settings, caps]);
     const { sfw } = useStashPrefs();
-    const tour = useMemo(() => tourSteps({ search: Boolean(caps?.search), faces: Boolean(faces), sfw, display }), [caps, faces, sfw, display]);
+    const tour = useMemo(() => tourSteps({ search: Boolean(caps?.search), faces: Boolean(faces), sfw, display, phone }), [caps, faces, sfw, display, phone]);
     const tourSection = tour[tourStep ?? -1]?.section ?? null;
     const showSettings = settingsOpen || Boolean(tourSection);
     const moveTour = useCallback((next) => {
@@ -5776,36 +6246,39 @@
       document.documentElement.classList.add("sg-lite");
       return () => document.documentElement.classList.remove("sg-lite");
     }, [lite]);
-    const barClass = barHidden && !showSettings && tourStep === null ? "sg-reel-bar sg-bar-hidden" : "sg-reel-bar";
-    return h(StashNetMissing.Provider, { value: stashNetMissing(stashNet) }, h("div", { className: full ? "sg-reel sg-reel--full" : "sg-reel", ref: root },
-      h("div", { className: barClass },
-        barReady && h("div", { className: "sg-panel sg-panel-in" },
-        h("div", { className: "sg-panel-row" },
-        h(FeedTabs, {
-          tabs, settings: feedSettings, savedFilters, feedKey: shownSpecial ? null : feed?.key, onOpen: openFeed, onPick: pickFeed,
-        }),
-        h(SearchBox, { inputRef: searchInput, feed: specialFeed, visual: Boolean(caps?.search), saved: savedOptions, pictureOnly: settings.searchPictureOnly === true, selected, markerTitles: settings.searchMarkersByName === true, onPick: pickSearch,
-          quiet: Boolean(drift), after: h(DriftChip, { drift, steer, onSteer: setSteer }) }),
-        h(PanelActions, {
-          sound, full, onFull: toggleFull, autoScroll, onAuto: toggleAuto, update, whatsNew, showSettings,
-          onSettings: () => setSettingsOpen(true), onTour: () => setTourStep(0),
-        })),
-        chips.length > 0 && h(FilterChips, { chips, naming, onNaming: setNaming, onSave: saveSearch }))),
-      ready ? h(MemoFeed, {
-        feed, tags, performers, studios, markerName, seed, hd, sound, settings: feedSettings, display, excluded,
-        autoScroll: autoScrollSetting,
-        canSimilar: Boolean(caps?.similar), canRead: Boolean(caps?.studio || caps?.text), onFilter, held: showSettings || interacting, faces,
-        steer, onDrift,
-      })
-        : h("div", { className: "sg-reel-note" }, LoadingIndicator && h(LoadingIndicator)),
+    const feedView = ready ? h(MemoFeed, {
+      feed, tags, performers, studios, markerName, seed, hd, sound, settings: feedSettings, display, excluded,
+      autoScroll: autoScrollSetting,
+      canSimilar: Boolean(caps?.similar), canRead: Boolean(caps?.studio || caps?.text), onFilter, held: showSettings || interacting, faces,
+      steer, onDrift,
+    })
+      : h("div", { className: "sg-reel-note" }, LoadingIndicator && h(LoadingIndicator));
+    const overlays = h(React.Fragment, null,
       barReady && tourStep !== null && h(Tour, { steps: tour, index: tourStep, onIndex: moveTour }),
       showSettings && h(SettingsDialog, {
-        settings, onSave: saveSettings, hd, lite, onLite: changeLite, uiScale, onUiScale: changeUiScale, section: tourSection,
+        settings, onSave: saveSettings, hd, lite, onLite: changeLite, uiScale, onUiScale: changeUiScale, layout: layoutChoice, onLayout, section: tourSection,
         onSection: (name) => setTourStep(tour.findIndex((step) => step.section === name)),
         onClose: () => (tourSection ? moveTour(null) : setSettingsOpen(false)),
         onTour: () => { setSettingsOpen(false); setTourStep(0); }, onHd: changeHd, stashNet, update,
-      })));
+      }));
+    return {
+      stashNet, root, full, toggleFull, barReady, barHidden: barHidden && !showSettings && tourStep === null,
+      tabs, feedSettings, savedFilters, feedKey: shownSpecial ? null : feed?.key, openFeed, pickFeed, specialFeed,
+      searchInput, visual: Boolean(caps?.search), savedOptions, pictureOnly: settings.searchPictureOnly === true, selected,
+      markerTitles: settings.searchMarkersByName === true, pickSearch, drift, steer, setSteer,
+      sound, autoScroll, toggleAuto, hd, toggleHd, update, whatsNew, showSettings,
+      openSettings: () => setSettingsOpen(true), startTour: () => setTourStep(0),
+      chips, naming, setNaming, saveSearch, feedView, overlays,
+    };
   }
+
+  function StashGifsPage() {
+    const { layout, layoutChoice, onLayout } = useLayout();
+    const page = useGifsPage({ layoutChoice, onLayout, phone: layout === "phone" });
+    return h(LayoutMode.Provider, { value: layout }, h(StashNetMissing.Provider, { value: stashNetMissing(page.stashNet) },
+      h(layout === "phone" ? MobilePage : DesktopPage, page)));
+  }
+
 
   const useFindSavedFilters = api.utils?.StashService?.useFindSavedFilters ?? (() => ({ data: { findSavedFilters: [] } }));
   function useSavedFilters() {

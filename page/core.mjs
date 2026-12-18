@@ -2,7 +2,7 @@
   if (!api) return;
   const React = api.React;
   const h = React.createElement;
-  const { useState, useEffect, useRef, useCallback, useMemo } = React;
+  const { useState, useEffect, useRef, useCallback, useMemo, useContext } = React;
   const { Link, useLocation } = api.libraries.ReactRouterDOM;
   const { Button, Nav, Badge, Overlay, Popover, Modal, Form, Card, Collapse } = api.libraries.Bootstrap;
   const { gql, useApolloClient } = api.libraries.Apollo;
@@ -484,6 +484,31 @@
 
   const LITE_KEY = "stashgifs-page-lite";
   const liteChoice = () => ["on", "off"].find((choice) => choice === localStorage.getItem(LITE_KEY)) ?? "auto";
+  const LAYOUT_KEY = "stashgifs-page-layout";
+  const PHONE_QUERY = "(pointer: coarse) and (max-width: 760px), (pointer: coarse) and (max-height: 500px)";
+  const layoutChoice = () => ["phone", "desktop"].find((choice) => choice === localStorage.getItem(LAYOUT_KEY)) ?? "auto";
+  const LayoutMode = React.createContext("desktop");
+  const onPhone = () => Boolean(window.matchMedia?.(PHONE_QUERY).matches);
+
+  function useLayout() {
+    const [choice, setChoice] = useState(layoutChoice);
+    const [touch, setTouch] = useState(onPhone);
+    useEffect(() => {
+      const query = window.matchMedia?.(PHONE_QUERY);
+      if (!query) return undefined;
+      const changed = () => setTouch(query.matches);
+      query.addEventListener("change", changed);
+      return () => query.removeEventListener("change", changed);
+    }, []);
+    const change = useCallback((next) => {
+      if (next === "auto") localStorage.removeItem(LAYOUT_KEY);
+      else localStorage.setItem(LAYOUT_KEY, next);
+      setChoice(next);
+    }, []);
+    const auto = touch ? "phone" : "desktop";
+    return { layout: choice === "auto" ? auto : choice, layoutChoice: choice, onLayout: change };
+  }
+
   function isLiteDevice() {
     const choice = liteChoice();
     return choice === "on" || (choice === "auto" && slowDevice());
