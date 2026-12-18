@@ -2600,7 +2600,7 @@ body.sg-reel-open .hover-popover-content .sg-tag-card.sg-hover-card-loading {
 .sg-m-rail {
   position: absolute;
   right: 0.35rem;
-  bottom: 1.4rem;
+  bottom: 5.4rem;
   display: flex;
   flex-direction: column;
   align-items: center;
