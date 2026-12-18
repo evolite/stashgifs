@@ -11,6 +11,31 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.12.0] - 2026-12-18
+
+### Highlights
+
+- StashNet settings have their own tab, grouped by what they do
+- Choose how big performer photos are on posts, or turn them off
+- Sound no longer gets stuck on muted after a reload or on phones
+- Phones: the drift panel opens properly and Who's this? is smaller
+
+### Features
+
+- Settings: a StashNet tab under Filters & search holds every setting that uses machine learning, in Feeds, Search, Performers, and Tags and studios
+- Settings: Show on posts is split into Buttons (drag to reorder) and Info (title, studio, performers)
+- Settings: Photo size for performer photos on posts, from Off (names only, with a small ? for Who's this?) to 128 px
+- Who's this?: the ? with no match opens the performer editor
+- Performer photos and empty faces sit on the theme's surface, never on the video
+
+### Bug Fixes
+
+- When the browser blocks sound, the post plays muted and the sound button shows it; the first click or key brings sound back, and your Sound setting is no longer switched to muted
+- Phones: the drift panel is a bottom sheet you can scroll, instead of opening off the top of the screen
+- Phones: Who's this? is smaller, so the post still shows around it
+- Automatic Who's this? looks 2.5 seconds in, then again at 5 and 9 seconds before giving up on a post
+- A performer made in Who's this? gets their face from the frame again
+
 ## [11.11.0] - 2026-12-17
 
 ### Highlights

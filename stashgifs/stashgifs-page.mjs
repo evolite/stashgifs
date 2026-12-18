@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.11.0","items":["StashNet no longer shows as missing for half an hour after it was updating or busy for a moment","Settings has a Check again button to ask StashNet straight away"]};
+  const WHATS_NEW = {"version":"11.12.0","items":["StashNet settings have their own tab, grouped by what they do","Choose how big performer photos are on posts, or turn them off","Sound no longer gets stuck on muted after a reload or on phones","Phones: the drift panel opens properly and Who's this? is smaller"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
