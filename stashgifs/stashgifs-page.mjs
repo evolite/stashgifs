@@ -4646,12 +4646,12 @@
   }
 
   function MlNote({ net }) {
+    const status = netStatus(net);
+    const ready = status === "StashNet is ready.";
     return h("div", { className: "sg-callout" }, h(Icon, { icon: Solid.faBrain, className: "sg-callout-icon" }),
-      h("div", null,
-        h("div", null, "Machine learning spots who and what is in your videos, on your own machine. Everything here uses it."),
-        h("p", { className: "sg-callout-status" }, withStashNetLinks(netStatus(net)), " ",
-          h(StashNetLink, { className: "sg-callout-action" }, stashNetMissing(net) ? "Get StashNet →" : "Open StashNet →")),
-        net?.fresh && net.recheck && h(Button, { variant: "secondary", size: "sm", className: "sg-callout-check", onClick: net.recheck },
+      h("div", null, "Machine learning, on your own machine. ", withStashNetLinks(status), " ",
+        h(StashNetLink, { className: "sg-callout-action" }, stashNetMissing(net) ? "Get StashNet →" : "Open StashNet →"),
+        net?.fresh && net.recheck && !ready && h(Button, { variant: "link", size: "sm", className: "sg-callout-check", onClick: net.recheck },
           h(Icon, { icon: Solid.faRotateRight }), " Check again")));
   }
 
@@ -4790,15 +4790,15 @@
       ]],
       ["StashNet", [
         ["Feeds", [
-          row("forYouMix", "For you mix", "For you learns what you like from what you watch, heart and rate. This sets what its pages are made of: posts like the ones you like, ones you haven't seen in a while, and surprises so it learns more.",
+          row("forYouMix", "For you mix", "What For you's pages are made of. It learns from what you watch, heart and rate.",
             () => h(ForYouMix, { settings, onSave }), ml("search")),
-          sw("autoScrollDrift", "Auto-scroll drifts", "When auto-scroll moves on, it goes to a post like the one you watched, each one like the last, until you scroll yourself.", false, ml("search")),
+          sw("autoScrollDrift", "Auto-scroll drifts", "Auto-scroll goes on to a post like the last one, until you scroll yourself.", false, ml("search")),
         ]],
         ["Search", [
-          sw("searchPictureOnly", "Search by picture only", "Skips looking up tags, studios and saved filters: what you type, like \"red dress\", finds posts that look like it. Performers are still found by name.", false, ml("search")),
+          sw("searchPictureOnly", "Search by picture only", "What you type, like \"red dress\", finds posts that look like it, not tags or studios. Performers are still found by name.", false, ml("search")),
         ]],
         ["Performers", [
-          row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the ? after the performers. Auto: it also looks by itself, 2½ seconds into each post, and again at 5 and 9 seconds if it found no one.",
+          row("performerSuggestions", "Suggest performers", "Recognises faces. When I ask: click the ? after the performers. Auto: also looks by itself a few seconds in.",
             () => select(suggestMode(), [["off", "Off"], ["ask", "When I ask"], ["auto", "Auto"]],
               (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), ml("faces")),
           row("aiAutoThreshold", "Match confidence", "Lower finds more but is wrong more often.",
@@ -4806,9 +4806,9 @@
             ml("faces", { sub: true, when: on("aiPerformerSuggestions") })),
         ]],
         ["Tags and studios", [
-          sw("aiTagSuggestions", "Suggest tags", "Tags that fit what's on screen type out after the post's tags. Click one to add it.", false, ml("search")),
-          sw("aiStudioSuggestions", "Suggest studios", "Reads watermarks: a studio named on screen shows next to the studio. Click it to set it.", false, ml("text")),
-          sw("aiAutoStudio", "Auto-set studio", "From a watermark only. Fills in a missing studio, or replaces a host like RedGifs. A real studio is never changed.", false, ml("text", { sub: true, when: on("aiStudioSuggestions") })),
+          sw("aiTagSuggestions", "Suggest tags", "Tags that fit what's on screen, after the post's tags. Click one to add it.", false, ml("search")),
+          sw("aiStudioSuggestions", "Suggest studios", "From watermarks, next to the studio. Click it to set it.", false, ml("text")),
+          sw("aiAutoStudio", "Auto-set studio", "Fills in a missing studio, or replaces a host like RedGifs. A real studio is never changed.", false, ml("text", { sub: true, when: on("aiStudioSuggestions") })),
         ]],
       ], h(MlNote, { net: stashNet })],
       [SHORTCUTS, SHORTCUT_KEYS.map(([group, keys]) => [group, keys.flatMap((key) => ({ rating: ratingKeys(rating), o: [["O", prefs.sfw ? "Like" : "Add to o-count"]] }[key] ?? [key])).map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],

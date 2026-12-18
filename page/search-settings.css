@@ -341,6 +341,9 @@
 .sg-settings-layout { display: flex; min-height: 100%; }
 .sg-settings-nav { flex: 0 0 10rem; padding: 0.75rem 0.5rem; border-right: 1px solid var(--sg-pill-bg); }
 .sg-settings-nav .nav-link { cursor: pointer; }
+/* The StashNet tab: on its own pill the ML colours fill the pill, so the name stays readable. */
+.sg-settings-nav .nav-link.active[data-section="StashNet"] { background: var(--sg-ml-colours); color: var(--sg-on-ml); }
+.sg-settings-nav .nav-link.active[data-section="StashNet"] .sg-ml-text { background: none; color: inherit; animation: none; }
 .sg-settings-nav .sg-settings-keys { margin-top: auto; padding-top: 0.75rem; }
 .sg-settings-content { flex: 1 1 auto; min-width: 0; padding: 0.75rem 1.25rem; container-type: inline-size; }
 .sg-settings-content .setting-section { margin: 0 0 0.9rem; }
@@ -414,8 +417,7 @@
 .sg-settings-info summary .svg-inline--fa { color: var(--sg-accent); }
 .sg-settings-info ul { margin: 0; padding: 0 0.75rem 0.5rem 2rem; }
 .sg-settings-why { display: block; margin-top: 0.15rem; color: var(--sg-danger); }
-.sg-callout-status { margin: 0.6rem 0 0; opacity: 0.7; }
-.sg-callout-check { margin-top: 0.6rem; }
+.sg-callout-check { padding: 0 0 0 0.5rem; vertical-align: baseline; font-size: inherit; }
 .sg-callout-icon { flex: 0 0 auto; margin-top: 0.15rem; color: var(--sg-accent); }
 .sg-callout.sg-callout a { color: var(--sg-accent); text-decoration: underline; }
 .sg-settings-field { width: 16rem; max-width: 100%; }
@@ -442,14 +444,14 @@
 .sg-range-value { min-width: 2.5rem; font-variant-numeric: tabular-nums; text-align: right; }
 .sg-settings-picker { width: 20rem; max-width: 100%; color: var(--sg-black); }
 .sg-settings-stack { display: grid; gap: 0.5rem; }
-.sg-mix { display: grid; gap: 0.5rem; width: 16rem; max-width: 100%; }
+.sg-mix { display: grid; gap: 0.4rem; width: 18rem; max-width: 100%; }
 .sg-mix .sg-settings-field { width: 100%; }
 .sg-mix-bar { display: flex; gap: 2px; height: 10px; overflow: hidden; border-radius: var(--sg-pill-radius); background: var(--sg-pill-bg); }
 .sg-mix-bar > span { flex-basis: 0; transition: flex-grow 0.25s ease; }
 .sg-mix-taste { background: var(--sg-accent); }
 .sg-mix-new { background: color-mix(in srgb, var(--sg-accent) 45%, var(--sg-text)); }
 .sg-mix-surprise { background: var(--sg-muted); }
-.sg-mix-legend { display: grid; gap: 0.15rem; margin: 0; padding: 0; list-style: none; font-size: 0.8rem; }
+.sg-mix-legend { display: flex; flex-wrap: wrap; gap: 0.1rem 0.7rem; margin: 0; padding: 0; list-style: none; font-size: 0.75rem; }
 .sg-mix-legend li { display: flex; align-items: center; gap: 0.4rem; }
 .sg-mix-dot { width: 0.6rem; height: 0.6rem; flex: 0 0 auto; border-radius: 50%; }
 .sg-mix-custom { display: grid; gap: 0.4rem; }
