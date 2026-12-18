@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.14.1] - 2026-12-18
+
+### Bug Fixes
+
+- The desktop's post buttons, edit pen and UI size on phones
+
+### Features
+
+- A tour of its own that stays out of the full settings
+
 ## [11.14.0] - 2026-12-18
 
 ### Features
