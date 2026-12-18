@@ -4364,13 +4364,12 @@
       h("span", { className: "sg-m-rail-count" }, count));
   }
 
-  function MobileRail({ display, number, favorite, toggleFavorite, rating, rate, oCount, sfw, addO, bookmarkable, bookmarked, toggleBookmark, onMore }) {
+  function MobileRail({ display, number, favorite, toggleFavorite, rating, rate, oCount, sfw, addO, bookmarkable, bookmarked, toggleBookmark }) {
     return h("div", { className: "sg-m-rail" },
       h(RailButton, { icon: favorite ? Solid.faHeart : Regular.faHeart, label: favorite ? "Remove from favorites" : "Add to favorites", on: favorite, className: "sg-favorite", onClick: toggleFavorite }),
       display.rating && h("div", { className: "sg-m-rail-rate" }, h(RatingButton, { value100: rating, onChange: rate })),
       display.oCount && h(RailButton, { glyph: h(OCountIcon, { sfw }), label: oLabelOf(sfw), count: oCount > 0 ? number(oCount) : "", onClick: addO }),
-      bookmarkable && h(RailButton, { icon: bookmarked ? Solid.faBookmark : Regular.faBookmark, label: bookmarked ? "Remove from bookmarks" : "Add to bookmarks", on: bookmarked, onClick: toggleBookmark }),
-      h(RailButton, { icon: Solid.faEllipsis, label: "More about this post", count: "More", onClick: onMore }));
+      bookmarkable && h(RailButton, { icon: bookmarked ? Solid.faBookmark : Regular.faBookmark, label: bookmarked ? "Remove from bookmarks" : "Add to bookmarks", on: bookmarked, onClick: toggleBookmark }));
   }
 
   function MobileFaces({ performers, faces, onAsk, onFilter, droppedId }) {
@@ -4421,7 +4420,7 @@
       h(LaterFace, { asking, suggested, onClick: askFaces }),
       h("div", { className: "sg-m-fade", "aria-hidden": "true" }),
       h(MobileInfo, { ...model, onMore: () => setDetails(true) }),
-      h(MobileRail, { ...model, onMore: () => setDetails(true) }),
+      h(MobileRail, model),
       h(Progress, { show: Boolean(playback), onClick: seek, onPointerDown: grab, onPointerMove: drag, fill }),
       asking && !asking.later && h(FaceDialog, {
         load: asking.load, preview: asking.preview, genders: faces?.genders, onAdd: addMatch, onClose: () => closeFaces(), onLater: checkLater, onNo: noFace,
