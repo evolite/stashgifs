@@ -212,12 +212,13 @@
             () => h(RangeSetting, { value: uiScale, min: 0, max: 200, step: 10, suggested: [80, 120], label: "UI size", onDraft: applyUiScale, onCommit: onUiScale })),
         ]],
         ["Posts", [
-          chips("showOnPosts", "Show on posts", "Heart is always shown: it's how you like posts. Drag the buttons to change their order.",
-            [["heart", "Heart", true, false, true], ["showSceneTitle", "Title", false], ["showStudioChips", "Studio", false], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true], ["showOpenButton", "Open in Stash", true]]),
-          chips("performerExtras", "Performer extras", "Age is at the time of the scene (marked *).",
-            [["showProductionAge", "Age", false], ["showPerformerEmbellishment", "Rating rings", false]]),
-          chips("showPerformers", "Show performers", "Performers without a gender always show.",
-            [["showMalePerformers", "Male", true], ["showFemalePerformers", "Female", true], ["showOtherGenderPerformers", "Other", true]]),
+          chips("showOnPosts", "Buttons", "Heart is always shown: it's how you like posts. Drag the buttons to change their order.",
+            [["heart", "Heart", true, false, true], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true], ["showOpenButton", "Open in Stash", true]]),
+          chips("showPostInfo", "Info", "",
+            [["showSceneTitle", "Title", false], ["showStudioChips", "Studio", false],
+              { key: "performers", label: "Performers", hint: "Performers without a gender always show. Age is at the time of the scene (marked *).", kind: "row", render: () => null },
+              ["showMalePerformers", "Male", true, false, false, 2], ["showFemalePerformers", "Female", true, false, false, 2], ["showOtherGenderPerformers", "Other", true, false, false, 2],
+              ["showProductionAge", "Age", false, false, false, 2], ["showPerformerEmbellishment", "Rating rings", false, false, false, 2]]),
         ]],
         ["Suggestions", [
           row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the ? after the performers. Auto: it also looks by itself, 2½ seconds into each post, and again at 5 and 9 seconds if it found no one.",
@@ -299,7 +300,11 @@
 
   const rowClass = (item) => [item.sub && "sg-settings-sub", item.sub === 2 && "sg-settings-sub2", item.off && "sg-settings-off", item.dragging && "sg-dragging"].filter(Boolean).join(" ");
   const rowChildren = (item) => (item.kind === "chips"
-    ? item.items.map(([key, label, fallback, inverted = false, locked = false]) => ({ key, label, kind: "switch", fallback, inverted, locked, sub: item.sub ? 2 : true, off: item.off }))
+    ? item.items.map((entry) => {
+      if (!Array.isArray(entry)) return { sub: item.sub ? 2 : true, off: item.off, ...entry };
+      const [key, label, fallback, inverted = false, locked = false, sub = item.sub ? 2 : true] = entry;
+      return { key, label, kind: "switch", fallback, inverted, locked, sub, off: item.off };
+    })
     : item.children);
 
   function SettingsGroupRow({ item, children, top, settings, onSave, searching }) {
@@ -382,7 +387,7 @@
     return h(GroupList, null, [...fixed, ...buttons].map((child) => h(SettingsRow, { key: child.key, item: child, settings, onSave, searching })));
   }
 
-  const matches = (item, query) => `${item.label} ${item.hint || ""} ${(item.items || []).map(([, label]) => label).join(" ")}`.toLowerCase().includes(query);
+  const matches = (item, query) => `${item.label} ${item.hint || ""} ${(item.items || []).map((entry) => `${entry[1] ?? entry.label} ${entry.hint || ""}`).join(" ")}`.toLowerCase().includes(query);
 
   const OTHER_GENDERS = ["TRANSGENDER_FEMALE", "TRANSGENDER_MALE", "INTERSEX", "NON_BINARY"];
   function shownGenders(settings) {

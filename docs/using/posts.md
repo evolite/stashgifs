@@ -14,7 +14,7 @@ Each post has buttons on the right and info at the bottom.
 | Rating (star) | Rate the way your Stash rates (Settings → Interface → Rating system: stars or decimal). With half or finer stars, click a star again to take off a part of it, as in Stash. | <kbd>1</kbd>-<kbd>5</kbd> stars; with decimal ratings <kbd>1</kbd>-<kbd>9</kbd>, <kbd>0</kbd> (0 = 10) |
 | Open in Stash | Opens the scene or image in Stash. | |
 
-Choose which show in **Settings → Interface → Show on posts**. The heart is always shown: it's how you like posts.
+Choose which show in **Settings → Interface → Buttons** (title, studio and performers: **Info**). The heart is always shown: it's how you like posts.
 
 ## Info
 
