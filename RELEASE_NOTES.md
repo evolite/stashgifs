@@ -11,6 +11,17 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.14.0] - 2026-12-18
+
+### Highlights
+
+- Phones: settings slide up from the bottom with just the ones you need there
+- All settings is one tap further, in the same sheet
+
+### Features
+
+- Phone layout: Settings opens a sheet with Playing (video quality, sound, lite mode), In the feed (markers, shorts, images, unrated only) and Looks (UI size, layout), then All settings, an update link when there is one, and the version
+
 ## [11.13.0] - 2026-12-18
 
 ### Highlights

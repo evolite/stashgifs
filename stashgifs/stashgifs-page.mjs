@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.13.0","items":["Phones get a layout of their own, made for your thumb","Pick your feed at the top left; search, sound and controls sit at the bottom","Swipe left for a post's details, double-tap to heart it","On iPhone the video reaches the top of the screen, clear of the home bar"]};
+  const WHATS_NEW = {"version":"11.14.0","items":["Phones: settings slide up from the bottom with just the ones you need there","All settings is one tap further, in the same sheet"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
