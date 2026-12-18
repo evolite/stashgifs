@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.12.0","items":["StashNet settings have their own tab, grouped by what they do","Choose how big performer photos are on posts, or turn them off","Sound no longer gets stuck on muted after a reload or on phones","Phones: the drift panel opens properly and Who's this? is smaller"]};
+  const WHATS_NEW = {"version":"11.13.0","items":["Phones get a layout of their own, made for your thumb","Pick your feed at the top left; search, sound and controls sit at the bottom","Swipe left for a post's details, double-tap to heart it","On iPhone the video reaches the top of the screen, clear of the home bar"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;

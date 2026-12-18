@@ -11,6 +11,28 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.13.0] - 2026-12-18
+
+### Highlights
+
+- Phones get a layout of their own, made for your thumb
+- Pick your feed at the top left; search, sound and controls sit at the bottom
+- Swipe left for a post's details, double-tap to heart it
+- On iPhone the video reaches the top of the screen, clear of the home bar
+
+### Features
+
+- Phone layout: the video fills the screen with only the feed picker on top; search, sound and controls are in one bar at the bottom
+- Phone layout: heart, rating, O count and bookmark in one column on the right; faces, names, studio, title and tags in short lines on the left
+- Phone layout: search, a post's details (performers, Who's this?, tags, editing, Open in Stash) and controls open as sheets that slide up; pull one down to close it
+- Phone layout: double-tap a post to heart it, swipe left for its details
+- Settings: Layout (Auto, Phone or Desktop), saved in each browser; Auto picks Phone on touch screens
+- The tour points at the phone layout's buttons on phones
+
+### Bug Fixes
+
+- iPhone: the page uses the whole screen, and the bottom bar keeps clear of the home bar
+
 ## [11.12.0] - 2026-12-18
 
 ### Highlights
