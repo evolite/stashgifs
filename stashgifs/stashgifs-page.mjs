@@ -5789,11 +5789,22 @@
         h(Icon, { icon: Solid.faCircleQuestion, className: "sg-m-row-icon" }), h("span", { className: "sg-m-row-text" }, "Take the tour"), h(Icon, { icon: Solid.faChevronRight, className: "sg-m-row-go" })));
   }
 
+  function useEdgeToEdge() {
+    useEffect(() => {
+      const meta = document.querySelector('meta[name="viewport"]');
+      if (!meta) return undefined;
+      const before = meta.getAttribute("content") ?? "";
+      if (!before.includes("viewport-fit")) meta.setAttribute("content", [before, "viewport-fit=cover"].filter(Boolean).join(", "));
+      return () => meta.setAttribute("content", before);
+    }, []);
+  }
+
   function MobilePage(page) {
     const { root, full, toggleFull, barReady, feedSettings, specialFeed, searchInput, savedOptions, pickSearch, chips,
       autoScroll, toggleAuto, hd, toggleHd, update, whatsNew, showSettings, openSettings, startTour, feedView, overlays } = page;
     const [sheet, setSheet] = useState(null);
     const close = useCallback(() => setSheet(null), []);
+    useEdgeToEdge();
     useEffect(() => { if (showSettings) setSheet(null); }, [showSettings]);
     return h("div", { className: `sg-reel sg-m${full ? " sg-reel--full" : ""}`, ref: root },
       feedView,
