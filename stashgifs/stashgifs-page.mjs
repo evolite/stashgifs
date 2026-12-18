@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.14.1","items":["Phones show the same post buttons as desktop, in your order","Phones: an edit pen before the tags, and UI size works","Phones get their own short tour"]};
+  const WHATS_NEW = {"version":"11.14.2","items":["Phones: the rating stars no longer pop out on their own"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;

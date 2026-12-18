@@ -11,6 +11,16 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.14.2] - 2026-12-18
+
+### Highlights
+
+- Phones: the rating stars no longer pop out on their own
+
+### Bug Fixes
+
+- Touch screens: the rating stars and the volume slider only open when tapped, not when a tap leaves the button "hovered"
+
 ## [11.14.1] - 2026-12-18
 
 ### Highlights
