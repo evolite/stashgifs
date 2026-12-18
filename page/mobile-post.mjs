@@ -38,18 +38,12 @@
     return h("span", { key: at.key, className: "sg-m-burst", style: { left: at.x, top: at.y }, "aria-hidden": "true" }, h(Icon, { icon: Solid.faHeart }));
   }
 
-  function RailButton({ icon, glyph, label, count, on, className = "", onClick }) {
-    return h("button", { type: "button", className: `sg-m-rail-button${on ? " sg-on" : ""} ${className}`, onClick, "aria-label": label, "aria-pressed": on === undefined ? undefined : String(on) },
-      h("span", { className: "sg-m-rail-icon" }, glyph ?? h(Icon, { icon })),
-      h("span", { className: "sg-m-rail-count" }, count));
-  }
-
-  function MobileRail({ display, number, favorite, toggleFavorite, rating, rate, oCount, sfw, addO, bookmarkable, bookmarked, toggleBookmark }) {
+  function MobileRail({ post, display, isImage, number, favorite, toggleFavorite, bookmarkable, bookmarked, toggleBookmark, views, oCount, sfw, addO, rating, rate }) {
     return h("div", { className: "sg-m-rail" },
-      h(RailButton, { icon: favorite ? Solid.faHeart : Regular.faHeart, label: favorite ? "Remove from favorites" : "Add to favorites", on: favorite, className: "sg-favorite", onClick: toggleFavorite }),
-      display.rating && h("div", { className: "sg-m-rail-rate" }, h(RatingButton, { value100: rating, onChange: rate })),
-      display.oCount && h(RailButton, { glyph: h(OCountIcon, { sfw }), label: oLabelOf(sfw), count: oCount > 0 ? number(oCount) : "", onClick: addO }),
-      bookmarkable && h(RailButton, { icon: bookmarked ? Solid.faBookmark : Regular.faBookmark, label: bookmarked ? "Remove from bookmarks" : "Add to bookmarks", on: bookmarked, onClick: toggleBookmark }));
+      h(ActionButtons, {
+        post, display, isImage, number, favorite, onFavorite: toggleFavorite, bookmarkable, bookmarked, onBookmark: toggleBookmark,
+        views, oCount, sfw, onO: addO, rating, onRate: rate,
+      }));
   }
 
   function MobileFaces({ performers, faces, onAsk, onFilter, droppedId }) {
@@ -60,7 +54,7 @@
       faces && h("button", { type: "button", className: "sg-m-face sg-m-ask", onClick: onAsk, "aria-label": "Who's this?" }, "?"));
   }
 
-  function MobileInfo({ post, display, performers, faces, askFaces, onFilter, droppedId, studio, shownTitle, shownTags, onMore }) {
+  function MobileInfo({ post, display, performers, faces, askFaces, onFilter, droppedId, studio, shownTitle, shownTags, onMore, onEdit }) {
     const names = performers.map((performer) => performer.name).join(", ");
     const hidden = Math.max(0, shownTags.length - MOBILE_TAGS);
     const when = [display.studio && studio?.name, post.date].filter(Boolean).join(" · ");
@@ -69,7 +63,8 @@
       names && h("button", { type: "button", className: "sg-m-line sg-m-names", onClick: onMore }, names),
       when && h("button", { type: "button", className: "sg-m-line sg-m-when", onClick: () => (studio ? onFilter("studios", studio) : onMore()) }, when),
       display.title && shownTitle && h("button", { type: "button", className: "sg-m-line sg-m-title", onClick: onMore }, shownTitle),
-      shownTags.length > 0 && h("div", { className: "sg-m-tags" },
+      h("div", { className: "sg-m-tags" },
+        h(EditPen, { onEdit }),
         shownTags.slice(0, MOBILE_TAGS).map((tag) => h("button", { key: tag.id, type: "button", className: "sg-m-tag", onClick: () => onFilter("tags", tag) }, tag.name)),
         hidden > 0 && h("button", { type: "button", className: "sg-m-tag", onClick: onMore, "aria-label": `${hidden} more tags` }, `+${hidden}`)));
   }
@@ -99,7 +94,7 @@
       h(HeartBurst, { at: burst }),
       h(LaterFace, { asking, suggested, onClick: askFaces }),
       h("div", { className: "sg-m-fade", "aria-hidden": "true" }),
-      h(MobileInfo, { ...model, onMore: () => setDetails(true) }),
+      h(MobileInfo, { ...model, onMore: () => setDetails(true), onEdit: () => { setDetails(true); setEditing(true); } }),
       h(MobileRail, model),
       h(Progress, { show: Boolean(playback), onClick: seek, onPointerDown: grab, onPointerMove: drag, fill }),
       asking && !asking.later && h(FaceDialog, {

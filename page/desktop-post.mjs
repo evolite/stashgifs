@@ -73,10 +73,7 @@
     }
     const hidden = allTags ? 0 : Math.max(0, shownTags.length - TAG_LIMIT);
     return h("div", { className: "sg-post-row" },
-      h(Button, {
-        variant: "secondary", size: "sm", className: "minimal sg-edit-pen", onClick: onEdit,
-        title: "Edit tags, performers and studio (E)", "aria-label": "Edit tags, performers and studio",
-      }, h(Icon, { icon: Solid.faPen })),
+      h(EditPen, { onEdit }),
       shownTags.slice(0, shownTags.length - hidden).map((tag) => tagChip(tag, addedTagIds.has(String(tag.id)))),
       hidden > 0 && h("button", { type: "button", className: "sg-show-all", onClick: onAllTags, title: `Show ${hidden} more tags` }, `${hidden} more`),
       suggestions);

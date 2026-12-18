@@ -116,6 +116,13 @@
       }, h(AppIcon, { icon: favorite ? Solid.faHeart : Regular.faHeart }));
   }
 
+  function EditPen({ onEdit }) {
+    return h(Button, {
+      variant: "secondary", size: "sm", className: "minimal sg-edit-pen", onClick: onEdit,
+      title: "Edit tags, performers and studio (E)", "aria-label": "Edit tags, performers and studio",
+    }, h(Icon, { icon: Solid.faPen }));
+  }
+
   function ViewsButton({ views, number }) {
     const times = views === 1 ? "time" : "times";
     return h(Button, { variant: "secondary", className: "minimal sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} ${times}` },
