@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.12.0] - 2026-12-18
+
+### Bug Fixes
+
+- Automatic Who's this? looks at 2.5 s, then again at 5 and 9 s before giving up on a post
+- A new performer gets their face from the frame again
+- A performer made in Who's this? gets their face from the frame too
+
+### Features
+
+- Performer photos and empty faces sit on the theme's surface, never on the video
+- The ? after the faces opens the performer editor
+- The ? in Who's this? with no match opens the performer editor
+
 ## [11.11.0] - 2026-12-17
 
 ### Bug Fixes

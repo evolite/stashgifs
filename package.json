@@ -1,6 +1,6 @@
 {
   "name": "stashgifs",
-  "version": "11.11.0",
+  "version": "11.12.0",
   "description": "StashGifs - TikTok-like vertical scroller interface for Stash.",
   "scripts": {
     "build": "node scripts/build-page.mjs",
