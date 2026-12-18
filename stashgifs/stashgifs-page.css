@@ -1347,6 +1347,7 @@ body.sg-reel-full {
     left: 0;
     width: auto;
     max-height: 70vh;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
     border-bottom-right-radius: 0;
     border-bottom-left-radius: 0;
   }
@@ -1914,11 +1915,14 @@ body.sg-reel-full {
 .sg-panel-actions .sg-side:has(:focus-visible) .sg-side-pop { transform: translate(50%, 0); }
 .sg-panel-actions .sg-side-pop::after { left: 0; right: 0; top: auto; bottom: 100%; width: auto; height: var(--sg-pop-gap); }
 
-.sg-faces .modal-dialog { max-width: min(380px, calc(100vw - 2rem)); margin-inline: auto; }
+.sg-faces { --sg-faces-width: 380px; --sg-faces-height: min(40rem, calc(100dvh - 3.5rem)); }
+/* On phones the card is smaller, so the post still shows around it. */
+@media (max-width: 760px) { .sg-faces { --sg-faces-width: 320px; --sg-faces-height: min(32rem, 72dvh); } }
+.sg-faces .modal-dialog { max-width: min(var(--sg-faces-width), calc(100vw - 2rem)); margin-inline: auto; }
 .sg-faces .modal-content { overflow: hidden; padding: 0; }
 .sg-faces-body { position: relative; }
 .sg-faces-body > .sg-faces-card { z-index: 1; }
-.sg-faces-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: min(40rem, calc(100dvh - 3.5rem)); }
+.sg-faces-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: var(--sg-faces-height); }
 .sg-faces-card > .sg-gallery,
 .sg-faces-card > .sg-faces-still { position: absolute; inset: 0; padding: 0; aspect-ratio: auto; }
 .sg-faces-card .sg-gallery-frame { height: 100%; aspect-ratio: auto; border-radius: 0; background: none; }
@@ -2530,7 +2534,7 @@ body.sg-reel-open .hover-popover-content .grid-card .card-section-title .Truncat
 @media (max-width: 575.98px) {
   .sg-faces .modal-dialog, .sg-tour-modal .modal-dialog {
     width: auto !important;
-    max-width: min(380px, calc(100vw - 2rem)) !important;
+    max-width: min(var(--sg-faces-width, 380px), calc(100vw - 2rem)) !important;
     height: auto;
     margin: 0.5rem auto !important;
   }

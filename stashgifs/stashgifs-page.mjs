@@ -2513,12 +2513,18 @@
     return way ? [...rest, { key: choice.key, group: choice.group, name: choice.name, kind: choice.kind, way }] : rest;
   }
 
+  // On phones the panel is a bottom sheet. The search bar's blur would make it fixed to the bar instead of the screen
+  // (it grew upwards, off the top), so the sheet is rendered into <body>.
+  const sheetOnPhone = (panel) => (window.matchMedia?.("(max-width: 640px)").matches && api.ReactDOM?.createPortal
+    ? api.ReactDOM.createPortal(panel, document.body) : panel);
+
   function DriftChip({ drift, steer, onSteer }) {
     const [open, setOpen] = useState(false);
     const box = useRef(null);
+    const panel = useRef(null);
     useEffect(() => {
       if (!open) return undefined;
-      const close = (event) => { if (!box.current?.contains(event.target)) setOpen(false); };
+      const close = (event) => { if (!box.current?.contains(event.target) && !panel.current?.contains(event.target)) setOpen(false); };
       const escape = (event) => { if (event.key === "Escape") setOpen(false); };
       document.addEventListener("pointerdown", close);
       document.addEventListener("keydown", escape);
@@ -2536,7 +2542,7 @@
         h("span", { className: "sg-drift-face", style: drift.post.poster ? { backgroundImage: `url("${drift.post.poster}"), var(--sg-ml-colours)` } : undefined }),
         h("span", { className: "sg-drift-name sg-ml-text" }, "Drifting"),
         steer.length > 0 && h("span", { className: "sg-drift-count" }, steer.length)),
-      open && h("div", { className: "sg-drift-panel sg-glass", role: "dialog", "aria-label": "Steer the drift" },
+      open && sheetOnPhone(h("div", { ref: panel, className: "sg-drift-panel sg-glass", role: "dialog", "aria-label": "Steer the drift" },
         h("div", { className: "sg-drift-head" },
           h("b", null, "Steer the drift"),
           h("span", { className: "sg-drift-hint" }, "Tap: towards · again: away · again: off")),
@@ -2547,7 +2553,7 @@
             "aria-pressed": String(Boolean(choice.way)),
             title: { to: `Towards ${choice.name}`, away: `Away from ${choice.name}` }[choice.way] ?? choice.name,
             onClick: () => onSteer(turnSteer(steer, choice)),
-          }, choice.way === "to" ? `→ ${choice.name}` : choice.name)))))));
+          }, choice.way === "to" ? `→ ${choice.name}` : choice.name))))))));
   }
 
   const readyFor = (post, next) => {
@@ -2984,7 +2990,7 @@
     const { favoriteId: bookmarkId, ensureFavorite: ensureBookmark } = useNamedTag(client, BOOKMARK_TAG);
     const scroller = useRef(null);
     const { active, register } = useActivePost(scroller);
-    const { muted, volume, soundBlocked, toggleMute } = sound;
+    const { muted, volume, toggleMute } = sound;
     const [pausedId, setPausedId] = useState(null);
     const sentinel = useRef(null);
     const actions = useRef(new Map());
@@ -3184,7 +3190,7 @@
         key: post.key, post, active: active === post.key, upNext: index === centre + 1, near: Math.abs(index - centre) <= NEAR, far: Math.abs(index - centre) > FAR, paused: pausedId === post.key || held, muted, volume,
         hd, maxRes: limit, toEnd: settings.playMarkersToEnd === true, autoScroll: held ? false : autoScroll, display,
         favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
-        onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onDone: autoNext, onUnplayable: skipUnplayable, register, actions,
+        onTogglePause: togglePause, onSetPaused: setPaused, onDone: autoNext, onUnplayable: skipUnplayable, register, actions,
       })),
       (error || done || loading) && h(FeedNote, { error, loading, empty: items.length === 0, filtered: tags.length + performers.length + studios.length > 0 || Boolean(markerName), onRetry: retry }),
       !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));
@@ -3779,7 +3785,7 @@
   }
 
   function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
-    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onSoundBlocked, onDone, onUnplayable, register, actions }) {
+    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onDone, onUnplayable, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const intl = useIntl();
@@ -3933,14 +3939,25 @@
       if (!element) return;
       element.muted = muted;
       element.volume = volume;
-      if (active && !paused) {
-        element.play().catch((error) => {
-          if (error?.name !== "NotAllowedError" || element.muted) return;
-          element.muted = true;
-          onSoundBlocked?.();
-          element.play().catch(() => {});
-        });
-      } else element.pause();
+      if (!active || paused) {
+        element.pause();
+        return undefined;
+      }
+      let live = true;
+      let unlock = null;
+      element.play().catch((error) => {
+        if (!live || error?.name !== "NotAllowedError" || element.muted) return;
+        // Phones refuse sound until a tap (swiping or auto-scroll isn't one). This post plays silently and the next
+        // tap turns its sound on; the sound setting stays as it is, so later posts don't all end up muted.
+        element.muted = true;
+        element.play().catch(() => {});
+        unlock = () => { element.muted = false; element.play().catch(() => {}); };
+        document.addEventListener("pointerup", unlock, { once: true, capture: true });
+      });
+      return () => {
+        live = false;
+        if (unlock) document.removeEventListener("pointerup", unlock, { capture: true });
+      };
     }, [active, paused, muted, volume, playback?.src, near]);
 
     useEffect(() => {
@@ -4262,7 +4279,6 @@
     const [muted, setMuted] = useState(() => startsMuted(mode));
     useEffect(() => setMuted(startsMuted(mode)), [mode]);
     const [volume, setVolume] = useState(storedVolume);
-    const soundBlocked = useCallback(() => setMuted(true), []);
     const changeVolume = useCallback((value) => {
       setMuted(value === 0);
       rememberMuted(value === 0);
@@ -4274,7 +4290,7 @@
       rememberMuted(!value);
       return !value;
     }), []);
-    return useMemo(() => ({ muted, volume, soundBlocked, changeVolume, toggleMute }), [muted, volume, soundBlocked, changeVolume, toggleMute]);
+    return useMemo(() => ({ muted, volume, changeVolume, toggleMute }), [muted, volume, changeVolume, toggleMute]);
   }
 
   function SoundButton({ sound }) {

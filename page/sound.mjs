@@ -3,7 +3,6 @@
     const [muted, setMuted] = useState(() => startsMuted(mode));
     useEffect(() => setMuted(startsMuted(mode)), [mode]);
     const [volume, setVolume] = useState(storedVolume);
-    const soundBlocked = useCallback(() => setMuted(true), []);
     const changeVolume = useCallback((value) => {
       setMuted(value === 0);
       rememberMuted(value === 0);
@@ -15,7 +14,7 @@
       rememberMuted(!value);
       return !value;
     }), []);
-    return useMemo(() => ({ muted, volume, soundBlocked, changeVolume, toggleMute }), [muted, volume, soundBlocked, changeVolume, toggleMute]);
+    return useMemo(() => ({ muted, volume, changeVolume, toggleMute }), [muted, volume, changeVolume, toggleMute]);
   }
 
   function SoundButton({ sound }) {

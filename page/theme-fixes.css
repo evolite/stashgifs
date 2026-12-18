@@ -51,7 +51,7 @@ body.sg-reel-open .hover-popover-content .grid-card .card-section-title .Truncat
 @media (max-width: 575.98px) {
   .sg-faces .modal-dialog, .sg-tour-modal .modal-dialog {
     width: auto !important;
-    max-width: min(380px, calc(100vw - 2rem)) !important;
+    max-width: min(var(--sg-faces-width, 380px), calc(100vw - 2rem)) !important;
     height: auto;
     margin: 0.5rem auto !important;
   }

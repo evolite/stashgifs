@@ -1,8 +1,11 @@
-.sg-faces .modal-dialog { max-width: min(380px, calc(100vw - 2rem)); margin-inline: auto; }
+.sg-faces { --sg-faces-width: 380px; --sg-faces-height: min(40rem, calc(100dvh - 3.5rem)); }
+/* On phones the card is smaller, so the post still shows around it. */
+@media (max-width: 760px) { .sg-faces { --sg-faces-width: 320px; --sg-faces-height: min(32rem, 72dvh); } }
+.sg-faces .modal-dialog { max-width: min(var(--sg-faces-width), calc(100vw - 2rem)); margin-inline: auto; }
 .sg-faces .modal-content { overflow: hidden; padding: 0; }
 .sg-faces-body { position: relative; }
 .sg-faces-body > .sg-faces-card { z-index: 1; }
-.sg-faces-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: min(40rem, calc(100dvh - 3.5rem)); }
+.sg-faces-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: var(--sg-faces-height); }
 .sg-faces-card > .sg-gallery,
 .sg-faces-card > .sg-faces-still { position: absolute; inset: 0; padding: 0; aspect-ratio: auto; }
 .sg-faces-card .sg-gallery-frame { height: 100%; aspect-ratio: auto; border-radius: 0; background: none; }

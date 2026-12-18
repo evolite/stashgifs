@@ -57,12 +57,18 @@
     return way ? [...rest, { key: choice.key, group: choice.group, name: choice.name, kind: choice.kind, way }] : rest;
   }
 
+  // On phones the panel is a bottom sheet. The search bar's blur would make it fixed to the bar instead of the screen
+  // (it grew upwards, off the top), so the sheet is rendered into <body>.
+  const sheetOnPhone = (panel) => (window.matchMedia?.("(max-width: 640px)").matches && api.ReactDOM?.createPortal
+    ? api.ReactDOM.createPortal(panel, document.body) : panel);
+
   function DriftChip({ drift, steer, onSteer }) {
     const [open, setOpen] = useState(false);
     const box = useRef(null);
+    const panel = useRef(null);
     useEffect(() => {
       if (!open) return undefined;
-      const close = (event) => { if (!box.current?.contains(event.target)) setOpen(false); };
+      const close = (event) => { if (!box.current?.contains(event.target) && !panel.current?.contains(event.target)) setOpen(false); };
       const escape = (event) => { if (event.key === "Escape") setOpen(false); };
       document.addEventListener("pointerdown", close);
       document.addEventListener("keydown", escape);
@@ -80,7 +86,7 @@
         h("span", { className: "sg-drift-face", style: drift.post.poster ? { backgroundImage: `url("${drift.post.poster}"), var(--sg-ml-colours)` } : undefined }),
         h("span", { className: "sg-drift-name sg-ml-text" }, "Drifting"),
         steer.length > 0 && h("span", { className: "sg-drift-count" }, steer.length)),
-      open && h("div", { className: "sg-drift-panel sg-glass", role: "dialog", "aria-label": "Steer the drift" },
+      open && sheetOnPhone(h("div", { ref: panel, className: "sg-drift-panel sg-glass", role: "dialog", "aria-label": "Steer the drift" },
         h("div", { className: "sg-drift-head" },
           h("b", null, "Steer the drift"),
           h("span", { className: "sg-drift-hint" }, "Tap: towards · again: away · again: off")),
@@ -91,7 +97,7 @@
             "aria-pressed": String(Boolean(choice.way)),
             title: { to: `Towards ${choice.name}`, away: `Away from ${choice.name}` }[choice.way] ?? choice.name,
             onClick: () => onSteer(turnSteer(steer, choice)),
-          }, choice.way === "to" ? `→ ${choice.name}` : choice.name)))))));
+          }, choice.way === "to" ? `→ ${choice.name}` : choice.name))))))));
   }
 
   const readyFor = (post, next) => {

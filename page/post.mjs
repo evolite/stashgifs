@@ -144,7 +144,7 @@
   }
 
   function Post({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
-    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onSoundBlocked, onDone, onUnplayable, register, actions }) {
+    bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onDone, onUnplayable, register, actions }) {
     const client = useApolloClient();
     const toast = api.hooks.useToast();
     const intl = useIntl();
@@ -298,14 +298,25 @@
       if (!element) return;
       element.muted = muted;
       element.volume = volume;
-      if (active && !paused) {
-        element.play().catch((error) => {
-          if (error?.name !== "NotAllowedError" || element.muted) return;
-          element.muted = true;
-          onSoundBlocked?.();
-          element.play().catch(() => {});
-        });
-      } else element.pause();
+      if (!active || paused) {
+        element.pause();
+        return undefined;
+      }
+      let live = true;
+      let unlock = null;
+      element.play().catch((error) => {
+        if (!live || error?.name !== "NotAllowedError" || element.muted) return;
+        // Phones refuse sound until a tap (swiping or auto-scroll isn't one). This post plays silently and the next
+        // tap turns its sound on; the sound setting stays as it is, so later posts don't all end up muted.
+        element.muted = true;
+        element.play().catch(() => {});
+        unlock = () => { element.muted = false; element.play().catch(() => {}); };
+        document.addEventListener("pointerup", unlock, { once: true, capture: true });
+      });
+      return () => {
+        live = false;
+        if (unlock) document.removeEventListener("pointerup", unlock, { capture: true });
+      };
     }, [active, paused, muted, volume, playback?.src, near]);
 
     useEffect(() => {
