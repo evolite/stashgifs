@@ -103,6 +103,11 @@
     const sound = useSound(feedSettings);
     const display = useMemo(() => displayOf(settings), [settings]);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const [settingsFull, setSettingsFull] = useState(false);
+    const closeSettings = useCallback(() => {
+      setSettingsOpen(false);
+      setSettingsFull(false);
+    }, []);
     const [tourStep, setTourStep] = useState(() => (newToStashGifs() ? 0 : null));
     const interacting = useInteracting();
     const excluded = useExcludedTags(client, feedSettings);
@@ -442,13 +447,16 @@
       steer, onDrift,
     })
       : h("div", { className: "sg-reel-note" }, LoadingIndicator && h(LoadingIndicator));
+    const settingsProps = {
+      settings, onSave: saveSettings, hd, onHd: changeHd, lite, onLite: changeLite, uiScale, onUiScale: changeUiScale, layout: layoutChoice, onLayout, stashNet, update,
+    };
     const overlays = h(React.Fragment, null,
       barReady && tourStep !== null && h(Tour, { steps: tour, index: tourStep, onIndex: moveTour }),
-      showSettings && h(SettingsDialog, {
-        settings, onSave: saveSettings, hd, lite, onLite: changeLite, uiScale, onUiScale: changeUiScale, layout: layoutChoice, onLayout, section: tourSection,
+      showSettings && (!phone || settingsFull || tourSection) && h(SettingsDialog, {
+        ...settingsProps, section: tourSection,
         onSection: (name) => setTourStep(tour.findIndex((step) => step.section === name)),
-        onClose: () => (tourSection ? moveTour(null) : setSettingsOpen(false)),
-        onTour: () => { setSettingsOpen(false); setTourStep(0); }, onHd: changeHd, stashNet, update,
+        onClose: () => (tourSection ? moveTour(null) : closeSettings()),
+        onTour: () => { closeSettings(); setTourStep(0); },
       }));
     return {
       stashNet, root, full, toggleFull, barReady, barHidden: barHidden && !showSettings && tourStep === null,
@@ -457,6 +465,7 @@
       markerTitles: settings.searchMarkersByName === true, pickSearch, drift, steer, setSteer,
       sound, autoScroll, toggleAuto, hd, toggleHd, update, whatsNew, showSettings,
       openSettings: () => setSettingsOpen(true), startTour: () => setTourStep(0),
+      settingsProps, phoneSettingsOpen: settingsOpen && !settingsFull && !tourSection, closeSettings, openAllSettings: () => setSettingsFull(true),
       chips, naming, setNaming, saveSearch, feedView, overlays,
     };
   }

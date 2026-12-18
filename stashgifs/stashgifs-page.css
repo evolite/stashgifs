@@ -2957,6 +2957,11 @@ body.sg-reel-open .hover-popover-content .sg-tag-card.sg-hover-card-loading {
 .sg-m-search-field input { flex: 1 1 auto; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font-size: 16px; }
 .sg-m-done { flex: none; min-height: var(--sg-touch); }
 
+.sg-m-settings.sg-settings-content { container: sg-settings / inline-size; flex: none; padding: 0; color: var(--sg-text); }
+.sg-m-settings .setting { padding-inline: 0.25rem; }
+.sg-m-settings .sg-m-section + .sg-m-section { margin-top: 0.5rem; }
+.sg-m-version { padding: 0.25rem 0 0; font-size: 12px; text-align: center; }
+
 /* Fixes for other people's Stash themes. Every rule here exists because a theme restyles something of ours,
    usually with !important. Each block names the theme and what it did. Keep them all in this file; the
    stash-viewer-plugin skill lists every known theme problem, including fixes made in the markup instead. */

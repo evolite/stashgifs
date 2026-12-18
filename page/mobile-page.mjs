@@ -137,7 +137,8 @@
 
   function MobilePage(page) {
     const { root, full, toggleFull, barReady, feedSettings, specialFeed, searchInput, savedOptions, pickSearch, chips,
-      autoScroll, toggleAuto, hd, toggleHd, update, whatsNew, showSettings, openSettings, startTour, feedView, overlays } = page;
+      autoScroll, toggleAuto, hd, toggleHd, update, whatsNew, showSettings, openSettings, startTour, feedView, overlays,
+      settingsProps, phoneSettingsOpen, closeSettings, openAllSettings } = page;
     const [sheet, setSheet] = useState(null);
     const close = useCallback(() => setSheet(null), []);
     useEdgeToEdge();
@@ -153,5 +154,6 @@
         open: sheet === "controls", onClose: close, autoScroll, toggleAuto, every: autoScrollOf(feedSettings), hd, toggleHd, full, toggleFull, update, whatsNew,
         openSettings: () => { close(); openSettings(); }, startTour: () => { close(); startTour(); },
       }),
+      h(MobileSettings, { ...settingsProps, open: phoneSettingsOpen, onClose: closeSettings, onAll: openAllSettings }),
       overlays);
   }

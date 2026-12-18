@@ -5661,6 +5661,40 @@
         h(Button, { variant: "link", className: "sg-m-done", onClick: onClose }, "Done")));
   }
 
+  const PHONE_SETTINGS = [
+    ["Playing", ["videoQuality", "startSound", "liteMode"]],
+    ["In the feed", ["includeMarkersInFeed", "includeShortForm", "includeImagesInFeed", "unratedOnly"]],
+    ["Looks", ["uiScale", "layout"]],
+  ];
+
+  function phoneSettings(sections) {
+    const all = new Map(sections.flatMap(([, groups]) => groups.flatMap(([, items]) => items)).map((item) => [item.key, item]));
+    return PHONE_SETTINGS.map(([title, keys]) => [title, keys.map((key) => all.get(key)).filter(Boolean)]);
+  }
+
+  function MobileSettings(props) {
+    const { open, onClose, onAll, settings, onSave, update } = props;
+    const version = usePlugins().data?.plugins?.find((plugin) => plugin.id === "stashgifs")?.version;
+    const rating = useRatingSystem();
+    const prefs = useStashPrefs();
+    if (!open) return null;
+    const groups = phoneSettings(settingsSections({ ...props, rating, prefs }));
+    return h(MobileSheet, { open, onClose, label: "Settings", className: "sg-m-settings-sheet" },
+      h("div", { className: "sg-settings-content sg-m-settings" },
+        groups.map(([title, items]) => h("div", { key: title, className: "sg-m-section" },
+          h("div", { className: "sg-m-heading" }, title),
+          h("div", null, items.map((item) => h(SettingsRow, { key: item.key, item, settings, onSave })))))),
+      update && h(Link, { className: "sg-m-row", to: STASH_PLUGINS_PATH, onClick: onClose },
+        h(Icon, { icon: Solid.faCircleArrowUp, className: "sg-m-row-icon" }),
+        h("span", { className: "sg-m-row-text" }, `Update to ${update}`, h("small", null, "In Settings → Plugins")),
+        h(Icon, { icon: Solid.faChevronRight, className: "sg-m-row-go" })),
+      h("button", { type: "button", className: "sg-m-row", onClick: onAll },
+        h(Icon, { icon: Solid.faSliders, className: "sg-m-row-icon" }),
+        h("span", { className: "sg-m-row-text" }, "All settings", h("small", null, "Content, filters, StashNet and more")),
+        h(Icon, { icon: Solid.faChevronRight, className: "sg-m-row-go" })),
+      version && h("div", { className: "sg-m-muted sg-m-version" }, `StashGifs ${version}`));
+  }
+
   const SHEET_CLOSE_PX = 80;
 
   function MobileSheet({ open, onClose, label, className = "", style, children }) {
@@ -5800,7 +5834,8 @@
 
   function MobilePage(page) {
     const { root, full, toggleFull, barReady, feedSettings, specialFeed, searchInput, savedOptions, pickSearch, chips,
-      autoScroll, toggleAuto, hd, toggleHd, update, whatsNew, showSettings, openSettings, startTour, feedView, overlays } = page;
+      autoScroll, toggleAuto, hd, toggleHd, update, whatsNew, showSettings, openSettings, startTour, feedView, overlays,
+      settingsProps, phoneSettingsOpen, closeSettings, openAllSettings } = page;
     const [sheet, setSheet] = useState(null);
     const close = useCallback(() => setSheet(null), []);
     useEdgeToEdge();
@@ -5816,6 +5851,7 @@
         open: sheet === "controls", onClose: close, autoScroll, toggleAuto, every: autoScrollOf(feedSettings), hd, toggleHd, full, toggleFull, update, whatsNew,
         openSettings: () => { close(); openSettings(); }, startTour: () => { close(); startTour(); },
       }),
+      h(MobileSettings, { ...settingsProps, open: phoneSettingsOpen, onClose: closeSettings, onAll: openAllSettings }),
       overlays);
   }
 
@@ -5924,6 +5960,11 @@
     const sound = useSound(feedSettings);
     const display = useMemo(() => displayOf(settings), [settings]);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const [settingsFull, setSettingsFull] = useState(false);
+    const closeSettings = useCallback(() => {
+      setSettingsOpen(false);
+      setSettingsFull(false);
+    }, []);
     const [tourStep, setTourStep] = useState(() => (newToStashGifs() ? 0 : null));
     const interacting = useInteracting();
     const excluded = useExcludedTags(client, feedSettings);
@@ -6263,13 +6304,16 @@
       steer, onDrift,
     })
       : h("div", { className: "sg-reel-note" }, LoadingIndicator && h(LoadingIndicator));
+    const settingsProps = {
+      settings, onSave: saveSettings, hd, onHd: changeHd, lite, onLite: changeLite, uiScale, onUiScale: changeUiScale, layout: layoutChoice, onLayout, stashNet, update,
+    };
     const overlays = h(React.Fragment, null,
       barReady && tourStep !== null && h(Tour, { steps: tour, index: tourStep, onIndex: moveTour }),
-      showSettings && h(SettingsDialog, {
-        settings, onSave: saveSettings, hd, lite, onLite: changeLite, uiScale, onUiScale: changeUiScale, layout: layoutChoice, onLayout, section: tourSection,
+      showSettings && (!phone || settingsFull || tourSection) && h(SettingsDialog, {
+        ...settingsProps, section: tourSection,
         onSection: (name) => setTourStep(tour.findIndex((step) => step.section === name)),
-        onClose: () => (tourSection ? moveTour(null) : setSettingsOpen(false)),
-        onTour: () => { setSettingsOpen(false); setTourStep(0); }, onHd: changeHd, stashNet, update,
+        onClose: () => (tourSection ? moveTour(null) : closeSettings()),
+        onTour: () => { closeSettings(); setTourStep(0); },
       }));
     return {
       stashNet, root, full, toggleFull, barReady, barHidden: barHidden && !showSettings && tourStep === null,
@@ -6278,6 +6322,7 @@
       markerTitles: settings.searchMarkersByName === true, pickSearch, drift, steer, setSteer,
       sound, autoScroll, toggleAuto, hd, toggleHd, update, whatsNew, showSettings,
       openSettings: () => setSettingsOpen(true), startTour: () => setTourStep(0),
+      settingsProps, phoneSettingsOpen: settingsOpen && !settingsFull && !tourSection, closeSettings, openAllSettings: () => setSettingsFull(true),
       chips, naming, setNaming, saveSearch, feedView, overlays,
     };
   }
