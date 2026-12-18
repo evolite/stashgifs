@@ -19,7 +19,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: master
@@ -82,7 +82,7 @@ jobs:
         run: git-cliff --tag "${{ env.RELEASE_TAG }}" -o CHANGELOG.md
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           version: latest
 
@@ -90,7 +90,7 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
 
       # The tests live in the private evolite/stashnet-tests; TESTS_DEPLOY_KEY is a read-only deploy key for it
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           repository: evolite/stashnet-tests
           ssh-key: ${{ secrets.TESTS_DEPLOY_KEY }}
@@ -103,7 +103,7 @@ jobs:
         run: pnpm test
 
       # StashNet's client (page/stashnet.mjs) must be what StashNet's kit makes now
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           repository: evolite/stashnet
           path: .stashnet
