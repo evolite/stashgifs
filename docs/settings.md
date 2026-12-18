@@ -60,6 +60,8 @@ These need ML: see [General](#general).
 
 In **Buttons**, drag a button's grip (⠿) to change where it sits in the post's button column, or focus the grip and use the up and down arrow keys.
 
+In **Info → Performers**, **Photo size** sets how big the performer photos are, from Off (names only, with a small ? for Who's this?) to 128 px. The default is 64 px; phones show them a quarter smaller.
+
 | Setting | What it does | Default |
 |---|---|---|
 | Heart | Always shown, can't be turned off: it's how you like posts. | On |

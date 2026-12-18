@@ -63,7 +63,7 @@
   --sg-action-icon: 1.9rem;
   --sg-action-size: 1.35rem;
   --sg-pop-gap: 8px;
-  --sg-face: 64px;
+  --sg-face: var(--sg-face-size, 64px);
   --sg-face-large: 88px;
   --sg-face-compact: 52px;
   --sg-piercing: #ffc857;

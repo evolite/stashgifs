@@ -97,6 +97,14 @@
   cursor: pointer;
 }
 
+.sg-faces-off .sg-face-stack > span:not(:last-child) { display: none; }
+.sg-faces-off .sg-ask-face {
+  width: 1.5em;
+  height: 1.5em;
+  border-width: 1px;
+  font-size: 0.85em;
+}
+
 .sg-ask-face:hover,
 .sg-ask-face:focus-visible { border-color: var(--sg-accent); color: var(--sg-accent); }
 
@@ -272,7 +280,7 @@
 
 @media (max-width: 760px) {
   .sg-reel-info {
-    --sg-face: 48px;
+    --sg-face: calc(var(--sg-face-size, 64px) * 0.75);
     --sg-performer-size: 14px;
     --sg-meta-size: 13px;
   }

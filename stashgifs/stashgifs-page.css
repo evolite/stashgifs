@@ -63,7 +63,7 @@
   --sg-action-icon: 1.9rem;
   --sg-action-size: 1.35rem;
   --sg-pop-gap: 8px;
-  --sg-face: 64px;
+  --sg-face: var(--sg-face-size, 64px);
   --sg-face-large: 88px;
   --sg-face-compact: 52px;
   --sg-piercing: #ffc857;
@@ -1451,6 +1451,14 @@ body.sg-reel-full {
   cursor: pointer;
 }
 
+.sg-faces-off .sg-face-stack > span:not(:last-child) { display: none; }
+.sg-faces-off .sg-ask-face {
+  width: 1.5em;
+  height: 1.5em;
+  border-width: 1px;
+  font-size: 0.85em;
+}
+
 .sg-ask-face:hover,
 .sg-ask-face:focus-visible { border-color: var(--sg-accent); color: var(--sg-accent); }
 
@@ -1626,7 +1634,7 @@ body.sg-reel-full {
 
 @media (max-width: 760px) {
   .sg-reel-info {
-    --sg-face: 48px;
+    --sg-face: calc(var(--sg-face-size, 64px) * 0.75);
     --sg-performer-size: 14px;
     --sg-meta-size: 13px;
   }

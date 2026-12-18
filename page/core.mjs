@@ -279,7 +279,7 @@
 
   const DISPLAY_KEYS = new Set(["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
     "showOCountButton", "showMarkerButton", "showOpenButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
-    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset", "postButtonOrder"])
+    "showPerformerEmbellishment", "performerFaceSize", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset", "postButtonOrder"])
 
   // UI size in percent, saved in this browser: 0 hides the buttons, post info and search bar; 100 is normal.
   const UI_SCALE_KEY = "stashgifs-page-ui-size";
@@ -291,6 +291,19 @@
     const root = document.documentElement;
     root.style.setProperty("--sg-ui-scale", String(percent / 100));
     root.classList.toggle("sg-ui-off", percent === 0);
+  };
+
+  // Size of the performer photos on posts, in px (a plugin setting): 0 hides them, leaving a small ? for Who's this?.
+  const FACE_SIZE = 64;
+  const FACE_SIZE_MAX = 128;
+  const faceSizeOf = (settings) => {
+    const value = Number(settings.performerFaceSize ?? FACE_SIZE);
+    return Number.isFinite(value) ? Math.min(FACE_SIZE_MAX, Math.max(0, value)) : FACE_SIZE;
+  };
+  const applyFaceSize = (px) => {
+    const root = document.documentElement;
+    root.style.setProperty("--sg-face-size", `${px}px`);
+    root.classList.toggle("sg-faces-off", px === 0);
   };
 
   // The post's button column, by the setting that shows each, in the default order.

@@ -281,7 +281,7 @@
 
   const DISPLAY_KEYS = new Set(["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
     "showOCountButton", "showMarkerButton", "showOpenButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
-    "showPerformerEmbellishment", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset", "postButtonOrder"])
+    "showPerformerEmbellishment", "performerFaceSize", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset", "postButtonOrder"])
 
   // UI size in percent, saved in this browser: 0 hides the buttons, post info and search bar; 100 is normal.
   const UI_SCALE_KEY = "stashgifs-page-ui-size";
@@ -293,6 +293,19 @@
     const root = document.documentElement;
     root.style.setProperty("--sg-ui-scale", String(percent / 100));
     root.classList.toggle("sg-ui-off", percent === 0);
+  };
+
+  // Size of the performer photos on posts, in px (a plugin setting): 0 hides them, leaving a small ? for Who's this?.
+  const FACE_SIZE = 64;
+  const FACE_SIZE_MAX = 128;
+  const faceSizeOf = (settings) => {
+    const value = Number(settings.performerFaceSize ?? FACE_SIZE);
+    return Number.isFinite(value) ? Math.min(FACE_SIZE_MAX, Math.max(0, value)) : FACE_SIZE;
+  };
+  const applyFaceSize = (px) => {
+    const root = document.documentElement;
+    root.style.setProperty("--sg-face-size", `${px}px`);
+    root.classList.toggle("sg-faces-off", px === 0);
   };
 
   // The post's button column, by the setting that shows each, in the default order.
@@ -4537,7 +4550,7 @@
     });
   }
 
-  function RangeSetting({ value, min, max, step, suggested: [low, high], label, onCommit, onDraft }) {
+  function RangeSetting({ value, min, max, step, suggested: [low, high], label, onCommit, onDraft, unit = "%", zero = null }) {
     const [draft, setDraft] = useState(value);
     useEffect(() => setDraft(value), [value]);
     const commit = () => { if (draft !== value) onCommit(draft); };
@@ -4548,8 +4561,8 @@
           type: "range", min, max, step, value: draft, "aria-label": label,
           onChange: (event) => { setDraft(Number(event.target.value)); onDraft?.(Number(event.target.value)); }, onPointerUp: commit, onKeyUp: commit, onBlur: commit,
         }),
-        h("span", { className: "sg-range-suggested", style: { "--from": at(low), "--to": at(high) }, title: `Suggested: ${low}–${high}%` }, h("span", null, "Suggested"))),
-      h("output", { className: "sg-range-value" }, `${draft}%`));
+        h("span", { className: "sg-range-suggested", style: { "--from": at(low), "--to": at(high) }, title: `Suggested: ${low}–${high}${unit}` }, h("span", null, "Suggested"))),
+      h("output", { className: "sg-range-value" }, draft === 0 && zero ? zero : `${draft}${unit}`));
   }
 
   const MIX_PRESETS = [["familiar", "Familiar", 10, 10], ["balanced", "Balanced", 20, 20], ["explore", "Explore", 30, 30]];
@@ -4709,6 +4722,8 @@
           chips("showPostInfo", "Info", "",
             [["showSceneTitle", "Title", false], ["showStudioChips", "Studio", false],
               { key: "performers", label: "Performers", hint: "Performers without a gender always show. Age is at the time of the scene (marked *).", kind: "row", render: () => null },
+              { key: "performerFaceSize", label: "Photo size", hint: "Off: names only, with a small ? for Who's this?. Phones show photos a quarter smaller.", kind: "row", sub: 2,
+                render: () => h(RangeSetting, { value: faceSizeOf(settings), min: 0, max: FACE_SIZE_MAX, step: 8, suggested: [48, 80], label: "Photo size", unit: "px", zero: "Off", onDraft: applyFaceSize, onCommit: save("performerFaceSize") }) },
               ["showMalePerformers", "Male", true, false, false, 2], ["showFemalePerformers", "Female", true, false, false, 2], ["showOtherGenderPerformers", "Other", true, false, false, 2],
               ["showProductionAge", "Age", false, false, false, 2], ["showPerformerEmbellishment", "Rating rings", false, false, false, 2]]),
         ]],
@@ -5681,6 +5696,14 @@
         names.forEach((name) => root.removeProperty(name));
       };
     }, []);
+    const faceSize = faceSizeOf(settings);
+    useEffect(() => {
+      applyFaceSize(faceSize);
+      return () => {
+        document.documentElement.style.removeProperty("--sg-face-size");
+        document.documentElement.classList.remove("sg-faces-off");
+      };
+    }, [faceSize]);
     useEffect(() => {
       applyUiScale(uiScale);
       return () => {

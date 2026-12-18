@@ -712,6 +712,14 @@
         names.forEach((name) => root.removeProperty(name));
       };
     }, []);
+    const faceSize = faceSizeOf(settings);
+    useEffect(() => {
+      applyFaceSize(faceSize);
+      return () => {
+        document.documentElement.style.removeProperty("--sg-face-size");
+        document.documentElement.classList.remove("sg-faces-off");
+      };
+    }, [faceSize]);
     useEffect(() => {
       applyUiScale(uiScale);
       return () => {
