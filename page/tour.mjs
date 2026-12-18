@@ -46,6 +46,15 @@
     phone: { feeds: ".sg-m-feed-button", search: ".sg-m-search", buttons: ".sg-m-rail", info: ".sg-m-info", settings: ".sg-m-controls-button" },
   };
 
+  const PHONE_TOUR = (at) => [
+    { icon: Solid.faHandPointer, title: "Taps and swipes", lead: "Made for your thumb.", points: [
+      [Solid.faHeart, ["Double-tap a post to heart it"]],
+      [Solid.faArrowLeft, ["Swipe left for its details: performers, tags, Who's this? and editing"]],
+      [Solid.faPause, ["Tap to pause, swipe up for the next post"]],
+    ] },
+    { icon: Solid.faSliders, target: at.settings, placement: "top", title: "Controls", lead: "Auto-scroll, HD, full screen and the settings you'd change on a phone. All settings is at the bottom of Settings.", note: h(ThemeNote) },
+  ];
+
   function tourSteps({ search, faces, sfw, display = {}, phone = false }) {
     const at = TOUR_TARGETS[phone ? "phone" : "desktop"];
     return [
@@ -55,9 +64,12 @@
       { icon: Solid.faLayerGroup, target: at.feeds, placement: "bottom", title: "Feeds", lead: h(React.Fragment, null, "Endless feeds from your Stash: everything, your favorites and saved searches, and ", bold("For you"), ", which learns what you like.") },
       { icon: Solid.faMagnifyingGlass, target: at.search, placement: phone ? "top" : "bottom", title: "Search", lead: search ? "Turns the feed into any tag, performer, studio or saved filter, or anything you describe." : "Turns the feed into any tag, performer, studio or saved filter." },
       { icon: Solid.faHandPointer, target: at.buttons, placement: "left", title: "Your buttons", lead: `${wordList(buttonWords(display, sfw))}, right on the post.` },
-      { icon: Solid.faTags, target: at.info, placement: "top", title: "Performers and tags", lead: faces ? "Who and what is in the post, each a feed of its own, and Who's this? to fill in who's missing." : "Who and what is in the post, each a feed of its own." },
-      { icon: Solid.faGear, target: at.settings, placement: phone ? "top" : "bottom", title: "Settings", lead: phone ? "Everything else lives here: open it to go on." : "Everything else lives here: open the gear to go on.", click: true },
-      ...SETTINGS_TOUR.filter(([section]) => section !== "Shortcuts" || hasKeys()).map(([section, lead, theme]) => ({ icon: Solid.faSliders, section, target: ".sg-settings-content", anchor: ".sg-settings .modal-content", placement: "left", title: section, lead, note: theme ? h(ThemeNote) : null })),
+      { icon: Solid.faTags, target: at.info, placement: "top", title: "Performers and tags", lead: h(React.Fragment, null, faces ? "Who and what is in the post, each a feed of its own, and Who's this? to fill in who's missing." : "Who and what is in the post, each a feed of its own.",
+        phone && " The pen edits them.") },
+      ...(phone ? PHONE_TOUR(at) : [
+        { icon: Solid.faGear, target: at.settings, placement: "bottom", title: "Settings", lead: "Everything else lives here: open the gear to go on.", click: true },
+        ...SETTINGS_TOUR.filter(([section]) => section !== "Shortcuts" || hasKeys()).map(([section, lead, theme]) => ({ icon: Solid.faSliders, section, target: ".sg-settings-content", anchor: ".sg-settings .modal-content", placement: "left", title: section, lead, note: theme ? h(ThemeNote) : null })),
+      ]),
       { icon: Solid.faCheck, finale: true, title: "Thanks for using StashGifs!", skip: null, next: "Enjoy!",
         lead: h(React.Fragment, null, "Suggestions, praise or complaints? Tell us on ", outLink(DISCOURSE_URL, "Discourse"), " or ", outLink(ISSUES_URL, "GitHub"), ".") },
     ];
