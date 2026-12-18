@@ -1672,11 +1672,17 @@ body.sg-reel-full {
   transition: opacity 0.15s ease, transform 0.15s ease;
 }
 .sg-side-pop.sg-open,
-.sg-side:hover .sg-side-pop,
 .sg-side:has(:focus-visible) .sg-side-pop {
   opacity: 1;
   pointer-events: auto;
   transform: translate(0, -50%);
+}
+@media (hover: hover) {
+  .sg-side:hover .sg-side-pop {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(0, -50%);
+  }
 }
 .sg-side-pop::after { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: var(--sg-pop-gap); }
 .sg-volume-pop input { width: 8rem; cursor: pointer; }
