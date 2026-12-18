@@ -11,6 +11,22 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.14.1] - 2026-12-18
+
+### Highlights
+
+- Phones show the same post buttons as desktop, in your order
+- Phones: an edit pen before the tags, and UI size works
+- Phones get their own short tour
+
+### Bug Fixes
+
+- Phone layout: the post buttons are the desktop's, so Settings → Interface → Buttons (which show, and their order) applies
+- Phone layout: the tags line starts with the edit pen, which opens the post for editing
+- Phone layout: UI size sizes the buttons, the post info and the search bar, and 0% hides them
+- Phone layout: the edit boxes for studio, performers and tags fill the sheet instead of shrinking
+- Phone layout: the tour explains taps and swipes and the controls instead of walking through every settings tab
+
 ## [11.14.0] - 2026-12-18
 
 ### Highlights

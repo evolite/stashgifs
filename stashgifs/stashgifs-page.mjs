@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.14.0","items":["Phones: settings slide up from the bottom with just the ones you need there","All settings is one tap further, in the same sheet"]};
+  const WHATS_NEW = {"version":"11.14.1","items":["Phones show the same post buttons as desktop, in your order","Phones: an edit pen before the tags, and UI size works","Phones get their own short tour"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
