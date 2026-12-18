@@ -1124,6 +1124,9 @@ body.sg-reel-full {
   vertical-align: middle;
   text-decoration: none;
 }
+/* In the StashNet tab every setting uses StashNet, so the rows carry no badge. */
+.sg-settings-stashnet .sg-ml-badge { display: none; }
+
 .sg-ml-badge:hover,
 .sg-callout.sg-callout a.sg-ml-badge { text-decoration: none; }
 .sg-settings-warn { display: block; margin-top: 0.15rem; color: var(--sg-text); }

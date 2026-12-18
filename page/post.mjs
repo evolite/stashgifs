@@ -1,3 +1,5 @@
+  const UNLOCK_EVENTS = ["pointerup", "keydown"];
+
   const preloadOf = (frozenPaused, soon) => {
     if (frozenPaused) return "none";
     return soon ? "auto" : "metadata";
@@ -306,16 +308,21 @@
       let unlock = null;
       element.play().catch((error) => {
         if (!live || error?.name !== "NotAllowedError" || element.muted) return;
-        // Phones refuse sound until a tap (swiping or auto-scroll isn't one). This post plays silently and the next
-        // tap turns its sound on; the sound setting stays as it is, so later posts don't all end up muted.
+        // Browsers refuse sound until you click, tap or press a key: after a reload too, and swiping or auto-scroll
+        // isn't one. This post plays silently and the next click, tap or key turns its sound on; the sound setting
+        // stays as it is, so later posts don't all end up muted.
         element.muted = true;
         element.play().catch(() => {});
-        unlock = () => { element.muted = false; element.play().catch(() => {}); };
-        document.addEventListener("pointerup", unlock, { once: true, capture: true });
+        unlock = () => {
+          UNLOCK_EVENTS.forEach((type) => document.removeEventListener(type, unlock, { capture: true }));
+          element.muted = false;
+          element.play().catch(() => {});
+        };
+        UNLOCK_EVENTS.forEach((type) => document.addEventListener(type, unlock, { capture: true }));
       });
       return () => {
         live = false;
-        if (unlock) document.removeEventListener("pointerup", unlock, { capture: true });
+        if (unlock) UNLOCK_EVENTS.forEach((type) => document.removeEventListener(type, unlock, { capture: true }));
       };
     }, [active, paused, muted, volume, playback?.src, near]);
 

@@ -3639,6 +3639,8 @@
         h("circle", { r: RING_RADIUS, className: "sg-rating-fill", strokeDasharray: `${filled.toFixed(2)} ${RING_LENGTH.toFixed(2)}` })));
   }
 
+  const UNLOCK_EVENTS = ["pointerup", "keydown"];
+
   const preloadOf = (frozenPaused, soon) => {
     if (frozenPaused) return "none";
     return soon ? "auto" : "metadata";
@@ -3947,16 +3949,21 @@
       let unlock = null;
       element.play().catch((error) => {
         if (!live || error?.name !== "NotAllowedError" || element.muted) return;
-        // Phones refuse sound until a tap (swiping or auto-scroll isn't one). This post plays silently and the next
-        // tap turns its sound on; the sound setting stays as it is, so later posts don't all end up muted.
+        // Browsers refuse sound until you click, tap or press a key: after a reload too, and swiping or auto-scroll
+        // isn't one. This post plays silently and the next click, tap or key turns its sound on; the sound setting
+        // stays as it is, so later posts don't all end up muted.
         element.muted = true;
         element.play().catch(() => {});
-        unlock = () => { element.muted = false; element.play().catch(() => {}); };
-        document.addEventListener("pointerup", unlock, { once: true, capture: true });
+        unlock = () => {
+          UNLOCK_EVENTS.forEach((type) => document.removeEventListener(type, unlock, { capture: true }));
+          element.muted = false;
+          element.play().catch(() => {});
+        };
+        UNLOCK_EVENTS.forEach((type) => document.addEventListener(type, unlock, { capture: true }));
       });
       return () => {
         live = false;
-        if (unlock) document.removeEventListener("pointerup", unlock, { capture: true });
+        if (unlock) UNLOCK_EVENTS.forEach((type) => document.removeEventListener(type, unlock, { capture: true }));
       };
     }, [active, paused, muted, volume, playback?.src, near]);
 
@@ -4337,6 +4344,7 @@
     ["Content", "What goes into the feeds."],
     ["Interface", "What sits on top of the video, and how big.", true],
     ["Filters & search", "What never shows up, and how search finds things."],
+    ["StashNet", "Everything that uses machine learning, grouped by what it does."],
     ["Shortcuts", "Every keyboard shortcut in one list."],
   ];
 
@@ -4530,6 +4538,7 @@
   };
 
   const SHORTCUTS = "Shortcuts";
+  const STASHNET = "StashNet";
   const SHORTCUT_KEYS = [
     ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"], ["P N / P P", "Next / previous post"]]],
     ["Play", [["Space / Enter", "Play / pause"], ["M", "Mute / unmute"], ["← / →", "Seek 10 seconds"], ["Shift + ← / →", "Seek 5 seconds"], ["Ctrl + ← / →", "Seek 1 minute"]]],
@@ -4617,7 +4626,7 @@
   function MlNote({ net }) {
     return h("div", { className: "sg-callout" }, h(Icon, { icon: Solid.faBrain, className: "sg-callout-icon" }),
       h("div", null,
-        h("div", null, "Machine learning spots who and what is in your videos, on your own machine. Settings that use it are marked ", h(MlBadge), "."),
+        h("div", null, "Machine learning spots who and what is in your videos, on your own machine. Everything here uses it."),
         h("p", { className: "sg-callout-status" }, withStashNetLinks(netStatus(net)), " ",
           h(StashNetLink, { className: "sg-callout-action" }, stashNetMissing(net) ? "Get StashNet →" : "Open StashNet →")),
         net?.fresh && net.recheck && h(Button, { variant: "secondary", size: "sm", className: "sg-callout-check", onClick: net.recheck },
@@ -4683,7 +4692,6 @@
           row("videoQuality", "Video quality", "", () => select(hd ? String(Number(settings.maxResolution) || 0) : "preview",
             [["preview", "Preview (fastest)"], ["0", "Original"], ["2160", "Up to 4K"], ["1080", "Up to 1080p"], ["720", "Up to 720p"], ["480", "Up to 480p"]],
             (value) => { onHd(value !== "preview"); if (value !== "preview") onSave({ maxResolution: Number(value) }); }, "Video quality")),
-          sw("autoScrollDrift", "Auto-scroll drifts", "When auto-scroll moves on, it goes to a post like the one you watched, each one like the last, until you scroll yourself.", false, ml("search")),
           row("startSound", "Sound", "When the page opens. Browsers may keep it muted until you click the page.",
             () => select(soundMode(settings), [["muted", "Muted"], ["sound", "On"], ["remember", "Last used"]], save("startSound"), "Sound")),
           sw("trackWatchHistory", "Watch history", "Saves what you watch to the scene in Stash. Where you stopped isn't saved.", true, { infoTitle: "What gets saved", info: [
@@ -4694,11 +4702,9 @@
             "Nothing at all when Stash's Track activity setting is off",
           ] }),
         ]],
-      ], h(MlNote, { net: stashNet })],
+      ]],
       ["Content", [
         ["Feeds", [
-          row("forYouMix", "For you mix", "For you learns what you like from what you watch, heart and rate. This sets what its pages are made of: posts like the ones you like, ones you haven't seen in a while, and surprises so it learns more.",
-            () => h(ForYouMix, { settings, onSave }), ml("search")),
           sw("includeMarkersInFeed", "Markers", "", true),
           sw("playMarkersToEnd", "Play to end of scene", "", false, { sub: true, when: on("includeMarkersInFeed", true) }),
           sw("includeShortForm", "Shorts", "", true),
@@ -4743,17 +4749,6 @@
               ["showMalePerformers", "Male", true, false, false, 2], ["showFemalePerformers", "Female", true, false, false, 2], ["showOtherGenderPerformers", "Other", true, false, false, 2],
               ["showProductionAge", "Age", false, false, false, 2], ["showPerformerEmbellishment", "Rating rings", false, false, false, 2]]),
         ]],
-        ["Suggestions", [
-          row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the ? after the performers. Auto: it also looks by itself, 2½ seconds into each post, and again at 5 and 9 seconds if it found no one.",
-            () => select(suggestMode(), [["off", "Off"], ["ask", "When I ask"], ["auto", "Auto"]],
-              (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), ml("faces")),
-          row("aiAutoThreshold", "Match confidence", "Lower finds more but is wrong more often.",
-            () => h(RangeSetting, { value: Math.min(95, Math.max(25, Number(settings.aiAutoThreshold) || 40)), min: 25, max: 95, step: 5, suggested: [40, 60], label: "Match confidence", onCommit: save("aiAutoThreshold") }),
-            ml("faces", { sub: true, when: on("aiPerformerSuggestions") })),
-          sw("aiTagSuggestions", "Suggest tags", "Tags that fit what's on screen type out after the post's tags. Click one to add it.", false, ml("search")),
-          sw("aiStudioSuggestions", "Suggest studios", "Reads watermarks: a studio named on screen shows next to the studio. Click it to set it.", false, ml("text")),
-          sw("aiAutoStudio", "Auto-set studio", "From a watermark only. Fills in a missing studio, or replaces a host like RedGifs. A real studio is never changed.", false, ml("text", { sub: true, when: on("aiStudioSuggestions") })),
-        ]],
       ], h(ThemeNote)],
       ["Filters & search", [
         ["Hide", [
@@ -4769,9 +4764,31 @@
         ]],
         ["Search", [
           sw("searchMarkersByName", "Search marker titles", ""),
-          sw("searchPictureOnly", "Search by picture only", "Skips looking up tags, studios and saved filters: what you type, like \"red dress\", finds posts that look like it. Performers are still found by name.", false, ml("search")),
         ]],
       ]],
+      ["StashNet", [
+        ["Feeds", [
+          row("forYouMix", "For you mix", "For you learns what you like from what you watch, heart and rate. This sets what its pages are made of: posts like the ones you like, ones you haven't seen in a while, and surprises so it learns more.",
+            () => h(ForYouMix, { settings, onSave }), ml("search")),
+          sw("autoScrollDrift", "Auto-scroll drifts", "When auto-scroll moves on, it goes to a post like the one you watched, each one like the last, until you scroll yourself.", false, ml("search")),
+        ]],
+        ["Search", [
+          sw("searchPictureOnly", "Search by picture only", "Skips looking up tags, studios and saved filters: what you type, like \"red dress\", finds posts that look like it. Performers are still found by name.", false, ml("search")),
+        ]],
+        ["Performers", [
+          row("performerSuggestions", "Suggest performers", "Recognises faces and asks “Who's this?”. When I ask: click the ? after the performers. Auto: it also looks by itself, 2½ seconds into each post, and again at 5 and 9 seconds if it found no one.",
+            () => select(suggestMode(), [["off", "Off"], ["ask", "When I ask"], ["auto", "Auto"]],
+              (value) => onSave({ aiPerformerSuggestions: value !== "off", aiAutoSuggestions: value === "auto" }), "Suggest performers"), ml("faces")),
+          row("aiAutoThreshold", "Match confidence", "Lower finds more but is wrong more often.",
+            () => h(RangeSetting, { value: Math.min(95, Math.max(25, Number(settings.aiAutoThreshold) || 40)), min: 25, max: 95, step: 5, suggested: [40, 60], label: "Match confidence", onCommit: save("aiAutoThreshold") }),
+            ml("faces", { sub: true, when: on("aiPerformerSuggestions") })),
+        ]],
+        ["Tags and studios", [
+          sw("aiTagSuggestions", "Suggest tags", "Tags that fit what's on screen type out after the post's tags. Click one to add it.", false, ml("search")),
+          sw("aiStudioSuggestions", "Suggest studios", "Reads watermarks: a studio named on screen shows next to the studio. Click it to set it.", false, ml("text")),
+          sw("aiAutoStudio", "Auto-set studio", "From a watermark only. Fills in a missing studio, or replaces a host like RedGifs. A real studio is never changed.", false, ml("text", { sub: true, when: on("aiStudioSuggestions") })),
+        ]],
+      ], h(MlNote, { net: stashNet })],
       [SHORTCUTS, SHORTCUT_KEYS.map(([group, keys]) => [group, keys.flatMap((key) => ({ rating: ratingKeys(rating), o: [["O", prefs.sfw ? "Like" : "Add to o-count"]] }[key] ?? [key])).map(([display, label]) => row(`key-${label}`, label, "", () => h("kbd", { className: "sg-kbd" }, display)))])],
     ];
   }
@@ -4982,7 +4999,7 @@
       h(Modal.Body, null,
         h("div", { className: "sg-settings-layout" },
           h(Nav, { variant: "pills", className: "flex-column sg-settings-nav" }, sections.filter(([name]) => name !== SHORTCUTS).map(([name]) => h(Nav.Item, { key: name },
-            h(Nav.Link, { "data-section": name, active: !query && name === current, onClick: () => open(name) }, name))),
+            h(Nav.Link, { "data-section": name, active: !query && name === current, onClick: () => open(name) }, name === STASHNET ? h("span", { className: "sg-ml-text" }, name) : name))),
             h(Nav.Item, { className: "sg-settings-keys" },
               h(Nav.Link, { "data-section": SHORTCUTS, active: !query && current === SHORTCUTS, onClick: () => open(SHORTCUTS) }, h(Icon, { icon: Solid.faKeyboard }), " Shortcuts"))),
           h("div", { className: !query && current === SHORTCUTS ? "sg-settings-content sg-settings-shortcuts" : "sg-settings-content" }, h(GroupList, { key: current },
@@ -4991,7 +5008,7 @@
             shown.map(([name, groups, note]) => h(React.Fragment, { key: name },
               query && h("h4", { className: "sg-settings-section" }, name),
               !query && note && h("div", { className: "sg-settings-note" }, note),
-              groups.map(([title, items]) => h("div", { key: title, className: "setting-section" },
+              groups.map(([title, items]) => h("div", { key: title, className: name === STASHNET ? "setting-section sg-settings-stashnet" : "setting-section" },
                 h("h1", null, title),
                 name === SHORTCUTS
                   ? h("dl", { className: "sg-shortcuts" }, items.map((item) => h(React.Fragment, { key: item.key }, h("dt", null, item.render()), h("dd", null, item.label))))

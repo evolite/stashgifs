@@ -4,14 +4,11 @@ Open them with the gear button in the top bar. They're saved in Stash. Use the s
 
 ## General
 
-Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see [ML features](using/ml.md). Settings that use it sit in the tab they belong to, marked **StashNet**. Each is greyed out until StashNet has what it needs, with a line saying what's missing.
-
 | Setting | What it does | Default |
 |---|---|---|
 | Start in | Full screen, Inside Stash, or Last used. | Inside Stash |
 | Start (Mobile) | Full screen, or Same as desktop (the **Start in** setting). | Full screen |
 | Lite mode | Turns off blur and animations so the page runs smoothly on slow devices. **Auto** turns it on for slow devices and when your system asks for less motion; **On** and **Off** force it. Saved in each browser. | Auto |
-| Auto-scroll drifts (StashNet) | When auto-scroll moves on (by its own Loop once or Interval setting), it goes to a post like the one you watched, then one like that, and so on. Scrolling yourself stops it, until auto-scroll next moves on. While it drifts, the Drifting chip in the search bar steers it ([Drift](using/ml.md#drift)). Needs auto-scroll on. | Off |
 | Video quality | Original plays full scenes from Stash at their own resolution. Preview (fastest) plays Stash's preview clips. Choose Preview (fastest), Original, or Up to 4K, 1080p, 720p or 480p (Stash converts larger videos, so they take a few seconds to start). | Original |
 | Sound | When the page opens: Muted, On, or Last used (muted or not, the way it was when you last left; saved in each browser). If the browser blocks sound, posts start muted. | Muted |
 | Watch history | Saves times watched and time watched to the scene in Stash. Where you stopped isn't saved. See [Watch history](#watch-history) below. | On |
@@ -20,7 +17,6 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 
 | Setting | What it does | Default |
 |---|---|---|
-| For you mix (StashNet) | What each page of For you is made of: **Your taste**, **Not seen lately** (your taste, never watched or not in a while) and **Surprise** (anything from your library). Pick Familiar (80 / 10 / 10), Balanced (60 / 20 / 20) or Explore (40 / 30 / 30), or Custom to set Not seen lately and Surprise yourself (0–50 each). | Balanced |
 | Markers | Scene marker clips. | On |
 | — Play to end of scene | Keeps playing after the marker until the scene ends. | Off |
 | Shorts | Short videos, played in full. | On |
@@ -43,18 +39,6 @@ Machine learning (ML) needs [StashNet](https://github.com/evolite/stashnet); see
 | Setting | What it does | Default |
 |---|---|---|
 | UI size | A slider (0–200%) that sizes the post's buttons, its title, studio and performers, and the search bar. 0% hides them. Saved in this browser, so each device can have its own. | 100% |
-
-### Suggestions
-
-These need ML: see [General](#general).
-
-| Setting | What it does | Default |
-|---|---|---|
-| Suggest performers (StashNet) | Off, When I ask (click the ?), or Auto (types out guesses next to the ? from the start of each post, looks once a second in, and asks by itself when it recognizes someone new; a post where nothing was found isn't looked at again until you reload the page). | Off |
-| — Match confidence (StashNet) | A slider: how sure a face match must be to be suggested (25–95%). 40–60% is marked as suggested. | 40% |
-| Suggest tags (StashNet) | Suggests tags that fit what's on screen, from similar posts. | Off |
-| Suggest studios (StashNet) | Reads watermarks and suggests the studio named on screen. | Off |
-| — Auto-set studio (StashNet) | When a post has no studio, or only its host's (like RedGifs), and its watermark names a studio in Stash, sets it without asking. | Off |
 
 ### Posts
 
@@ -83,13 +67,44 @@ In **Info → Performers**, **Photo size** sets how big the performer photos are
 
 | Setting | What it does | Default |
 |---|---|---|
-| Search by picture only (StashNet) | Skips the tag, studio and saved filter lookups, so what you type (like `red dress`) finds posts that look like it. Performers are still found by name. | Off |
 | Search marker titles | Finds markers by title, and shows the title on marker posts. | Off |
 | Unrated only | Only shows content without a rating. Markers use their scene's rating. | Off |
 | Excluded tags | Hides posts with any of these tags, comma-separated. | VR |
 | Scene and performer tags | Lets a marker use its scene's tags, and every post its performers' tags, as well as its own. Nothing changes in your Stash. Turn these on only if your tags are kept apart: tags about the whole scene on scenes, the action in a moment on markers and images, and tags about the person on performers. Otherwise a scene's tag counts for every marker in it and a performer's for every post they're in, so posts can be hidden or tagged in ways that don't fit what's on screen. | |
 | — The marker's scene tags | Off, Exclude by (hides a marker when its scene has an excluded tag), Show (marker posts also show their scene's tags, after their own), or Exclude by and show. | Exclude by |
 | — Performer tags | Off, Exclude by (hides a post when one of its performers has an excluded tag), Show (posts also show their performers' tags, after their own), or Exclude by and show. | Off |
+
+## StashNet
+
+Everything that uses machine learning (ML), grouped by what it does. ML needs [StashNet](https://github.com/evolite/stashnet); see [ML features](using/ml.md). The StashNet tab sits under Filters & search, its name in the ML colours. Each setting is greyed out until StashNet has what it needs, with a line saying what's missing.
+
+### Feeds
+
+| Setting | What it does | Default |
+|---|---|---|
+| For you mix (StashNet) | What each page of For you is made of: **Your taste**, **Not seen lately** (your taste, never watched or not in a while) and **Surprise** (anything from your library). Pick Familiar (80 / 10 / 10), Balanced (60 / 20 / 20) or Explore (40 / 30 / 30), or Custom to set Not seen lately and Surprise yourself (0–50 each). | Balanced |
+| Auto-scroll drifts (StashNet) | When auto-scroll moves on (by its own Loop once or Interval setting), it goes to a post like the one you watched, then one like that, and so on. Scrolling yourself stops it, until auto-scroll next moves on. While it drifts, the Drifting chip in the search bar steers it ([Drift](using/ml.md#drift)). Needs auto-scroll on. | Off |
+
+### Search
+
+| Setting | What it does | Default |
+|---|---|---|
+| Search by picture only (StashNet) | Skips the tag, studio and saved filter lookups, so what you type (like `red dress`) finds posts that look like it. Performers are still found by name. | Off |
+
+### Performers
+
+| Setting | What it does | Default |
+|---|---|---|
+| Suggest performers (StashNet) | Off, When I ask (click the ?), or Auto (types out guesses next to the ? from the start of each post, looks once a second in, and asks by itself when it recognizes someone new; a post where nothing was found isn't looked at again until you reload the page). | Off |
+| — Match confidence (StashNet) | A slider: how sure a face match must be to be suggested (25–95%). 40–60% is marked as suggested. | 40% |
+
+### Tags and studios
+
+| Setting | What it does | Default |
+|---|---|---|
+| Suggest tags (StashNet) | Suggests tags that fit what's on screen, from similar posts. | Off |
+| Suggest studios (StashNet) | Reads watermarks and suggests the studio named on screen. | Off |
+| — Auto-set studio (StashNet) | When a post has no studio, or only its host's (like RedGifs), and its watermark names a studio in Stash, sets it without asking. | Off |
 
 ## Watch history
 

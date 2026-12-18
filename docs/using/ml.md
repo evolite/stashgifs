@@ -18,7 +18,7 @@ A feed picked for you. It's the first tab while ML is on.
 
 ### What each page is made of
 
-**Settings → Content → For you mix** sets the parts:
+**Settings → StashNet → For you mix** sets the parts:
 
 - **Your taste**: posts like the ones you watch and like.
 - **Not seen lately**: also your taste, but posts you've never watched, then the ones you haven't watched in the longest time. Scenes played in Stash in the last week don't count.
@@ -40,7 +40,7 @@ While it drifts, a **Drifting** chip sits in the search bar (it hides with the b
 
 ## Who's this?
 
-Turn it on with **Settings → Interface → Suggest performers**.
+Turn it on with **Settings → StashNet → Suggest performers**.
 
 - Click the **?** at the end of the performers' faces to ask who is in the frame.
 - A performer you create in the editor by typing a new name gets their face from the frame on screen as their picture in Stash. StashNet finds the faces, skips every face it recognises (a match at least as sure as **Match confidence**), and gives the largest unknown face to the new performer; create two at once and each gets a different face. Nothing happens if the video isn't showing a frame yet or no unknown face is in it, and performers that already existed are never changed.
@@ -55,7 +55,7 @@ Turn it on with **Settings → Interface → Suggest performers**.
 
 ## Suggested tags and studio
 
-Turn them on with **Settings → Interface → Suggest tags** (from what's on screen) and **Suggest studios** (from watermarks StashNet reads). They're separate, so you can have one without the other.
+Turn them on with **Settings → StashNet → Suggest tags** (from what's on screen) and **Suggest studios** (from watermarks StashNet reads). They're separate, so you can have one without the other.
 
 - While a post plays, suggested tags type out after its tags, and a studio a watermark names shows next to the studio. Click one to add it.
 - A watermark of a studio you don't have yet (one StashNet knows from StashDB) is suggested too: clicking it adds the studio to Stash, with its StashDB link and websites, and sets it. It shows as one pill, **+ name** with a **NEW** mark; the round ↗ in it opens the studio on StashDB first, so you can check it before adding. **Set the studio automatically** never adds a new studio on its own.

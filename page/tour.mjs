@@ -28,6 +28,7 @@
     ["Content", "What goes into the feeds."],
     ["Interface", "What sits on top of the video, and how big.", true],
     ["Filters & search", "What never shows up, and how search finds things."],
+    ["StashNet", "Everything that uses machine learning, grouped by what it does."],
     ["Shortcuts", "Every keyboard shortcut in one list."],
   ];
 
