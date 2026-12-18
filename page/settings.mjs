@@ -398,7 +398,8 @@
     return h(GroupList, null, [...fixed, ...buttons].map((child) => h(SettingsRow, { key: child.key, item: child, settings, onSave, searching })));
   }
 
-  const matches = (item, query) => `${item.label} ${item.hint || ""} ${(item.items || []).map((entry) => `${entry[1] ?? entry.label} ${entry.hint || ""}`).join(" ")}`.toLowerCase().includes(query);
+  const entryText = (entry) => [entry[1] ?? entry.label, entry.hint || ""].join(" ");
+  const matches = (item, query) => [item.label, item.hint || "", ...(item.items || []).map(entryText)].join(" ").toLowerCase().includes(query);
 
   const OTHER_GENDERS = ["TRANSGENDER_FEMALE", "TRANSGENDER_MALE", "INTERSEX", "NON_BINARY"];
   function shownGenders(settings) {

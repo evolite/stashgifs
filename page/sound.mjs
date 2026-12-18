@@ -5,7 +5,7 @@
     const policy = navigator.getAutoplayPolicy?.("mediaelement");
     return Boolean(policy) && policy !== "allowed" && navigator.userActivation?.hasBeenActive !== true;
   };
-  const OWN_SOUND_KEYS = ["m", "M"];
+  const OWN_SOUND_KEYS = new Set(["m", "M"]);
 
   function useSound(settings) {
     const mode = soundMode(settings);
@@ -18,7 +18,7 @@
     useEffect(() => {
       if (!silent) return undefined;
       const heard = (event) => {
-        if (event.type === "keydown" ? OWN_SOUND_KEYS.includes(event.key) : event.target.closest?.(".sg-volume")) return;
+        if (event.type === "keydown" ? OWN_SOUND_KEYS.has(event.key) : event.target.closest?.(".sg-volume")) return;
         setSilent(false);
       };
       document.addEventListener("pointerdown", heard, true);

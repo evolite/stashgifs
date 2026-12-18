@@ -733,13 +733,30 @@
         clearInterval(timer);
         setChecking(false);
       };
+      const playing = (element) => element && !element.paused && element.readyState >= 2;
+      const otherwiseBusy = () => askingRef.current || editingRef.current || Date.now() < quietUntil.current;
+      const noneFound = () => {
+        attempt += 1;
+        if (attempt < AUTO_AT.length) return;
+        nothingFound.add(post.key);
+        stop();
+      };
+      const found = (element, faceList) => {
+        stop();
+        if (askingRef.current) return;
+        if (element && !element.paused) {
+          autoPaused.current = true;
+          onSetPaused(post.key, true);
+        }
+        setAsking({ load: () => Promise.resolve(fresh(faceList)), auto: true });
+      };
       const timer = setInterval(async () => {
         if (busy) return;
         const element = video.current;
-        if (hasPlayback && !(element && !element.paused && element.readyState >= 2)) return;
+        if (hasPlayback && !playing(element)) return;
         played += step;
         if (played < AUTO_AT[attempt]) return;
-        if (askingRef.current || editingRef.current || Date.now() < quietUntil.current) {
+        if (otherwiseBusy()) {
           stop();
           return;
         }
@@ -747,21 +764,8 @@
         try {
           const faceList = await autoFaces(client, box.current, excludedFaces(), faceItemOf(post, element, playbackRef.current), peopleRef.current, faces);
           if (!live) return;
-          if (!faceList?.length) {
-            attempt += 1;
-            if (attempt >= AUTO_AT.length) {
-              nothingFound.add(post.key);
-              stop();
-            }
-            return;
-          }
-          stop();
-          if (askingRef.current) return;
-          if (element && !element.paused) {
-            autoPaused.current = true;
-            onSetPaused(post.key, true);
-          }
-          setAsking({ load: () => Promise.resolve(fresh(faceList)), auto: true });
+          if (faceList?.length) found(element, faceList);
+          else noneFound();
         } catch (error) {
           console.debug("ML auto check failed", error);
           if (live) stop();
