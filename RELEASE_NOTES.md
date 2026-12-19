@@ -11,6 +11,16 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.19.1] - 2026-12-19
+
+### Highlights
+
+- The cover image no longer shows around a video that has a different shape
+
+### Bug Fixes
+
+- The cover image no longer shows around a video that has a different shape
+
 ## [11.19.0] - 2026-12-19
 
 ### Highlights

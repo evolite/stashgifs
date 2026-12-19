@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.19.0","items":["A spinner now shows while a video is still loading","Phones: the Who's this? card is smaller and sits under the feed menu, clear of the buttons"]};
+  const WHATS_NEW = {"version":"11.19.1","items":["The cover image no longer shows around a video that has a different shape"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
