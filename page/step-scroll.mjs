@@ -3,6 +3,11 @@
   const SETTLE_MS = 700;
   const GLIDE_MS = 110;
 
+  function scrollSpeedOf(settings) {
+    if (settings.scrollSpeed) return settings.scrollSpeed;
+    return settings.fastScroll === true ? "fast" : "default";
+  }
+
   function wheelGestures() {
     let gesture = null;
     let samples = [];
@@ -41,7 +46,7 @@
     frame.current = requestAnimationFrame(draw);
   }
 
-  function useStepScroll(scroller, quick) {
+  function useStepScroll(scroller, speed) {
     const pending = useRef(null);
     const timer = useRef(null);
     const frame = useRef(0);
@@ -65,12 +70,12 @@
       pending.current = next;
       element.style.scrollSnapType = "none";
       cancelAnimationFrame(frame.current);
-      const still = isLiteDevice() || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (quick && !still) glide(element, next * page, frame, settle);
+      const still = speed === "instant" || isLiteDevice() || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (speed === "fast" && !still) glide(element, next * page, frame, settle);
       else element.scrollTo({ top: next * page, behavior: still ? "instant" : "smooth" });
       clearTimeout(timer.current);
       timer.current = setTimeout(settle, SETTLE_MS);
-    }, [quick, settle]);
+    }, [speed, settle]);
     useEffect(() => {
       const element = scroller.current;
       if (!element) return undefined;

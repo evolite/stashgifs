@@ -11,6 +11,16 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.17.0] - 2026-12-19
+
+### Highlights
+
+- New: Scroll speed in Settings → Interface: Default, Fast or Instant
+
+### Features
+
+- Scroll speed replaces the Fast scrolling switch: Default is smooth, Fast has a very short animation, Instant has none. If you had Fast scrolling on, you're on Fast
+
 ## [11.16.0] - 2026-12-19
 
 ### Highlights

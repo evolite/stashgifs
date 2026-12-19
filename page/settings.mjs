@@ -208,7 +208,8 @@
       ]],
       ["Interface", [
         ["Scrolling", [
-          sw("fastScroll", "Fast scrolling", "A very short animation between posts. Touch screens don't change.", false),
+          row("scrollSpeed", "Scroll speed", "How posts move for the mouse wheel, trackpad and arrow keys. Touch screens don't change.",
+            () => select(scrollSpeedOf(settings), [["default", "Default"], ["fast", "Fast"], ["instant", "Instant"]], save("scrollSpeed"), "Scroll speed")),
         ]],
         ["Size", [
           row("uiScale", "UI size", "Sizes the post's buttons, its title, studio and performers, and the search bar. 0% hides them. Saved in this browser.",

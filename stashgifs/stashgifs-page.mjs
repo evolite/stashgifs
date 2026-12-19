@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.16.0","items":["One scroll of a mouse wheel or trackpad now moves one post, even while the last move is still running","Fast scrolling (Settings → Interface) is now quicker still, with a very short animation"]};
+  const WHATS_NEW = {"version":"11.17.0","items":["New: Scroll speed in Settings → Interface: Default, Fast or Instant"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
@@ -2647,6 +2647,11 @@
   const SETTLE_MS = 700;
   const GLIDE_MS = 110;
 
+  function scrollSpeedOf(settings) {
+    if (settings.scrollSpeed) return settings.scrollSpeed;
+    return settings.fastScroll === true ? "fast" : "default";
+  }
+
   function wheelGestures() {
     let gesture = null;
     let samples = [];
@@ -2685,7 +2690,7 @@
     frame.current = requestAnimationFrame(draw);
   }
 
-  function useStepScroll(scroller, quick) {
+  function useStepScroll(scroller, speed) {
     const pending = useRef(null);
     const timer = useRef(null);
     const frame = useRef(0);
@@ -2709,12 +2714,12 @@
       pending.current = next;
       element.style.scrollSnapType = "none";
       cancelAnimationFrame(frame.current);
-      const still = isLiteDevice() || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (quick && !still) glide(element, next * page, frame, settle);
+      const still = speed === "instant" || isLiteDevice() || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (speed === "fast" && !still) glide(element, next * page, frame, settle);
       else element.scrollTo({ top: next * page, behavior: still ? "instant" : "smooth" });
       clearTimeout(timer.current);
       timer.current = setTimeout(settle, SETTLE_MS);
-    }, [quick, settle]);
+    }, [speed, settle]);
     useEffect(() => {
       const element = scroller.current;
       if (!element) return undefined;
@@ -3210,7 +3215,7 @@
       return () => observer.disconnect();
     }, [loadMore, done, error, items.length]);
 
-    const move = useStepScroll(scroller, settings.fastScroll === true);
+    const move = useStepScroll(scroller, scrollSpeedOf(settings));
     const goNext = useCallback(() => move(1), [move]);
     const itemsRef = useRef(items);
     itemsRef.current = items;
@@ -5108,7 +5113,8 @@
       ]],
       ["Interface", [
         ["Scrolling", [
-          sw("fastScroll", "Fast scrolling", "A very short animation between posts. Touch screens don't change.", false),
+          row("scrollSpeed", "Scroll speed", "How posts move for the mouse wheel, trackpad and arrow keys. Touch screens don't change.",
+            () => select(scrollSpeedOf(settings), [["default", "Default"], ["fast", "Fast"], ["instant", "Instant"]], save("scrollSpeed"), "Scroll speed")),
         ]],
         ["Size", [
           row("uiScale", "UI size", "Sizes the post's buttons, its title, studio and performers, and the search bar. 0% hides them. Saved in this browser.",

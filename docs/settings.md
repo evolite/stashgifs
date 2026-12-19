@@ -39,7 +39,7 @@ Open them with the gear button in the top bar. They're saved in Stash. Use the s
 
 | Setting | What it does | Default |
 |---|---|---|
-| Fast scrolling | Moves between posts with a very short animation. It covers the mouse wheel, trackpad, arrow keys, J and auto-scroll. Touch screens don't change. With it off, each scroll still moves one post on, even while the last move is running. | Off |
+| Scroll speed | How posts move for the mouse wheel, trackpad, arrow keys, J and auto-scroll. **Default**: a smooth animation. **Fast**: a very short one. **Instant**: none. In every speed, each scroll moves one post, even while the last move is running. Touch screens don't change. | Default |
 
 ### Size
 

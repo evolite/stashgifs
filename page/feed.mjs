@@ -467,7 +467,7 @@
       return () => observer.disconnect();
     }, [loadMore, done, error, items.length]);
 
-    const move = useStepScroll(scroller, settings.fastScroll === true);
+    const move = useStepScroll(scroller, scrollSpeedOf(settings));
     const goNext = useCallback(() => move(1), [move]);
     const itemsRef = useRef(items);
     itemsRef.current = items;
