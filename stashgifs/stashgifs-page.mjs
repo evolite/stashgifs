@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.18.0","items":["Phones: new Fill screen switch in the quick controls, so videos and images fill an upright screen","iPhone and iPad: sound should now stay on while you scroll and with auto-scroll"]};
+  const WHATS_NEW = {"version":"11.19.0","items":["A spinner now shows while a video is still loading","Phones: the Who's this? card is smaller and sits under the feed menu, clear of the buttons"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
@@ -3428,7 +3428,7 @@
   }
 
   const PLAYER_POOL = 8;
-  const PLAYER_EVENTS = { click: "onClick", timeupdate: "onTimeUpdate", ended: "onEnded", playing: "onPlaying", error: "onError" };
+  const PLAYER_EVENTS = { click: "onClick", timeupdate: "onTimeUpdate", ended: "onEnded", playing: "onPlaying", error: "onError", waiting: "onWaiting", canplay: "onCanPlay", pause: "onPause" };
   const needsUnlockedPlayers = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const players = new Set();
   const idlePlayers = [];
@@ -3852,13 +3852,24 @@
   };
 
   function PostMedia({ post, poster, near, active, upNext, failed, still, playback, videoRef, frozenPaused, onClick, onTimeUpdate, onEnded, onPlaying, onError }) {
+    const [waiting, setWaiting] = useState(false);
     if (playback && near && (active || !playback.transcoded)) {
       const preload = preloadOf(frozenPaused, active || upNext);
-      const media = { src: playback.src, poster, loop: playback.native, preload, onClick, onTimeUpdate, onEnded, onPlaying, onError };
+      const ready = () => setWaiting(false);
+      const media = {
+        src: playback.src, poster, loop: playback.native, preload, onClick, onTimeUpdate, onEnded, onError,
+        onWaiting: () => setWaiting(true), onCanPlay: ready, onPause: ready,
+        onPlaying: (event) => {
+          ready();
+          onPlaying(event);
+        },
+      };
       const video = needsUnlockedPlayers
         ? h(PooledVideo, { videoRef, ...media })
         : h("video", { ref: videoRef, key: playback.src, playsInline: true, muted: true, ...media });
-      return h(React.Fragment, null, h("img", { className: "sg-poster sg-under", src: poster, alt: "" }), video);
+      const LoadingIndicator = component("LoadingIndicator");
+      const spinner = active && waiting && LoadingIndicator ? h("div", { className: "sg-buffering" }, h(LoadingIndicator, { message: "" })) : null;
+      return h(React.Fragment, null, h("img", { className: "sg-poster sg-under", src: poster, alt: "" }), video, spinner);
     }
     if (failed) {
       return h(React.Fragment, null,

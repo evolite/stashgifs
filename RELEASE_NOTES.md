@@ -11,6 +11,22 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.19.0] - 2026-12-19
+
+### Highlights
+
+- A spinner now shows while a video is still loading
+- Phones: the Who's this? card is smaller and sits under the feed menu, clear of the buttons
+
+### Features
+
+- A spinner shows over a video that is waiting for data, and the page's own loading spinner no longer goes missing on slower devices
+- Phones: the Who's this? card is smaller and sits under the feed menu, clear of the buttons
+
+### Bug Fixes
+
+- Phones: the verified check on a performer's picture is at its bottom right again, instead of the bottom left
+
 ## [11.18.0] - 2026-12-19
 
 ### Highlights

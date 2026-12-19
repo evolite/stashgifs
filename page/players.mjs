@@ -1,5 +1,5 @@
   const PLAYER_POOL = 8;
-  const PLAYER_EVENTS = { click: "onClick", timeupdate: "onTimeUpdate", ended: "onEnded", playing: "onPlaying", error: "onError" };
+  const PLAYER_EVENTS = { click: "onClick", timeupdate: "onTimeUpdate", ended: "onEnded", playing: "onPlaying", error: "onError", waiting: "onWaiting", canplay: "onCanPlay", pause: "onPause" };
   const needsUnlockedPlayers = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const players = new Set();
   const idlePlayers = [];

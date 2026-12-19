@@ -1,6 +1,9 @@
 .sg-faces { --sg-faces-width: 380px; --sg-faces-height: min(40rem, calc(100dvh - 3.5rem)); }
-/* On phones the card is smaller, so the post still shows around it. */
-@media (max-width: 760px) { .sg-faces { --sg-faces-width: 320px; --sg-faces-height: min(32rem, 72dvh); } }
+/* On phones the card is smaller and sits under the feed menu, clear of the buttons. */
+@media (max-width: 760px) {
+  .sg-faces { --sg-faces-width: 280px; --sg-faces-height: min(26rem, calc(100dvh - 10rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))); }
+  .sg-faces .modal-dialog { align-items: flex-start; padding-top: calc(env(safe-area-inset-top, 0px) + 3.25rem); }
+}
 .sg-faces .modal-dialog { max-width: min(var(--sg-faces-width), calc(100vw - 2rem)); margin-inline: auto; }
 .sg-faces .modal-content { overflow: hidden; padding: 0; }
 .sg-faces-body { position: relative; }

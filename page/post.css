@@ -143,6 +143,7 @@
 
 .sg-face {
   position: relative;
+  display: block;
   flex-shrink: 0;
   width: var(--sg-face);
   height: var(--sg-face);

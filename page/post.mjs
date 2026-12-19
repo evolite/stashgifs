@@ -4,13 +4,24 @@
   };
 
   function PostMedia({ post, poster, near, active, upNext, failed, still, playback, videoRef, frozenPaused, onClick, onTimeUpdate, onEnded, onPlaying, onError }) {
+    const [waiting, setWaiting] = useState(false);
     if (playback && near && (active || !playback.transcoded)) {
       const preload = preloadOf(frozenPaused, active || upNext);
-      const media = { src: playback.src, poster, loop: playback.native, preload, onClick, onTimeUpdate, onEnded, onPlaying, onError };
+      const ready = () => setWaiting(false);
+      const media = {
+        src: playback.src, poster, loop: playback.native, preload, onClick, onTimeUpdate, onEnded, onError,
+        onWaiting: () => setWaiting(true), onCanPlay: ready, onPause: ready,
+        onPlaying: (event) => {
+          ready();
+          onPlaying(event);
+        },
+      };
       const video = needsUnlockedPlayers
         ? h(PooledVideo, { videoRef, ...media })
         : h("video", { ref: videoRef, key: playback.src, playsInline: true, muted: true, ...media });
-      return h(React.Fragment, null, h("img", { className: "sg-poster sg-under", src: poster, alt: "" }), video);
+      const LoadingIndicator = component("LoadingIndicator");
+      const spinner = active && waiting && LoadingIndicator ? h("div", { className: "sg-buffering" }, h(LoadingIndicator, { message: "" })) : null;
+      return h(React.Fragment, null, h("img", { className: "sg-poster sg-under", src: poster, alt: "" }), video, spinner);
     }
     if (failed) {
       return h(React.Fragment, null,
