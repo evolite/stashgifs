@@ -11,6 +11,28 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.15.0] - 2026-12-19
+
+### Highlights
+
+- New: Fast scrolling, in Settings → Interface, moves one post per wheel or trackpad scroll, as fast as you scroll
+- Fixed videos that stayed paused until you left the page and came back
+- Fixed lists like favorites opening at their end, and saved filters ignoring some of their conditions
+
+### Features
+
+- Fast scrolling: a switch (off by default) where each wheel or trackpad scroll goes one post on, even while the last move is still running
+
+### Bug Fixes
+
+- Videos further down the feed no longer stay paused when you reach them
+- A short list, such as a few favorites, starts at its first post instead of its end
+- Saved filters keep their Group, StashDB ID, captions and pHash distance conditions
+- Saved scene filters show previews when only Scene previews is on
+- Watching a scene preview no longer adds a play or watch time in Stash
+- Scenes without a title show their file name
+- The feed adjusts its height when the page around it changes
+
 ## [11.14.2] - 2026-12-18
 
 ### Highlights

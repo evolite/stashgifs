@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.14.2","items":["Phones: the rating stars no longer pop out on their own"]};
+  const WHATS_NEW = {"version":"11.15.0","items":["New: Fast scrolling, in Settings → Interface, moves one post per wheel or trackpad scroll, as fast as you scroll","Fixed videos that stayed paused until you left the page and came back","Fixed lists like favorites opening at their end, and saved filters ignoring some of their conditions"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
