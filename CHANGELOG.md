@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.19.0] - 2026-12-19
+
+### Features
+
+- A spinner while a video waits for data; fix: Who's this? card sits under the feed menu on phones, verified check stays bottom right
+
 ## [11.18.0] - 2026-12-19
 
 ### Features
