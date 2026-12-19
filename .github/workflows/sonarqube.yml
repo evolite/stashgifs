@@ -44,6 +44,6 @@ jobs:
 
       - name: Analyze with SonarQube
         if: ${{ env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != '' }}
-        uses: SonarSource/sonarqube-scan-action@v8.5.1
+        uses: SonarSource/sonarqube-scan-action@v9.0.0
         with:
           args: -Dsonar.projectVersion=${{ steps.ver.outputs.version }}
