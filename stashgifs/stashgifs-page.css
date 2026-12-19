@@ -2614,7 +2614,6 @@ body.sg-reel-open .hover-popover-content .sg-tag-card.sg-hover-card-loading {
 }
 .sg-m-rail .sg-reel-actions { position: static; }
 .sg-m-info > * { zoom: var(--sg-ui-info); }
-.sg-m-search { zoom: var(--sg-ui-search); }
 .sg-ui-off .sg-m-info,
 .sg-ui-off .sg-m-search { display: none; }
 .sg-m-tags .sg-edit-pen { flex: none; color: var(--sg-on-video); filter: var(--sg-icon-shadow); }
@@ -2727,6 +2726,7 @@ body.sg-reel-open .hover-popover-content .sg-tag-card.sg-hover-card-loading {
   color: var(--sg-text);
 }
 .sg-m-search {
+  zoom: var(--sg-ui-search);
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
