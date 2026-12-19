@@ -180,10 +180,12 @@
     };
   }
 
+  const sceneTitle = (scene) => scene?.title || scene?.files?.[0]?.path?.split(/[\\/]/).pop() || "Untitled";
+
   function fromScene(scene, kind, start, length) {
     return {
       key: `${kind}:${scene.id}:${Math.floor(start)}`, kind, seenKey: null,
-      title: scene.title || "Untitled", date: scene.date || null,
+      title: sceneTitle(scene), date: scene.date || null,
       scene, start, end: length ? start + length : null, clip: kind === "preview" ? scene.paths.preview : null, poster: scene.paths.screenshot,
       shownTags: scene.tags || [], ownTags: scene.tags || [], tagLinkType: "scene",
       target: { type: "scene", id: scene.id }, similar: { type: "scene", id: scene.id, at: Math.floor(start) },

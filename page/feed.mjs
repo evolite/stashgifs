@@ -94,7 +94,9 @@
       const pages = {
         SCENES: ["scenes", (page) => query(SCENES, { filter: sorted(page), sceneFilter: unrated(objectFilterInput, content.unrated) })
           .then((data) => ({
-            list: data.findScenes.scenes.filter((scene) => sceneDuration(scene) > 0).map((scene) => fromScene(scene, "snippet", randomStart(scene), content.snippetLength)),
+            list: content.previews && !content.snippets
+              ? data.findScenes.scenes.filter((scene) => scene.paths.preview).map((scene) => fromScene(scene, "preview", 0, 0))
+              : data.findScenes.scenes.filter((scene) => sceneDuration(scene) > 0).map((scene) => fromScene(scene, "snippet", randomStart(scene), content.snippetLength)),
             got: data.findScenes.scenes.length,
           }))],
         IMAGES: ["images", (page) => query(IMAGES, { filter: sorted(page), imageFilter: unrated(withFileTypes(objectFilterInput, content), content.unrated) })
@@ -405,7 +407,7 @@
       if (!activePost || !tracking) return undefined;
       const post = activePost;
       const watch = { seconds: 0, duration: post.end ? post.end - post.start : null };
-      const sceneId = post.kind === "image" ? null : post.scene?.id;
+      const sceneId = post.kind === "image" || post.kind === "preview" ? null : post.scene?.id;
       const history = { played: 0, sent: 0, counted: false, at: null };
       const needed = Math.max((sceneDuration(post.scene || {}) * minimumPercent) / 100, Math.min(PLAY_AFTER, (watch.duration || PLAY_AFTER * 2) / 2));
       const save = () => {
@@ -596,6 +598,6 @@
         favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
         onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onDone: autoNext, onUnplayable: skipUnplayable, register, actions,
       })),
-      (error || done || loading) && h(FeedNote, { error, loading, empty: items.length === 0, filtered: tags.length + performers.length + studios.length > 0 || Boolean(markerName), onRetry: retry }),
+      (error || done || loading) && h(FeedNote, { key: shown.length, error, loading, empty: items.length === 0, filtered: tags.length + performers.length + studios.length > 0 || Boolean(markerName), onRetry: retry }),
       !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));
   }

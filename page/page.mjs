@@ -22,11 +22,16 @@
       const el = ref.current;
       if (!el) return undefined;
       const fit = () => {
-        el.style.height = full ? "" : `${Math.max(240, window.innerHeight - el.getBoundingClientRect().top)}px`;
+        el.style.height = full ? "" : `${Math.max(240, window.innerHeight - el.getBoundingClientRect().top - window.scrollY)}px`;
       };
       fit();
+      const moved = new ResizeObserver(fit);
+      moved.observe(document.body);
       window.addEventListener("resize", fit);
-      return () => window.removeEventListener("resize", fit);
+      return () => {
+        moved.disconnect();
+        window.removeEventListener("resize", fit);
+      };
     }, [ref, full]);
   }
 

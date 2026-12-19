@@ -2023,7 +2023,7 @@
     "1080p": "FULL_HD", "1440p": "QUAD_HD", "4k": "FOUR_K", "5k": "FIVE_K", "6k": "SIX_K", "7k": "SEVEN_K", "8k": "EIGHT_K", "8k+": "HUGE",
   };
   const TEXT_CRITERIA = new Set(["title", "details", "path", "url", "code", "photographer", "checksum", "name"]);
-  const ID_CRITERIA = new Set(["tags", "scene_tags", "performer_tags", "studios", "galleries", "parent_folder", "scene_performers", "performers"]);
+  const ID_CRITERIA = new Set(["tags", "scene_tags", "performer_tags", "studios", "galleries", "parent_folder", "scene_performers", "performers", "groups", "movies", "scenes"]);
   const NUMBER_ID_CRITERIA = new Set(["scene_performers", "performers"]);
   const isPlainObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
   const isNestedFilter = (key) => key === "AND" || key === "OR" || key === "NOT" || key.endsWith("_filter");
@@ -2097,6 +2097,16 @@
     return { ...base, value: blank ? empty : value.value, ...(value.value2 != null && { value2: value.value2 }) };
   }
 
+  const CAPTION_CODES = {
+    Deutsche: "de", English: "en", "Español": "es", "Français": "fr", Italiano: "it", "日本": "ja", "한국인": "ko",
+    "Holandés": "nl", "Português": "pt", "Русский": "ru", Unknown: "00",
+  };
+  const SHAPED_CRITERIA = {
+    captions: ({ value, modifier }) => ({ value: CAPTION_CODES[value] ?? value ?? "", modifier }),
+    stash_id_endpoint: ({ value, modifier }) => ({ endpoint: value?.endpoint ?? "", stash_id: value?.stashID ?? value?.stash_id ?? "", modifier }),
+    phash_distance: ({ value, modifier }) => ({ value: value?.value ?? value ?? "", modifier, ...(value?.distance != null && { distance: value.distance }) }),
+  };
+
   function valueCriterion(key, saved) {
     if (saved == null) return undefined;
     if (BOOLEAN_CRITERIA.has(key) || STRING_CRITERIA.has(key) || key === "orientation" || key === "duplicated") return plainCriterion(key, saved);
@@ -2111,6 +2121,7 @@
 
   function criterionFor(key, value) {
     if (ID_CRITERIA.has(key)) return idCriterion(key, value);
+    if (Object.hasOwn(SHAPED_CRITERIA, key) && isPlainObject(value)) return SHAPED_CRITERIA[key](value);
     if (!isNestedFilter(key)) return valueCriterion(key, value);
     return isPlainObject(value) ? savedObjectFilter(value) : undefined;
   }
@@ -2401,10 +2412,12 @@
     };
   }
 
+  const sceneTitle = (scene) => scene?.title || scene?.files?.[0]?.path?.split(/[\\/]/).pop() || "Untitled";
+
   function fromScene(scene, kind, start, length) {
     return {
       key: `${kind}:${scene.id}:${Math.floor(start)}`, kind, seenKey: null,
-      title: scene.title || "Untitled", date: scene.date || null,
+      title: sceneTitle(scene), date: scene.date || null,
       scene, start, end: length ? start + length : null, clip: kind === "preview" ? scene.paths.preview : null, poster: scene.paths.screenshot,
       shownTags: scene.tags || [], ownTags: scene.tags || [], tagLinkType: "scene",
       target: { type: "scene", id: scene.id }, similar: { type: "scene", id: scene.id, at: Math.floor(start) },
@@ -2805,7 +2818,9 @@
       const pages = {
         SCENES: ["scenes", (page) => query(SCENES, { filter: sorted(page), sceneFilter: unrated(objectFilterInput, content.unrated) })
           .then((data) => ({
-            list: data.findScenes.scenes.filter((scene) => sceneDuration(scene) > 0).map((scene) => fromScene(scene, "snippet", randomStart(scene), content.snippetLength)),
+            list: content.previews && !content.snippets
+              ? data.findScenes.scenes.filter((scene) => scene.paths.preview).map((scene) => fromScene(scene, "preview", 0, 0))
+              : data.findScenes.scenes.filter((scene) => sceneDuration(scene) > 0).map((scene) => fromScene(scene, "snippet", randomStart(scene), content.snippetLength)),
             got: data.findScenes.scenes.length,
           }))],
         IMAGES: ["images", (page) => query(IMAGES, { filter: sorted(page), imageFilter: unrated(withFileTypes(objectFilterInput, content), content.unrated) })
@@ -3116,7 +3131,7 @@
       if (!activePost || !tracking) return undefined;
       const post = activePost;
       const watch = { seconds: 0, duration: post.end ? post.end - post.start : null };
-      const sceneId = post.kind === "image" ? null : post.scene?.id;
+      const sceneId = post.kind === "image" || post.kind === "preview" ? null : post.scene?.id;
       const history = { played: 0, sent: 0, counted: false, at: null };
       const needed = Math.max((sceneDuration(post.scene || {}) * minimumPercent) / 100, Math.min(PLAY_AFTER, (watch.duration || PLAY_AFTER * 2) / 2));
       const save = () => {
@@ -3307,7 +3322,7 @@
         favoriteId, ensureFavorite, canSimilar, canRead, bookmarkId, ensureBookmark, onFilter, held, faces,
         onTogglePause: togglePause, onSetPaused: setPaused, onSoundBlocked: soundBlocked, onDone: autoNext, onUnplayable: skipUnplayable, register, actions,
       })),
-      (error || done || loading) && h(FeedNote, { error, loading, empty: items.length === 0, filtered: tags.length + performers.length + studios.length > 0 || Boolean(markerName), onRetry: retry }),
+      (error || done || loading) && h(FeedNote, { key: shown.length, error, loading, empty: items.length === 0, filtered: tags.length + performers.length + studios.length > 0 || Boolean(markerName), onRetry: retry }),
       !done && !error && h("div", { ref: sentinel, className: "sg-sentinel" }));
   }
 
@@ -3914,7 +3929,7 @@
       }
     };
     const [title, setTitle] = useState(() => (post.target.type === "marker" ? post.markerTitle : (post.scene ?? post.image)?.title) || "");
-    const fallbackTitle = { marker: post.scene?.title || post.shownTags[0]?.name, image: "" }[post.target.type] ?? "Untitled";
+    const fallbackTitle = { marker: post.scene?.title || post.shownTags[0]?.name || sceneTitle(post.scene), image: "" }[post.target.type] ?? sceneTitle(post.scene);
     const shownTitle = title || fallbackTitle;
     const saveTitle = (next) => {
       const clean = next.trim();
@@ -3964,7 +3979,8 @@
     const isImage = post.kind === "image";
     const favorite = Boolean(favoriteId) && tags.some((tag) => tag.id === favoriteId);
 
-    useEffect(() => register(box.current), [register]);
+    const layout = useContext(LayoutMode);
+    useEffect(() => register(box.current), [register, far, layout]);
     useEffect(() => { setSourceIndex(0); setDead(false); }, [hd]);
     useEffect(() => {
       if (!failed) return;
@@ -5979,11 +5995,16 @@
       const el = ref.current;
       if (!el) return undefined;
       const fit = () => {
-        el.style.height = full ? "" : `${Math.max(240, window.innerHeight - el.getBoundingClientRect().top)}px`;
+        el.style.height = full ? "" : `${Math.max(240, window.innerHeight - el.getBoundingClientRect().top - window.scrollY)}px`;
       };
       fit();
+      const moved = new ResizeObserver(fit);
+      moved.observe(document.body);
       window.addEventListener("resize", fit);
-      return () => window.removeEventListener("resize", fit);
+      return () => {
+        moved.disconnect();
+        window.removeEventListener("resize", fit);
+      };
     }, [ref, full]);
   }
 

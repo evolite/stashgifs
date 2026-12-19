@@ -117,6 +117,7 @@ Everything that uses machine learning (ML), grouped by what it does. ML needs [S
 
 With **Watch history** on, StashGifs tells Stash what you watched:
 
+- **Scene previews** don't count: watching one adds no play and no watch time.
 - **Times watched** (Stash's play count) goes up by one after 3 seconds of playback, or after Stash's **Minimum play percent** of the scene if that's longer.
 - **Time watched** (Stash's play duration) is saved every 30 seconds and when you scroll on.
 - **Where you stopped** (Stash's resume point) isn't saved, so short clips don't move where a scene resumes in Stash's player.

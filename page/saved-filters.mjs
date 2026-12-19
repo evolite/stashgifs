@@ -3,7 +3,7 @@
     "1080p": "FULL_HD", "1440p": "QUAD_HD", "4k": "FOUR_K", "5k": "FIVE_K", "6k": "SIX_K", "7k": "SEVEN_K", "8k": "EIGHT_K", "8k+": "HUGE",
   };
   const TEXT_CRITERIA = new Set(["title", "details", "path", "url", "code", "photographer", "checksum", "name"]);
-  const ID_CRITERIA = new Set(["tags", "scene_tags", "performer_tags", "studios", "galleries", "parent_folder", "scene_performers", "performers"]);
+  const ID_CRITERIA = new Set(["tags", "scene_tags", "performer_tags", "studios", "galleries", "parent_folder", "scene_performers", "performers", "groups", "movies", "scenes"]);
   const NUMBER_ID_CRITERIA = new Set(["scene_performers", "performers"]);
   const isPlainObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
   const isNestedFilter = (key) => key === "AND" || key === "OR" || key === "NOT" || key.endsWith("_filter");
@@ -77,6 +77,16 @@
     return { ...base, value: blank ? empty : value.value, ...(value.value2 != null && { value2: value.value2 }) };
   }
 
+  const CAPTION_CODES = {
+    Deutsche: "de", English: "en", "Español": "es", "Français": "fr", Italiano: "it", "日本": "ja", "한국인": "ko",
+    "Holandés": "nl", "Português": "pt", "Русский": "ru", Unknown: "00",
+  };
+  const SHAPED_CRITERIA = {
+    captions: ({ value, modifier }) => ({ value: CAPTION_CODES[value] ?? value ?? "", modifier }),
+    stash_id_endpoint: ({ value, modifier }) => ({ endpoint: value?.endpoint ?? "", stash_id: value?.stashID ?? value?.stash_id ?? "", modifier }),
+    phash_distance: ({ value, modifier }) => ({ value: value?.value ?? value ?? "", modifier, ...(value?.distance != null && { distance: value.distance }) }),
+  };
+
   function valueCriterion(key, saved) {
     if (saved == null) return undefined;
     if (BOOLEAN_CRITERIA.has(key) || STRING_CRITERIA.has(key) || key === "orientation" || key === "duplicated") return plainCriterion(key, saved);
@@ -91,6 +101,7 @@
 
   function criterionFor(key, value) {
     if (ID_CRITERIA.has(key)) return idCriterion(key, value);
+    if (Object.hasOwn(SHAPED_CRITERIA, key) && isPlainObject(value)) return SHAPED_CRITERIA[key](value);
     if (!isNestedFilter(key)) return valueCriterion(key, value);
     return isPlainObject(value) ? savedObjectFilter(value) : undefined;
   }

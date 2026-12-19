@@ -151,7 +151,7 @@
       }
     };
     const [title, setTitle] = useState(() => (post.target.type === "marker" ? post.markerTitle : (post.scene ?? post.image)?.title) || "");
-    const fallbackTitle = { marker: post.scene?.title || post.shownTags[0]?.name, image: "" }[post.target.type] ?? "Untitled";
+    const fallbackTitle = { marker: post.scene?.title || post.shownTags[0]?.name || sceneTitle(post.scene), image: "" }[post.target.type] ?? sceneTitle(post.scene);
     const shownTitle = title || fallbackTitle;
     const saveTitle = (next) => {
       const clean = next.trim();
@@ -201,7 +201,8 @@
     const isImage = post.kind === "image";
     const favorite = Boolean(favoriteId) && tags.some((tag) => tag.id === favoriteId);
 
-    useEffect(() => register(box.current), [register]);
+    const layout = useContext(LayoutMode);
+    useEffect(() => register(box.current), [register, far, layout]);
     useEffect(() => { setSourceIndex(0); setDead(false); }, [hd]);
     useEffect(() => {
       if (!failed) return;
