@@ -47,6 +47,3 @@ GEMINI.md
 
 # Docs build output
 site/
-
-# The tests are in the private evolite/stashnet-tests, linked here as tests
-tests
