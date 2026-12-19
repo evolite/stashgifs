@@ -467,16 +467,7 @@
       return () => observer.disconnect();
     }, [loadMore, done, error, items.length]);
 
-    const fast = settings.fastScroll === true;
-    const fastStep = useFastScroll(scroller, fast);
-    const move = useCallback((direction) => {
-      if (fast) {
-        fastStep(direction);
-        return;
-      }
-      const page = scroller.current?.clientHeight ?? 0;
-      scroller.current?.scrollBy({ top: direction * page, behavior: isLiteDevice() ? "instant" : "smooth" });
-    }, [fast, fastStep]);
+    const move = useStepScroll(scroller, settings.fastScroll === true);
     const goNext = useCallback(() => move(1), [move]);
     const itemsRef = useRef(items);
     itemsRef.current = items;

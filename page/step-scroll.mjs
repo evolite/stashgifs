@@ -1,6 +1,7 @@
   const GESTURE_GAP_MS = 150;
   const RATE_WINDOW_MS = 50;
   const SETTLE_MS = 700;
+  const GLIDE_MS = 110;
 
   function wheelGestures() {
     let gesture = null;
@@ -27,10 +28,25 @@
     return false;
   }
 
-  function useFastScroll(scroller, on) {
+  function glide(element, top, frame, done) {
+    const from = element.scrollTop;
+    let began = null;
+    const draw = (now) => {
+      began ??= now;
+      const share = Math.min(1, (now - began) / GLIDE_MS);
+      element.scrollTop = from + (top - from) * (1 - (1 - share) ** 3);
+      if (share < 1) frame.current = requestAnimationFrame(draw);
+      else done();
+    };
+    frame.current = requestAnimationFrame(draw);
+  }
+
+  function useStepScroll(scroller, quick) {
     const pending = useRef(null);
     const timer = useRef(null);
+    const frame = useRef(0);
     const settle = useCallback(() => {
+      cancelAnimationFrame(frame.current);
       clearTimeout(timer.current);
       pending.current = null;
       if (scroller.current) scroller.current.style.scrollSnapType = "";
@@ -48,13 +64,16 @@
       }
       pending.current = next;
       element.style.scrollSnapType = "none";
-      element.scrollTo({ top: next * page, behavior: isLiteDevice() ? "instant" : "smooth" });
+      cancelAnimationFrame(frame.current);
+      const still = isLiteDevice() || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (quick && !still) glide(element, next * page, frame, settle);
+      else element.scrollTo({ top: next * page, behavior: still ? "instant" : "smooth" });
       clearTimeout(timer.current);
       timer.current = setTimeout(settle, SETTLE_MS);
-    }, [settle]);
+    }, [quick, settle]);
     useEffect(() => {
       const element = scroller.current;
-      if (!on || !element) return undefined;
+      if (!element) return undefined;
       const gestured = wheelGestures();
       const onWheel = (event) => {
         if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX) || scrollsInside(event.target, element)) return;
@@ -74,6 +93,6 @@
         element.removeEventListener("touchstart", settle);
         settle();
       };
-    }, [on, step, settle]);
+    }, [step, settle]);
     return step;
   }

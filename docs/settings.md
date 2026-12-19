@@ -39,7 +39,7 @@ Open them with the gear button in the top bar. They're saved in Stash. Use the s
 
 | Setting | What it does | Default |
 |---|---|---|
-| Fast scrolling | Each scroll of a mouse wheel or trackpad goes one post on, even while the last move is still running, so scrolling again and again moves as fast as you do. Arrow keys and J work the same way. Touch screens don't change. | Off |
+| Fast scrolling | Moves between posts with a very short animation. It covers the mouse wheel, trackpad, arrow keys, J and auto-scroll. Touch screens don't change. With it off, each scroll still moves one post on, even while the last move is running. | Off |
 
 ### Size
 

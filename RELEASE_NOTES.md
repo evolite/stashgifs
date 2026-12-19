@@ -11,6 +11,18 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.16.0] - 2026-12-19
+
+### Highlights
+
+- One scroll of a mouse wheel or trackpad now moves one post, even while the last move is still running
+- Fast scrolling (Settings → Interface) is now quicker still, with a very short animation
+
+### Features
+
+- Scrolling with a mouse wheel, trackpad, arrow keys or J moves one post per scroll without waiting for the last move to finish
+- Fast scrolling, off by default, moves between posts with a very short animation
+
 ## [11.15.0] - 2026-12-19
 
 ### Highlights
