@@ -62,6 +62,8 @@ body.sg-reel-full {
   inset: 0;
 }
 
+.sg-under.sg-drawn { visibility: hidden; }
+
 .sg-paused {
   position: absolute;
   inset: 0;

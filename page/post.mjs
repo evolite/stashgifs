@@ -5,11 +5,13 @@
 
   function PostMedia({ post, poster, near, active, upNext, failed, still, playback, videoRef, frozenPaused, onClick, onTimeUpdate, onEnded, onPlaying, onError }) {
     const [waiting, setWaiting] = useState(false);
+    const [drawnSrc, setDrawnSrc] = useState(null);
     if (playback && near && (active || !playback.transcoded)) {
       const preload = preloadOf(frozenPaused, active || upNext);
       const ready = () => setWaiting(false);
       const media = {
         src: playback.src, poster, loop: playback.native, preload, onClick, onTimeUpdate, onEnded, onError,
+        onLoadedData: () => setDrawnSrc(playback.src),
         onWaiting: () => setWaiting(true), onCanPlay: ready, onPause: ready,
         onPlaying: (event) => {
           ready();
@@ -21,7 +23,7 @@
         : h("video", { ref: videoRef, key: playback.src, playsInline: true, muted: true, ...media });
       const LoadingIndicator = component("LoadingIndicator");
       const spinner = active && waiting && LoadingIndicator ? h("div", { className: "sg-buffering" }, h(LoadingIndicator, { message: "" })) : null;
-      return h(React.Fragment, null, h("img", { className: "sg-poster sg-under", src: poster, alt: "" }), video, spinner);
+      return h(React.Fragment, null, h("img", { className: `sg-poster sg-under${drawnSrc === playback.src ? " sg-drawn" : ""}`, src: poster, alt: "" }), video, spinner);
     }
     if (failed) {
       return h(React.Fragment, null,
