@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.17.0","items":["New: Scroll speed in Settings → Interface: Default, Fast or Instant"]};
+  const WHATS_NEW = {"version":"11.18.0","items":["Phones: new Fill screen switch in the quick controls, so videos and images fill an upright screen","iPhone and iPad: sound should now stay on while you scroll and with auto-scroll"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
@@ -3427,6 +3427,61 @@
     return { src: from > 0 ? `${source.url}#t=${from}` : source.url, from, to, native, offset: 0, more: sourceIndex + 1 < sources.length };
   }
 
+  const PLAYER_POOL = 8;
+  const PLAYER_EVENTS = { click: "onClick", timeupdate: "onTimeUpdate", ended: "onEnded", playing: "onPlaying", error: "onError" };
+  const needsUnlockedPlayers = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const players = new Set();
+  const idlePlayers = [];
+  const unlocked = new WeakSet();
+
+  function newPlayer() {
+    const element = document.createElement("video");
+    players.add(element);
+    return element;
+  }
+
+  function unlockPlayers() {
+    while (players.size < PLAYER_POOL) idlePlayers.push(newPlayer());
+    for (const element of players) {
+      if (unlocked.has(element)) continue;
+      unlocked.add(element);
+      if (element.getAttribute("src") && !element.paused) element.play().catch(() => {});
+      else element.load();
+    }
+  }
+
+  if (needsUnlockedPlayers) {
+    document.addEventListener("click", unlockPlayers, true);
+    document.addEventListener("keydown", unlockPlayers, true);
+  }
+
+  function PooledVideo({ videoRef, src, poster, loop, preload, ...handlers }) {
+    const host = useRef(null);
+    const player = useRef(null);
+    const latest = useRef(handlers);
+    latest.current = handlers;
+    useLayoutEffect(() => {
+      const element = idlePlayers.pop() ?? newPlayer();
+      const listeners = Object.entries(PLAYER_EVENTS).map(([type, name]) => [type, (event) => latest.current[name]?.(event)]);
+      player.current = element;
+      Object.assign(element, { playsInline: true, muted: true, loop, preload, poster, src });
+      element.setAttribute("playsinline", "");
+      for (const [type, listener] of listeners) element.addEventListener(type, listener);
+      host.current.appendChild(element);
+      videoRef(element);
+      return () => {
+        for (const [type, listener] of listeners) element.removeEventListener(type, listener);
+        element.pause();
+        videoRef(null);
+        element.remove();
+        player.current = null;
+        idlePlayers.push(element);
+      };
+    }, [src]);
+    useLayoutEffect(() => { Object.assign(player.current, { loop, preload, poster }); }, [loop, preload, poster]);
+    return h("span", { className: "sg-player", ref: host });
+  }
+
   const LOGO_MIN_RATIO = 1.6;
   const realImage = (path) => (path && !path.includes("default=true") ? path : null);
   const studioLogo = (studio) => realImage(studio.image_path);
@@ -3799,10 +3854,11 @@
   function PostMedia({ post, poster, near, active, upNext, failed, still, playback, videoRef, frozenPaused, onClick, onTimeUpdate, onEnded, onPlaying, onError }) {
     if (playback && near && (active || !playback.transcoded)) {
       const preload = preloadOf(frozenPaused, active || upNext);
-      return h(React.Fragment, null, h("img", { className: "sg-poster sg-under", src: poster, alt: "" }), h("video", {
-        ref: videoRef, key: playback.src, src: playback.src, poster, loop: playback.native, playsInline: true, muted: true, preload,
-        onClick, onTimeUpdate, onEnded, onPlaying, onError,
-      }));
+      const media = { src: playback.src, poster, loop: playback.native, preload, onClick, onTimeUpdate, onEnded, onPlaying, onError };
+      const video = needsUnlockedPlayers
+        ? h(PooledVideo, { videoRef, ...media })
+        : h("video", { ref: videoRef, key: playback.src, playsInline: true, muted: true, ...media });
+      return h(React.Fragment, null, h("img", { className: "sg-poster sg-under", src: poster, alt: "" }), video);
     }
     if (failed) {
       return h(React.Fragment, null,
@@ -4623,13 +4679,13 @@
     useEffect(() => {
       if (!silent) return undefined;
       const heard = (event) => {
-        if (event.type === "keydown" ? OWN_SOUND_KEYS.has(event.key) : event.target.closest?.(".sg-volume")) return;
+        if (event.type === "keydown" ? OWN_SOUND_KEYS.has(event.key) : event.target.closest?.('.sg-volume, [aria-label="Sound"]')) return;
         setSilent(false);
       };
-      document.addEventListener("pointerdown", heard, true);
+      document.addEventListener("click", heard, true);
       document.addEventListener("keydown", heard, true);
       return () => {
-        document.removeEventListener("pointerdown", heard, true);
+        document.removeEventListener("click", heard, true);
         document.removeEventListener("keydown", heard, true);
       };
     }, [silent]);
@@ -5117,6 +5173,7 @@
             () => select(scrollSpeedOf(settings), [["default", "Default"], ["fast", "Fast"], ["instant", "Instant"]], save("scrollSpeed"), "Scroll speed")),
         ]],
         ["Size", [
+          sw("fillScreen", "Fill screen (phones)", "Crops videos and images to fill a phone held upright.", false),
           row("uiScale", "UI size", "Sizes the post's buttons, its title, studio and performers, and the search bar. 0% hides them. Saved in this browser.",
             () => h(RangeSetting, { value: uiScale, min: 0, max: 200, step: 10, suggested: [80, 120], label: "UI size", onDraft: applyUiScale, onCommit: onUiScale })),
         ]],
@@ -5941,12 +5998,14 @@
       pending && h(Button, { variant: "primary", size: "sm", onClick: markSeen }, "Got it"));
   }
 
-  function MobileControls({ open, onClose, autoScroll, toggleAuto, every, hd, toggleHd, full, toggleFull, update, whatsNew, openSettings, startTour }) {
+  function MobileControls({ open, onClose, autoScroll, toggleAuto, every, hd, toggleHd, full, toggleFull, settingsProps, update, whatsNew, openSettings, startTour }) {
+    const { settings, onSave } = settingsProps;
     const autoHint = every.mode === "loop" ? "Next post after each one plays" : `Next post every ${every.seconds} s`;
     return h(MobileSheet, { open, onClose, label: "Controls", className: "sg-m-controls" },
       h(MobileSwitch, { id: "sg-m-auto", label: "Auto-scroll", hint: autoHint, checked: autoScroll, onChange: toggleAuto }),
       h(MobileSwitch, { id: "sg-m-hd", label: "HD", hint: "Full quality, uses more data", checked: hd, onChange: toggleHd }),
       h(MobileSwitch, { id: "sg-m-full", label: "Full screen", hint: "Hide Stash's menu", checked: full, onChange: toggleFull }),
+      h(MobileSwitch, { id: "sg-m-fill", label: "Fill screen", hint: "Crop videos and images to fit upright", checked: settings.fillScreen === true, onChange: () => onSave({ fillScreen: settings.fillScreen !== true }) }),
       h(MobileWhatsNew, { whatsNew, update, onClose }),
       h("button", { type: "button", className: "sg-m-row", onClick: openSettings },
         h(Icon, { icon: Solid.faGear, className: "sg-m-row-icon" }), h("span", { className: "sg-m-row-text" }, "Settings"), h(Icon, { icon: Solid.faChevronRight, className: "sg-m-row-go" })),
@@ -5972,7 +6031,7 @@
     const close = useCallback(() => setSheet(null), []);
     useEdgeToEdge();
     useEffect(() => { if (showSettings) setSheet(null); }, [showSettings]);
-    return h("div", { className: `sg-reel sg-m${full ? " sg-reel--full" : ""}`, ref: root },
+    return h("div", { className: `sg-reel sg-m${full ? " sg-reel--full" : ""}${settingsProps.settings.fillScreen === true ? " sg-m-fill" : ""}`, ref: root },
       feedView,
       barReady && h(MobileFeedPicker, { ...page, open: sheet === "feeds", onOpen: () => setSheet("feeds"), onClose: close }),
       barReady && h(MobileBar, {
@@ -5980,7 +6039,7 @@
       }),
       h(MobileSearch, { ...page, open: sheet === "search", onClose: close, inputRef: searchInput, saved: savedOptions, onPick: pickSearch, chips, specialFeed }),
       h(MobileControls, {
-        open: sheet === "controls", onClose: close, autoScroll, toggleAuto, every: autoScrollOf(feedSettings), hd, toggleHd, full, toggleFull, update, whatsNew,
+        open: sheet === "controls", onClose: close, autoScroll, toggleAuto, every: autoScrollOf(feedSettings), hd, toggleHd, full, toggleFull, settingsProps, update, whatsNew,
         openSettings: () => { close(); openSettings(); }, startTour: () => { close(); startTour(); },
       }),
       h(MobileSettings, { ...settingsProps, open: phoneSettingsOpen, onClose: closeSettings, onAll: openAllSettings }),

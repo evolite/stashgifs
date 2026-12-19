@@ -112,12 +112,14 @@
       pending && h(Button, { variant: "primary", size: "sm", onClick: markSeen }, "Got it"));
   }
 
-  function MobileControls({ open, onClose, autoScroll, toggleAuto, every, hd, toggleHd, full, toggleFull, update, whatsNew, openSettings, startTour }) {
+  function MobileControls({ open, onClose, autoScroll, toggleAuto, every, hd, toggleHd, full, toggleFull, settingsProps, update, whatsNew, openSettings, startTour }) {
+    const { settings, onSave } = settingsProps;
     const autoHint = every.mode === "loop" ? "Next post after each one plays" : `Next post every ${every.seconds} s`;
     return h(MobileSheet, { open, onClose, label: "Controls", className: "sg-m-controls" },
       h(MobileSwitch, { id: "sg-m-auto", label: "Auto-scroll", hint: autoHint, checked: autoScroll, onChange: toggleAuto }),
       h(MobileSwitch, { id: "sg-m-hd", label: "HD", hint: "Full quality, uses more data", checked: hd, onChange: toggleHd }),
       h(MobileSwitch, { id: "sg-m-full", label: "Full screen", hint: "Hide Stash's menu", checked: full, onChange: toggleFull }),
+      h(MobileSwitch, { id: "sg-m-fill", label: "Fill screen", hint: "Crop videos and images to fit upright", checked: settings.fillScreen === true, onChange: () => onSave({ fillScreen: settings.fillScreen !== true }) }),
       h(MobileWhatsNew, { whatsNew, update, onClose }),
       h("button", { type: "button", className: "sg-m-row", onClick: openSettings },
         h(Icon, { icon: Solid.faGear, className: "sg-m-row-icon" }), h("span", { className: "sg-m-row-text" }, "Settings"), h(Icon, { icon: Solid.faChevronRight, className: "sg-m-row-go" })),
@@ -143,7 +145,7 @@
     const close = useCallback(() => setSheet(null), []);
     useEdgeToEdge();
     useEffect(() => { if (showSettings) setSheet(null); }, [showSettings]);
-    return h("div", { className: `sg-reel sg-m${full ? " sg-reel--full" : ""}`, ref: root },
+    return h("div", { className: `sg-reel sg-m${full ? " sg-reel--full" : ""}${settingsProps.settings.fillScreen === true ? " sg-m-fill" : ""}`, ref: root },
       feedView,
       barReady && h(MobileFeedPicker, { ...page, open: sheet === "feeds", onOpen: () => setSheet("feeds"), onClose: close }),
       barReady && h(MobileBar, {
@@ -151,7 +153,7 @@
       }),
       h(MobileSearch, { ...page, open: sheet === "search", onClose: close, inputRef: searchInput, saved: savedOptions, onPick: pickSearch, chips, specialFeed }),
       h(MobileControls, {
-        open: sheet === "controls", onClose: close, autoScroll, toggleAuto, every: autoScrollOf(feedSettings), hd, toggleHd, full, toggleFull, update, whatsNew,
+        open: sheet === "controls", onClose: close, autoScroll, toggleAuto, every: autoScrollOf(feedSettings), hd, toggleHd, full, toggleFull, settingsProps, update, whatsNew,
         openSettings: () => { close(); openSettings(); }, startTour: () => { close(); startTour(); },
       }),
       h(MobileSettings, { ...settingsProps, open: phoneSettingsOpen, onClose: closeSettings, onAll: openAllSettings }),

@@ -18,13 +18,13 @@
     useEffect(() => {
       if (!silent) return undefined;
       const heard = (event) => {
-        if (event.type === "keydown" ? OWN_SOUND_KEYS.has(event.key) : event.target.closest?.(".sg-volume")) return;
+        if (event.type === "keydown" ? OWN_SOUND_KEYS.has(event.key) : event.target.closest?.('.sg-volume, [aria-label="Sound"]')) return;
         setSilent(false);
       };
-      document.addEventListener("pointerdown", heard, true);
+      document.addEventListener("click", heard, true);
       document.addEventListener("keydown", heard, true);
       return () => {
-        document.removeEventListener("pointerdown", heard, true);
+        document.removeEventListener("click", heard, true);
         document.removeEventListener("keydown", heard, true);
       };
     }, [silent]);

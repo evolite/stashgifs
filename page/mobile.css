@@ -8,6 +8,11 @@
 .sg-m .sg-reel-scroller { height: calc(100% - var(--sg-m-bar)); }
 .sg-m .sg-reel-note { height: calc(100% - var(--sg-m-bar)); }
 
+@media (orientation: portrait) {
+  .sg-m-fill .sg-reel-post video,
+  .sg-m-fill .sg-reel-post .sg-poster { object-fit: cover; }
+}
+
 .sg-m-post { touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
 .sg-m-fade {
   position: absolute;

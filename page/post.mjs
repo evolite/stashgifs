@@ -6,10 +6,11 @@
   function PostMedia({ post, poster, near, active, upNext, failed, still, playback, videoRef, frozenPaused, onClick, onTimeUpdate, onEnded, onPlaying, onError }) {
     if (playback && near && (active || !playback.transcoded)) {
       const preload = preloadOf(frozenPaused, active || upNext);
-      return h(React.Fragment, null, h("img", { className: "sg-poster sg-under", src: poster, alt: "" }), h("video", {
-        ref: videoRef, key: playback.src, src: playback.src, poster, loop: playback.native, playsInline: true, muted: true, preload,
-        onClick, onTimeUpdate, onEnded, onPlaying, onError,
-      }));
+      const media = { src: playback.src, poster, loop: playback.native, preload, onClick, onTimeUpdate, onEnded, onPlaying, onError };
+      const video = needsUnlockedPlayers
+        ? h(PooledVideo, { videoRef, ...media })
+        : h("video", { ref: videoRef, key: playback.src, playsInline: true, muted: true, ...media });
+      return h(React.Fragment, null, h("img", { className: "sg-poster sg-under", src: poster, alt: "" }), video);
     }
     if (failed) {
       return h(React.Fragment, null,

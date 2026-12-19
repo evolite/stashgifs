@@ -45,6 +45,7 @@ Open them with the gear button in the top bar. They're saved in Stash. Use the s
 
 | Setting | What it does | Default |
 |---|---|---|
+| Fill screen (phones) | Crops videos and images so they fill a phone held upright, with no black bars. Also in the phone's quick controls. | Off |
 | UI size | A slider (0–200%) that sizes the post's buttons, its title, studio and performers, and the search bar. 0% hides them. Saved in this browser, so each device can have its own. | 100% |
 
 ### Posts

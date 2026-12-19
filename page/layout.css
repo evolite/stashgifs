@@ -46,6 +46,8 @@ body.sg-reel-full {
   overflow: hidden;
 }
 
+.sg-player { display: contents; }
+
 .sg-reel-post video {
   position: absolute;
   inset: 0;

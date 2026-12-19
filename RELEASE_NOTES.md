@@ -11,6 +11,22 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.18.0] - 2026-12-19
+
+### Highlights
+
+- Phones: new Fill screen switch in the quick controls, so videos and images fill an upright screen
+- iPhone and iPad: sound should now stay on while you scroll and with auto-scroll
+
+### Features
+
+- Fill screen (phones, off by default): crops videos and images to fill the screen held upright, with no black bars
+
+### Bug Fixes
+
+- iPhone and iPad: the video players your first tap unlocks are reused, so the feed should no longer go silent after a while
+- Phones: tapping the speaker while the browser keeps the page silent turns sound on instead of muting it
+
 ## [11.17.0] - 2026-12-19
 
 ### Highlights
