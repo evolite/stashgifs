@@ -207,6 +207,9 @@
         ]],
       ]],
       ["Interface", [
+        ["Scrolling", [
+          sw("fastScroll", "Fast scrolling", "Each scroll of a mouse wheel or trackpad goes one post on, even while the last move is still running. Touch screens don't change.", false),
+        ]],
         ["Size", [
           row("uiScale", "UI size", "Sizes the post's buttons, its title, studio and performers, and the search bar. 0% hides them. Saved in this browser.",
             () => h(RangeSetting, { value: uiScale, min: 0, max: 200, step: 10, suggested: [80, 120], label: "UI size", onDraft: applyUiScale, onCommit: onUiScale })),
