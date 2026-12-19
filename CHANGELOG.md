@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.15.0] - 2026-12-19
+
+### Bug Fixes
+
+- Posts that stay paused, lists opening at their end, saved filters dropping conditions, previews counted as plays, untitled scenes
+
+### Features
+
+- Fast scrolling, a switch for one post per wheel or trackpad scroll, even mid-move
+
 ## [11.14.2] - 2026-12-18
 
 ### Bug Fixes
