@@ -2355,6 +2355,7 @@
       shortMax,
       snippetLength: Number(settings.randomSnippetDuration) > 0 ? Number(settings.randomSnippetDuration) : SNIPPET,
       withMarkers: settings.randomIncludeScenesWithMarkers === true,
+      shuffleSaved: settings.shuffleSavedFilters !== false,
       fileTypes: fileTypes.length > 0 ? fileTypes : DEFAULT_FILE_TYPES,
       galleryOnly: settings.imagesInGalleryOnly === true,
       galleryIds: (settings.galleryIds || []).map(String),
@@ -2913,7 +2914,7 @@
       }
       const { mode, object_filter: objectFilter, find_filter: findFilter } = current.saved;
       const objectFilterInput = savedObjectFilter(objectFilter);
-      const ownSort = findFilter?.sort && !findFilter.sort.startsWith("random") ? findFilter.sort : null;
+      const ownSort = !content.shuffleSaved && findFilter?.sort && !findFilter.sort.startsWith("random") ? findFilter.sort : null;
       const sorted = (page) => ({
         ...page, q: findFilter?.q || undefined,
         sort: ownSort || page.sort, direction: ownSort ? (findFilter.direction || "DESC") : page.direction,
@@ -3085,7 +3086,7 @@
         }
         const pinned = new Set([...performers.map((performer) => performer.id), ...idsOf(feed.search?.performers)]);
         const savedSort = current.saved?.find_filter?.sort;
-        const ownOrder = feed.savedFilter && savedSort && !savedSort.startsWith("random");
+        const ownOrder = !content.shuffleSaved && feed.savedFilter && savedSort && !savedSort.startsWith("random");
         if (!ownOrder) next = spreadPerformers(current, next, finished, pinned);
         for (const post of next) current.shown.add(post.key);
         setItems((previous) => [...previous, ...next]);
@@ -5311,6 +5312,7 @@
         ]],
         ["Search", [
           sw("searchMarkersByName", "Search marker titles", ""),
+          sw("shuffleSavedFilters", "Shuffle Stash filters", "Plays a Stash filter in random order, whatever sort it was saved with. Off: keeps the filter's own sort.", true),
         ]],
       ]],
       ["StashNet", [

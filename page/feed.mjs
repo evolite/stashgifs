@@ -85,7 +85,7 @@
       }
       const { mode, object_filter: objectFilter, find_filter: findFilter } = current.saved;
       const objectFilterInput = savedObjectFilter(objectFilter);
-      const ownSort = findFilter?.sort && !findFilter.sort.startsWith("random") ? findFilter.sort : null;
+      const ownSort = !content.shuffleSaved && findFilter?.sort && !findFilter.sort.startsWith("random") ? findFilter.sort : null;
       const sorted = (page) => ({
         ...page, q: findFilter?.q || undefined,
         sort: ownSort || page.sort, direction: ownSort ? (findFilter.direction || "DESC") : page.direction,
@@ -257,7 +257,7 @@
         }
         const pinned = new Set([...performers.map((performer) => performer.id), ...idsOf(feed.search?.performers)]);
         const savedSort = current.saved?.find_filter?.sort;
-        const ownOrder = feed.savedFilter && savedSort && !savedSort.startsWith("random");
+        const ownOrder = !content.shuffleSaved && feed.savedFilter && savedSort && !savedSort.startsWith("random");
         if (!ownOrder) next = spreadPerformers(current, next, finished, pinned);
         for (const post of next) current.shown.add(post.key);
         setItems((previous) => [...previous, ...next]);

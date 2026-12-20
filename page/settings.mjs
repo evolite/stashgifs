@@ -242,6 +242,7 @@
         ]],
         ["Search", [
           sw("searchMarkersByName", "Search marker titles", ""),
+          sw("shuffleSavedFilters", "Shuffle Stash filters", "Plays a Stash filter in random order, whatever sort it was saved with. Off: keeps the filter's own sort.", true),
         ]],
       ]],
       ["StashNet", [

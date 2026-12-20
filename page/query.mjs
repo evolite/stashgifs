@@ -43,6 +43,7 @@
       shortMax,
       snippetLength: Number(settings.randomSnippetDuration) > 0 ? Number(settings.randomSnippetDuration) : SNIPPET,
       withMarkers: settings.randomIncludeScenesWithMarkers === true,
+      shuffleSaved: settings.shuffleSavedFilters !== false,
       fileTypes: fileTypes.length > 0 ? fileTypes : DEFAULT_FILE_TYPES,
       galleryOnly: settings.imagesInGalleryOnly === true,
       galleryIds: (settings.galleryIds || []).map(String),

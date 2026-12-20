@@ -26,7 +26,7 @@ A visual search or a Stash filter picked in search shows in the search box, high
 | Made where | On the GIFs page: pick tags, performers, studios or a marker title in [search](search.md), then **Save** | On Stash's **Markers**, **Scenes** or **Images** page |
 | Filter by | Tags, performers, studios and marker title | Anything Stash can filter on: rating, date, resolution and more |
 | Shows | Every type you have on in **Settings → Content**, mixed: markers, shorts, images, random clips, scene previews | One type: markers, scenes (as random clips) or images |
-| Order | Shuffled | The filter's own sort order from Stash |
+| Order | Shuffled | Shuffled, or the filter's own sort order from Stash (see [Sort](#sort)) |
 | Saved in | StashGifs settings | Stash |
 
 Click a tab to open that feed. Click the active tab again for a new shuffle.
@@ -38,7 +38,7 @@ Click a tab to open that feed. Click the active tab again for a new shuffle.
 
 ## Sort
 
-A Stash filter keeps its sort order from Stash. A random sort reshuffles on each visit.
+A Stash filter is shuffled by default, whatever sort it was saved with, and reshuffles on each visit. Turn off **Settings → Filters & search → Shuffle Stash filters** to keep the filter's own sort order from Stash.
 
 ## Auto-scroll
 

@@ -77,6 +77,7 @@ In **Info → Performers**, **Photo size** sets how big the performer photos are
 | Setting | What it does | Default |
 |---|---|---|
 | Search marker titles | Finds markers by title, and shows the title on marker posts. | Off |
+| Shuffle Stash filters | Plays a Stash filter in random order, whatever sort it was saved with. Off: keeps the filter's own sort. | On |
 | Unrated only | Only shows content without a rating. Markers use their scene's rating. | Off |
 | Excluded tags | Hides posts with any of these tags, comma-separated. | VR |
 | Scene and performer tags | Lets a marker use its scene's tags, and every post its performers' tags, as well as its own. Nothing changes in your Stash. Turn these on only if your tags are kept apart: tags about the whole scene on scenes, the action in a moment on markers and images, and tags about the person on performers. Otherwise a scene's tag counts for every marker in it and a performer's for every post they're in, so posts can be hidden or tagged in ways that don't fit what's on screen. | |
