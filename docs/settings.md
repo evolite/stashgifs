@@ -66,7 +66,8 @@ In **Info → Performers**, **Photo size** sets how big the performer photos are
 | Rating | Shows the rating button on posts. | On |
 | Organized | Shows the button that marks the scene or image as organized (<kbd>V</kbd>). A marker post marks its scene. | Off |
 | Open in Stash | Shows the button that opens the scene or image in Stash. | On |
-| Age | Shows the performer's age at production (marked *) when the date is known. | Off |
+| Age at scene date | Shows the performer's age when the scene was made (marked *), or their age today when the scene has no date. Needs the performer's birthdate in Stash. | On |
+| Verified check | Shows a check on performers linked to a stash-box such as StashDB. | On |
 | Rating rings | Fills rings around the performer's photo by the performer's rating. | Off |
 | Male | Shows male performers. | On |
 | Female | Shows female performers. | On |

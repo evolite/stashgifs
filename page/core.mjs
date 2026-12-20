@@ -224,6 +224,10 @@
       });
       settings.postDefaults2 = true;
     }
+    if (!settings.ageDefault) {
+      settings.showProductionAge = true;
+      settings.ageDefault = true;
+    }
     return settings;
   }
 
@@ -333,7 +337,8 @@
       organizedButton: settings.showOrganizedButton === true,
       rating: settings.showRatingButton !== false,
       views: settings.showViewCountBadge === true,
-      age: settings.showProductionAge === true,
+      age: settings.showProductionAge !== false,
+      check: settings.showVerifiedCheck !== false,
       title: settings.showSceneTitle === true,
       order: buttonOrder(settings),
       markerTitles: settings.searchMarkersByName === true,

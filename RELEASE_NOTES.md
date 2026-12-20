@@ -11,6 +11,18 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.21.0] - 2026-12-20
+
+### Highlights
+
+- Performer age now shows on posts by default (Settings → Posts → Info → Age at scene date)
+- The check on performers linked to a stash-box can be turned off (Settings → Posts → Info → Verified check)
+
+### Features
+
+- Age is on by default, for everyone: it shows the performer's age when the scene was made (marked *), or their age today when the scene has no date. It needs the performer's birthdate in Stash. Turn it off in Settings if you don't want it
+- Verified check setting (on by default): hides or shows the check on performers linked to a stash-box such as StashDB, on both the desktop and phone layouts
+
 ## [11.20.0] - 2026-12-20
 
 ### Highlights

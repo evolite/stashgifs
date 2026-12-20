@@ -226,6 +226,10 @@
       });
       settings.postDefaults2 = true;
     }
+    if (!settings.ageDefault) {
+      settings.showProductionAge = true;
+      settings.ageDefault = true;
+    }
     return settings;
   }
 
@@ -335,7 +339,8 @@
       organizedButton: settings.showOrganizedButton === true,
       rating: settings.showRatingButton !== false,
       views: settings.showViewCountBadge === true,
-      age: settings.showProductionAge === true,
+      age: settings.showProductionAge !== false,
+      check: settings.showVerifiedCheck !== false,
       title: settings.showSceneTitle === true,
       order: buttonOrder(settings),
       markerTitles: settings.searchMarkersByName === true,
@@ -3671,14 +3676,14 @@
       h(Link, { to }, h(HoverCard, { kind: "tag", id: tag.id, className: null }, tag.name)));
   }
 
-  function PerformerFace({ performer, tiers, dropped }) {
+  function PerformerFace({ performer, tiers, check, dropped }) {
     const photo = realImage(performer.image_path);
     const [done, setDone] = useState(null);
     let status = done?.src === photo ? done.kind : null;
     if (keptFaces.has(photo)) status = "ready";
     const showPhoto = photo && status !== "broken";
     const rated = tiers && performer.rating100 > 0;
-    const verified = (performer.stash_ids || []).length > 0;
+    const verified = check !== false && (performer.stash_ids || []).length > 0;
     return h("span", { className: "sg-face" },
       h("span", { className: `sg-face-initial sg-drop-media${showPhoto ? "" : " sg-ready"}`, "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
       showPhoto && h("img", {
@@ -3696,7 +3701,7 @@
   const STACK = 3;
   const JUST_CREATED_MS = 120_000;
 
-  function PerformerGroup({ performers, date, showAge, tiers, onFilter, droppedId, all, onMore, onAsk, ml }) {
+  function PerformerGroup({ performers, date, showAge, tiers, check, onFilter, droppedId, all, onMore, onAsk, ml }) {
     const link = (performer, child) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
       h(Link, { to: stashPath.performer(performer.id), onClickCapture: filterOnClick(onFilter, "performers", performer), "aria-label": performer.name }, child));
     const dropped = performers.find((performer) => performer.id === droppedId);
@@ -3718,7 +3723,7 @@
     return h("span", { className: "sg-people" },
       h("span", { className: "sg-face-stack" }, stacked.map((performer, index) => h("span", {
         key: performer.id, className: performer.id === droppedId ? "sg-dropped sg-drop" : undefined, style: { zIndex: STACK - index },
-      }, link(performer, h(PerformerFace, { performer, tiers, dropped: performer.id === droppedId })))),
+      }, link(performer, h(PerformerFace, { performer, tiers, check, dropped: performer.id === droppedId })))),
         h("span", { key: "ask" }, h("button", {
           type: "button", className: `sg-ask-face${ml ? " sg-ml-ring" : ""}`, onClick: onAsk, title: ml ? "Who's this?" : "Add performer (E)", "aria-label": ml ? "Who's this?" : "Add performer",
         }, h("span", { className: ml ? "sg-ml-text" : undefined }, "?")))),
@@ -4544,7 +4549,7 @@
     }
     return h("div", { className: "sg-post-row" },
       h(PerformerGroup, {
-        performers, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, droppedId, all: allPeople, onMore, onAsk, ml: Boolean(faces),
+        performers, date: post.date, showAge: display.age, tiers: display.tiers, check: display.check, onFilter, droppedId, all: allPeople, onMore, onAsk, ml: Boolean(faces),
       }),
       (people.length === 0 || Boolean(faces && (suggestedName || looking))) && h("span", { key: `placeholder:${placeholderKey}`, className: placeholderKey > 0 ? "sg-performer sg-placeholder sg-appear" : "sg-performer sg-placeholder" },
         h(AskPerformer, { faces, onAsk, active: active && looking, paused, suggestedName })));
@@ -4651,11 +4656,11 @@
       }));
   }
 
-  function MobileFaces({ performers, faces, onAsk, onFilter, droppedId }) {
+  function MobileFaces({ performers, faces, check, onAsk, onFilter, droppedId }) {
     return h("div", { className: "sg-m-faces" },
       performers.slice(0, MOBILE_FACES).map((performer) => h("button", {
         key: performer.id, type: "button", className: "sg-m-face", "aria-label": `Show more of ${performer.name}`, onClick: () => onFilter("performers", performer),
-      }, h(PerformerFace, { performer, dropped: performer.id === droppedId }))),
+      }, h(PerformerFace, { performer, check, dropped: performer.id === droppedId }))),
       faces && h("button", { type: "button", className: "sg-m-face sg-m-ask", onClick: onAsk, "aria-label": "Who's this?" }, "?"));
   }
 
@@ -4664,7 +4669,7 @@
     const hidden = Math.max(0, shownTags.length - MOBILE_TAGS);
     const when = [display.studio && studio?.name, post.date].filter(Boolean).join(" · ");
     return h("div", { className: "sg-m-info" },
-      (performers.length > 0 || faces) && h(MobileFaces, { performers, faces, onAsk: askFaces, onFilter, droppedId }),
+      (performers.length > 0 || faces) && h(MobileFaces, { performers, faces, check: display.check, onAsk: askFaces, onFilter, droppedId }),
       names && h("button", { type: "button", className: "sg-m-line sg-m-names", onClick: onMore }, names),
       when && h("button", { type: "button", className: "sg-m-line sg-m-when", onClick: () => (studio ? onFilter("studios", studio) : onMore()) }, when),
       display.title && shownTitle && h("button", { type: "button", className: "sg-m-line sg-m-title", onClick: onMore }, shownTitle),
@@ -4712,10 +4717,10 @@
       h(MobileDetails, { ...model, open: details, onClose: closeDetails }));
   }
 
-  function DetailsPerson({ performer, date, showAge, onPick }) {
+  function DetailsPerson({ performer, date, showAge, check, onPick }) {
     const age = showAge ? ageOf(performer.birthdate, date) : null;
     return h("button", { type: "button", className: "sg-m-row", onClick: onPick },
-      h("span", { className: "sg-m-row-face" }, h(PerformerFace, { performer })),
+      h("span", { className: "sg-m-row-face" }, h(PerformerFace, { performer, check })),
       h("span", { className: "sg-m-row-text" }, performer.name, age && h("small", null, `Age ${age}`)),
       h(Icon, { icon: Solid.faChevronRight, className: "sg-m-row-go" }));
   }
@@ -4751,7 +4756,7 @@
         h(StudioGuess, model),
         (performers.length > 0 || faces) && h("div", { className: "sg-m-section" },
           h("div", { className: "sg-m-heading" }, "Performers"),
-          performers.map((performer) => h(DetailsPerson, { key: performer.id, performer, date: post.date, showAge: display.age, onPick: () => filter("performers", performer) })),
+          performers.map((performer) => h(DetailsPerson, { key: performer.id, performer, date: post.date, showAge: display.age, check: display.check, onPick: () => filter("performers", performer) })),
           faces && h("button", { type: "button", className: "sg-m-row", onClick: () => { onClose(); askFaces(); } },
             h("span", { className: "sg-m-row-face sg-m-ask" }, "?"),
             h("span", { className: "sg-m-row-text" }, "Who's this?"))),
@@ -5295,7 +5300,7 @@
               { key: "performerFaceSize", label: "Photo size", hint: "Off: names only, with a small ? for Who's this?. Phones show photos a quarter smaller.", kind: "row", sub: 2,
                 render: () => h(RangeSetting, { value: faceSizeOf(settings), min: 0, max: FACE_SIZE_MAX, step: 8, suggested: [48, 80], label: "Photo size", unit: "px", zero: "Off", onDraft: applyFaceSize, onCommit: save("performerFaceSize") }) },
               ["showMalePerformers", "Male", true, false, false, 2], ["showFemalePerformers", "Female", true, false, false, 2], ["showOtherGenderPerformers", "Other", true, false, false, 2],
-              ["showProductionAge", "Age", false, false, false, 2], ["showPerformerEmbellishment", "Rating rings", false, false, false, 2]]),
+              ["showProductionAge", "Age at scene date", true, false, false, 2], ["showVerifiedCheck", "Verified check", true, false, false, 2], ["showPerformerEmbellishment", "Rating rings", false, false, false, 2]]),
         ]],
       ], h(ThemeNote)],
       ["Filters & search", [

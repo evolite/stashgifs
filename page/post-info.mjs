@@ -105,14 +105,14 @@
       h(Link, { to }, h(HoverCard, { kind: "tag", id: tag.id, className: null }, tag.name)));
   }
 
-  function PerformerFace({ performer, tiers, dropped }) {
+  function PerformerFace({ performer, tiers, check, dropped }) {
     const photo = realImage(performer.image_path);
     const [done, setDone] = useState(null);
     let status = done?.src === photo ? done.kind : null;
     if (keptFaces.has(photo)) status = "ready";
     const showPhoto = photo && status !== "broken";
     const rated = tiers && performer.rating100 > 0;
-    const verified = (performer.stash_ids || []).length > 0;
+    const verified = check !== false && (performer.stash_ids || []).length > 0;
     return h("span", { className: "sg-face" },
       h("span", { className: `sg-face-initial sg-drop-media${showPhoto ? "" : " sg-ready"}`, "aria-hidden": "true" }, performer.name.charAt(0).toUpperCase()),
       showPhoto && h("img", {
@@ -130,7 +130,7 @@
   const STACK = 3;
   const JUST_CREATED_MS = 120_000;
 
-  function PerformerGroup({ performers, date, showAge, tiers, onFilter, droppedId, all, onMore, onAsk, ml }) {
+  function PerformerGroup({ performers, date, showAge, tiers, check, onFilter, droppedId, all, onMore, onAsk, ml }) {
     const link = (performer, child) => h(HoverCard, { key: performer.id, kind: "performer", id: performer.id },
       h(Link, { to: stashPath.performer(performer.id), onClickCapture: filterOnClick(onFilter, "performers", performer), "aria-label": performer.name }, child));
     const dropped = performers.find((performer) => performer.id === droppedId);
@@ -152,7 +152,7 @@
     return h("span", { className: "sg-people" },
       h("span", { className: "sg-face-stack" }, stacked.map((performer, index) => h("span", {
         key: performer.id, className: performer.id === droppedId ? "sg-dropped sg-drop" : undefined, style: { zIndex: STACK - index },
-      }, link(performer, h(PerformerFace, { performer, tiers, dropped: performer.id === droppedId })))),
+      }, link(performer, h(PerformerFace, { performer, tiers, check, dropped: performer.id === droppedId })))),
         h("span", { key: "ask" }, h("button", {
           type: "button", className: `sg-ask-face${ml ? " sg-ml-ring" : ""}`, onClick: onAsk, title: ml ? "Who's this?" : "Add performer (E)", "aria-label": ml ? "Who's this?" : "Add performer",
         }, h("span", { className: ml ? "sg-ml-text" : undefined }, "?")))),

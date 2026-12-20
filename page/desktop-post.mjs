@@ -57,7 +57,7 @@
     }
     return h("div", { className: "sg-post-row" },
       h(PerformerGroup, {
-        performers, date: post.date, showAge: display.age, tiers: display.tiers, onFilter, droppedId, all: allPeople, onMore, onAsk, ml: Boolean(faces),
+        performers, date: post.date, showAge: display.age, tiers: display.tiers, check: display.check, onFilter, droppedId, all: allPeople, onMore, onAsk, ml: Boolean(faces),
       }),
       (people.length === 0 || Boolean(faces && (suggestedName || looking))) && h("span", { key: `placeholder:${placeholderKey}`, className: placeholderKey > 0 ? "sg-performer sg-placeholder sg-appear" : "sg-performer sg-placeholder" },
         h(AskPerformer, { faces, onAsk, active: active && looking, paused, suggestedName })));

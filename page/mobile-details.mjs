@@ -1,7 +1,7 @@
-  function DetailsPerson({ performer, date, showAge, onPick }) {
+  function DetailsPerson({ performer, date, showAge, check, onPick }) {
     const age = showAge ? ageOf(performer.birthdate, date) : null;
     return h("button", { type: "button", className: "sg-m-row", onClick: onPick },
-      h("span", { className: "sg-m-row-face" }, h(PerformerFace, { performer })),
+      h("span", { className: "sg-m-row-face" }, h(PerformerFace, { performer, check })),
       h("span", { className: "sg-m-row-text" }, performer.name, age && h("small", null, `Age ${age}`)),
       h(Icon, { icon: Solid.faChevronRight, className: "sg-m-row-go" }));
   }
@@ -37,7 +37,7 @@
         h(StudioGuess, model),
         (performers.length > 0 || faces) && h("div", { className: "sg-m-section" },
           h("div", { className: "sg-m-heading" }, "Performers"),
-          performers.map((performer) => h(DetailsPerson, { key: performer.id, performer, date: post.date, showAge: display.age, onPick: () => filter("performers", performer) })),
+          performers.map((performer) => h(DetailsPerson, { key: performer.id, performer, date: post.date, showAge: display.age, check: display.check, onPick: () => filter("performers", performer) })),
           faces && h("button", { type: "button", className: "sg-m-row", onClick: () => { onClose(); askFaces(); } },
             h("span", { className: "sg-m-row-face sg-m-ask" }, "?"),
             h("span", { className: "sg-m-row-text" }, "Who's this?"))),

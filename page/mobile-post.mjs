@@ -46,11 +46,11 @@
       }));
   }
 
-  function MobileFaces({ performers, faces, onAsk, onFilter, droppedId }) {
+  function MobileFaces({ performers, faces, check, onAsk, onFilter, droppedId }) {
     return h("div", { className: "sg-m-faces" },
       performers.slice(0, MOBILE_FACES).map((performer) => h("button", {
         key: performer.id, type: "button", className: "sg-m-face", "aria-label": `Show more of ${performer.name}`, onClick: () => onFilter("performers", performer),
-      }, h(PerformerFace, { performer, dropped: performer.id === droppedId }))),
+      }, h(PerformerFace, { performer, check, dropped: performer.id === droppedId }))),
       faces && h("button", { type: "button", className: "sg-m-face sg-m-ask", onClick: onAsk, "aria-label": "Who's this?" }, "?"));
   }
 
@@ -59,7 +59,7 @@
     const hidden = Math.max(0, shownTags.length - MOBILE_TAGS);
     const when = [display.studio && studio?.name, post.date].filter(Boolean).join(" · ");
     return h("div", { className: "sg-m-info" },
-      (performers.length > 0 || faces) && h(MobileFaces, { performers, faces, onAsk: askFaces, onFilter, droppedId }),
+      (performers.length > 0 || faces) && h(MobileFaces, { performers, faces, check: display.check, onAsk: askFaces, onFilter, droppedId }),
       names && h("button", { type: "button", className: "sg-m-line sg-m-names", onClick: onMore }, names),
       when && h("button", { type: "button", className: "sg-m-line sg-m-when", onClick: () => (studio ? onFilter("studios", studio) : onMore()) }, when),
       display.title && shownTitle && h("button", { type: "button", className: "sg-m-line sg-m-title", onClick: onMore }, shownTitle),

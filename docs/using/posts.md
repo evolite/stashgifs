@@ -21,8 +21,8 @@ Choose which show in **Settings → Interface → Buttons** (title, studio and p
 - **Studio**: click to filter, hover for Stash's card.
 - **Performers**: up to three faces in a stack, then the names; with four or more, two names and **N more**, which shows the rest. Click a face or name to filter, <kbd>Ctrl</kbd>+click to open in Stash, hover for Stash's card.
   - **Rating rings** (optional): a ring around the photo fills by their rating.
-  - **Check**: the performer is linked to a stash-box such as StashDB.
-  - **Age** (optional): their age when it was made.
+  - **Check** (optional, on by default): the performer is linked to a stash-box such as StashDB.
+  - **Age** (optional, on by default): their age when it was made.
 - **?** at the end of the faces (ML on): asks StashNet who is in the frame (see [ML features](ml.md#whos-this)). A post with no performers also says **Who's this?**, and StashNet's guess types out there. With ML off, the **?** has a dotted outline and opens the editor to add a performer; a post with no performers also says **Add performer**.
 - **Pen** before the tags (or <kbd>E</kbd>): opens the editor for tags, performers and studio. Click anywhere outside it to close it.
 - **Tags**: click to filter. **N more** shows the rest.

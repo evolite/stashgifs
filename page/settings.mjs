@@ -225,7 +225,7 @@
               { key: "performerFaceSize", label: "Photo size", hint: "Off: names only, with a small ? for Who's this?. Phones show photos a quarter smaller.", kind: "row", sub: 2,
                 render: () => h(RangeSetting, { value: faceSizeOf(settings), min: 0, max: FACE_SIZE_MAX, step: 8, suggested: [48, 80], label: "Photo size", unit: "px", zero: "Off", onDraft: applyFaceSize, onCommit: save("performerFaceSize") }) },
               ["showMalePerformers", "Male", true, false, false, 2], ["showFemalePerformers", "Female", true, false, false, 2], ["showOtherGenderPerformers", "Other", true, false, false, 2],
-              ["showProductionAge", "Age", false, false, false, 2], ["showPerformerEmbellishment", "Rating rings", false, false, false, 2]]),
+              ["showProductionAge", "Age at scene date", true, false, false, 2], ["showVerifiedCheck", "Verified check", true, false, false, 2], ["showPerformerEmbellishment", "Rating rings", false, false, false, 2]]),
         ]],
       ], h(ThemeNote)],
       ["Filters & search", [
