@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.20.0] - 2026-12-20
+
+### Bug Fixes
+
+- Who's this? zooms in on the faces it looked for, without a crop in the circle
+
+### Features
+
+- Scrape new performers from their stash-box, and an Organized post button (V)
+- Who's this? marks the face it looked for when it finds no one
+- Shuffle Stash filters in the feed instead of using their own sort (setting, on by default)
+
 ## [11.19.1] - 2026-12-19
 
 ### Bug Fixes
