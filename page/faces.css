@@ -101,10 +101,7 @@
   font-weight: 700;
   animation: none;
 }
-.sg-faces-ring.sg-faces-looked { position: relative; padding: 0; border-style: solid; border-color: var(--sg-accent); overflow: hidden; }
-.sg-faces-looked img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .sg-faces-card > .sg-faces-still.sg-faces-marked { background: none; }
-.sg-faces-still.sg-faces-marked img { object-fit: contain; object-position: top; }
 .sg-faces-marks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .sg-faces-marks rect { fill: none; stroke: var(--sg-accent); stroke-width: 3px; vector-effect: non-scaling-stroke; }
 .sg-faces-why { pointer-events: auto; }

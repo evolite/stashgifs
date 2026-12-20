@@ -231,8 +231,7 @@
       .filter((face) => face.box?.length >= 4 && !(face.matches || []).some((match) => onPost(match, people)))
       .sort((a, b) => area(b.box) - area(a.box))
       .slice(0, FACE_LIMIT)
-      .map((face) => ({ box: face.box, src: cropFace(frame, face.box)?.src }))
-      .filter((face) => face.src);
+      .map((face) => ({ box: face.box }));
     return { faces, width: frame.width, height: frame.height };
   }
 
@@ -477,19 +476,27 @@
     return ["No one recognised", "Think you can do better?"];
   }
 
-  function FaceMarks({ looked }) {
-    return h("svg", { className: "sg-faces-marks", viewBox: `0 0 ${looked.width} ${looked.height}`, preserveAspectRatio: "xMidYMin meet", "aria-hidden": "true" },
+  function zoomOn({ faces, width, height }) {
+    const edge = (at, pick) => pick(...faces.map((face) => face.box[at]));
+    const [left, top, right, bottom] = [edge(0, Math.min), edge(1, Math.min), edge(2, Math.max), edge(3, Math.max)];
+    const tall = Math.min(height, Math.max(height / 2, (bottom - top) * 2.2, (right - left) * 2));
+    const wide = Math.min(width, Math.max(tall * 0.8, (right - left) * 1.3));
+    const x = Math.min(Math.max(0, (left + right - wide) / 2), width - wide);
+    return [x, Math.max(0, (top + bottom) / 2 - tall * 0.3), wide, tall];
+  }
+
+  function FaceMarks({ frame, looked }) {
+    return h("svg", { className: "sg-faces-marks", viewBox: zoomOn(looked).join(" "), preserveAspectRatio: "xMidYMin meet", "aria-hidden": "true" },
+      h("image", { href: frame, width: looked.width, height: looked.height }),
       looked.faces.map(({ box: [x1, y1, x2, y2] }) => h("rect", { key: `${x1}:${y1}`, x: x1, y: y1, width: x2 - x1, height: y2 - y1 })));
   }
 
   function FacesNobody({ error, declined, tagged, looked, onEdit }) {
-    const faces = error || declined ? [] : looked?.faces ?? [];
     const [title, why] = nobodyText(error, declined, tagged, looked?.faces.length);
-    const picture = faces.length > 0 ? h("img", { src: faces[0].src, alt: "The face looked for", draggable: false }) : "?";
-    const kind = `sg-faces-ring sg-faces-unknown${faces.length > 0 ? " sg-faces-looked" : ""}`;
+    const kind = "sg-faces-ring sg-faces-unknown";
     const ring = !error && onEdit
-      ? h("button", { type: "button", className: `${kind} sg-faces-ask`, onClick: onEdit, title: "Add a performer", "aria-label": "Add a performer" }, picture)
-      : h("div", { className: kind, "aria-hidden": "true" }, picture);
+      ? h("button", { type: "button", className: `${kind} sg-faces-ask`, onClick: onEdit, title: "Add a performer", "aria-label": "Add a performer" }, "?")
+      : h("div", { className: kind, "aria-hidden": "true" }, "?");
     const who = h("div", { className: "sg-faces-who", role: "status" },
       h("h2", { className: "sg-faces-name" }, title),
       h("span", { className: "sg-faces-source sg-faces-why" }, why));
@@ -682,8 +689,7 @@
     const looked = state.matches?.looked;
     const marks = preview && declined.length === 0 && looked?.faces.length > 0;
     const still = (bottom, scanning = false) => card(h("div", { className: marks ? "sg-faces-still sg-faces-marked" : "sg-faces-still" },
-      preview && h("img", { src: preview, alt: "", draggable: false }),
-      marks && h(FaceMarks, { looked }),
+      marks ? h(FaceMarks, { frame: preview, looked }) : preview && h("img", { src: preview, alt: "", draggable: false }),
       scanning && h("div", { className: "sg-faces-sweep", "aria-hidden": "true" })), bottom, tools(false), readPanel);
     const noPhoto = lookedAll && looks.length === 0;
     const placeholder = noPhoto ? null : portrait;
