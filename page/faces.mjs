@@ -224,6 +224,18 @@
     return withSeen(ordered.map((match) => profilesOf(match, written.profiles)), written.seen, written.cam);
   }
 
+  async function lookedFor(client, frame, found, people) {
+    const all = people.length === 0 ? found : (await askStashNet(client, { mode: "identify", image: jpegOf(frame, 0.9), exclude_ids: [], limit: FACE_LIMIT }).catch(() => null))?.faces ?? found;
+    const area = ([x1, y1, x2, y2]) => (x2 - x1) * (y2 - y1);
+    const faces = all
+      .filter((face) => face.box?.length >= 4 && !(face.matches || []).some((match) => onPost(match, people)))
+      .sort((a, b) => area(b.box) - area(a.box))
+      .slice(0, FACE_LIMIT)
+      .map((face) => ({ box: face.box, src: cropFace(frame, face.box)?.src }))
+      .filter((face) => face.src);
+    return { faces, width: frame.width, height: frame.height };
+  }
+
   async function identifyFrame(client, frame, exclude, item, people, reading) {
     let result;
     const written = reading?.text ? writtenPerformers(client, item) : Promise.resolve(NOTHING_WRITTEN);
@@ -237,7 +249,9 @@
     if (result?.problem) throw new Error(faceProblem(result.problem));
     const threshold = reading?.threshold ?? 0;
     const matches = bestMatches(result?.faces || [], frame, exclude, people);
-    return withWritten(matches, await written, frame, exclude, people, threshold);
+    const shown = withWritten(matches, await written, frame, exclude, people, threshold);
+    if (shown.length === 0) shown.looked = await lookedFor(client, frame, result?.faces || [], people);
+    return shown;
   }
 
   async function autoFaces(client, root, exclude, item, people = [], reading = null) {
@@ -452,19 +466,30 @@
         h(Button, { variant: "primary", className: "sg-faces-yes", onClick: onYes, disabled: loading, title: "Yes (Y)" }, h(Icon, { icon: Solid.faCheck }), " Yes")));
   }
 
-  function nobodyText(error, declined, tagged) {
+  function nobodyText(error, declined, tagged, marked) {
     if (error) return ["Can't check faces", withStashNetLinks(error)];
     if (declined) return ["That was everyone", "Said No by mistake? Undo brings them back."];
+    if (marked === 0) return ["No face found", "None is clear enough in this frame."];
+    if (marked === 1) return [tagged > 0 ? "No one else recognised" : "No one recognised", "This is the face I looked for. Think you can do better?"];
+    if (marked > 1) return [tagged > 0 ? "No one else recognised" : "No one recognised", "These are the faces I looked for. Think you can do better?"];
     if (tagged === 1) return ["The performer is already added", "Do you disagree?"];
     if (tagged > 0) return ["All performers are already added", "Do you disagree?"];
     return ["No one recognised", "Think you can do better?"];
   }
 
-  function FacesNobody({ error, declined, tagged, onEdit }) {
-    const [title, why] = nobodyText(error, declined, tagged);
+  function FaceMarks({ looked }) {
+    return h("svg", { className: "sg-faces-marks", viewBox: `0 0 ${looked.width} ${looked.height}`, preserveAspectRatio: "xMidYMin meet", "aria-hidden": "true" },
+      looked.faces.map(({ box: [x1, y1, x2, y2] }) => h("rect", { key: `${x1}:${y1}`, x: x1, y: y1, width: x2 - x1, height: y2 - y1 })));
+  }
+
+  function FacesNobody({ error, declined, tagged, looked, onEdit }) {
+    const faces = error || declined ? [] : looked?.faces ?? [];
+    const [title, why] = nobodyText(error, declined, tagged, looked?.faces.length);
+    const picture = faces.length > 0 ? h("img", { src: faces[0].src, alt: "The face looked for", draggable: false }) : "?";
+    const kind = `sg-faces-ring sg-faces-unknown${faces.length > 0 ? " sg-faces-looked" : ""}`;
     const ring = !error && onEdit
-      ? h("button", { type: "button", className: "sg-faces-ring sg-faces-unknown sg-faces-ask", onClick: onEdit, title: "Add a performer", "aria-label": "Add a performer" }, "?")
-      : h("div", { className: "sg-faces-ring sg-faces-unknown", "aria-hidden": "true" }, "?");
+      ? h("button", { type: "button", className: `${kind} sg-faces-ask`, onClick: onEdit, title: "Add a performer", "aria-label": "Add a performer" }, picture)
+      : h("div", { className: kind, "aria-hidden": "true" }, picture);
     const who = h("div", { className: "sg-faces-who", role: "status" },
       h("h2", { className: "sg-faces-name" }, title),
       h("span", { className: "sg-faces-source sg-faces-why" }, why));
@@ -654,8 +679,11 @@
     const card = (photo, bottom, ...overlays) => h("div", { className: "sg-faces-card" },
       preview && h("img", { key: "backdrop", className: "sg-faces-backdrop", src: preview, alt: "", "aria-hidden": "true", draggable: false }),
       photo, ...overlays, h("div", { className: "sg-faces-bottom" }, ...bottom, footer));
-    const still = (bottom, scanning = false) => card(h("div", { className: "sg-faces-still" },
+    const looked = state.matches?.looked;
+    const marks = preview && declined.length === 0 && looked?.faces.length > 0;
+    const still = (bottom, scanning = false) => card(h("div", { className: marks ? "sg-faces-still sg-faces-marked" : "sg-faces-still" },
       preview && h("img", { src: preview, alt: "", draggable: false }),
+      marks && h(FaceMarks, { looked }),
       scanning && h("div", { className: "sg-faces-sweep", "aria-hidden": "true" })), bottom, tools(false), readPanel);
     const noPhoto = lookedAll && looks.length === 0;
     const placeholder = noPhoto ? null : portrait;
@@ -669,7 +697,7 @@
       ], true);
     } else if (!shown) {
       body = still([!state.error && linkRow, h(FacesNobody, {
-        key: "caption", error: state.error, declined: declined.length > 0, tagged, onEdit,
+        key: "caption", error: state.error, declined: declined.length > 0, tagged, looked, onEdit,
       })
       ]);
     } else {
@@ -699,7 +727,7 @@
     const peopleRef = useRef(people);
     peopleRef.current = people;
     const excludedFaces = () => [...peopleRef.current.map((performer) => performer.id), ...rejected.current];
-    const fresh = (matches) => withSeen(matches.filter((match) => !rejected.current.has(match.id)), matches.seen, matches.cam);
+    const fresh = (matches) => Object.assign(withSeen(matches.filter((match) => !rejected.current.has(match.id)), matches.seen, matches.cam), { looked: matches.looked });
     const askFaces = () => {
       if (askingRef.current?.later) {
         setAsking({ ...askingRef.current, later: false });
