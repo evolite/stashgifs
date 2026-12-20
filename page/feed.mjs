@@ -529,6 +529,7 @@
           f: () => current.toggleFavorite(),
           e: () => current.toggleEdit(),
           b: current.toggleBookmark && (() => current.toggleBookmark()),
+          v: current.toggleOrganized && (() => current.toggleOrganized()),
         }[key];
         if (run) {
           run();

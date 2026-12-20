@@ -275,6 +275,49 @@
   const scoreColor = (score) => `hsl(${scoreHue(score)}, 65%, 42%)`;
   const scoreText = (score) => `hsl(${scoreHue(score)}, 80%, 65%)`;
 
+  const scrapeSite = (client, { endpoint, stash_id: stashId }) => client.query({ query: SCRAPE_PERFORMER, variables: { endpoint, id: stashId }, fetchPolicy: "no-cache" })
+    .then(({ data }) => data.scrapeSinglePerformer.find((candidate) => candidate.remote_site_id === stashId));
+
+  const GENDERS = ["MALE", "FEMALE", "TRANSGENDER_MALE", "TRANSGENDER_FEMALE", "INTERSEX", "NON_BINARY"];
+  const CIRCUMCISED = ["CUT", "UNCUT"];
+  const SCRAPED_TEXT = ["birthdate", "death_date", "country", "ethnicity", "hair_color", "eye_color", "measurements", "fake_tits", "career_start", "career_end", "tattoos", "piercings", "details"];
+  const oneOf = (list, value) => list.find((entry) => entry === value?.toUpperCase().replace(/[\s-]+/g, "_"));
+  function scrapedInput(people, name) {
+    const first = (field) => people.map((person) => String(person[field] ?? "").trim()).find(Boolean);
+    const amount = (field) => Number.parseFloat(first(field)) || undefined;
+    const whole = (field) => Math.round(amount(field) ?? 0) || undefined;
+    const every = (read) => [...new Set(people.flatMap(read).filter(Boolean))];
+    const aliases = new Map(every((person) => (person.aliases || "").split(",").map((alias) => alias.trim())).map((alias) => [alias.toLowerCase(), alias]));
+    aliases.delete(name.toLowerCase());
+    const input = {
+      ...Object.fromEntries(SCRAPED_TEXT.map((field) => [field, first(field)])),
+      gender: oneOf(GENDERS, first("gender")),
+      circumcised: oneOf(CIRCUMCISED, first("circumcised")),
+      height_cm: whole("height"),
+      weight: whole("weight"),
+      penis_length: amount("penis_length"),
+      alias_list: [...aliases.values()],
+      urls: every((person) => person.urls || []),
+      tag_ids: every((person) => (person.tags || []).map((tag) => tag.stored_id)),
+    };
+    return Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined && value.length !== 0));
+  }
+
+  async function createPerformer(client, match, stashIds) {
+    const basic = { name: match.name, disambiguation: match.disambiguation || undefined, image: match.image_url, stash_ids: stashIds.map(({ endpoint, stash_id }) => ({ endpoint, stash_id })) };
+    const create = async (input) => (await client.mutate({ mutation: CREATE_PERFORMER, variables: { input } })).data.performerCreate;
+    const settled = await Promise.allSettled(stashIds.map((id) => scrapeSite(client, id)));
+    const people = settled.flatMap((result) => (result.status === "fulfilled" && result.value ? [result.value] : []));
+    if (people.length > 0) {
+      try {
+        return { performer: await create({ ...scrapedInput(people, match.name), ...basic }), created: true };
+      } catch (error) {
+        console.warn("Creating the performer with scraped details failed", error);
+      }
+    }
+    return { performer: await create(basic), created: true, bare: stashIds.length > 0 };
+  }
+
   async function resolveMatch(client, match) {
     const find = async (filter) => (await client.query({ query: FIND_PERFORMER, variables: { filter }, fetchPolicy: "network-only" }))
       .data.findPerformers.performers[0];
@@ -291,8 +334,7 @@
       const existing = await find({ name: { value: match.name, modifier: "EQUALS" } });
       if (existing) return { performer: existing, created: false };
     }
-    const input = { name: match.name, disambiguation: match.disambiguation || undefined, image: match.image_url, stash_ids: stashIds.map(({ endpoint, stash_id }) => ({ endpoint, stash_id })) };
-    return { performer: (await client.mutate({ mutation: CREATE_PERFORMER, variables: { input } })).data.performerCreate, created: true };
+    return createPerformer(client, match, stashIds);
   }
 
   const lookCache = new Map();
@@ -309,11 +351,8 @@
         extra: [...data.findImages.images.map((image) => image.paths.thumbnail), ...data.findScenes.scenes.map((scene) => scene.paths.screenshot)],
       }))
       : Promise.resolve({ person: null, pictures: [match.image_url], extra: [] });
-    const sites = (match.stash_ids || []).map((id) => client.query({ query: SCRAPE_PERFORMER, variables: { endpoint: id.endpoint, id: id.stash_id }, fetchPolicy: "no-cache" })
-      .then(({ data }) => {
-        const found = data.scrapeSinglePerformer.find((candidate) => candidate.remote_site_id === id.stash_id);
-        return { person: found, pictures: found?.images ?? [], extra: [] };
-      }));
+    const sites = (match.stash_ids || []).map((id) => scrapeSite(client, id)
+      .then((found) => ({ person: found, pictures: found?.images ?? [], extra: [] })));
     const gather = (results) => ({
       pictures: [...new Set([...results.flatMap((result) => result.pictures), ...results.flatMap((result) => result.extra)]
         .filter((url) => url && !url.includes("default=true")))].slice(0, 12),

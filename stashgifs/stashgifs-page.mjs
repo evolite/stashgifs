@@ -60,7 +60,7 @@
   const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
   const PERFORMER_PARTS = "id name gender image_path birthdate rating100 stash_ids { stash_id } tags { id name }";
-  const SCENE_FIELDS = `id title date rating100 o_counter play_count last_played_at paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name image_path } performers { ${PERFORMER_PARTS} } tags { id name }`;
+  const SCENE_FIELDS = `id title date rating100 organized o_counter play_count last_played_at paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name image_path } performers { ${PERFORMER_PARTS} } tags { id name }`;
   const MARKERS = gql(`query StashGifsMarkers($filter: FindFilterType, $markerFilter: SceneMarkerFilterType, $ids: [ID!]) {
     findSceneMarkers(filter: $filter, scene_marker_filter: $markerFilter, ids: $ids) {
       scene_markers {
@@ -77,7 +77,7 @@
   const IMAGES = gql(`query StashGifsImages($filter: FindFilterType, $imageFilter: ImageFilterType, $ids: [ID!]) {
     findImages(filter: $filter, image_filter: $imageFilter, ids: $ids) {
       images {
-        id title date rating100 o_counter
+        id title date rating100 organized o_counter
         paths { image thumbnail preview }
         studio { id name image_path }
         performers { ${PERFORMER_PARTS} }
@@ -91,6 +91,12 @@
   }`);
   const IMAGE_RATE = gql(`mutation StashGifsImageRate($id: ID!, $rating: Int) {
     imageUpdate(input: { id: $id, rating100: $rating }) { id rating100 }
+  }`);
+  const ORGANIZE = gql(`mutation StashGifsOrganize($id: ID!, $organized: Boolean) {
+    sceneUpdate(input: { id: $id, organized: $organized }) { id organized }
+  }`);
+  const IMAGE_ORGANIZE = gql(`mutation StashGifsImageOrganize($id: ID!, $organized: Boolean) {
+    imageUpdate(input: { id: $id, organized: $organized }) { id organized }
   }`);
   const ADD_O = gql(`mutation StashGifsAddO($id: ID!) { sceneAddO(id: $id) { count } }`);
   const ADD_PLAY = gql(`mutation StashGifsAddPlay($id: ID!) { sceneAddPlay(id: $id) { count } }`);
@@ -177,7 +183,8 @@
   }`);
   const SCRAPE_PERFORMER = gql(`query StashGifsScrapePerformer($endpoint: String!, $id: String!) {
     scrapeSinglePerformer(source: { stash_box_endpoint: $endpoint }, input: { query: $id }) {
-      remote_site_id images tattoos piercings hair_color eye_color ethnicity fake_tits birthdate country career_start career_end aliases height measurements
+      remote_site_id images gender tattoos piercings hair_color eye_color ethnicity fake_tits birthdate death_date country career_start career_end aliases
+      height weight measurements penis_length circumcised urls details tags { stored_id }
     }
   }`);
 
@@ -280,7 +287,7 @@
   }
 
   const DISPLAY_KEYS = new Set(["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
-    "showOCountButton", "showMarkerButton", "showOpenButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
+    "showOCountButton", "showMarkerButton", "showOpenButton", "showOrganizedButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
     "showPerformerEmbellishment", "performerFaceSize", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset", "postButtonOrder"])
 
   // UI size in percent, saved in this browser: 0 hides the buttons, post info and search bar; 100 is normal.
@@ -310,7 +317,7 @@
 
   // The post's button column, by the setting that shows each, in the default order.
   const POST_BUTTONS = [["heart", "heart"], ["showBookmarkButton", "bookmark"], ["showMarkerButton", "marker"], ["showViewCountBadge", "views"],
-    ["showOCountButton", "oCount"], ["showRatingButton", "rating"], ["showOpenButton", "open"]];
+    ["showOCountButton", "oCount"], ["showRatingButton", "rating"], ["showOrganizedButton", "organized"], ["showOpenButton", "open"]];
   const orderOf = (saved, keys) => [...(Array.isArray(saved) ? saved.filter((key) => keys.includes(key)) : []), ...keys]
     .filter((key, at, all) => all.indexOf(key) === at);
   const buttonOrder = (settings) => orderOf(settings.postButtonOrder, POST_BUTTONS.map(([key]) => key))
@@ -325,6 +332,7 @@
       oCount: settings.showOCountButton !== false,
       markerButton: settings.showMarkerButton === true,
       openButton: settings.showOpenButton !== false,
+      organizedButton: settings.showOrganizedButton === true,
       rating: settings.showRatingButton !== false,
       views: settings.showViewCountBadge === true,
       age: settings.showProductionAge === true,
@@ -1496,6 +1504,49 @@
   const scoreColor = (score) => `hsl(${scoreHue(score)}, 65%, 42%)`;
   const scoreText = (score) => `hsl(${scoreHue(score)}, 80%, 65%)`;
 
+  const scrapeSite = (client, { endpoint, stash_id: stashId }) => client.query({ query: SCRAPE_PERFORMER, variables: { endpoint, id: stashId }, fetchPolicy: "no-cache" })
+    .then(({ data }) => data.scrapeSinglePerformer.find((candidate) => candidate.remote_site_id === stashId));
+
+  const GENDERS = ["MALE", "FEMALE", "TRANSGENDER_MALE", "TRANSGENDER_FEMALE", "INTERSEX", "NON_BINARY"];
+  const CIRCUMCISED = ["CUT", "UNCUT"];
+  const SCRAPED_TEXT = ["birthdate", "death_date", "country", "ethnicity", "hair_color", "eye_color", "measurements", "fake_tits", "career_start", "career_end", "tattoos", "piercings", "details"];
+  const oneOf = (list, value) => list.find((entry) => entry === value?.toUpperCase().replace(/[\s-]+/g, "_"));
+  function scrapedInput(people, name) {
+    const first = (field) => people.map((person) => String(person[field] ?? "").trim()).find(Boolean);
+    const amount = (field) => Number.parseFloat(first(field)) || undefined;
+    const whole = (field) => Math.round(amount(field) ?? 0) || undefined;
+    const every = (read) => [...new Set(people.flatMap(read).filter(Boolean))];
+    const aliases = new Map(every((person) => (person.aliases || "").split(",").map((alias) => alias.trim())).map((alias) => [alias.toLowerCase(), alias]));
+    aliases.delete(name.toLowerCase());
+    const input = {
+      ...Object.fromEntries(SCRAPED_TEXT.map((field) => [field, first(field)])),
+      gender: oneOf(GENDERS, first("gender")),
+      circumcised: oneOf(CIRCUMCISED, first("circumcised")),
+      height_cm: whole("height"),
+      weight: whole("weight"),
+      penis_length: amount("penis_length"),
+      alias_list: [...aliases.values()],
+      urls: every((person) => person.urls || []),
+      tag_ids: every((person) => (person.tags || []).map((tag) => tag.stored_id)),
+    };
+    return Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined && value.length !== 0));
+  }
+
+  async function createPerformer(client, match, stashIds) {
+    const basic = { name: match.name, disambiguation: match.disambiguation || undefined, image: match.image_url, stash_ids: stashIds.map(({ endpoint, stash_id }) => ({ endpoint, stash_id })) };
+    const create = async (input) => (await client.mutate({ mutation: CREATE_PERFORMER, variables: { input } })).data.performerCreate;
+    const settled = await Promise.allSettled(stashIds.map((id) => scrapeSite(client, id)));
+    const people = settled.flatMap((result) => (result.status === "fulfilled" && result.value ? [result.value] : []));
+    if (people.length > 0) {
+      try {
+        return { performer: await create({ ...scrapedInput(people, match.name), ...basic }), created: true };
+      } catch (error) {
+        console.warn("Creating the performer with scraped details failed", error);
+      }
+    }
+    return { performer: await create(basic), created: true, bare: stashIds.length > 0 };
+  }
+
   async function resolveMatch(client, match) {
     const find = async (filter) => (await client.query({ query: FIND_PERFORMER, variables: { filter }, fetchPolicy: "network-only" }))
       .data.findPerformers.performers[0];
@@ -1512,8 +1563,7 @@
       const existing = await find({ name: { value: match.name, modifier: "EQUALS" } });
       if (existing) return { performer: existing, created: false };
     }
-    const input = { name: match.name, disambiguation: match.disambiguation || undefined, image: match.image_url, stash_ids: stashIds.map(({ endpoint, stash_id }) => ({ endpoint, stash_id })) };
-    return { performer: (await client.mutate({ mutation: CREATE_PERFORMER, variables: { input } })).data.performerCreate, created: true };
+    return createPerformer(client, match, stashIds);
   }
 
   const lookCache = new Map();
@@ -1530,11 +1580,8 @@
         extra: [...data.findImages.images.map((image) => image.paths.thumbnail), ...data.findScenes.scenes.map((scene) => scene.paths.screenshot)],
       }))
       : Promise.resolve({ person: null, pictures: [match.image_url], extra: [] });
-    const sites = (match.stash_ids || []).map((id) => client.query({ query: SCRAPE_PERFORMER, variables: { endpoint: id.endpoint, id: id.stash_id }, fetchPolicy: "no-cache" })
-      .then(({ data }) => {
-        const found = data.scrapeSinglePerformer.find((candidate) => candidate.remote_site_id === id.stash_id);
-        return { person: found, pictures: found?.images ?? [], extra: [] };
-      }));
+    const sites = (match.stash_ids || []).map((id) => scrapeSite(client, id)
+      .then((found) => ({ person: found, pictures: found?.images ?? [], extra: [] })));
     const gather = (results) => ({
       pictures: [...new Set([...results.flatMap((result) => result.pictures), ...results.flatMap((result) => result.extra)]
         .filter((url) => url && !url.includes("default=true")))].slice(0, 12),
@@ -2407,7 +2454,7 @@
       ownTags: marker.tags, tagLinkType: "scene_marker",
       target: { type: "marker", id: marker.id }, similar: { type: "marker", id: marker.id },
       performers: scene.performers || [], studio: scene.studio, link: stashPath.scene(scene.id, marker.seconds),
-      rating100: scene.rating100 ?? null, oCount: scene.o_counter ?? 0, playCount: scene.play_count ?? 0, lastPlayed: Date.parse(scene.last_played_at) || 0,
+      rating100: scene.rating100 ?? null, organized: scene.organized === true, oCount: scene.o_counter ?? 0, playCount: scene.play_count ?? 0, lastPlayed: Date.parse(scene.last_played_at) || 0,
     };
   }
 
@@ -2421,7 +2468,7 @@
       shownTags: scene.tags || [], ownTags: scene.tags || [], tagLinkType: "scene",
       target: { type: "scene", id: scene.id }, similar: { type: "scene", id: scene.id, at: Math.floor(start) },
       performers: scene.performers || [], studio: scene.studio, link: stashPath.scene(scene.id, start),
-      rating100: scene.rating100 ?? null, oCount: scene.o_counter ?? 0, playCount: scene.play_count ?? 0, lastPlayed: Date.parse(scene.last_played_at) || 0,
+      rating100: scene.rating100 ?? null, organized: scene.organized === true, oCount: scene.o_counter ?? 0, playCount: scene.play_count ?? 0, lastPlayed: Date.parse(scene.last_played_at) || 0,
     };
   }
 
@@ -2442,7 +2489,7 @@
       shownTags: image.tags || [], ownTags: image.tags || [], tagLinkType: "image",
       target: { type: "image", id: image.id }, similar: { type: "image", id: image.id },
       performers: image.performers || [], studio: image.studio, link: stashPath.image(image.id),
-      rating100: image.rating100 ?? null, oCount: image.o_counter ?? 0, playCount: null,
+      rating100: image.rating100 ?? null, organized: image.organized === true, oCount: image.o_counter ?? 0, playCount: null,
     };
   }
 
@@ -3276,6 +3323,7 @@
           f: () => current.toggleFavorite(),
           e: () => current.toggleEdit(),
           b: current.toggleBookmark && (() => current.toggleBookmark()),
+          v: current.toggleOrganized && (() => current.toggleOrganized()),
         }[key];
         if (run) {
           run();
@@ -3769,6 +3817,13 @@
     }, h(Icon, { icon: Solid.faPen }));
   }
 
+  function OrganizedButton({ organized, onOrganized }) {
+    return h(Button, {
+      variant: "secondary", className: organized ? "minimal sg-round sg-organized sg-on" : "minimal sg-round sg-organized", onClick: onOrganized,
+      ...pressed(organized, "Mark as organized", "Unmark as organized", "V"),
+    }, h(AppIcon, { icon: Solid.faBox }));
+  }
+
   function ViewsButton({ views, number }) {
     const times = views === 1 ? "time" : "times";
     return h(Button, { variant: "secondary", className: "minimal sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} ${times}` },
@@ -3795,6 +3850,7 @@
       oCount: () => display.oCount && h(Button, { variant: "secondary", className: "minimal sg-round sg-o", onClick: props.onO, title: `${oLabelOf(props.sfw)} (O)`, "aria-label": oLabelOf(props.sfw) },
         h(OCountIcon, { sfw: props.sfw }), counted(props.oCount, number)),
       rating: () => display.rating && h(RatingButton, { value100: props.rating, onChange: props.onRate }),
+      organized: () => display.organizedButton && h(OrganizedButton, props),
       open: () => display.openButton && h(OpenButton, { post, isImage: props.isImage }),
     };
     return h("div", { className: "sg-reel-actions" }, display.order.map((name) => h(React.Fragment, { key: name }, buttons[name]())));
@@ -3930,6 +3986,7 @@
     const number = (value) => (intl ? intl.formatNumber(value ?? 0, numberFormat) : Number(value ?? 0).toLocaleString(undefined, numberFormat));
     const [rating, setRating] = useState(post.rating100);
     const [oCount, setOCount] = useState(post.oCount);
+    const [organized, setOrganized] = useState(post.organized);
     const [tags, setTags] = useState(post.ownTags);
     const [sceneTags, setSceneTags] = useState(post.scene?.tags || []);
     const [allTags, setAllTags] = useState(false);
@@ -3937,9 +3994,10 @@
     const [allPeople, setAllPeople] = useState(false);
     const [people, setPeople] = useState(post.performers);
     useEffect(() => {
-      Object.assign(post, { rating100: rating, oCount, ownTags: tags, performers: people });
+      Object.assign(post, { rating100: rating, oCount, organized, ownTags: tags, performers: people });
+      if (post.scene) post.scene.organized = organized;
       if (post.scene) post.scene.tags = post.target.type === "scene" ? tags : sceneTags;
-    }, [post, rating, oCount, tags, sceneTags, people]);
+    }, [post, rating, oCount, organized, tags, sceneTags, people]);
     const [editing, setEditing] = useState(false);
     useEffect(() => { if (!active) setEditing(false); }, [active]);
     const [broken, setBroken] = useState(false);
@@ -4173,6 +4231,9 @@
       client.mutate({ mutation, variables: { id: isImage ? post.image.id : post.scene.id, rating: value } })
         .catch((e) => toast.error(e));
     };
+    const toggleOrganized = () => optimistic(setOrganized, organized, !organized, () => client.mutate({
+      mutation: isImage ? IMAGE_ORGANIZE : ORGANIZE, variables: { id: isImage ? post.image.id : post.scene.id, organized: !organized },
+    }));
     const addO = () => {
       const request = isImage
         ? client.mutate({ mutation: IMAGE_O, variables: { id: post.image.id } }).then((result) => result.data.imageIncrementO)
@@ -4275,7 +4336,7 @@
       addingFrom.current = peopleRef.current.length;
       closeFaces(true);
       try {
-        const { performer, created } = await resolveMatch(client, match);
+        const { performer, created, bare } = await resolveMatch(client, match);
         const current = peopleRef.current;
         if (current.some((person) => person.id === performer.id)) {
           toast.success(`"${performer.name}" is already on this post`);
@@ -4283,7 +4344,7 @@
         }
         setDroppedId(performer.id);
         const saved = await savePerformers([...current, performer]);
-        if (saved && created) toast.success(`Created "${performer.name}" in Stash`);
+        if (saved && created) toast.success(bare ? `Created "${performer.name}" in Stash, without their details: they couldn't be fetched` : `Created "${performer.name}" in Stash`);
         if (saved && faces && !realImage(performer.image_path)) void picturesFromFrame([performer]);
       } catch (e) {
         toast.error(`Couldn't add ${match.name}: ${e.message}`);
@@ -4335,7 +4396,7 @@
       element.currentTime = Math.min(element.duration, Math.max(0, element.currentTime + seconds));
       lastTime.current = element.currentTime;
     };
-    actions.current.set(post.key, { addO, toggleFavorite, rate, toggleEdit, seekBy, toggleBookmark: bookmarkable ? toggleBookmark : null });
+    actions.current.set(post.key, { addO, toggleFavorite, toggleOrganized: display.organizedButton ? toggleOrganized : null, rate, toggleEdit, seekBy, toggleBookmark: bookmarkable ? toggleBookmark : null });
     useEffect(() => () => actions.current.delete(post.key), [actions, post.key]);
 
     const ownTagIds = new Set(tags.map((tag) => String(tag.id)));
@@ -4378,7 +4439,7 @@
       performers, people, droppedId, allPeople, setAllPeople, placeholderKey, addPicked, pick,
       tags, shownTags, allTags, setAllTags, tagChip, addedTagIds, addTags, suggesting, suggestions,
       TagSelect, PerformerSelect, StudioSelect, isImage, number, favorite, toggleFavorite, bookmarkable, bookmarked, toggleBookmark,
-      views, oCount, sfw: prefs.sfw, addO, rating, rate, seek, grab, drag, fill, tapPause,
+      views, oCount, organized, toggleOrganized, sfw: prefs.sfw, addO, rating, rate, seek, grab, drag, fill, tapPause,
     };
   }
 
@@ -4476,7 +4537,7 @@
     performers, people, droppedId, allPeople, setAllPeople, placeholderKey, addPicked, pick,
     tags, shownTags, allTags, setAllTags, tagChip, addedTagIds, addTags, suggesting, suggestions,
     TagSelect, PerformerSelect, StudioSelect, isImage, number, favorite, toggleFavorite, bookmarkable, bookmarked, toggleBookmark,
-    views, oCount, sfw, addO, rating, rate, seek, grab, drag, fill, tapPause }) {
+    views, oCount, organized, toggleOrganized, sfw, addO, rating, rate, seek, grab, drag, fill, tapPause }) {
     return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key },
       h(PostMedia, { ...mediaProps, onClick: tapPause }),
       h(PausedButton, { show: paused && playback && !held, onClick: tapPause }),
@@ -4497,7 +4558,7 @@
         }))),
       h(ActionButtons, {
         post, display, isImage, number, favorite, onFavorite: toggleFavorite, bookmarkable, bookmarked, onBookmark: toggleBookmark,
-        views, oCount, sfw, onO: addO, rating, onRate: rate,
+        views, oCount, organized, onOrganized: toggleOrganized, sfw, onO: addO, rating, onRate: rate,
       }),
       h(Progress, { show: Boolean(playback), onClick: seek, onPointerDown: grab, onPointerMove: drag, fill }),
       asking && !asking.later && h(FaceDialog, {
@@ -4547,11 +4608,11 @@
     return h("span", { key: at.key, className: "sg-m-burst", style: { left: at.x, top: at.y }, "aria-hidden": "true" }, h(Icon, { icon: Solid.faHeart }));
   }
 
-  function MobileRail({ post, display, isImage, number, favorite, toggleFavorite, bookmarkable, bookmarked, toggleBookmark, views, oCount, sfw, addO, rating, rate }) {
+  function MobileRail({ post, display, isImage, number, favorite, toggleFavorite, bookmarkable, bookmarked, toggleBookmark, views, oCount, organized, toggleOrganized, sfw, addO, rating, rate }) {
     return h("div", { className: "sg-m-rail" },
       h(ActionButtons, {
         post, display, isImage, number, favorite, onFavorite: toggleFavorite, bookmarkable, bookmarked, onBookmark: toggleBookmark,
-        views, oCount, sfw, onO: addO, rating, onRate: rate,
+        views, oCount, organized, onOrganized: toggleOrganized, sfw, onO: addO, rating, onRate: rate,
       }));
   }
 
@@ -4781,6 +4842,7 @@
   const buttonWords = (display, sfw) => ["favorite",
     ...(display.rating ? ["rate"] : []),
     ...(display.oCount ? [sfw ? "like" : "add an O"] : []),
+    ...(display.organizedButton ? ["mark as organized"] : []),
     ...(display.openButton ? ["open in Stash"] : [])];
 
   const TOUR_TARGETS = {
@@ -4986,7 +5048,7 @@
   const SHORTCUT_KEYS = [
     ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"], ["P N / P P", "Next / previous post"]]],
     ["Play", [["Space / Enter", "Play / pause"], ["M", "Mute / unmute"], ["← / →", "Seek 10 seconds"], ["Shift + ← / →", "Seek 5 seconds"], ["Ctrl + ← / →", "Seek 1 minute"]]],
-    ["Post", [["F", "Favorite"], ["B", "Bookmark"], "o", "rating", ["R `", "Clear the rating"], ["E", "Edit tags and performers"]]],
+    ["Post", [["F", "Favorite"], ["B", "Bookmark"], ["V", "Organized"], "o", "rating", ["R `", "Clear the rating"], ["E", "Edit tags and performers"]]],
     ["Page", [["A", "Auto-scroll"], ["H", "HD"], [",", "Full screen"], ["Esc", "Leave full screen"], ["/", "Search"]]],
   ];
 
@@ -5191,7 +5253,7 @@
         ]],
         ["Posts", [
           chips("showOnPosts", "Buttons", "Heart is always shown: it's how you like posts. Drag the buttons to change their order.",
-            [["heart", "Heart", true, false, true], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true], ["showOpenButton", "Open in Stash", true]]),
+            [["heart", "Heart", true, false, true], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true], ["showOrganizedButton", "Organized", false], ["showOpenButton", "Open in Stash", true]]),
           chips("showPostInfo", "Info", "",
             [["showSceneTitle", "Title", false], ["showStudioChips", "Studio", false],
               { key: "performers", label: "Performers", hint: "Performers without a gender always show. Age is at the time of the scene (marked *).", kind: "row", render: () => null },

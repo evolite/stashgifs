@@ -38,11 +38,11 @@
     return h("span", { key: at.key, className: "sg-m-burst", style: { left: at.x, top: at.y }, "aria-hidden": "true" }, h(Icon, { icon: Solid.faHeart }));
   }
 
-  function MobileRail({ post, display, isImage, number, favorite, toggleFavorite, bookmarkable, bookmarked, toggleBookmark, views, oCount, sfw, addO, rating, rate }) {
+  function MobileRail({ post, display, isImage, number, favorite, toggleFavorite, bookmarkable, bookmarked, toggleBookmark, views, oCount, organized, toggleOrganized, sfw, addO, rating, rate }) {
     return h("div", { className: "sg-m-rail" },
       h(ActionButtons, {
         post, display, isImage, number, favorite, onFavorite: toggleFavorite, bookmarkable, bookmarked, onBookmark: toggleBookmark,
-        views, oCount, sfw, onO: addO, rating, onRate: rate,
+        views, oCount, organized, onOrganized: toggleOrganized, sfw, onO: addO, rating, onRate: rate,
       }));
   }
 

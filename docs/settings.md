@@ -64,6 +64,7 @@ In **Info → Performers**, **Photo size** sets how big the performer photos are
 | View count | Shows the view count badge on posts. | Off |
 | Make a marker | Shows the button that makes a Stash marker from a clip post. | Off |
 | Rating | Shows the rating button on posts. | On |
+| Organized | Shows the button that marks the scene or image as organized (<kbd>V</kbd>). A marker post marks its scene. | Off |
 | Open in Stash | Shows the button that opens the scene or image in Stash. | On |
 | Age | Shows the performer's age at production (marked *) when the date is known. | Off |
 | Rating rings | Fills rings around the performer's photo by the performer's rating. | Off |

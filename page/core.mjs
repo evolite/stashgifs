@@ -58,7 +58,7 @@
   const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
   const PERFORMER_PARTS = "id name gender image_path birthdate rating100 stash_ids { stash_id } tags { id name }";
-  const SCENE_FIELDS = `id title date rating100 o_counter play_count last_played_at paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name image_path } performers { ${PERFORMER_PARTS} } tags { id name }`;
+  const SCENE_FIELDS = `id title date rating100 organized o_counter play_count last_played_at paths { stream preview screenshot } files { duration path video_codec height } sceneStreams { url mime_type label } studio { id name image_path } performers { ${PERFORMER_PARTS} } tags { id name }`;
   const MARKERS = gql(`query StashGifsMarkers($filter: FindFilterType, $markerFilter: SceneMarkerFilterType, $ids: [ID!]) {
     findSceneMarkers(filter: $filter, scene_marker_filter: $markerFilter, ids: $ids) {
       scene_markers {
@@ -75,7 +75,7 @@
   const IMAGES = gql(`query StashGifsImages($filter: FindFilterType, $imageFilter: ImageFilterType, $ids: [ID!]) {
     findImages(filter: $filter, image_filter: $imageFilter, ids: $ids) {
       images {
-        id title date rating100 o_counter
+        id title date rating100 organized o_counter
         paths { image thumbnail preview }
         studio { id name image_path }
         performers { ${PERFORMER_PARTS} }
@@ -89,6 +89,12 @@
   }`);
   const IMAGE_RATE = gql(`mutation StashGifsImageRate($id: ID!, $rating: Int) {
     imageUpdate(input: { id: $id, rating100: $rating }) { id rating100 }
+  }`);
+  const ORGANIZE = gql(`mutation StashGifsOrganize($id: ID!, $organized: Boolean) {
+    sceneUpdate(input: { id: $id, organized: $organized }) { id organized }
+  }`);
+  const IMAGE_ORGANIZE = gql(`mutation StashGifsImageOrganize($id: ID!, $organized: Boolean) {
+    imageUpdate(input: { id: $id, organized: $organized }) { id organized }
   }`);
   const ADD_O = gql(`mutation StashGifsAddO($id: ID!) { sceneAddO(id: $id) { count } }`);
   const ADD_PLAY = gql(`mutation StashGifsAddPlay($id: ID!) { sceneAddPlay(id: $id) { count } }`);
@@ -175,7 +181,8 @@
   }`);
   const SCRAPE_PERFORMER = gql(`query StashGifsScrapePerformer($endpoint: String!, $id: String!) {
     scrapeSinglePerformer(source: { stash_box_endpoint: $endpoint }, input: { query: $id }) {
-      remote_site_id images tattoos piercings hair_color eye_color ethnicity fake_tits birthdate country career_start career_end aliases height measurements
+      remote_site_id images gender tattoos piercings hair_color eye_color ethnicity fake_tits birthdate death_date country career_start career_end aliases
+      height weight measurements penis_length circumcised urls details tags { stored_id }
     }
   }`);
 
@@ -278,7 +285,7 @@
   }
 
   const DISPLAY_KEYS = new Set(["showStudioChips", "showMalePerformers", "showFemalePerformers", "showOtherGenderPerformers",
-    "showOCountButton", "showMarkerButton", "showOpenButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
+    "showOCountButton", "showMarkerButton", "showOpenButton", "showOrganizedButton", "showRatingButton", "showViewCountBadge", "showProductionAge", "showSceneTitle", "showBookmarkButton",
     "showPerformerEmbellishment", "performerFaceSize", "autoHideSearchBar", "themeBackground", "themePrimary", "themeSecondary", "themeAccent", "themePreset", "postButtonOrder"])
 
   // UI size in percent, saved in this browser: 0 hides the buttons, post info and search bar; 100 is normal.
@@ -308,7 +315,7 @@
 
   // The post's button column, by the setting that shows each, in the default order.
   const POST_BUTTONS = [["heart", "heart"], ["showBookmarkButton", "bookmark"], ["showMarkerButton", "marker"], ["showViewCountBadge", "views"],
-    ["showOCountButton", "oCount"], ["showRatingButton", "rating"], ["showOpenButton", "open"]];
+    ["showOCountButton", "oCount"], ["showRatingButton", "rating"], ["showOrganizedButton", "organized"], ["showOpenButton", "open"]];
   const orderOf = (saved, keys) => [...(Array.isArray(saved) ? saved.filter((key) => keys.includes(key)) : []), ...keys]
     .filter((key, at, all) => all.indexOf(key) === at);
   const buttonOrder = (settings) => orderOf(settings.postButtonOrder, POST_BUTTONS.map(([key]) => key))
@@ -323,6 +330,7 @@
       oCount: settings.showOCountButton !== false,
       markerButton: settings.showMarkerButton === true,
       openButton: settings.showOpenButton !== false,
+      organizedButton: settings.showOrganizedButton === true,
       rating: settings.showRatingButton !== false,
       views: settings.showViewCountBadge === true,
       age: settings.showProductionAge === true,

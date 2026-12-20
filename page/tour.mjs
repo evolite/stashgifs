@@ -39,6 +39,7 @@
   const buttonWords = (display, sfw) => ["favorite",
     ...(display.rating ? ["rate"] : []),
     ...(display.oCount ? [sfw ? "like" : "add an O"] : []),
+    ...(display.organizedButton ? ["mark as organized"] : []),
     ...(display.openButton ? ["open in Stash"] : [])];
 
   const TOUR_TARGETS = {

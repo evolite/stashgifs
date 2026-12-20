@@ -235,7 +235,10 @@
 
 .sg-reel-actions .btn.sg-bookmark.sg-on,
 .sg-reel-actions .btn.sg-bookmark.sg-on:hover,
-.sg-reel-actions .btn.sg-bookmark.sg-on:focus {
+.sg-reel-actions .btn.sg-bookmark.sg-on:focus,
+.sg-reel-actions .btn.sg-organized.sg-on,
+.sg-reel-actions .btn.sg-organized.sg-on:hover,
+.sg-reel-actions .btn.sg-organized.sg-on:focus {
   color: var(--sg-accent);
 }
 

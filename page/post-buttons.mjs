@@ -123,6 +123,13 @@
     }, h(Icon, { icon: Solid.faPen }));
   }
 
+  function OrganizedButton({ organized, onOrganized }) {
+    return h(Button, {
+      variant: "secondary", className: organized ? "minimal sg-round sg-organized sg-on" : "minimal sg-round sg-organized", onClick: onOrganized,
+      ...pressed(organized, "Mark as organized", "Unmark as organized", "V"),
+    }, h(AppIcon, { icon: Solid.faBox }));
+  }
+
   function ViewsButton({ views, number }) {
     const times = views === 1 ? "time" : "times";
     return h(Button, { variant: "secondary", className: "minimal sg-round sg-views", tabIndex: -1, title: `Played ${number(views)} ${times}` },
@@ -149,6 +156,7 @@
       oCount: () => display.oCount && h(Button, { variant: "secondary", className: "minimal sg-round sg-o", onClick: props.onO, title: `${oLabelOf(props.sfw)} (O)`, "aria-label": oLabelOf(props.sfw) },
         h(OCountIcon, { sfw: props.sfw }), counted(props.oCount, number)),
       rating: () => display.rating && h(RatingButton, { value100: props.rating, onChange: props.onRate }),
+      organized: () => display.organizedButton && h(OrganizedButton, props),
       open: () => display.openButton && h(OpenButton, { post, isImage: props.isImage }),
     };
     return h("div", { className: "sg-reel-actions" }, display.order.map((name) => h(React.Fragment, { key: name }, buttons[name]())));

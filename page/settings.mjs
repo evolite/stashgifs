@@ -13,7 +13,7 @@
   const SHORTCUT_KEYS = [
     ["Move", [["↓ / J", "Next post"], ["↑", "Previous post"], ["P N / P P", "Next / previous post"]]],
     ["Play", [["Space / Enter", "Play / pause"], ["M", "Mute / unmute"], ["← / →", "Seek 10 seconds"], ["Shift + ← / →", "Seek 5 seconds"], ["Ctrl + ← / →", "Seek 1 minute"]]],
-    ["Post", [["F", "Favorite"], ["B", "Bookmark"], "o", "rating", ["R `", "Clear the rating"], ["E", "Edit tags and performers"]]],
+    ["Post", [["F", "Favorite"], ["B", "Bookmark"], ["V", "Organized"], "o", "rating", ["R `", "Clear the rating"], ["E", "Edit tags and performers"]]],
     ["Page", [["A", "Auto-scroll"], ["H", "HD"], [",", "Full screen"], ["Esc", "Leave full screen"], ["/", "Search"]]],
   ];
 
@@ -218,7 +218,7 @@
         ]],
         ["Posts", [
           chips("showOnPosts", "Buttons", "Heart is always shown: it's how you like posts. Drag the buttons to change their order.",
-            [["heart", "Heart", true, false, true], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true], ["showOpenButton", "Open in Stash", true]]),
+            [["heart", "Heart", true, false, true], ["showBookmarkButton", "Bookmark", false], ["showOCountButton", "O-count", true], ["showMarkerButton", "Make a marker", false], ["showViewCountBadge", "View count", false], ["showRatingButton", "Rating", true], ["showOrganizedButton", "Organized", false], ["showOpenButton", "Open in Stash", true]]),
           chips("showPostInfo", "Info", "",
             [["showSceneTitle", "Title", false], ["showStudioChips", "Studio", false],
               { key: "performers", label: "Performers", hint: "Performers without a gender always show. Age is at the time of the scene (marked *).", kind: "row", render: () => null },

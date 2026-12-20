@@ -85,7 +85,7 @@
     performers, people, droppedId, allPeople, setAllPeople, placeholderKey, addPicked, pick,
     tags, shownTags, allTags, setAllTags, tagChip, addedTagIds, addTags, suggesting, suggestions,
     TagSelect, PerformerSelect, StudioSelect, isImage, number, favorite, toggleFavorite, bookmarkable, bookmarked, toggleBookmark,
-    views, oCount, sfw, addO, rating, rate, seek, grab, drag, fill, tapPause }) {
+    views, oCount, organized, toggleOrganized, sfw, addO, rating, rate, seek, grab, drag, fill, tapPause }) {
     return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key },
       h(PostMedia, { ...mediaProps, onClick: tapPause }),
       h(PausedButton, { show: paused && playback && !held, onClick: tapPause }),
@@ -106,7 +106,7 @@
         }))),
       h(ActionButtons, {
         post, display, isImage, number, favorite, onFavorite: toggleFavorite, bookmarkable, bookmarked, onBookmark: toggleBookmark,
-        views, oCount, sfw, onO: addO, rating, onRate: rate,
+        views, oCount, organized, onOrganized: toggleOrganized, sfw, onO: addO, rating, onRate: rate,
       }),
       h(Progress, { show: Boolean(playback), onClick: seek, onPointerDown: grab, onPointerMove: drag, fill }),
       asking && !asking.later && h(FaceDialog, {

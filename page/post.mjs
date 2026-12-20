@@ -83,6 +83,7 @@
     const number = (value) => (intl ? intl.formatNumber(value ?? 0, numberFormat) : Number(value ?? 0).toLocaleString(undefined, numberFormat));
     const [rating, setRating] = useState(post.rating100);
     const [oCount, setOCount] = useState(post.oCount);
+    const [organized, setOrganized] = useState(post.organized);
     const [tags, setTags] = useState(post.ownTags);
     const [sceneTags, setSceneTags] = useState(post.scene?.tags || []);
     const [allTags, setAllTags] = useState(false);
@@ -90,9 +91,10 @@
     const [allPeople, setAllPeople] = useState(false);
     const [people, setPeople] = useState(post.performers);
     useEffect(() => {
-      Object.assign(post, { rating100: rating, oCount, ownTags: tags, performers: people });
+      Object.assign(post, { rating100: rating, oCount, organized, ownTags: tags, performers: people });
+      if (post.scene) post.scene.organized = organized;
       if (post.scene) post.scene.tags = post.target.type === "scene" ? tags : sceneTags;
-    }, [post, rating, oCount, tags, sceneTags, people]);
+    }, [post, rating, oCount, organized, tags, sceneTags, people]);
     const [editing, setEditing] = useState(false);
     useEffect(() => { if (!active) setEditing(false); }, [active]);
     const [broken, setBroken] = useState(false);
@@ -326,6 +328,9 @@
       client.mutate({ mutation, variables: { id: isImage ? post.image.id : post.scene.id, rating: value } })
         .catch((e) => toast.error(e));
     };
+    const toggleOrganized = () => optimistic(setOrganized, organized, !organized, () => client.mutate({
+      mutation: isImage ? IMAGE_ORGANIZE : ORGANIZE, variables: { id: isImage ? post.image.id : post.scene.id, organized: !organized },
+    }));
     const addO = () => {
       const request = isImage
         ? client.mutate({ mutation: IMAGE_O, variables: { id: post.image.id } }).then((result) => result.data.imageIncrementO)
@@ -428,7 +433,7 @@
       addingFrom.current = peopleRef.current.length;
       closeFaces(true);
       try {
-        const { performer, created } = await resolveMatch(client, match);
+        const { performer, created, bare } = await resolveMatch(client, match);
         const current = peopleRef.current;
         if (current.some((person) => person.id === performer.id)) {
           toast.success(`"${performer.name}" is already on this post`);
@@ -436,7 +441,7 @@
         }
         setDroppedId(performer.id);
         const saved = await savePerformers([...current, performer]);
-        if (saved && created) toast.success(`Created "${performer.name}" in Stash`);
+        if (saved && created) toast.success(bare ? `Created "${performer.name}" in Stash, without their details: they couldn't be fetched` : `Created "${performer.name}" in Stash`);
         if (saved && faces && !realImage(performer.image_path)) void picturesFromFrame([performer]);
       } catch (e) {
         toast.error(`Couldn't add ${match.name}: ${e.message}`);
@@ -488,7 +493,7 @@
       element.currentTime = Math.min(element.duration, Math.max(0, element.currentTime + seconds));
       lastTime.current = element.currentTime;
     };
-    actions.current.set(post.key, { addO, toggleFavorite, rate, toggleEdit, seekBy, toggleBookmark: bookmarkable ? toggleBookmark : null });
+    actions.current.set(post.key, { addO, toggleFavorite, toggleOrganized: display.organizedButton ? toggleOrganized : null, rate, toggleEdit, seekBy, toggleBookmark: bookmarkable ? toggleBookmark : null });
     useEffect(() => () => actions.current.delete(post.key), [actions, post.key]);
 
     const ownTagIds = new Set(tags.map((tag) => String(tag.id)));
@@ -531,7 +536,7 @@
       performers, people, droppedId, allPeople, setAllPeople, placeholderKey, addPicked, pick,
       tags, shownTags, allTags, setAllTags, tagChip, addedTagIds, addTags, suggesting, suggestions,
       TagSelect, PerformerSelect, StudioSelect, isImage, number, favorite, toggleFavorite, bookmarkable, bookmarked, toggleBookmark,
-      views, oCount, sfw: prefs.sfw, addO, rating, rate, seek, grab, drag, fill, tapPause,
+      views, oCount, organized, toggleOrganized, sfw: prefs.sfw, addO, rating, rate, seek, grab, drag, fill, tapPause,
     };
   }
 

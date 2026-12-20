@@ -26,6 +26,7 @@ Also listed in the page's settings: click **Shortcuts** at the bottom of the lis
 |---|---|
 | <kbd>F</kbd> | Favorite |
 | <kbd>B</kbd> | Bookmark |
+| <kbd>V</kbd> | Organized, when its button is on |
 | <kbd>O</kbd> | Add to o-count |
 | <kbd>1-5</kbd> | Rate 1 to 5 stars. Always whole stars, also with half or quarter stars set in Stash |
 | <kbd>R + 1-5</kbd> | Rate the Stash way (R 0 clears) |
