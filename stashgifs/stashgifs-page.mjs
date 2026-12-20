@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.20.0","items":["A performer you add from Who's this? is now filled in from their stash-box (birthdate, measurements, aliases and more)","When Who's this? finds no one, it zooms in on the frame and boxes the faces it looked for","A new Organized button on posts (off by default), with the V shortcut","Stash filters play shuffled instead of in their own sort order (turn off in Settings → Filters & search)"]};
+  const WHATS_NEW = {"version":"11.21.0","items":["Performer age now shows on posts by default (Settings → Posts → Info → Age at scene date)","The check on performers linked to a stash-box can be turned off (Settings → Posts → Info → Verified check)"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
