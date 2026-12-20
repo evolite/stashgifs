@@ -11,6 +11,22 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.20.0] - 2026-12-20
+
+### Highlights
+
+- A performer you add from Who's this? is now filled in from their stash-box (birthdate, measurements, aliases and more)
+- When Who's this? finds no one, it zooms in on the frame and boxes the faces it looked for
+- A new Organized button on posts (off by default), with the V shortcut
+- Stash filters play shuffled instead of in their own sort order (turn off in Settings → Filters & search)
+
+### Features
+
+- New performers created by Who's this? are scraped from their stash-box: gender, birthdate, country, ethnicity, hair and eye colour, height, weight, measurements, career, tattoos, piercings, aliases, links and details. If scraping fails, the performer is still added with just the basics
+- Who's this? boxes the faces it looked for on a zoomed-in frame when it finds no one, and says "No face found" when none is clear enough
+- Organized button on scene, marker and image posts (Settings → Posts → Buttons, off by default), and the V shortcut
+- Shuffle Stash filters (Settings → Filters & search, on by default): Stash filters play in random order, whatever sort they were saved with. Off keeps the filter's own sort
+
 ## [11.19.1] - 2026-12-19
 
 ### Highlights
