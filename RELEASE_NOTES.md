@@ -11,6 +11,20 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.22.0] - 2026-12-21
+
+### Highlights
+
+- Feeds now loop: when you reach the end (say, a short Favorites list), it starts again in a new order instead of stopping
+- The same scene no longer comes back a few posts later at a different point
+- Performers are spread further apart in the feed
+
+### Features
+
+- When a feed runs out it restarts with a new shuffle, holding back the last few posts so nothing replays right away. A feed that matches nothing still says so
+- Posts from the same scene (markers, snippets, short clips) are kept apart, by a gap that fits the size of your library
+- The gap between posts with the same performer grows from 5 to 8, and shrinks for small libraries so a short feed never stalls
+
 ## [11.21.0] - 2026-12-20
 
 ### Highlights

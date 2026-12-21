@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.21.0","items":["Performer age now shows on posts by default (Settings → Posts → Info → Age at scene date)","The check on performers linked to a stash-box can be turned off (Settings → Posts → Info → Verified check)"]};
+  const WHATS_NEW = {"version":"11.22.0","items":["Feeds now loop: when you reach the end (say, a short Favorites list), it starts again in a new order instead of stopping","The same scene no longer comes back a few posts later at a different point","Performers are spread further apart in the feed"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
