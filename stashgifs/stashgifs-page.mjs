@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.22.0","items":["Feeds now loop: when you reach the end (say, a short Favorites list), it starts again in a new order instead of stopping","The same scene no longer comes back a few posts later at a different point","Performers are spread further apart in the feed"]};
+  const WHATS_NEW = {"version":"11.23.0","items":["Performers and tags can be added automatically when ML is confident enough (off by default, with Undo)","When your browser turns the sound off, a message tells you to tap the sound button"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;

@@ -11,6 +11,18 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.23.0] - 2026-12-21
+
+### Highlights
+
+- Performers and tags can be added automatically when ML is confident enough (off by default, with Undo)
+- When your browser turns the sound off, a message tells you to tap the sound button
+
+### Features
+
+- Auto add: a face match at or over the confidence you choose is added to a post with no performers, and suggested tags at or over the chosen fit are added to a post that isn't organized. Each shows Undo and stops after 50 a session. Off by default
+- When the browser refuses to play sound (some phone browsers do after a few swipes), a message says so and points to the sound button
+
 ## [11.22.0] - 2026-12-21
 
 ### Highlights
