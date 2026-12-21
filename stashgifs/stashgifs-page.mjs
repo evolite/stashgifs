@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.23.0","items":["Performers and tags can be added automatically when ML is confident enough (off by default, with Undo)","When your browser turns the sound off, a message tells you to tap the sound button"]};
+  const WHATS_NEW = {"version":"11.24.0","items":["Sound no longer drops after a few swipes on Android phones","A scene stays out of your feed for longer, from the very start of a session"]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;

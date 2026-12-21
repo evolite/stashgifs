@@ -11,6 +11,19 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.24.0] - 2026-12-21
+
+### Highlights
+
+- Sound no longer drops after a few swipes on Android phones
+- A scene stays out of your feed for longer, from the very start of a session
+
+### Features
+
+- Phones and tablets other than iPhone and iPad now reuse their video players the way iPhones do, so the browser keeps allowing sound as you swipe
+- The message shown when a browser turns the sound off is now readable
+- Posts of the same scene are held apart by at least 10 posts from the start of a session, instead of a gap that grew slowly
+
 ## [11.23.0] - 2026-12-21
 
 ### Highlights
