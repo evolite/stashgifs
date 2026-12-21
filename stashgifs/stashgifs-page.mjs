@@ -2338,28 +2338,32 @@
 
   const gapFor = (known, cap, share, least) => Math.min(cap, Math.max(Math.floor(known / share), Math.min(least, known - 1)));
 
-  function spreadPerformers(state, incoming, last, pinned) {
-    const waiting = new Set(state.held.map((post) => post.key));
-    const pool = [...state.held, ...incoming.filter((post) => !waiting.has(post.key))];
+  function learnWho(state, pool, pinned) {
     state.scenes ||= new Set();
     state.people ||= new Set();
     for (const post of pool) {
       if (post.scene?.id) state.scenes.add(post.scene.id);
       for (const id of performersOf(post)) if (!pinned.has(id)) state.people.add(id);
     }
-    const sceneGap = gapFor(state.scenes.size, SCENE_GAP, 3, 10);
-    const personGap = gapFor(state.people.size, PERFORMER_GAP, 2, 5);
+  }
+
+  const tooClose = (entry, recent, gaps, pinned) => {
+    const scenes = gaps.scene > 0 ? recent.slice(-gaps.scene) : [];
+    const people = gaps.person > 0 ? recent.slice(-gaps.person) : [];
+    if (entry.scene !== null && scenes.some((seen) => seen.scene === entry.scene)) return true;
+    return entry.people.some((id) => !pinned.has(id) && people.some((seen) => seen.people.includes(id)));
+  };
+
+  function spreadPerformers(state, incoming, last, pinned) {
+    const waiting = new Set(state.held.map((post) => post.key));
+    const pool = [...state.held, ...incoming.filter((post) => !waiting.has(post.key))];
+    learnWho(state, pool, pinned);
+    const gaps = { scene: gapFor(state.scenes.size, SCENE_GAP, 3, 10), person: gapFor(state.people.size, PERFORMER_GAP, 2, 5) };
     const show = [];
     const held = [];
     for (const post of pool) {
-      const entry = entryOf(post);
-      const all = [...state.history, ...show.map(entryOf)];
-      const recentScenes = sceneGap > 0 ? all.slice(-sceneGap) : [];
-      const recentPeople = personGap > 0 ? all.slice(-personGap) : [];
-      const people = entry.people.filter((id) => !pinned.has(id));
-      const sameScene = entry.scene !== null && recentScenes.some((seen) => seen.scene === entry.scene);
-      if (sameScene || people.some((id) => recentPeople.some((seen) => seen.people.includes(id)))) held.push(post);
-      else show.push(post);
+      const recent = [...state.history, ...show.map(entryOf)];
+      (tooClose(entryOf(post), recent, gaps, pinned) ? held : show).push(post);
     }
     const minimum = last || incoming.length === 0 ? pool.length : Math.ceil(incoming.length / 2);
     while (held.length > 0 && (show.length < minimum || held.length > MAX_HELD)) show.push(held.shift());
@@ -2880,6 +2884,32 @@
     current.round += 1;
   }
 
+  function afterPage(current, page, ml) {
+    const next = page.next.filter((post) => !current.shown.has(post.key));
+    if (!page.finished || ml || (current.order.length === 0 && next.length === 0)) return { next, finished: page.finished };
+    if (next.length === 0) startNextRound(current);
+    else current.pendingLoop = true;
+    return { next, finished: false };
+  }
+
+  function recordShown(current, next) {
+    for (const post of next) {
+      current.shown.add(post.key);
+      current.order.push(post.key);
+    }
+    const round = current.round;
+    if (current.pendingLoop) {
+      current.pendingLoop = false;
+      startNextRound(current);
+    }
+    return round ? next.map((post) => ({ ...post, key: `${post.key}~${round}` })) : next;
+  }
+
+  const keepsOwnOrder = (content, feed, current) => {
+    const sort = current.saved?.find_filter?.sort;
+    return Boolean(!content.shuffleSaved && feed.savedFilter && sort && !sort.startsWith("random"));
+  };
+
   function useFeed(client, feed, { tags, performers, studios, markerName, seed, settings, excluded }) {
     const prefs = useStashPrefs();
     const content = useMemo(() => contentOf(settings, excluded, prefs), [settings, excluded, prefs.childTags, prefs.childStudios]);
@@ -3119,28 +3149,12 @@
         for (let tries = 0; tries < 4 && next.length === 0 && !finished; tries++) {
           const page = await loadPage(current);
           if (state.current !== current) return;
-          finished = page.finished;
           if (feed.ml && !current.cold) current.page += 1;
-          next = page.next.filter((post) => !current.shown.has(post.key));
-          if (finished && !feed.ml && (current.order.length > 0 || next.length > 0)) {
-            finished = false;
-            if (next.length === 0) startNextRound(current);
-            else current.pendingLoop = true;
-          }
+          ({ next, finished } = afterPage(current, page, feed.ml));
         }
         const pinned = new Set([...performers.map((performer) => performer.id), ...idsOf(feed.search?.performers)]);
-        const savedSort = current.saved?.find_filter?.sort;
-        const ownOrder = !content.shuffleSaved && feed.savedFilter && savedSort && !savedSort.startsWith("random");
-        if (!ownOrder) next = spreadPerformers(current, next, finished, pinned);
-        for (const post of next) {
-          current.shown.add(post.key);
-          current.order.push(post.key);
-        }
-        const shownNow = current.round ? next.map((post) => ({ ...post, key: `${post.key}~${current.round}` })) : next;
-        if (current.pendingLoop) {
-          current.pendingLoop = false;
-          startNextRound(current);
-        }
+        if (!keepsOwnOrder(content, feed, current)) next = spreadPerformers(current, next, finished, pinned);
+        const shownNow = recordShown(current, next);
         setItems((previous) => [...previous, ...shownNow]);
         setDone(finished);
         perf(`${feed.key} page of ${next.length} loaded in ${Math.round(performance.now() - started)} ms`);

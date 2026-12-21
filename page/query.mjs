@@ -12,28 +12,32 @@
 
   const gapFor = (known, cap, share, least) => Math.min(cap, Math.max(Math.floor(known / share), Math.min(least, known - 1)));
 
-  function spreadPerformers(state, incoming, last, pinned) {
-    const waiting = new Set(state.held.map((post) => post.key));
-    const pool = [...state.held, ...incoming.filter((post) => !waiting.has(post.key))];
+  function learnWho(state, pool, pinned) {
     state.scenes ||= new Set();
     state.people ||= new Set();
     for (const post of pool) {
       if (post.scene?.id) state.scenes.add(post.scene.id);
       for (const id of performersOf(post)) if (!pinned.has(id)) state.people.add(id);
     }
-    const sceneGap = gapFor(state.scenes.size, SCENE_GAP, 3, 10);
-    const personGap = gapFor(state.people.size, PERFORMER_GAP, 2, 5);
+  }
+
+  const tooClose = (entry, recent, gaps, pinned) => {
+    const scenes = gaps.scene > 0 ? recent.slice(-gaps.scene) : [];
+    const people = gaps.person > 0 ? recent.slice(-gaps.person) : [];
+    if (entry.scene !== null && scenes.some((seen) => seen.scene === entry.scene)) return true;
+    return entry.people.some((id) => !pinned.has(id) && people.some((seen) => seen.people.includes(id)));
+  };
+
+  function spreadPerformers(state, incoming, last, pinned) {
+    const waiting = new Set(state.held.map((post) => post.key));
+    const pool = [...state.held, ...incoming.filter((post) => !waiting.has(post.key))];
+    learnWho(state, pool, pinned);
+    const gaps = { scene: gapFor(state.scenes.size, SCENE_GAP, 3, 10), person: gapFor(state.people.size, PERFORMER_GAP, 2, 5) };
     const show = [];
     const held = [];
     for (const post of pool) {
-      const entry = entryOf(post);
-      const all = [...state.history, ...show.map(entryOf)];
-      const recentScenes = sceneGap > 0 ? all.slice(-sceneGap) : [];
-      const recentPeople = personGap > 0 ? all.slice(-personGap) : [];
-      const people = entry.people.filter((id) => !pinned.has(id));
-      const sameScene = entry.scene !== null && recentScenes.some((seen) => seen.scene === entry.scene);
-      if (sameScene || people.some((id) => recentPeople.some((seen) => seen.people.includes(id)))) held.push(post);
-      else show.push(post);
+      const recent = [...state.history, ...show.map(entryOf)];
+      (tooClose(entryOf(post), recent, gaps, pinned) ? held : show).push(post);
     }
     const minimum = last || incoming.length === 0 ? pool.length : Math.ceil(incoming.length / 2);
     while (held.length > 0 && (show.length < minimum || held.length > MAX_HELD)) show.push(held.shift());
