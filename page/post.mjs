@@ -272,7 +272,7 @@
         if (!live || error?.name !== "NotAllowedError" || element.muted) return;
         element.muted = true;
         element.play().catch(() => {});
-        onSoundBlocked?.();
+        onSoundBlocked?.(error);
       });
       return () => { live = false; };
     }, [active, paused, muted, volume, playback?.src, near]);

@@ -4262,7 +4262,7 @@
         if (!live || error?.name !== "NotAllowedError" || element.muted) return;
         element.muted = true;
         element.play().catch(() => {});
-        onSoundBlocked?.();
+        onSoundBlocked?.(error);
       });
       return () => { live = false; };
     }, [active, paused, muted, volume, playback?.src, near]);
@@ -4914,7 +4914,17 @@
         return !value;
       });
     }, []);
-    const soundBlocked = useCallback(() => setSilent(true), []);
+    const toast = api.hooks.useToast();
+    const told = useRef(false);
+    const soundBlocked = useCallback((error) => {
+      setSilent(true);
+      console.debug("StashGifs: the browser refused sound", {
+        reason: error?.message, activated: navigator.userActivation?.hasBeenActive, policy: navigator.getAutoplayPolicy?.("mediaelement"),
+      });
+      if (told.current) return;
+      told.current = true;
+      (toast.toast || toast.success)("The browser turned the sound off. Tap the sound button to turn it back on.");
+    }, [toast]);
     const muted = wanted || silent;
     return useMemo(() => ({ muted, volume, changeVolume, toggleMute, soundBlocked }), [muted, volume, changeVolume, toggleMute, soundBlocked]);
   }
