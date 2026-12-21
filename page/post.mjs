@@ -18,7 +18,7 @@
           onPlaying(event);
         },
       };
-      const video = needsUnlockedPlayers
+      const video = sharesPlayers
         ? h(PooledVideo, { videoRef, ...media })
         : h("video", { ref: videoRef, key: playback.src, playsInline: true, muted: true, ...media });
       const LoadingIndicator = component("LoadingIndicator");
