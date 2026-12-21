@@ -107,6 +107,8 @@ Everything that uses machine learning (ML), grouped by what it does. ML needs [S
 | Setting | What it does | Default |
 |---|---|---|
 | Suggest performers (StashNet) | Off, When I ask (click the ?), or Auto (types out guesses next to the ? from the start of each post, looks once a second in, and asks by itself when it recognizes someone new; a post where nothing was found isn't looked at again until you reload the page). | Off |
+| — Add performers automatically (StashNet) | With Auto, adds a face match you're sure of to a post that has no performers yet, and shows **Undo**. Only performers already in Stash; never on a post that has performers. | Off |
+| — Add from confidence (StashNet) | A slider: how sure that match must be (70–99%). 90–95% is marked as suggested. | 90% |
 | — Match confidence (StashNet) | A slider: how sure a face match must be to be suggested (25–95%). 40–60% is marked as suggested. | 40% |
 
 ### Tags and studios
@@ -115,6 +117,8 @@ Everything that uses machine learning (ML), grouped by what it does. ML needs [S
 |---|---|---|
 | Suggest tags (StashNet) | Suggests tags that fit what's on screen, from similar posts. | Off |
 | Suggest studios (StashNet) | Reads watermarks and suggests the studio named on screen. | Off |
+| — Add tags automatically (StashNet) | Adds the suggested tags that fit best to a post that isn't organized, and shows **Undo**. | Off |
+| — Add from fit (StashNet) | A slider: how well a tag must fit, by what similar posts have (50–100%). 80–90% is marked as suggested. | 80% |
 | — Auto-set studio (StashNet) | When a post has no studio, or only its host's (like RedGifs), and its watermark names a studio in Stash, sets it without asking. | Off |
 
 ## Watch history

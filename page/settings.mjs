@@ -261,9 +261,18 @@
           row("aiAutoThreshold", "Match confidence", "Lower finds more but is wrong more often.",
             () => h(RangeSetting, { value: Math.min(95, Math.max(25, Number(settings.aiAutoThreshold) || 40)), min: 25, max: 95, step: 5, suggested: [40, 60], label: "Match confidence", onCommit: save("aiAutoThreshold") }),
             ml("faces", { sub: true, when: on("aiPerformerSuggestions") })),
+          sw("aiAutoAddPerformers", "Add performers automatically", "Auto only: adds a face match you're sure of to a post that has no performers yet, and shows Undo. Only performers already in Stash.", false,
+            ml("faces", { sub: true, when: on("aiAutoSuggestions") })),
+          row("aiAutoAddScore", "Add from confidence", "How sure a match must be to be added without asking.",
+            () => h(RangeSetting, { value: autoAddScore(settings), min: 70, max: 99, step: 1, suggested: [90, 95], label: "Add from confidence", onCommit: save("aiAutoAddScore") }),
+            ml("faces", { sub: true, when: on("aiAutoAddPerformers") })),
         ]],
         ["Tags and studios", [
           sw("aiTagSuggestions", "Suggest tags", "Tags that fit what's on screen, after the post's tags. Click one to add it.", false, ml("search")),
+          sw("aiAutoAddTags", "Add tags automatically", "Adds the tags that fit best to a post you haven't organized, and shows Undo.", false, ml("search", { sub: true, when: on("aiTagSuggestions") })),
+          row("aiAutoAddShare", "Add from fit", "How well a tag must fit, by what similar posts have, to be added without asking.",
+            () => h(RangeSetting, { value: autoAddShare(settings), min: 50, max: 100, step: 5, suggested: [80, 90], label: "Add from fit", onCommit: save("aiAutoAddShare") }),
+            ml("search", { sub: true, when: on("aiAutoAddTags") })),
           sw("aiStudioSuggestions", "Suggest studios", "From watermarks, next to the studio. Click it to set it.", false, ml("text")),
           sw("aiAutoStudio", "Auto-set studio", "Fills in a missing studio, or replaces a host like RedGifs. A real studio is never changed.", false, ml("text", { sub: true, when: on("aiStudioSuggestions") })),
         ]],
@@ -424,6 +433,7 @@
     return {
       auto: settings.aiAutoSuggestions === true,
       threshold: Math.min(95, Math.max(25, Number.isFinite(threshold) && threshold > 0 ? threshold : 40)) / 100,
+      autoAdd: settings.aiAutoSuggestions === true && settings.aiAutoAddPerformers === true ? autoAddScore(settings) / 100 : null,
       text: Boolean(caps.text),
       genders: shownGenders(settings),
     };

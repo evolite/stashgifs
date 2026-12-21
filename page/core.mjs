@@ -326,6 +326,10 @@
   const buttonOrder = (settings) => orderOf(settings.postButtonOrder, POST_BUTTONS.map(([key]) => key))
     .map((key) => POST_BUTTONS.find(([setting]) => setting === key)[1]);
 
+  const clampSetting = (value, low, high, fallback) => Math.min(high, Math.max(low, Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : fallback));
+  const autoAddScore = (settings) => clampSetting(settings.aiAutoAddScore, 70, 99, 90);
+  const autoAddShare = (settings) => clampSetting(settings.aiAutoAddShare, 50, 100, 80);
+
   function displayOf(settings) {
     return {
       studio: settings.showStudioChips === true,
@@ -344,6 +348,7 @@
       order: buttonOrder(settings),
       markerTitles: settings.searchMarkersByName === true,
       tagSuggest: settings.aiTagSuggestions === true,
+      tagAuto: settings.aiTagSuggestions === true && settings.aiAutoAddTags === true ? autoAddShare(settings) / 100 : null,
       studioSuggest: settings.aiStudioSuggestions === true,
       studioAuto: settings.aiStudioSuggestions === true && settings.aiAutoStudio === true,
       bookmark: settings.showBookmarkButton === true,

@@ -73,6 +73,18 @@
       h("div", { className: "sg-progress-fill", ref: fill }));
   }
 
+  const AUTO_ADD_CAP = 50;
+  let autoAddCount = 0;
+  const autoAddAllowed = () => autoAddCount < AUTO_ADD_CAP;
+
+  function AutoAdded({ note, onUndo, onDismiss }) {
+    if (!note) return null;
+    return h("div", { className: "sg-auto-added sg-glass", role: "status" },
+      h("span", null, note.text),
+      h("button", { type: "button", className: "sg-auto-undo", onClick: onUndo }, "Undo"),
+      h("button", { type: "button", className: "sg-auto-undo", onClick: onDismiss, "aria-label": "Dismiss" }, "OK"));
+  }
+
   function usePost({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
     bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onSoundBlocked, onDone, onUnplayable, register, actions }) {
     const client = useApolloClient();
@@ -138,6 +150,16 @@
       }, 2000);
       return () => clearTimeout(timer);
     }, [tagSuggest, active, paused, suggestedTags]);
+    const [autoNote, setAutoNote] = useState(null);
+    const noteAuto = (text, undo) => {
+      autoAddCount += 1;
+      setAutoNote({ text, undo });
+    };
+    const undoAuto = async () => {
+      const note = autoNote;
+      setAutoNote(null);
+      await note?.undo();
+    };
     const [studio, setStudio] = useState(post.studio);
     const [readOut, setReadOut] = useState(null);
     const readItem = readItemOf(post);
@@ -152,6 +174,16 @@
       }, 2000);
       return () => clearTimeout(timer);
     }, [reading, active, paused, readOut]);
+    const autoTagsDone = useRef(false);
+    useEffect(() => {
+      if (display.tagAuto == null || !Array.isArray(suggestedTags) || autoTagsDone.current || organized || !autoAddAllowed()) return;
+      autoTagsDone.current = true;
+      const have = new Set(tags.map((tag) => String(tag.id)));
+      const picked = suggestedTags.filter((tag) => tag.share >= display.tagAuto && !have.has(String(tag.id))).slice(0, TAG_SHOWN);
+      if (picked.length === 0) return;
+      const before = tags;
+      void addTags([...tags, ...picked]).then((saved) => saved && noteAuto(`Added ${picked.map((tag) => tag.name).join(", ")}`, () => saveTags(before)));
+    }, [suggestedTags]);
     const studioGuess = display.studioSuggest ? guessedStudio(readOut, studio) : null;
     const [studioAdded, setStudioAdded] = useState(false);
 
@@ -261,8 +293,9 @@
     editingRef.current = editing;
     const hasPlayback = Boolean(playback);
     const closedAt = useRef(0);
+    const autoAddPerformer = useRef(null);
     const { asking, askFaces, closeFaces, noFace, checkLater, suggested, setSuggested, searchingAgain, checking, rejected } = useWhosThis({
-      client, post, faces, active, held, box, video, playback, playbackRef, hasPlayback, people, editingRef, closedAt, onSetPaused,
+      client, post, faces, active, held, box, video, playback, playbackRef, hasPlayback, people, editingRef, closedAt, onSetPaused, onAutoAdd: autoAddPerformer,
     });
     useEffect(() => {
       if (!active || paused || !autoScroll || !still || editing || asking) return undefined;
@@ -428,6 +461,15 @@
         console.debug("Performer picture from the video failed", error);
       }
     };
+    autoAddPerformer.current = (match) => {
+      if (!autoAddAllowed()) return false;
+      const before = peopleRef.current;
+      void resolveMatch(client, match).then(async ({ performer }) => {
+        if (peopleRef.current.length > 0 || !mounted.current) return;
+        if (await savePerformers([...before, performer])) noteAuto(`Added ${performer.name}`, () => savePerformers(before));
+      }).catch((error) => console.debug("Auto-adding a performer failed", error));
+      return true;
+    };
     const addMatch = async (match) => {
       setSuggested(match);
       addingFrom.current = peopleRef.current.length;
@@ -531,6 +573,7 @@
     };
     return {
       post, box, mediaProps, paused, held, playback, active, display, editing, setEditing, toggleEdit, onFilter, faces,
+      autoNote, undoAuto, dismissAuto: () => setAutoNote(null),
       asking, askFaces, closeFaces, checkLater, noFace, addMatch, suggested, setSuggested, rejected, checking, searchingAgain, suggestedName,
       studio, studioGuess, studioAdded, newStudioSite, takeStudio, pickStudio, readItem, title, shownTitle, saveTitle,
       performers, people, droppedId, allPeople, setAllPeople, placeholderKey, addPicked, pick,

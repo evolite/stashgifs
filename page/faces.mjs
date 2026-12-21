@@ -721,7 +721,7 @@
   }
 
 
-  function useWhosThis({ client, post, faces, active, held, box, video, playback, playbackRef, hasPlayback, people, editingRef, closedAt, onSetPaused }) {
+  function useWhosThis({ client, post, faces, active, held, box, video, playback, playbackRef, hasPlayback, people, editingRef, closedAt, onSetPaused, onAutoAdd }) {
     const [asking, setAsking] = useState(null);
     const askingRef = useRef(asking);
     askingRef.current = asking;
@@ -817,6 +817,9 @@
       const found = (element, faceList) => {
         stop();
         if (askingRef.current) return;
+        const sure = faces.autoAdd != null && peopleRef.current.length === 0
+          ? fresh(faceList).find((match) => match.local && !match.nameOnly && match.score >= faces.autoAdd) : null;
+        if (sure && onAutoAdd?.current?.(sure)) return;
         if (element && !element.paused) {
           autoPaused.current = true;
           onSetPaused(post.key, true);

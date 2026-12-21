@@ -288,3 +288,7 @@
 .sg-faces-check:focus-visible { color: var(--sg-on-video); }
 .sg-faces-round { display: flex; gap: 0.5rem; flex-shrink: 0; pointer-events: auto; }
 .sg-faces-round .btn { display: grid; place-items: center; width: var(--sg-touch); height: var(--sg-touch); padding: 0; border-radius: 50%; }
+.sg-auto-added { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.6rem; padding: 0.3rem 0.7rem; font-size: 0.85rem; pointer-events: auto; animation: sg-appear 0.35s ease-out both; }
+.sg-auto-undo { padding: 0; border: 0; background: none; font: inherit; color: var(--sg-accent); cursor: pointer; }
+.sg-auto-undo:hover, .sg-auto-undo:focus-visible { text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .sg-auto-added { animation: none; } }

@@ -79,7 +79,7 @@
       suggestions);
   }
 
-  function DesktopPost({ post, box, mediaProps, paused, held, playback, active, display, editing, setEditing, toggleEdit, onFilter, faces,
+  function DesktopPost({ autoNote, undoAuto, dismissAuto, post, box, mediaProps, paused, held, playback, active, display, editing, setEditing, toggleEdit, onFilter, faces,
     asking, askFaces, closeFaces, checkLater, noFace, addMatch, suggested, setSuggested, rejected, checking, searchingAgain, suggestedName,
     studio, studioGuess, studioAdded, newStudioSite, takeStudio, pickStudio, readItem, title, shownTitle, saveTitle,
     performers, people, droppedId, allPeople, setAllPeople, placeholderKey, addPicked, pick,
@@ -91,6 +91,7 @@
       h(PausedButton, { show: paused && playback && !held, onClick: tapPause }),
       h("div", { className: "sg-reel-info" },
         h(LaterFace, { asking, suggested, onClick: askFaces }),
+        h(AutoAdded, { note: autoNote, onUndo: undoAuto, onDismiss: dismissAuto }),
         h("div", { className: "sg-reel-meta" },
         h(PostHeading, {
           post, editing, display, studio, studioGuess, studioAdded, newStudioSite, onFilter, onTakeStudio: takeStudio, title, shownTitle,

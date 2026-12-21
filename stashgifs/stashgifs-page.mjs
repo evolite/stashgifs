@@ -328,6 +328,10 @@
   const buttonOrder = (settings) => orderOf(settings.postButtonOrder, POST_BUTTONS.map(([key]) => key))
     .map((key) => POST_BUTTONS.find(([setting]) => setting === key)[1]);
 
+  const clampSetting = (value, low, high, fallback) => Math.min(high, Math.max(low, Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : fallback));
+  const autoAddScore = (settings) => clampSetting(settings.aiAutoAddScore, 70, 99, 90);
+  const autoAddShare = (settings) => clampSetting(settings.aiAutoAddShare, 50, 100, 80);
+
   function displayOf(settings) {
     return {
       studio: settings.showStudioChips === true,
@@ -346,6 +350,7 @@
       order: buttonOrder(settings),
       markerTitles: settings.searchMarkersByName === true,
       tagSuggest: settings.aiTagSuggestions === true,
+      tagAuto: settings.aiTagSuggestions === true && settings.aiAutoAddTags === true ? autoAddShare(settings) / 100 : null,
       studioSuggest: settings.aiStudioSuggestions === true,
       studioAuto: settings.aiStudioSuggestions === true && settings.aiAutoStudio === true,
       bookmark: settings.showBookmarkButton === true,
@@ -1956,7 +1961,7 @@
   }
 
 
-  function useWhosThis({ client, post, faces, active, held, box, video, playback, playbackRef, hasPlayback, people, editingRef, closedAt, onSetPaused }) {
+  function useWhosThis({ client, post, faces, active, held, box, video, playback, playbackRef, hasPlayback, people, editingRef, closedAt, onSetPaused, onAutoAdd }) {
     const [asking, setAsking] = useState(null);
     const askingRef = useRef(asking);
     askingRef.current = asking;
@@ -2052,6 +2057,9 @@
       const found = (element, faceList) => {
         stop();
         if (askingRef.current) return;
+        const sure = faces.autoAdd != null && peopleRef.current.length === 0
+          ? fresh(faceList).find((match) => match.local && !match.nameOnly && match.score >= faces.autoAdd) : null;
+        if (sure && onAutoAdd?.current?.(sure)) return;
         if (element && !element.paused) {
           autoPaused.current = true;
           onSetPaused(post.key, true);
@@ -4055,6 +4063,18 @@
       h("div", { className: "sg-progress-fill", ref: fill }));
   }
 
+  const AUTO_ADD_CAP = 50;
+  let autoAddCount = 0;
+  const autoAddAllowed = () => autoAddCount < AUTO_ADD_CAP;
+
+  function AutoAdded({ note, onUndo, onDismiss }) {
+    if (!note) return null;
+    return h("div", { className: "sg-auto-added sg-glass", role: "status" },
+      h("span", null, note.text),
+      h("button", { type: "button", className: "sg-auto-undo", onClick: onUndo }, "Undo"),
+      h("button", { type: "button", className: "sg-auto-undo", onClick: onDismiss, "aria-label": "Dismiss" }, "OK"));
+  }
+
   function usePost({ post, active, upNext, near, far, paused, muted, volume, hd, maxRes, toEnd, autoScroll, display, favoriteId, ensureFavorite, canSimilar, canRead,
     bookmarkId, ensureBookmark, onFilter, held, faces, onTogglePause, onSetPaused, onSoundBlocked, onDone, onUnplayable, register, actions }) {
     const client = useApolloClient();
@@ -4120,6 +4140,16 @@
       }, 2000);
       return () => clearTimeout(timer);
     }, [tagSuggest, active, paused, suggestedTags]);
+    const [autoNote, setAutoNote] = useState(null);
+    const noteAuto = (text, undo) => {
+      autoAddCount += 1;
+      setAutoNote({ text, undo });
+    };
+    const undoAuto = async () => {
+      const note = autoNote;
+      setAutoNote(null);
+      await note?.undo();
+    };
     const [studio, setStudio] = useState(post.studio);
     const [readOut, setReadOut] = useState(null);
     const readItem = readItemOf(post);
@@ -4134,6 +4164,16 @@
       }, 2000);
       return () => clearTimeout(timer);
     }, [reading, active, paused, readOut]);
+    const autoTagsDone = useRef(false);
+    useEffect(() => {
+      if (display.tagAuto == null || !Array.isArray(suggestedTags) || autoTagsDone.current || organized || !autoAddAllowed()) return;
+      autoTagsDone.current = true;
+      const have = new Set(tags.map((tag) => String(tag.id)));
+      const picked = suggestedTags.filter((tag) => tag.share >= display.tagAuto && !have.has(String(tag.id))).slice(0, TAG_SHOWN);
+      if (picked.length === 0) return;
+      const before = tags;
+      void addTags([...tags, ...picked]).then((saved) => saved && noteAuto(`Added ${picked.map((tag) => tag.name).join(", ")}`, () => saveTags(before)));
+    }, [suggestedTags]);
     const studioGuess = display.studioSuggest ? guessedStudio(readOut, studio) : null;
     const [studioAdded, setStudioAdded] = useState(false);
 
@@ -4243,8 +4283,9 @@
     editingRef.current = editing;
     const hasPlayback = Boolean(playback);
     const closedAt = useRef(0);
+    const autoAddPerformer = useRef(null);
     const { asking, askFaces, closeFaces, noFace, checkLater, suggested, setSuggested, searchingAgain, checking, rejected } = useWhosThis({
-      client, post, faces, active, held, box, video, playback, playbackRef, hasPlayback, people, editingRef, closedAt, onSetPaused,
+      client, post, faces, active, held, box, video, playback, playbackRef, hasPlayback, people, editingRef, closedAt, onSetPaused, onAutoAdd: autoAddPerformer,
     });
     useEffect(() => {
       if (!active || paused || !autoScroll || !still || editing || asking) return undefined;
@@ -4410,6 +4451,15 @@
         console.debug("Performer picture from the video failed", error);
       }
     };
+    autoAddPerformer.current = (match) => {
+      if (!autoAddAllowed()) return false;
+      const before = peopleRef.current;
+      void resolveMatch(client, match).then(async ({ performer }) => {
+        if (peopleRef.current.length > 0 || !mounted.current) return;
+        if (await savePerformers([...before, performer])) noteAuto(`Added ${performer.name}`, () => savePerformers(before));
+      }).catch((error) => console.debug("Auto-adding a performer failed", error));
+      return true;
+    };
     const addMatch = async (match) => {
       setSuggested(match);
       addingFrom.current = peopleRef.current.length;
@@ -4513,6 +4563,7 @@
     };
     return {
       post, box, mediaProps, paused, held, playback, active, display, editing, setEditing, toggleEdit, onFilter, faces,
+      autoNote, undoAuto, dismissAuto: () => setAutoNote(null),
       asking, askFaces, closeFaces, checkLater, noFace, addMatch, suggested, setSuggested, rejected, checking, searchingAgain, suggestedName,
       studio, studioGuess, studioAdded, newStudioSite, takeStudio, pickStudio, readItem, title, shownTitle, saveTitle,
       performers, people, droppedId, allPeople, setAllPeople, placeholderKey, addPicked, pick,
@@ -4610,7 +4661,7 @@
       suggestions);
   }
 
-  function DesktopPost({ post, box, mediaProps, paused, held, playback, active, display, editing, setEditing, toggleEdit, onFilter, faces,
+  function DesktopPost({ autoNote, undoAuto, dismissAuto, post, box, mediaProps, paused, held, playback, active, display, editing, setEditing, toggleEdit, onFilter, faces,
     asking, askFaces, closeFaces, checkLater, noFace, addMatch, suggested, setSuggested, rejected, checking, searchingAgain, suggestedName,
     studio, studioGuess, studioAdded, newStudioSite, takeStudio, pickStudio, readItem, title, shownTitle, saveTitle,
     performers, people, droppedId, allPeople, setAllPeople, placeholderKey, addPicked, pick,
@@ -4622,6 +4673,7 @@
       h(PausedButton, { show: paused && playback && !held, onClick: tapPause }),
       h("div", { className: "sg-reel-info" },
         h(LaterFace, { asking, suggested, onClick: askFaces }),
+        h(AutoAdded, { note: autoNote, onUndo: undoAuto, onDismiss: dismissAuto }),
         h("div", { className: "sg-reel-meta" },
         h(PostHeading, {
           post, editing, display, studio, studioGuess, studioAdded, newStudioSite, onFilter, onTakeStudio: takeStudio, title, shownTitle,
@@ -4720,7 +4772,7 @@
 
   function MobilePost(model) {
     const { post, box, mediaProps, paused, held, playback, active, setEditing, toggleFavorite, favorite, tapPause, asking, askFaces, suggested,
-      seek, grab, drag, fill, closeFaces, checkLater, noFace, addMatch, setSuggested, rejected, faces, people } = model;
+      seek, grab, drag, fill, closeFaces, checkLater, noFace, addMatch, setSuggested, rejected, faces, people, autoNote, undoAuto, dismissAuto } = model;
     const [details, setDetails] = useState(false);
     const [burst, setBurst] = useState(null);
     useEffect(() => { if (!active) setDetails(false); }, [active]);
@@ -4742,6 +4794,7 @@
       h(PausedButton, { show: paused && playback && !held, onClick: tapPause }),
       h(HeartBurst, { at: burst }),
       h(LaterFace, { asking, suggested, onClick: askFaces }),
+        h(AutoAdded, { note: autoNote, onUndo: undoAuto, onDismiss: dismissAuto }),
       h("div", { className: "sg-m-fade", "aria-hidden": "true" }),
       h(MobileInfo, { ...model, onMore: () => setDetails(true), onEdit: () => { setDetails(true); setEditing(true); } }),
       h(MobileRail, model),
@@ -5375,9 +5428,18 @@
           row("aiAutoThreshold", "Match confidence", "Lower finds more but is wrong more often.",
             () => h(RangeSetting, { value: Math.min(95, Math.max(25, Number(settings.aiAutoThreshold) || 40)), min: 25, max: 95, step: 5, suggested: [40, 60], label: "Match confidence", onCommit: save("aiAutoThreshold") }),
             ml("faces", { sub: true, when: on("aiPerformerSuggestions") })),
+          sw("aiAutoAddPerformers", "Add performers automatically", "Auto only: adds a face match you're sure of to a post that has no performers yet, and shows Undo. Only performers already in Stash.", false,
+            ml("faces", { sub: true, when: on("aiAutoSuggestions") })),
+          row("aiAutoAddScore", "Add from confidence", "How sure a match must be to be added without asking.",
+            () => h(RangeSetting, { value: autoAddScore(settings), min: 70, max: 99, step: 1, suggested: [90, 95], label: "Add from confidence", onCommit: save("aiAutoAddScore") }),
+            ml("faces", { sub: true, when: on("aiAutoAddPerformers") })),
         ]],
         ["Tags and studios", [
           sw("aiTagSuggestions", "Suggest tags", "Tags that fit what's on screen, after the post's tags. Click one to add it.", false, ml("search")),
+          sw("aiAutoAddTags", "Add tags automatically", "Adds the tags that fit best to a post you haven't organized, and shows Undo.", false, ml("search", { sub: true, when: on("aiTagSuggestions") })),
+          row("aiAutoAddShare", "Add from fit", "How well a tag must fit, by what similar posts have, to be added without asking.",
+            () => h(RangeSetting, { value: autoAddShare(settings), min: 50, max: 100, step: 5, suggested: [80, 90], label: "Add from fit", onCommit: save("aiAutoAddShare") }),
+            ml("search", { sub: true, when: on("aiAutoAddTags") })),
           sw("aiStudioSuggestions", "Suggest studios", "From watermarks, next to the studio. Click it to set it.", false, ml("text")),
           sw("aiAutoStudio", "Auto-set studio", "Fills in a missing studio, or replaces a host like RedGifs. A real studio is never changed.", false, ml("text", { sub: true, when: on("aiStudioSuggestions") })),
         ]],
@@ -5538,6 +5600,7 @@
     return {
       auto: settings.aiAutoSuggestions === true,
       threshold: Math.min(95, Math.max(25, Number.isFinite(threshold) && threshold > 0 ? threshold : 40)) / 100,
+      autoAdd: settings.aiAutoSuggestions === true && settings.aiAutoAddPerformers === true ? autoAddScore(settings) / 100 : null,
       text: Boolean(caps.text),
       genders: shownGenders(settings),
     };

@@ -71,7 +71,7 @@
 
   function MobilePost(model) {
     const { post, box, mediaProps, paused, held, playback, active, setEditing, toggleFavorite, favorite, tapPause, asking, askFaces, suggested,
-      seek, grab, drag, fill, closeFaces, checkLater, noFace, addMatch, setSuggested, rejected, faces, people } = model;
+      seek, grab, drag, fill, closeFaces, checkLater, noFace, addMatch, setSuggested, rejected, faces, people, autoNote, undoAuto, dismissAuto } = model;
     const [details, setDetails] = useState(false);
     const [burst, setBurst] = useState(null);
     useEffect(() => { if (!active) setDetails(false); }, [active]);
@@ -93,6 +93,7 @@
       h(PausedButton, { show: paused && playback && !held, onClick: tapPause }),
       h(HeartBurst, { at: burst }),
       h(LaterFace, { asking, suggested, onClick: askFaces }),
+        h(AutoAdded, { note: autoNote, onUndo: undoAuto, onDismiss: dismissAuto }),
       h("div", { className: "sg-m-fade", "aria-hidden": "true" }),
       h(MobileInfo, { ...model, onMore: () => setDetails(true), onEdit: () => { setDetails(true); setEditing(true); } }),
       h(MobileRail, model),
