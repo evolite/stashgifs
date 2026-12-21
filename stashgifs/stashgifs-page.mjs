@@ -37,9 +37,10 @@
   const ML_PAGE = 100;
   const MIN_STASHNET_API = 2;
   const EXTRA_FEEDS = 2;
-  const PERFORMER_GAP = 5;
+  const PERFORMER_GAP = 8;
+  const SCENE_GAP = 30;
   const MAX_HELD = 16;
-  const HISTORY_KEEP = 30;
+  const HISTORY_KEEP = 40;
   const NEAR = 2;
   const FAR = 6;
   const SNIPPET = 20;
@@ -2325,20 +2326,37 @@
 
   const performersOf = (post) => post.performers.map((performer) => performer.id);
 
+  const entryOf = (post) => ({ people: performersOf(post), scene: post.scene?.id ?? null });
+
+  const gapFor = (known, cap, share) => Math.min(cap, Math.floor(known / share));
+
   function spreadPerformers(state, incoming, last, pinned) {
-    const pool = [...state.held, ...incoming];
+    const waiting = new Set(state.held.map((post) => post.key));
+    const pool = [...state.held, ...incoming.filter((post) => !waiting.has(post.key))];
+    state.scenes ||= new Set();
+    state.people ||= new Set();
+    for (const post of pool) {
+      if (post.scene?.id) state.scenes.add(post.scene.id);
+      for (const id of performersOf(post)) if (!pinned.has(id)) state.people.add(id);
+    }
+    const sceneGap = gapFor(state.scenes.size, SCENE_GAP, 3);
+    const personGap = gapFor(state.people.size, PERFORMER_GAP, 2);
     const show = [];
     const held = [];
-    for (const marker of pool) {
-      const people = performersOf(marker).filter((id) => !pinned.has(id));
-      const recent = [...state.history, ...show.map(performersOf)].slice(-PERFORMER_GAP);
-      if (people.some((id) => recent.some((seen) => seen.includes(id)))) held.push(marker);
-      else show.push(marker);
+    for (const post of pool) {
+      const entry = entryOf(post);
+      const all = [...state.history, ...show.map(entryOf)];
+      const recentScenes = sceneGap > 0 ? all.slice(-sceneGap) : [];
+      const recentPeople = personGap > 0 ? all.slice(-personGap) : [];
+      const people = entry.people.filter((id) => !pinned.has(id));
+      const sameScene = entry.scene !== null && recentScenes.some((seen) => seen.scene === entry.scene);
+      if (sameScene || people.some((id) => recentPeople.some((seen) => seen.people.includes(id)))) held.push(post);
+      else show.push(post);
     }
     const minimum = last || incoming.length === 0 ? pool.length : Math.ceil(incoming.length / 2);
     while (held.length > 0 && (show.length < minimum || held.length > MAX_HELD)) show.push(held.shift());
     state.held = held;
-    state.history = [...state.history, ...show.map(performersOf)].slice(-HISTORY_KEEP);
+    state.history = [...state.history, ...show.map(entryOf)].slice(-HISTORY_KEEP);
     return show;
   }
 
@@ -2846,6 +2864,14 @@
     return event.ctrlKey || event.altKey ? 60 : 10;
   };
 
+  function startNextRound(current) {
+    const keep = Math.min(SCENE_GAP, Math.floor(current.order.length / 3));
+    current.shown = new Set(keep > 0 ? current.order.slice(-keep) : []);
+    current.order = [];
+    current.sources = {};
+    current.round += 1;
+  }
+
   function useFeed(client, feed, { tags, performers, studios, markerName, seed, settings, excluded }) {
     const prefs = useStashPrefs();
     const content = useMemo(() => contentOf(settings, excluded, prefs), [settings, excluded, prefs.childTags, prefs.childStudios]);
@@ -2860,7 +2886,7 @@
 
     useEffect(() => {
       if (state.current?.signature === signature) return;
-      state.current = { signature, page: 0, hits: null, busy: false, held: [], history: [], shown: new Set(), sources: {} };
+      state.current = { signature, page: 0, hits: null, busy: false, held: [], history: [], shown: new Set(), sources: {}, round: 0, order: [] };
       setItems([]);
       setDone(false);
       setError(null);
@@ -2901,7 +2927,7 @@
         const first = status.shown === null;
         if (!first) status.page += 1;
         const size = first ? want : FETCH_SIZE;
-        const { list, got } = await fetchPage({ page: first ? 1 : status.page, per_page: size, sort: `random_${seed}`, direction: "ASC" });
+        const { list, got } = await fetchPage({ page: first ? 1 : status.page, per_page: size, sort: `random_${(seed + (current.round || 0) * 7919) % 2147483647}`, direction: "ASC" });
         status.more = got === size;
         status.held = status.page === 1 ? list.filter((post) => !status.shown.has(post.key)) : list;
         if (first) status.shown = new Set(list.map((post) => post.key));
@@ -3088,13 +3114,26 @@
           finished = page.finished;
           if (feed.ml && !current.cold) current.page += 1;
           next = page.next.filter((post) => !current.shown.has(post.key));
+          if (finished && !feed.ml && (current.order.length > 0 || next.length > 0)) {
+            finished = false;
+            if (next.length === 0) startNextRound(current);
+            else current.pendingLoop = true;
+          }
         }
         const pinned = new Set([...performers.map((performer) => performer.id), ...idsOf(feed.search?.performers)]);
         const savedSort = current.saved?.find_filter?.sort;
         const ownOrder = !content.shuffleSaved && feed.savedFilter && savedSort && !savedSort.startsWith("random");
         if (!ownOrder) next = spreadPerformers(current, next, finished, pinned);
-        for (const post of next) current.shown.add(post.key);
-        setItems((previous) => [...previous, ...next]);
+        for (const post of next) {
+          current.shown.add(post.key);
+          current.order.push(post.key);
+        }
+        const shownNow = current.round ? next.map((post) => ({ ...post, key: `${post.key}~${current.round}` })) : next;
+        if (current.pendingLoop) {
+          current.pendingLoop = false;
+          startNextRound(current);
+        }
+        setItems((previous) => [...previous, ...shownNow]);
         setDone(finished);
         perf(`${feed.key} page of ${next.length} loaded in ${Math.round(performance.now() - started)} ms`);
       } catch (e) {

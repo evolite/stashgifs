@@ -8,20 +8,37 @@
 
   const performersOf = (post) => post.performers.map((performer) => performer.id);
 
+  const entryOf = (post) => ({ people: performersOf(post), scene: post.scene?.id ?? null });
+
+  const gapFor = (known, cap, share) => Math.min(cap, Math.floor(known / share));
+
   function spreadPerformers(state, incoming, last, pinned) {
-    const pool = [...state.held, ...incoming];
+    const waiting = new Set(state.held.map((post) => post.key));
+    const pool = [...state.held, ...incoming.filter((post) => !waiting.has(post.key))];
+    state.scenes ||= new Set();
+    state.people ||= new Set();
+    for (const post of pool) {
+      if (post.scene?.id) state.scenes.add(post.scene.id);
+      for (const id of performersOf(post)) if (!pinned.has(id)) state.people.add(id);
+    }
+    const sceneGap = gapFor(state.scenes.size, SCENE_GAP, 3);
+    const personGap = gapFor(state.people.size, PERFORMER_GAP, 2);
     const show = [];
     const held = [];
-    for (const marker of pool) {
-      const people = performersOf(marker).filter((id) => !pinned.has(id));
-      const recent = [...state.history, ...show.map(performersOf)].slice(-PERFORMER_GAP);
-      if (people.some((id) => recent.some((seen) => seen.includes(id)))) held.push(marker);
-      else show.push(marker);
+    for (const post of pool) {
+      const entry = entryOf(post);
+      const all = [...state.history, ...show.map(entryOf)];
+      const recentScenes = sceneGap > 0 ? all.slice(-sceneGap) : [];
+      const recentPeople = personGap > 0 ? all.slice(-personGap) : [];
+      const people = entry.people.filter((id) => !pinned.has(id));
+      const sameScene = entry.scene !== null && recentScenes.some((seen) => seen.scene === entry.scene);
+      if (sameScene || people.some((id) => recentPeople.some((seen) => seen.people.includes(id)))) held.push(post);
+      else show.push(post);
     }
     const minimum = last || incoming.length === 0 ? pool.length : Math.ceil(incoming.length / 2);
     while (held.length > 0 && (show.length < minimum || held.length > MAX_HELD)) show.push(held.shift());
     state.held = held;
-    state.history = [...state.history, ...show.map(performersOf)].slice(-HISTORY_KEEP);
+    state.history = [...state.history, ...show.map(entryOf)].slice(-HISTORY_KEEP);
     return show;
   }
 

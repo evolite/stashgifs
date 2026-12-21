@@ -35,9 +35,10 @@
   const ML_PAGE = 100;
   const MIN_STASHNET_API = 2;
   const EXTRA_FEEDS = 2;
-  const PERFORMER_GAP = 5;
+  const PERFORMER_GAP = 8;
+  const SCENE_GAP = 30;
   const MAX_HELD = 16;
-  const HISTORY_KEEP = 30;
+  const HISTORY_KEEP = 40;
   const NEAR = 2;
   const FAR = 6;
   const SNIPPET = 20;
