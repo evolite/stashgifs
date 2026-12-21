@@ -1,6 +1,6 @@
   const PLAYER_POOL = 8;
   const PLAYER_EVENTS = { click: "onClick", timeupdate: "onTimeUpdate", ended: "onEnded", playing: "onPlaying", error: "onError", loadeddata: "onLoadedData", waiting: "onWaiting", canplay: "onCanPlay", pause: "onPause" };
-  const needsUnlockedPlayers = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const needsUnlockedPlayers = /iPad|iPhone|iPod|Android/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const players = new Set();
   const idlePlayers = [];
   const unlocked = new WeakSet();

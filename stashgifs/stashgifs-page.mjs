@@ -2336,7 +2336,7 @@
 
   const entryOf = (post) => ({ people: performersOf(post), scene: post.scene?.id ?? null });
 
-  const gapFor = (known, cap, share) => Math.min(cap, Math.floor(known / share));
+  const gapFor = (known, cap, share, least) => Math.min(cap, Math.max(Math.floor(known / share), Math.min(least, known - 1)));
 
   function spreadPerformers(state, incoming, last, pinned) {
     const waiting = new Set(state.held.map((post) => post.key));
@@ -2347,8 +2347,8 @@
       if (post.scene?.id) state.scenes.add(post.scene.id);
       for (const id of performersOf(post)) if (!pinned.has(id)) state.people.add(id);
     }
-    const sceneGap = gapFor(state.scenes.size, SCENE_GAP, 3);
-    const personGap = gapFor(state.people.size, PERFORMER_GAP, 2);
+    const sceneGap = gapFor(state.scenes.size, SCENE_GAP, 3, 10);
+    const personGap = gapFor(state.people.size, PERFORMER_GAP, 2, 5);
     const show = [];
     const held = [];
     for (const post of pool) {
@@ -3563,7 +3563,7 @@
 
   const PLAYER_POOL = 8;
   const PLAYER_EVENTS = { click: "onClick", timeupdate: "onTimeUpdate", ended: "onEnded", playing: "onPlaying", error: "onError", loadeddata: "onLoadedData", waiting: "onWaiting", canplay: "onCanPlay", pause: "onPause" };
-  const needsUnlockedPlayers = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const needsUnlockedPlayers = /iPad|iPhone|iPod|Android/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const players = new Set();
   const idlePlayers = [];
   const unlocked = new WeakSet();
@@ -4923,7 +4923,7 @@
       });
       if (told.current) return;
       told.current = true;
-      (toast.toast || toast.success)("The browser turned the sound off. Tap the sound button to turn it back on.");
+      toast.error("The browser turned the sound off. Tap the sound button to turn it back on.");
     }, [toast]);
     const muted = wanted || silent;
     return useMemo(() => ({ muted, volume, changeVolume, toggleMute, soundBlocked }), [muted, volume, changeVolume, toggleMute, soundBlocked]);

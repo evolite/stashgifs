@@ -10,7 +10,7 @@
 
   const entryOf = (post) => ({ people: performersOf(post), scene: post.scene?.id ?? null });
 
-  const gapFor = (known, cap, share) => Math.min(cap, Math.floor(known / share));
+  const gapFor = (known, cap, share, least) => Math.min(cap, Math.max(Math.floor(known / share), Math.min(least, known - 1)));
 
   function spreadPerformers(state, incoming, last, pinned) {
     const waiting = new Set(state.held.map((post) => post.key));
@@ -21,8 +21,8 @@
       if (post.scene?.id) state.scenes.add(post.scene.id);
       for (const id of performersOf(post)) if (!pinned.has(id)) state.people.add(id);
     }
-    const sceneGap = gapFor(state.scenes.size, SCENE_GAP, 3);
-    const personGap = gapFor(state.people.size, PERFORMER_GAP, 2);
+    const sceneGap = gapFor(state.scenes.size, SCENE_GAP, 3, 10);
+    const personGap = gapFor(state.people.size, PERFORMER_GAP, 2, 5);
     const show = [];
     const held = [];
     for (const post of pool) {

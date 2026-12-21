@@ -48,4 +48,12 @@ describe('GIFs page spreading posts apart', () => {
     const shown = spread(state, [post('a', 's1', 'p1')], true, none);
     assert.deepEqual(shown.map((item) => item.key), ['a']);
   });
+
+  it('holds a repeated scene back early in a session, whatever the library size', () => {
+    const state = fresh();
+    const first = Array.from({ length: 12 }, (_, i) => post(`k${i}`, `s${i}`, `p${i}`));
+    spread(state, first, false, none);
+    const shown = spread(state, [post('again', 's5', 'px'), post('new', 's99', 'py')], false, none);
+    assert.deepEqual(shown.map((item) => item.key), ['new']);
+  });
 });

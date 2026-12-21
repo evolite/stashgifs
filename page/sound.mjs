@@ -57,7 +57,7 @@
       });
       if (told.current) return;
       told.current = true;
-      (toast.toast || toast.success)("The browser turned the sound off. Tap the sound button to turn it back on.");
+      toast.error("The browser turned the sound off. Tap the sound button to turn it back on.");
     }, [toast]);
     const muted = wanted || silent;
     return useMemo(() => ({ muted, volume, changeVolume, toggleMute, soundBlocked }), [muted, volume, changeVolume, toggleMute, soundBlocked]);
