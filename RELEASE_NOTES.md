@@ -11,6 +11,16 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.25.0] - 2026-12-22
+
+### Highlights
+
+- New phone setting: Hide the search bar while scrolling. The bar slides away as you scroll down and comes back when you scroll up, so posts use the whole screen, which helps most in landscape. It's in Settings and in the phone's quick controls, and off by default.
+
+### Features
+
+- Hide the search bar while scrolling (phones), in Settings → Interface → Size, the phone settings sheet and the quick controls.
+
 ## [11.24.0] - 2026-12-21
 
 ### Highlights

@@ -213,6 +213,7 @@
         ]],
         ["Size", [
           sw("fillScreen", "Fill screen (phones)", "Crops videos and images to fill a phone held upright.", false),
+          sw("autoHideSearchBar", "Hide the search bar while scrolling (phones)", "The bar slides away as you scroll down and comes back when you scroll up, so posts use the whole screen.", false),
           row("uiScale", "UI size", "Sizes the post's buttons, its title, studio and performers, and the search bar. 0% hides them. Saved in this browser.",
             () => h(RangeSetting, { value: uiScale, min: 0, max: 200, step: 10, suggested: [80, 120], label: "UI size", onDraft: applyUiScale, onCommit: onUiScale })),
         ]],

@@ -119,6 +119,7 @@
       h(MobileSwitch, { id: "sg-m-auto", label: "Auto-scroll", hint: autoHint, checked: autoScroll, onChange: toggleAuto }),
       h(MobileSwitch, { id: "sg-m-hd", label: "HD", hint: "Full quality, uses more data", checked: hd, onChange: toggleHd }),
       h(MobileSwitch, { id: "sg-m-full", label: "Full screen", hint: "Hide Stash's menu", checked: full, onChange: toggleFull }),
+      h(MobileSwitch, { id: "sg-m-hide-bar", label: "Hide search bar", hint: "Slides away as you scroll down", checked: settings.autoHideSearchBar === true, onChange: () => onSave({ autoHideSearchBar: settings.autoHideSearchBar !== true }) }),
       h(MobileSwitch, { id: "sg-m-fill", label: "Fill screen", hint: "Crop videos and images to fit upright", checked: settings.fillScreen === true, onChange: () => onSave({ fillScreen: settings.fillScreen !== true }) }),
       h(MobileWhatsNew, { whatsNew, update, onClose }),
       h("button", { type: "button", className: "sg-m-row", onClick: openSettings },
@@ -138,14 +139,16 @@
   }
 
   function MobilePage(page) {
-    const { root, full, toggleFull, barReady, feedSettings, specialFeed, searchInput, savedOptions, pickSearch, chips,
+    const { root, full, toggleFull, barReady, barHidden, feedSettings, specialFeed, searchInput, savedOptions, pickSearch, chips,
       autoScroll, toggleAuto, hd, toggleHd, update, whatsNew, showSettings, openSettings, startTour, feedView, overlays,
       settingsProps, phoneSettingsOpen, closeSettings, openAllSettings } = page;
     const [sheet, setSheet] = useState(null);
     const close = useCallback(() => setSheet(null), []);
     useEdgeToEdge();
     useEffect(() => { if (showSettings) setSheet(null); }, [showSettings]);
-    return h("div", { className: `sg-reel sg-m${full ? " sg-reel--full" : ""}${settingsProps.settings.fillScreen === true ? " sg-m-fill" : ""}`, ref: root },
+    const autoHide = settingsProps.settings.autoHideSearchBar === true;
+    const classes = ["sg-reel", "sg-m", full && "sg-reel--full", settingsProps.settings.fillScreen === true && "sg-m-fill", autoHide && "sg-m-autohide", autoHide && barHidden && "sg-m-bar-away"];
+    return h("div", { className: classes.filter(Boolean).join(" "), ref: root },
       feedView,
       barReady && h(MobileFeedPicker, { ...page, open: sheet === "feeds", onOpen: () => setSheet("feeds"), onClose: close }),
       barReady && h(MobileBar, {

@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.24.0","items":["Sound no longer drops after a few swipes on Android phones","A scene stays out of your feed for longer, from the very start of a session"]};
+  const WHATS_NEW = {"version":"11.25.0","items":["New phone setting: Hide the search bar while scrolling. The bar slides away as you scroll down and comes back when you scroll up, so posts use the whole screen, which helps most in landscape. It's in Settings and in the phone's quick controls, and off by default."]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
@@ -5404,6 +5404,7 @@
         ]],
         ["Size", [
           sw("fillScreen", "Fill screen (phones)", "Crops videos and images to fill a phone held upright.", false),
+          sw("autoHideSearchBar", "Hide the search bar while scrolling (phones)", "The bar slides away as you scroll down and comes back when you scroll up, so posts use the whole screen.", false),
           row("uiScale", "UI size", "Sizes the post's buttons, its title, studio and performers, and the search bar. 0% hides them. Saved in this browser.",
             () => h(RangeSetting, { value: uiScale, min: 0, max: 200, step: 10, suggested: [80, 120], label: "UI size", onDraft: applyUiScale, onCommit: onUiScale })),
         ]],
@@ -6094,7 +6095,7 @@
   const PHONE_SETTINGS = [
     ["Playing", ["videoQuality", "startSound", "liteMode"]],
     ["In the feed", ["includeMarkersInFeed", "includeShortForm", "includeImagesInFeed", "unratedOnly"]],
-    ["Looks", ["uiScale", "layout"]],
+    ["Looks", ["uiScale", "autoHideSearchBar", "layout"]],
   ];
 
   function phoneSettings(sections) {
@@ -6246,6 +6247,7 @@
       h(MobileSwitch, { id: "sg-m-auto", label: "Auto-scroll", hint: autoHint, checked: autoScroll, onChange: toggleAuto }),
       h(MobileSwitch, { id: "sg-m-hd", label: "HD", hint: "Full quality, uses more data", checked: hd, onChange: toggleHd }),
       h(MobileSwitch, { id: "sg-m-full", label: "Full screen", hint: "Hide Stash's menu", checked: full, onChange: toggleFull }),
+      h(MobileSwitch, { id: "sg-m-hide-bar", label: "Hide search bar", hint: "Slides away as you scroll down", checked: settings.autoHideSearchBar === true, onChange: () => onSave({ autoHideSearchBar: settings.autoHideSearchBar !== true }) }),
       h(MobileSwitch, { id: "sg-m-fill", label: "Fill screen", hint: "Crop videos and images to fit upright", checked: settings.fillScreen === true, onChange: () => onSave({ fillScreen: settings.fillScreen !== true }) }),
       h(MobileWhatsNew, { whatsNew, update, onClose }),
       h("button", { type: "button", className: "sg-m-row", onClick: openSettings },
@@ -6265,14 +6267,16 @@
   }
 
   function MobilePage(page) {
-    const { root, full, toggleFull, barReady, feedSettings, specialFeed, searchInput, savedOptions, pickSearch, chips,
+    const { root, full, toggleFull, barReady, barHidden, feedSettings, specialFeed, searchInput, savedOptions, pickSearch, chips,
       autoScroll, toggleAuto, hd, toggleHd, update, whatsNew, showSettings, openSettings, startTour, feedView, overlays,
       settingsProps, phoneSettingsOpen, closeSettings, openAllSettings } = page;
     const [sheet, setSheet] = useState(null);
     const close = useCallback(() => setSheet(null), []);
     useEdgeToEdge();
     useEffect(() => { if (showSettings) setSheet(null); }, [showSettings]);
-    return h("div", { className: `sg-reel sg-m${full ? " sg-reel--full" : ""}${settingsProps.settings.fillScreen === true ? " sg-m-fill" : ""}`, ref: root },
+    const autoHide = settingsProps.settings.autoHideSearchBar === true;
+    const classes = ["sg-reel", "sg-m", full && "sg-reel--full", settingsProps.settings.fillScreen === true && "sg-m-fill", autoHide && "sg-m-autohide", autoHide && barHidden && "sg-m-bar-away"];
+    return h("div", { className: classes.filter(Boolean).join(" "), ref: root },
       feedView,
       barReady && h(MobileFeedPicker, { ...page, open: sheet === "feeds", onOpen: () => setSheet("feeds"), onClose: close }),
       barReady && h(MobileBar, {

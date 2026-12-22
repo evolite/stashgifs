@@ -7,6 +7,8 @@
 
 .sg-m .sg-reel-scroller { height: calc(100% - var(--sg-m-bar)); }
 .sg-m .sg-reel-note { height: calc(100% - var(--sg-m-bar)); }
+.sg-m-autohide .sg-reel-scroller,
+.sg-m-autohide .sg-reel-note { height: 100%; }
 
 @media (orientation: portrait) {
   .sg-m-fill .sg-reel-post video,
@@ -236,6 +238,10 @@
   backdrop-filter: var(--sg-glass-blur);
   color: var(--sg-text);
 }
+.sg-m-autohide .sg-m-bar { transition: transform 0.25s ease, opacity 0.25s ease; }
+.sg-m-autohide.sg-m-bar-away .sg-m-bar:not(:has(:focus-visible)) { transform: translateY(100%); opacity: 0; }
+.sg-m-autohide.sg-m-bar-away .sg-m-bar:not(:has(:focus-visible)) * { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .sg-m-autohide .sg-m-bar { transition: none; } }
 .sg-m-search {
   zoom: var(--sg-ui-search);
   flex: 1 1 auto;

@@ -1,7 +1,7 @@
   const PHONE_SETTINGS = [
     ["Playing", ["videoQuality", "startSound", "liteMode"]],
     ["In the feed", ["includeMarkersInFeed", "includeShortForm", "includeImagesInFeed", "unratedOnly"]],
-    ["Looks", ["uiScale", "layout"]],
+    ["Looks", ["uiScale", "autoHideSearchBar", "layout"]],
   ];
 
   function phoneSettings(sections) {
