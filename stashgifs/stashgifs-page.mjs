@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.25.0","items":["New phone setting: Hide the search bar while scrolling. The bar slides away as you scroll down and comes back when you scroll up, so posts use the whole screen, which helps most in landscape. It's in Settings and in the phone's quick controls, and off by default."]};
+  const WHATS_NEW = {"version":"11.25.0","items":["Phones can now hide the search bar while scrolling: it slides away going down and returns going up (off by default)."]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
