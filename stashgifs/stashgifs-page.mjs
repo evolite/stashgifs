@@ -6310,22 +6310,33 @@
     return [full, toggle];
   }
 
-  function useFitBelowNav(ref, full) {
+  function useFitBelowNav(ref, full, phone) {
     useEffect(() => {
       const el = ref.current;
       if (!el) return undefined;
+      const nav = document.querySelector(".top-nav");
       const fit = () => {
-        el.style.height = full ? "" : `${Math.max(240, window.innerHeight - el.getBoundingClientRect().top - window.scrollY)}px`;
+        const fixedNav = nav && getComputedStyle(nav).position === "fixed";
+        el.style.setProperty("--sg-nav-height", `${fixedNav ? nav.offsetHeight : 0}px`);
+        if (full || phone) {
+          el.style.height = "";
+          return;
+        }
+        const navTop = fixedNav ? nav.getBoundingClientRect().top : window.innerHeight;
+        const below = navTop > window.innerHeight / 2 ? window.innerHeight - navTop : 0;
+        el.style.height = `${Math.max(240, window.innerHeight - el.getBoundingClientRect().top - window.scrollY - below)}px`;
       };
       fit();
       const moved = new ResizeObserver(fit);
       moved.observe(document.body);
+      if (nav) moved.observe(nav);
       window.addEventListener("resize", fit);
       return () => {
         moved.disconnect();
         window.removeEventListener("resize", fit);
+        el.style.removeProperty("--sg-nav-height");
       };
-    }, [ref, full]);
+    }, [ref, full, phone]);
   }
 
   function autoScrollOf(settings) {
@@ -6461,7 +6472,7 @@
     const rememberFull = useCallback((next) => { if (startMode === "remember") saveSettings({ fullScreenLast: next }); }, [startMode, saveSettings]);
     const [full, toggleFull] = useFullScreen(settingsLoaded ? startsFull(startMode, settings) : null, rememberFull);
     const root = useRef(null);
-    useFitBelowNav(root, full);
+    useFitBelowNav(root, full, phone);
 
     useEffect(() => {
       document.body.classList.add("sg-reel-open");
@@ -6571,13 +6582,25 @@
       setBarHidden(false);
       if (!element) return undefined;
       let last = 0;
+      let settleUntil = 0;
       const onScroll = (event) => {
         if (!event.target.classList?.contains("sg-reel-scroller")) return;
         const top = event.target.scrollTop;
+        if (Date.now() < settleUntil) {
+          last = top;
+          return;
+        }
         if (Math.abs(top - last) < 8) return;
         setBarHidden(top > last && top > 40);
         last = top;
       };
+      const onResize = () => {
+        settleUntil = Date.now() + 800;
+        setBarHidden(false);
+      };
+      window.addEventListener("resize", onResize, { passive: true });
+      const resized = new ResizeObserver(onResize);
+      resized.observe(element);
       element.addEventListener("scroll", onScroll, { capture: true, passive: true });
       const onMove = (event) => {
         if (event.clientY - element.getBoundingClientRect().top < 96) setBarHidden(false);
@@ -6586,6 +6609,8 @@
       return () => {
         element.removeEventListener("scroll", onScroll, { capture: true });
         element.removeEventListener("mousemove", onMove);
+        window.removeEventListener("resize", onResize);
+        resized.disconnect();
       };
     }, []);
     const filterBy = useRef(null);

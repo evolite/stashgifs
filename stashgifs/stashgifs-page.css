@@ -2541,6 +2541,18 @@ body.sg-reel-open .hover-popover-content .sg-tag-card.sg-hover-card-loading {
   --sg-m-bar: calc(var(--sg-touch) + 0.75rem + var(--sg-m-bottom));
 }
 
+.sg-m:not(.sg-reel--full) {
+  position: fixed;
+  inset: var(--sg-nav-height, 0px) 0 0;
+  height: auto;
+}
+@media (max-width: 575.98px) and (orientation: portrait) {
+  .sg-m:not(.sg-reel--full) {
+    --sg-m-bottom: 0.75rem;
+    inset: 0 0 var(--sg-nav-height, 0px);
+  }
+}
+
 .sg-m .sg-reel-scroller { height: calc(100% - var(--sg-m-bar)); }
 .sg-m .sg-reel-note { height: calc(100% - var(--sg-m-bar)); }
 .sg-m-autohide .sg-reel-scroller,
