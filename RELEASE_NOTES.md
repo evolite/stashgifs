@@ -21,6 +21,11 @@ A version without a section gets a one-line "maintenance release" note.
 
 - Hide the search bar while scrolling (phones), in Settings → Interface → Size, the phone settings sheet and the quick controls.
 
+### Bug Fixes
+
+- On phones with Full screen off, the page now sits exactly between Stash's navigation and the screen edge, so the search and settings buttons can be tapped in portrait and rotating no longer leaves it misplaced.
+- Rotating a phone no longer hides the search bar.
+
 ## [11.24.0] - 2026-12-21
 
 ### Highlights

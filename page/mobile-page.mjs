@@ -133,8 +133,30 @@
       const meta = document.querySelector('meta[name="viewport"]');
       if (!meta) return undefined;
       const before = meta.getAttribute("content") ?? "";
-      if (!before.includes("viewport-fit")) meta.setAttribute("content", [before, "viewport-fit=cover"].filter(Boolean).join(", "));
-      return () => meta.setAttribute("content", before);
+      const covered = before.includes("viewport-fit") ? before : [before, "viewport-fit=cover"].filter(Boolean).join(", ");
+      meta.setAttribute("content", covered);
+      const timers = [];
+      let busyUntil = 0;
+      const refresh = () => {
+        busyUntil = Date.now() + 1000;
+        window.scrollTo(0, 0);
+        meta.setAttribute("content", before);
+        timers.push(setTimeout(() => meta.setAttribute("content", covered), 50));
+      };
+      const rotated = () => {
+        if (Date.now() < busyUntil) return;
+        timers.forEach(clearTimeout);
+        timers.length = 0;
+        timers.push(setTimeout(refresh, 150), setTimeout(refresh, 700));
+      };
+      window.addEventListener("orientationchange", rotated);
+      window.addEventListener("resize", rotated);
+      return () => {
+        timers.forEach(clearTimeout);
+        window.removeEventListener("orientationchange", rotated);
+        window.removeEventListener("resize", rotated);
+        meta.setAttribute("content", before);
+      };
     }, []);
   }
 
