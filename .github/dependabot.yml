@@ -11,6 +11,15 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: ci
+  - package-ecosystem: pip
+    directory: /.github
+    schedule:
+      interval: weekly
+    groups:
+      docs-tools:
+        patterns: ["*"]
+    commit-message:
+      prefix: docs
   - package-ecosystem: npm
     directory: /
     schedule:
