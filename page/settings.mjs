@@ -3,7 +3,7 @@
     return list.includes("*") ? "all" : list.map((ext) => ext.replace(/^\./, "")).join(", ");
   };
   const parseFileTypes = (text) => {
-    const tokens = text.split(",").map((ext) => ext.trim()).filter(Boolean);
+    const tokens = text.split(",").map((ext) => ext.trim().replace(/^\*(?=\.)/, "")).filter(Boolean);
     if (tokens.length === 0 || tokens.some((ext) => ext === "*" || ext.toLowerCase() === "all")) return ["*"];
     return tokens.map((ext) => (ext.startsWith(".") ? ext : `.${ext}`));
   };

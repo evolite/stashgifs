@@ -2402,9 +2402,9 @@
       shuffleSaved: settings.shuffleSavedFilters !== false,
       fileTypes: fileTypes.length > 0 ? fileTypes : DEFAULT_FILE_TYPES,
       galleryOnly: settings.imagesInGalleryOnly === true,
-      galleryIds: (settings.galleryIds || []).map(String),
-      shortTags: (settings.shortFormTags || []).map((tag) => String(tag.id)),
-      shortFolder: settings.shortFormFolder || "",
+      galleryIds: Array.isArray(settings.galleryIds) ? settings.galleryIds.map(String) : [],
+      shortTags: Array.isArray(settings.shortFormTags) ? settings.shortFormTags.filter((tag) => tag?.id).map((tag) => String(tag.id)) : [],
+      shortFolder: typeof settings.shortFormFolder === "string" ? settings.shortFormFolder : "",
       tagDepth: prefs.childTags ? -1 : 0,
       studioDepth: prefs.childStudios ? -1 : 0,
       sceneTags: settings.excludeSceneTags !== false,
@@ -2417,8 +2417,8 @@
   const spreadKinds = (posts) => mixContent(posts.filter((post) => post.kind !== "image"), [], posts.filter((post) => post.kind === "image"));
 
   function pathRegex(fileTypes) {
-    const extensions = fileTypes.map((ext) => ext.trim().toLowerCase().replace(/^\./, "")).filter((ext) => /^[a-z0-9]+$/.test(ext));
-    return String.raw`(?i)\.(${extensions.join("|")})$`;
+    const extensions = fileTypes.map((ext) => String(ext).trim().toLowerCase().replace(/^[*.]+/, "")).filter((ext) => /^[a-z0-9]+$/.test(ext));
+    return extensions.length > 0 ? String.raw`(?i)\.(${extensions.join("|")})$` : "a^";
   }
 
   function folderPattern(folder) {
@@ -5216,7 +5216,7 @@
     return list.includes("*") ? "all" : list.map((ext) => ext.replace(/^\./, "")).join(", ");
   };
   const parseFileTypes = (text) => {
-    const tokens = text.split(",").map((ext) => ext.trim()).filter(Boolean);
+    const tokens = text.split(",").map((ext) => ext.trim().replace(/^\*(?=\.)/, "")).filter(Boolean);
     if (tokens.length === 0 || tokens.some((ext) => ext === "*" || ext.toLowerCase() === "all")) return ["*"];
     return tokens.map((ext) => (ext.startsWith(".") ? ext : `.${ext}`));
   };
