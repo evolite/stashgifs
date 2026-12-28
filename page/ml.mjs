@@ -99,14 +99,16 @@
         if (!health) throw new Error("no answer");
         return readiness(health);
       };
-      const check = (wait) => ask().then((found) => {
-        try { localStorage.setItem(CAPS_KEY, JSON.stringify({ ...found, checkedAt: Date.now() })); } catch { }
-        if (live) setCaps({ ...found, fresh: true });
-      }).catch(() => {
-        if (!live) return;
-        setCaps({ ...readiness(null), fresh: true });
-        timer = setTimeout(() => check(Math.min(wait * 2, HEALTH_MS)), wait);
-      });
+      const check = (wait) => {
+        ask().then((found) => {
+          try { localStorage.setItem(CAPS_KEY, JSON.stringify({ ...found, checkedAt: Date.now() })); } catch { }
+          if (live) setCaps({ ...found, fresh: true });
+        }).catch(() => {
+          if (!live) return;
+          setCaps({ ...readiness(null), fresh: true });
+          timer = setTimeout(() => check(Math.min(wait * 2, HEALTH_MS)), wait);
+        });
+      };
       check(HEALTH_RETRY_MS);
       return () => { live = false; clearTimeout(timer); };
     }, [client, round]);
