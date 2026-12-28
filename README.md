@@ -12,7 +12,7 @@
 
 <img src="docs/overview.svg" alt="Your library goes through your filters into one endless feed; what you do on a post is saved back; StashNet can optionally add suggestions and visual search." width="100%">
 
-**Get started:** in Stash, open **Settings → Plugins → Available Plugins**, add the source `https://surging9143.codeberg.page/index.yml` and install **StashGifs**. Then click **GIFs** in the top bar.
+**Get started:** in Stash, open **Settings → Plugins → Available Plugins**, add the source `https://evolite.github.io/stash-index/index.yml` and install **StashGifs**. Then click **GIFs** in the top bar.
 
 **Docs:** [evolite.github.io/stashgifs](https://evolite.github.io/stashgifs/): feeds, search, posts, ML features, settings and shortcuts.
 
