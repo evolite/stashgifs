@@ -818,6 +818,10 @@
   const similarTo = (client, item) => askCached(client, { mode: "similar", item, types: SIMILAR_TYPES, limit: SIMILAR_LIMIT, offset: 0 })
     .then((answer) => answer?.results || [], () => []);
 
+  const PLUGINS_ON = gql(`query StashGifsPlugins { plugins { id enabled } }`);
+  const stashNetInstalled = (client) => client.query({ query: PLUGINS_ON, fetchPolicy: "network-only" })
+    .then(({ data }) => data.plugins.some((plugin) => plugin.id === "stashnet" && plugin.enabled), () => true);
+
   const HEALTH_MS = 30 * 60 * 1000;
   const HEALTH_RETRY_MS = 15 * 1000;
   function useStashNet(client) {
@@ -833,9 +837,14 @@
       let live = true;
       let timer;
       // no answer (StashNet updating or reloading, Stash busy) is shown but never kept, and asked again soon
-      const check = (wait) => askCached(client, { mode: "health" }, HEALTH_MS).then((health) => {
-        if (!health) throw new Error("no answer");
-        const found = readiness(health);
+      const ask = () => stashNetInstalled(client).then((installed) => {
+        if (!installed) return readiness(null);
+        return askCached(client, { mode: "health" }, HEALTH_MS).then((health) => {
+          if (!health) throw new Error("no answer");
+          return readiness(health);
+        });
+      });
+      const check = (wait) => ask().then((found) => {
         try { localStorage.setItem(CAPS_KEY, JSON.stringify({ ...found, checkedAt: Date.now() })); } catch { }
         if (live) setCaps({ ...found, fresh: true });
       }).catch(() => {
