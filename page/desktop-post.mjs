@@ -86,9 +86,14 @@
     tags, shownTags, allTags, setAllTags, tagChip, addedTagIds, addTags, suggesting, suggestions,
     TagSelect, PerformerSelect, StudioSelect, isImage, number, favorite, toggleFavorite, bookmarkable, bookmarked, toggleBookmark,
     views, oCount, organized, toggleOrganized, sfw, addO, rating, rate, seek, grab, drag, fill, tapPause }) {
-    return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key },
+    const [burst, love] = useHeartBurst(box, active, favorite, toggleFavorite);
+    const onClick = (event) => {
+      if (!held && event.detail === 2 && event.target.closest?.("video, .sg-poster, .sg-paused")) love(event);
+    };
+    return h("section", { className: `sg-reel-post sg-kind-${post.kind}`, ref: box, "data-post": post.key, onClick },
       h(PostMedia, { ...mediaProps, onClick: tapPause }),
       h(PausedButton, { show: paused && playback && !held, onClick: tapPause }),
+      h(HeartBurst, { at: burst }),
       h("div", { className: "sg-reel-info" },
         h(LaterFace, { asking, suggested, onClick: askFaces }),
         h(AutoAdded, { note: autoNote, onUndo: undoAuto, onDismiss: dismissAuto }),

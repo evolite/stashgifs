@@ -55,6 +55,22 @@
       .map((tag) => (kept(tag) ? { ...tag, added: true } : tag));
   };
 
+  function useHeartBurst(box, active, favorite, toggleFavorite) {
+    const [burst, setBurst] = useState(null);
+    useEffect(() => { if (!active) setBurst(null); }, [active]);
+    const love = (event) => {
+      const rect = box.current.getBoundingClientRect();
+      setBurst({ key: Date.now(), x: event.clientX - rect.left, y: event.clientY - rect.top });
+      if (!favorite) toggleFavorite();
+    };
+    return [burst, love];
+  }
+
+  function HeartBurst({ at }) {
+    if (!at) return null;
+    return h("span", { key: at.key, className: "sg-heart", style: { left: at.x, top: at.y }, "aria-hidden": "true" }, h(Icon, { icon: Solid.faHeart }));
+  }
+
   function PausedButton({ show, onClick }) {
     if (!show) return null;
     return h("button", { type: "button", className: "sg-paused", onClick, "aria-label": "Play" }, h(Icon, { icon: Solid.faPlay }));
