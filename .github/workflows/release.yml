@@ -176,3 +176,8 @@ jobs:
             [ "$try" = 3 ] && exit 1
             sleep 15
           done
+
+      - name: Update GitHub plugin index
+        uses: evolite/stash-index/publish@1b1e6f26ccc80d3fb6f97dd8de5362395df5a00a
+        with:
+          key: ${{ secrets.STASH_INDEX_KEY }}
