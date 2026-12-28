@@ -1,8 +1,9 @@
 <p align="center"><img src="docs/logo.svg" alt="StashGifs" width="420"></p>
 
 <p align="center">
-<a href="https://github.com/evolite/stashgifs/actions/workflows/ci.yml"><img src="https://github.com/evolite/stashgifs/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 <a href="https://scorecard.dev/viewer/?uri=github.com/evolite/stashgifs"><img src="https://api.scorecard.dev/projects/github.com/evolite/stashgifs/badge" alt="OpenSSF Scorecard"></a>
+<a href="https://sonar.slashdir.net/dashboard?id=stashgifs"><img src="https://sonar.slashdir.net/api/project_badges/measure?project=stashgifs&amp;metric=alert_status&amp;token=sqb_83333abbb40465afb6dd3309295663e852dbf26e" alt="Quality gate"></a>
+<a href="https://sonar.slashdir.net/dashboard?id=stashgifs"><img src="https://sonar.slashdir.net/api/project_badges/measure?project=stashgifs&amp;metric=security_rating&amp;token=sqb_83333abbb40465afb6dd3309295663e852dbf26e" alt="Security rating"></a>
 </p>
 
 <p align="center">One endless, looping feed of your library. Nothing leaves your network.</p>
