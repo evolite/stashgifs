@@ -76,6 +76,8 @@
     ];
   }
 
+  const stepWithin = (index, count) => (index >= count ? count - 2 : index);
+
   const tourStart = (steps) => steps.findIndex((step) => !step.intro);
 
   function TourCard({ steps, index, onIndex }) {

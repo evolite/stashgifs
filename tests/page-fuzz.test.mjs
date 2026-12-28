@@ -15,6 +15,9 @@ const settingsPage = read('settings');
 const { parseFileTypes, formatFileTypes } = new Function(`const DEFAULT_FILE_TYPES = [];
 ${settingsPage.slice(0, settingsPage.indexOf('const SHORTCUTS'))}; return { parseFileTypes, formatFileTypes };`)();
 
+const tourPage = read('tour');
+const stepWithin = new Function(`${tourPage.match(/^ {2}const stepWithin = .*$/m)[0]}; return stepWithin;`)();
+
 const options = { numRuns: Number(process.env.FUZZ_RUNS) || 500 };
 const check = (property) => fc.assert(property, options);
 
@@ -90,6 +93,13 @@ describe('GIFs page fuzzing', async () => {
       assert.ok(content.shortMax > 0 && content.snippetLength > 0 && content.fileTypes.length > 0);
       folderPattern(content.shortFolder);
       pathRegex(content.fileTypes);
+    }));
+  });
+
+  it('keeps the tour on a step that exists when the step count changes', async () => {
+    await check(fc.property(fc.option(fc.nat(30)), fc.integer({ min: 2, max: 20 }), (index, count) => {
+      const at = stepWithin(index, count);
+      assert.ok(index === null ? at === null : at >= 0 && at < count);
     }));
   });
 

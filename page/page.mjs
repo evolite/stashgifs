@@ -255,15 +255,16 @@
     const faces = useMemo(() => facesOf(settings, caps), [settings, caps]);
     const { sfw } = useStashPrefs();
     const tour = useMemo(() => tourSteps({ search: Boolean(caps?.search), faces: Boolean(faces), sfw, display, phone }), [caps, faces, sfw, display, phone]);
-    const tourSection = tour[tourStep ?? -1]?.section ?? null;
+    const tourAt = stepWithin(tourStep, tour.length);
+    const tourSection = tour[tourAt ?? -1]?.section ?? null;
     const showSettings = settingsOpen || Boolean(tourSection);
     const moveTour = useCallback((next) => {
       const end = tour.length - 1;
-      const leaving = next === null && tourStep !== end;
+      const leaving = next === null && tourAt !== end;
       if (next === null && !leaving) finishTour();
       setSettingsOpen(false);
       setTourStep(leaving ? end : next);
-    }, [tour, tourStep]);
+    }, [tour, tourAt]);
     useEffect(() => {
       const onKey = (event) => {
         if (showSettings || typing(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -496,7 +497,7 @@
       settings, onSave: saveSettings, hd, onHd: changeHd, lite, onLite: changeLite, uiScale, onUiScale: changeUiScale, layout: layoutChoice, onLayout, stashNet, update,
     };
     const overlays = h(React.Fragment, null,
-      barReady && tourStep !== null && h(Tour, { steps: tour, index: tourStep, onIndex: moveTour }),
+      barReady && tourStep !== null && h(Tour, { steps: tour, index: tourAt, onIndex: moveTour }),
       showSettings && (!phone || settingsFull || tourSection) && h(SettingsDialog, {
         ...settingsProps, section: tourSection,
         onSection: (name) => setTourStep(tour.findIndex((step) => step.section === name)),
