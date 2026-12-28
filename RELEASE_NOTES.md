@@ -15,7 +15,7 @@ A version without a section gets a one-line "maintenance release" note.
 
 ### Highlights
 
-- Typing a file type like `*.webm` now works.
+- Typing a file type like *.webm now works.
 - The page no longer goes blank if the screen switches to the phone layout during the tour.
 
 ### Bug Fixes

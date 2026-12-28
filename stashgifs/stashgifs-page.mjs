@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.26.1","items":["Typing a file type like `*.webm` now works.","The page no longer goes blank if the screen switches to the phone layout during the tour."]};
+  const WHATS_NEW = {"version":"11.26.1","items":["Typing a file type like *.webm now works.","The page no longer goes blank if the screen switches to the phone layout during the tour."]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
