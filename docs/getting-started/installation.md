@@ -5,7 +5,7 @@ Install StashGifs from the Stash plugin index, then open the GIFs page.
 ## Install
 
 1. Open **Settings → Plugins → Available Plugins**.
-2. Add the source `https://surging9143.codeberg.page/index.yml`.
+2. Add the source `https://evolite.github.io/stash-index/index.yml`.
 3. Install **StashGifs**.
 4. Click **GIFs** in the top bar.
 
