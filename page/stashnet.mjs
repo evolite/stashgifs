@@ -37,6 +37,7 @@
     no_markers: ["StashNet has no markers to learn from: too few in its search index share a primary tag. Add markers, then run Update search index on the StashNet page, or ask for tags by name.", "features/visual-search/"],
     unreadable: ["No picture can be read from this item: its file is gone or broken.", null],
     not_indexed: ["This was added since StashNet's last index update. Run Update search index on the StashNet page.", "features/similar/"],
+    not_checked: ["StashNet hasn't checked your tags yet. Press Check tags.", "developers/plugin-api/#doubts"],
     not_video: ["This is a still image, or a scene without a file.", null],
     ocr_off: ["Text reading is off. Turn it on under Features on the StashNet page.", "features/text-reading/"],
     faces_off: ["Performers is off. Turn it on under Features on the StashNet page.", "features/performers/"],
