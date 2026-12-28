@@ -93,13 +93,12 @@
       let live = true;
       let timer;
       // no answer (StashNet updating or reloading, Stash busy) is shown but never kept, and asked again soon
-      const ask = () => stashNetInstalled(client).then((installed) => {
-        if (!installed) return readiness(null);
-        return askCached(client, { mode: "health" }, HEALTH_MS).then((health) => {
-          if (!health) throw new Error("no answer");
-          return readiness(health);
-        });
-      });
+      const ask = async () => {
+        if (!await stashNetInstalled(client)) return readiness(null);
+        const health = await askCached(client, { mode: "health" }, HEALTH_MS);
+        if (!health) throw new Error("no answer");
+        return readiness(health);
+      };
       const check = (wait) => ask().then((found) => {
         try { localStorage.setItem(CAPS_KEY, JSON.stringify({ ...found, checkedAt: Date.now() })); } catch { }
         if (live) setCaps({ ...found, fresh: true });
