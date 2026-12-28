@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.26.0] - 2026-12-28
+
+### Bug Fixes
+
+- Ask StashNet only when it is installed and on, so Stash logs no errors without it
+- Drop focus from the top bar when arrows move the feed, so it can hide on a TV remote
+- Update the copied StashNet client with its new message
+
+### Features
+
+- Double-click a post to favorite it; the heart now shows in lite mode
+
 ## [11.25.0] - 2026-12-22
 
 ### Bug Fixes
