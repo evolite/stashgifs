@@ -550,6 +550,7 @@
       const feedKeys = { " ": togglePause, Enter: togglePause, k: togglePause, m: toggleMute, ArrowDown: () => move(1), j: () => move(1), ArrowUp: () => move(-1) };
       const feedKey = (key) => {
         if (!Object.hasOwn(feedKeys, key)) return false;
+        if (key.startsWith("Arrow") || key === "j") document.activeElement?.closest(".sg-reel-bar")?.querySelector(":focus")?.blur();
         feedKeys[key]();
         return true;
       };

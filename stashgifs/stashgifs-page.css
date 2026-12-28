@@ -1684,6 +1684,30 @@ body.sg-reel-full {
   }
 }
 
+.sg-heart {
+  position: absolute;
+  z-index: 2;
+  color: var(--sg-favorite);
+  font-size: 5.5rem;
+  pointer-events: none;
+  filter: var(--sg-icon-shadow);
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  animation: sg-heart 0.7s ease-out;
+}
+@keyframes sg-heart {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(0.4); }
+  40% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+  to { opacity: 0; transform: translate(-50%, -60%) scale(1); }
+}
+@keyframes sg-heart-blink {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-heart { animation: sg-heart-blink 0.6s step-end; }
+}
+
 .sg-stashnet-link { color: inherit; text-decoration: underline; }
 .sg-requires { font-size: 0.85em; font-weight: normal; opacity: 0.75; }
 .sg-requires a { color: inherit; text-decoration: underline; }
@@ -2681,30 +2705,6 @@ body.sg-reel-open .hover-popover-content .sg-tag-card.sg-hover-card-loading {
 
 .sg-m .sg-progress { left: 0; right: 0; }
 
-.sg-m-burst {
-  position: absolute;
-  z-index: 2;
-  color: var(--sg-favorite);
-  font-size: 5.5rem;
-  pointer-events: none;
-  filter: var(--sg-icon-shadow);
-  opacity: 0;
-  transform: translate(-50%, -50%);
-  animation: sg-m-burst 0.7s ease-out;
-}
-@keyframes sg-m-burst {
-  from { opacity: 1; transform: translate(-50%, -50%) scale(0.4); }
-  40% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
-  to { opacity: 0; transform: translate(-50%, -60%) scale(1); }
-}
-@keyframes sg-m-blink {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sg-m-burst { animation: sg-m-blink 0.6s step-end; }
-}
-
 .sg-m-feed-button {
   position: absolute;
   top: max(0.5rem, var(--sg-m-top));
@@ -3101,6 +3101,7 @@ body.sg-reel-open .hover-popover-content .grid-card .card-section-title .Truncat
 .sg-lite .sg-tour-body,
 .sg-lite .sg-tour-icon { animation: none; }
 .sg-lite .sg-burst { display: none; }
+.sg-lite .sg-reel .sg-heart { animation: sg-heart-blink 0.6s step-end !important; }
 
 .sg-lite .sg-m-bar { background: var(--sg-surface); }
 .sg-lite .sg-m-sheet.sg-glass { animation: none; }

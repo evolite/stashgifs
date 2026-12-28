@@ -1,5 +1,11 @@
 <p align="center"><img src="docs/logo.svg" alt="StashGifs" width="420"></p>
 
+<p align="center">
+<a href="https://github.com/evolite/stashgifs/actions/workflows/github-code-scanning/codeql"><img src="https://github.com/evolite/stashgifs/actions/workflows/github-code-scanning/codeql/badge.svg" alt="CodeQL"></a>
+<a href="https://github.com/evolite/stashgifs/blob/HEAD/.github/dependabot.yml"><img src="https://img.shields.io/badge/Dependabot-enabled-brightgreen?logo=dependabot" alt="Dependabot enabled"></a>
+<a href="https://github.com/evolite/stashgifs/blob/master/LICENSE"><img src="https://img.shields.io/github/license/evolite/stashgifs" alt="License"></a>
+</p>
+
 <p align="center">One endless, looping feed of your library. Nothing leaves your network.</p>
 
 <img src="docs/overview.svg" alt="Your library goes through your filters into one endless feed; what you do on a post is saved back; StashNet can optionally add suggestions and visual search." width="100%">
@@ -10,4 +16,4 @@
 
 Optional ML features come from [StashNet](https://github.com/evolite/stashnet): turn them on in StashGifs' **Settings → General**; the settings that use them are marked StashNet in each tab.
 
-StashGifs is [MIT licensed](LICENSE).
+StashGifs is [GPL-3.0 licensed](LICENSE).

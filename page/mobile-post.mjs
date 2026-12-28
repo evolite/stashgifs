@@ -33,11 +33,6 @@
     };
   }
 
-  function HeartBurst({ at }) {
-    if (!at) return null;
-    return h("span", { key: at.key, className: "sg-m-burst", style: { left: at.x, top: at.y }, "aria-hidden": "true" }, h(Icon, { icon: Solid.faHeart }));
-  }
-
   function MobileRail({ post, display, isImage, number, favorite, toggleFavorite, bookmarkable, bookmarked, toggleBookmark, views, oCount, organized, toggleOrganized, sfw, addO, rating, rate }) {
     return h("div", { className: "sg-m-rail" },
       h(ActionButtons, {
@@ -73,7 +68,7 @@
     const { post, box, mediaProps, paused, held, playback, active, setEditing, toggleFavorite, favorite, tapPause, asking, askFaces, suggested,
       seek, grab, drag, fill, closeFaces, checkLater, noFace, addMatch, setSuggested, rejected, faces, people, autoNote, undoAuto, dismissAuto } = model;
     const [details, setDetails] = useState(false);
-    const [burst, setBurst] = useState(null);
+    const [burst, love] = useHeartBurst(box, active, favorite, toggleFavorite);
     useEffect(() => { if (!active) setDetails(false); }, [active]);
     const closeDetails = useCallback(() => {
       setDetails(false);
@@ -81,11 +76,7 @@
     }, [setEditing]);
     const taps = useTaps({
       onTap: tapPause,
-      onDoubleTap: (event) => {
-        const rect = box.current.getBoundingClientRect();
-        setBurst({ key: Date.now(), x: event.clientX - rect.left, y: event.clientY - rect.top });
-        if (!favorite) toggleFavorite();
-      },
+      onDoubleTap: love,
       onSwipeLeft: () => setDetails(true),
     });
     return h("section", { className: `sg-reel-post sg-m-post sg-kind-${post.kind}`, ref: box, "data-post": post.key, ...taps },

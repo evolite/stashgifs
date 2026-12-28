@@ -145,30 +145,6 @@
 
 .sg-m .sg-progress { left: 0; right: 0; }
 
-.sg-m-burst {
-  position: absolute;
-  z-index: 2;
-  color: var(--sg-favorite);
-  font-size: 5.5rem;
-  pointer-events: none;
-  filter: var(--sg-icon-shadow);
-  opacity: 0;
-  transform: translate(-50%, -50%);
-  animation: sg-m-burst 0.7s ease-out;
-}
-@keyframes sg-m-burst {
-  from { opacity: 1; transform: translate(-50%, -50%) scale(0.4); }
-  40% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
-  to { opacity: 0; transform: translate(-50%, -60%) scale(1); }
-}
-@keyframes sg-m-blink {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sg-m-burst { animation: sg-m-blink 0.6s step-end; }
-}
-
 .sg-m-feed-button {
   position: absolute;
   top: max(0.5rem, var(--sg-m-top));
