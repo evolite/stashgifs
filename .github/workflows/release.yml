@@ -154,7 +154,14 @@ jobs:
           gh release delete "$RELEASE_TAG" --yes 2>/dev/null || true
           gh release create "$RELEASE_TAG" stashgifs.zip stashgifs.zip.intoto.jsonl --title "$RELEASE_TAG" --notes "$NOTES"
 
-      - name: Update pages index
+      - name: Update GitHub plugin index
+        uses: evolite/stash-index/publish@1b1e6f26ccc80d3fb6f97dd8de5362395df5a00a
+        with:
+          key: ${{ secrets.STASH_INDEX_KEY }}
+
+      - name: Update Codeberg plugin index
+        id: codeberg
+        continue-on-error: true
         env:
           VERSION: ${{ steps.ver.outputs.version }}
           HASH: ${{ steps.sha.outputs.hash }}
@@ -177,7 +184,6 @@ jobs:
             sleep 15
           done
 
-      - name: Update GitHub plugin index
-        uses: evolite/stash-index/publish@1b1e6f26ccc80d3fb6f97dd8de5362395df5a00a
-        with:
-          key: ${{ secrets.STASH_INDEX_KEY }}
+      - name: Note a skipped Codeberg update
+        if: ${{ steps.codeberg.outcome == 'failure' }}
+        run: echo "::warning::The release is out, but the Codeberg index was not updated."
