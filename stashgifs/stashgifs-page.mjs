@@ -5176,13 +5176,12 @@
     const groups = feedGroups(settings, savedFilters);
     const taken = chosenFeeds(settings);
     const fixed = tabs.filter((tab) => tab.slot === undefined);
+    const slots = Array.from({ length: EXTRA_FEEDS }, (_, index) => tabs.find((candidate) => candidate.slot === index) ?? null);
+    const addAt = slots.indexOf(null);
     return h("div", { className: "sg-tabs", role: "tablist" },
-      Array.from({ length: EXTRA_FEEDS }, (_, index) => {
-        const tab = tabs.find((candidate) => candidate.slot === index) ?? null;
-        return h(FeedSlot, {
-          key: index, tab, groups, taken, selected: Boolean(tab) && feedKey === tab.key, onOpen, onPick: (key) => onPick(index, key),
-        });
-      }),
+      slots.map((tab, index) => (tab || index === addAt) && h(FeedSlot, {
+        key: index, tab, groups, taken, selected: Boolean(tab) && feedKey === tab.key, onOpen, onPick: (key) => onPick(index, key),
+      })),
       h("span", { className: "sg-tabs-divider", "aria-hidden": "true" }),
       fixed.map((tab) => h("button", {
         key: tab.key, type: "button", role: "tab", className: "sg-tab", title: tab.name, "aria-selected": String(feedKey === tab.key), onClick: () => onOpen(tab.key),
