@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.25.0","items":["Phones can now hide the search bar while scrolling: it slides away going down and returns going up (off by default)."]};
+  const WHATS_NEW = {"version":"11.26.0","items":["Double-click a post to favorite it.","The heart now shows in lite mode too.","On a TV remote, the top bar can hide again when you move the feed with the arrows."]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;

@@ -11,6 +11,24 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.26.0] - 2026-12-28
+
+### Highlights
+
+- Double-click a post to favorite it.
+- The heart now shows in lite mode too.
+- On a TV remote, the top bar can hide again when you move the feed with the arrows.
+
+### Features
+
+- Double-click a post to favorite it.
+- The heart now shows in lite mode.
+
+### Bug Fixes
+
+- Moving the feed with the arrow keys or a TV remote drops focus from the top bar, so it can hide.
+- Without StashNet installed and on, StashGifs no longer asks it, so Stash logs no errors.
+
 ## [11.25.0] - 2026-12-22
 
 ### Highlights
