@@ -11,6 +11,19 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.26.1] - 2026-12-28
+
+### Highlights
+
+- Typing a file type like `*.webm` now works.
+- The page no longer goes blank if the screen switches to the phone layout during the tour.
+
+### Bug Fixes
+
+- File types written like `*.webm` in settings were ignored, including ones already saved.
+- Switching to the phone layout during the desktop tour no longer blanks the page.
+- A badly formed gallery, shorts tag, shorts folder or file type value in the plugin's settings no longer crashes the page.
+
 ## [11.26.0] - 2026-12-28
 
 ### Highlights
