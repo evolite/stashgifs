@@ -2789,7 +2789,9 @@ body.sg-reel-open .hover-popover-content .sg-tag-card.sg-hover-card-loading {
 .sg-m-autohide .sg-m-bar { transition: transform 0.25s ease, opacity 0.25s ease; }
 .sg-m-autohide.sg-m-bar-away .sg-m-bar:not(:has(:focus-visible)) { transform: translateY(100%); opacity: 0; }
 .sg-m-autohide.sg-m-bar-away .sg-m-bar:not(:has(:focus-visible)) * { pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .sg-m-autohide .sg-m-bar { transition: none; } }
+.sg-m-autohide :is(.sg-m-info, .sg-m-rail, .sg-progress) { transition: translate 0.25s ease; }
+.sg-m-autohide:not(.sg-m-bar-away) :is(.sg-m-info, .sg-m-rail, .sg-progress) { translate: 0 calc(-1 * var(--sg-m-bar)); }
+@media (prefers-reduced-motion: reduce) { .sg-m-autohide :is(.sg-m-bar, .sg-m-info, .sg-m-rail, .sg-progress) { transition: none; } }
 .sg-m-search {
   zoom: var(--sg-ui-search);
   flex: 1 1 auto;
