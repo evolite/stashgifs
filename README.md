@@ -3,7 +3,7 @@
 <p align="center">
 <a href="https://github.com/evolite/stashgifs/actions/workflows/ci.yml"><img src="https://github.com/evolite/stashgifs/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 <a href="https://scorecard.dev/viewer/?uri=github.com/evolite/stashgifs"><img src="https://api.scorecard.dev/projects/github.com/evolite/stashgifs/badge" alt="OpenSSF Scorecard"></a>
-<a href="https://github.com/evolite/stashgifs/actions/workflows/github-code-scanning/codeql"><img src="https://github.com/evolite/stashgifs/actions/workflows/github-code-scanning/codeql/badge.svg" alt="CodeQL"></a>
+<a href="https://github.com/evolite/stashgifs/actions/workflows/codeql.yml"><img src="https://github.com/evolite/stashgifs/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
 <a href="https://github.com/evolite/stashgifs/blob/HEAD/.github/dependabot.yml"><img src="https://img.shields.io/badge/Dependabot-enabled-brightgreen?logo=dependabot" alt="Dependabot enabled"></a>
 <a href="https://github.com/evolite/stashgifs/blob/master/LICENSE"><img src="https://img.shields.io/github/license/evolite/stashgifs" alt="License"></a>
 </p>
