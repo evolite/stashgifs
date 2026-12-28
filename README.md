@@ -10,4 +10,4 @@
 
 Optional ML features come from [StashNet](https://github.com/evolite/stashnet): turn them on in StashGifs' **Settings → General**; the settings that use them are marked StashNet in each tab.
 
-StashGifs is [MIT licensed](LICENSE).
+StashGifs is [GPL-3.0 licensed](LICENSE).
