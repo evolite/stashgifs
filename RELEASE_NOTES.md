@@ -11,6 +11,18 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.26.3] - 2026-12-28
+
+### Highlights
+
+- On phones, the search bar no longer covers a post's date, tags and progress line when it hides on scroll.
+- Only one "Add feed" button shows at a time.
+
+### Bug Fixes
+
+- With "hide the search bar while scrolling" on, the visible bar covered the post's date, tags and progress line.
+- With no feeds of your own, the top bar showed "Add feed" twice.
+
 ## [11.26.2] - 2026-12-28
 
 ### Highlights
