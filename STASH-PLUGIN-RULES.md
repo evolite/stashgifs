@@ -89,9 +89,8 @@ How the GIFs page is built. It's a viewer: media first, controls floating over i
   missing release highlights all fail `pnpm test`.
 - **pnpm only.** Run `pnpm test` before every push. No explanatory comments in source.
 - **Commit and push finished work** without asking. Ask before releases, tags or visibility changes.
-- **Deploy to the live Stash** from the `~/Projects/stashgifs-live` worktree with `./deploy-local.sh`; the user
-  hard-refreshes. Another session may be using the main checkout, so never switch its branch, never reset it, and
-  push only your own commits.
+- **Deploy** with the `test` skill (test Stash by default); the user hard-refreshes. Another session may be using the
+  main checkout, so never switch its branch, never reset it, and push only your own commits.
 - **Releases** follow [RELEASING.md](RELEASING.md). Each release's notes start with `### Highlights`: one to four short
   bullets, the main things only. The page's What's new card shows just those, with a link to the GitHub release.
 - **Measure before calling something faster**: the local profiler records real timings from the live Stash.

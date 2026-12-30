@@ -11,6 +11,19 @@ bullets about the main things only. The GIFs page shows just those in its "What'
 them). Then `### Features` and `### Bug Fixes` with the full list, for the GitHub release.
 A version without a section gets a one-line "maintenance release" note.
 
+## [11.26.4] - 2026-12-30
+
+### Highlights
+
+- On TV browsers, sound no longer turns itself off after a few posts.
+- The top bar hides more reliably as you scroll down.
+
+### Bug Fixes
+
+- On TV browsers, such as TvBro on Android TV, the sound turned off after a few posts and had to be turned on again.
+- The top bar could stay on screen: on older Android TV browsers, or after one of its buttons was used.
+- Videos you have scrolled away from stop loading.
+
 ## [11.26.3] - 2026-12-28
 
 ### Highlights

@@ -1,5 +1,5 @@
 (function () {
-  const WHATS_NEW = {"version":"11.26.3","items":["On phones, the search bar no longer covers a post's date, tags and progress line when it hides on scroll.","Only one \"Add feed\" button shows at a time."]};
+  const WHATS_NEW = {"version":"11.26.4","items":["On TV browsers, sound no longer turns itself off after a few posts.","The top bar hides more reliably as you scroll down."]};
   const api = window.PluginApi;
   if (!api) return;
   const React = api.React;
@@ -3631,6 +3631,8 @@
         element.pause();
         videoRef(null);
         element.remove();
+        element.removeAttribute("src");
+        element.load();
         player.current = null;
         idlePlayers.push(element);
       };

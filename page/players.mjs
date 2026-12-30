@@ -42,6 +42,8 @@
         element.pause();
         videoRef(null);
         element.remove();
+        element.removeAttribute("src");
+        element.load();
         player.current = null;
         idlePlayers.push(element);
       };
