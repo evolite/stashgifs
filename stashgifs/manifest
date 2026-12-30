@@ -2,8 +2,8 @@ id: stashgifs
 name: StashGifs
 metadata:
   description: Social Media style browsing experience
-version: 11.26.3
-date: "2026-12-28 20:37:59"
+version: 11.26.4
+date: "2026-12-30 15:05:26"
 requires: []
 source_repository: https://evolite.github.io/stash-index/index.yml
 files:

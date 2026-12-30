@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.26.4] - 2026-12-30
+
+### Bug Fixes
+
+- TV browsers keep sound by reusing video players on every device; the top bar hides without :has and lets go of focus
+
 ## [11.26.3] - 2026-12-28
 
 ### Bug Fixes
