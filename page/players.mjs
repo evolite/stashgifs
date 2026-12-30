@@ -1,6 +1,5 @@
   const PLAYER_POOL = 8;
   const PLAYER_EVENTS = { click: "onClick", timeupdate: "onTimeUpdate", ended: "onEnded", playing: "onPlaying", error: "onError", loadeddata: "onLoadedData", waiting: "onWaiting", canplay: "onCanPlay", pause: "onPause" };
-  const sharesPlayers = window.matchMedia?.("(pointer: coarse)")?.matches === true;
   const players = new Set();
   const idlePlayers = [];
   const unlocked = new WeakSet();
@@ -21,10 +20,8 @@
     }
   }
 
-  if (sharesPlayers) {
-    document.addEventListener("click", unlockPlayers, true);
-    document.addEventListener("keydown", unlockPlayers, true);
-  }
+  document.addEventListener("click", unlockPlayers, true);
+  document.addEventListener("keydown", unlockPlayers, true);
 
   function PooledVideo({ videoRef, src, poster, loop, preload, ...handlers }) {
     const host = useRef(null);

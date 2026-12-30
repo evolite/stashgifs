@@ -1576,12 +1576,12 @@ body.sg-reel-full {
   from { opacity: 0; }
 }
 
-.sg-reel-bar.sg-bar-hidden:not(:has(:focus-visible)) {
+.sg-reel-bar.sg-bar-hidden {
   transform: translateY(-100%);
   opacity: 0;
 }
 
-.sg-reel-bar.sg-bar-hidden:not(:has(:focus-visible)) * {
+.sg-reel-bar.sg-bar-hidden * {
   pointer-events: none;
 }
 

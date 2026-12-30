@@ -73,8 +73,17 @@
           return;
         }
         if (Math.abs(top - last) < 8) return;
-        setHidden(top > last && top > 40);
+        const away = top > last && top > 40;
         last = top;
+        const focused = document.activeElement;
+        if (away && focused?.closest(".sg-reel-bar")) {
+          if (editingText(focused)) return;
+          focused.blur();
+        }
+        setHidden(away);
+      };
+      const onFocus = (event) => {
+        if (event.target.closest(".sg-reel-bar")) setHidden(false);
       };
       const onResize = () => {
         settleUntil = Date.now() + 800;
@@ -87,10 +96,12 @@
       resized.observe(element);
       element.addEventListener("scroll", onScroll, { capture: true, passive: true });
       element.addEventListener("mousemove", onMove, { passive: true });
+      element.addEventListener("focusin", onFocus);
       return () => {
         resized.disconnect();
         element.removeEventListener("scroll", onScroll, { capture: true });
         element.removeEventListener("mousemove", onMove);
+        element.removeEventListener("focusin", onFocus);
       };
     }, [ref]);
     return hidden;

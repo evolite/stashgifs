@@ -3589,7 +3589,6 @@
 
   const PLAYER_POOL = 8;
   const PLAYER_EVENTS = { click: "onClick", timeupdate: "onTimeUpdate", ended: "onEnded", playing: "onPlaying", error: "onError", loadeddata: "onLoadedData", waiting: "onWaiting", canplay: "onCanPlay", pause: "onPause" };
-  const sharesPlayers = window.matchMedia?.("(pointer: coarse)")?.matches === true;
   const players = new Set();
   const idlePlayers = [];
   const unlocked = new WeakSet();
@@ -3610,10 +3609,8 @@
     }
   }
 
-  if (sharesPlayers) {
-    document.addEventListener("click", unlockPlayers, true);
-    document.addEventListener("keydown", unlockPlayers, true);
-  }
+  document.addEventListener("click", unlockPlayers, true);
+  document.addEventListener("keydown", unlockPlayers, true);
 
   function PooledVideo({ videoRef, src, poster, loop, preload, ...handlers }) {
     const host = useRef(null);
@@ -4034,9 +4031,7 @@
           onPlaying(event);
         },
       };
-      const video = sharesPlayers
-        ? h(PooledVideo, { videoRef, ...media })
-        : h("video", { ref: videoRef, key: playback.src, playsInline: true, muted: true, ...media });
+      const video = h(PooledVideo, { videoRef, ...media });
       const LoadingIndicator = component("LoadingIndicator");
       const spinner = active && waiting && LoadingIndicator ? h("div", { className: "sg-buffering" }, h(LoadingIndicator, { message: "" })) : null;
       return h(React.Fragment, null, h("img", { className: `sg-poster sg-under${drawnSrc === playback.src ? " sg-drawn" : ""}`, src: poster, alt: "" }), video, spinner);
@@ -6413,8 +6408,17 @@
           return;
         }
         if (Math.abs(top - last) < 8) return;
-        setHidden(top > last && top > 40);
+        const away = top > last && top > 40;
         last = top;
+        const focused = document.activeElement;
+        if (away && focused?.closest(".sg-reel-bar")) {
+          if (editingText(focused)) return;
+          focused.blur();
+        }
+        setHidden(away);
+      };
+      const onFocus = (event) => {
+        if (event.target.closest(".sg-reel-bar")) setHidden(false);
       };
       const onResize = () => {
         settleUntil = Date.now() + 800;
@@ -6427,10 +6431,12 @@
       resized.observe(element);
       element.addEventListener("scroll", onScroll, { capture: true, passive: true });
       element.addEventListener("mousemove", onMove, { passive: true });
+      element.addEventListener("focusin", onFocus);
       return () => {
         resized.disconnect();
         element.removeEventListener("scroll", onScroll, { capture: true });
         element.removeEventListener("mousemove", onMove);
+        element.removeEventListener("focusin", onFocus);
       };
     }, [ref]);
     return hidden;
